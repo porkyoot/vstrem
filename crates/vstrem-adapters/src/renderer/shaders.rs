@@ -29,6 +29,8 @@ struct MorphWeights {
 @group(0) @binding(1) var<uniform> bones: BonePalette;
 @group(0) @binding(2) var<uniform> morph_weights: MorphWeights;
 @group(0) @binding(3) var<storage, read> morph_deltas: array<vec4<f32>>;
+@group(0) @binding(4) var base_tex: texture_2d<f32>;
+@group(0) @binding(5) var base_sampler: sampler;
 
 struct VertexIn {
     @builtin(vertex_index) vertex_idx: u32,
@@ -43,6 +45,7 @@ struct VertexOut {
     @builtin(position) clip_pos: vec4<f32>,
     @location(0) world_pos: vec3<f32>,
     @location(1) world_normal: vec3<f32>,
+    @location(2) uv: vec2<f32>,
 };
 
 fn read_morph_weight(idx: u32) -> f32 {
@@ -68,14 +71,24 @@ fn vs_main(in: VertexIn) -> VertexOut {
         }
     }
 
-    let j0 = min(in.joints.x, 127u);
-    let j1 = min(in.joints.y, 127u);
-    let j2 = min(in.joints.z, 127u);
-    let j3 = min(in.joints.w, 127u);
-    let skin = bones.matrices[j0] * in.weights.x
-             + bones.matrices[j1] * in.weights.y
-             + bones.matrices[j2] * in.weights.z
-             + bones.matrices[j3] * in.weights.w;
+    let w_sum = in.weights.x + in.weights.y + in.weights.z + in.weights.w;
+    var skin = mat4x4<f32>(
+        vec4<f32>(1.0, 0.0, 0.0, 0.0),
+        vec4<f32>(0.0, 1.0, 0.0, 0.0),
+        vec4<f32>(0.0, 0.0, 1.0, 0.0),
+        vec4<f32>(0.0, 0.0, 0.0, 1.0),
+    );
+    if w_sum > 0.001 {
+        let j0 = min(in.joints.x, 127u);
+        let j1 = min(in.joints.y, 127u);
+        let j2 = min(in.joints.z, 127u);
+        let j3 = min(in.joints.w, 127u);
+        let inv = 1.0 / w_sum;
+        skin = bones.matrices[j0] * (in.weights.x * inv)
+             + bones.matrices[j1] * (in.weights.y * inv)
+             + bones.matrices[j2] * (in.weights.z * inv)
+             + bones.matrices[j3] * (in.weights.w * inv);
+    }
 
     let world = skin * vec4<f32>(pos, 1.0);
     let world_n = normalize((skin * vec4<f32>(in.normal, 0.0)).xyz);
@@ -84,26 +97,34 @@ fn vs_main(in: VertexIn) -> VertexOut {
     out.clip_pos = scene.view_proj * world;
     out.world_pos = world.xyz;
     out.world_normal = world_n;
+    out.uv = in.uv;
     return out;
 }
 
 @fragment
 fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
+    let tex = textureSample(base_tex, base_sampler, in.uv);
+    let alpha = clamp(scene.base_color.a * tex.a, 0.0, 1.0);
+    if alpha < 0.05 {
+        discard;
+    }
+
     let n = normalize(in.world_normal);
     let l = normalize(scene.key_dir_intensity.xyz);
     let v = normalize(scene.camera_pos.xyz - in.world_pos);
 
     let ndotl = dot(n, l);
-    let toon_step = smoothstep(-0.08, 0.12, ndotl);
-    let albedo = mix(scene.shade_color.rgb, scene.base_color.rgb, toon_step);
+    let toon_step = smoothstep(-0.15, 0.15, ndotl);
+    let base_rgb = scene.base_color.rgb * tex.rgb;
+    let shade_rgb = scene.shade_color.rgb * tex.rgb;
+    let albedo = mix(shade_rgb, base_rgb, toon_step);
 
-    let ambient = scene.ambient_color.rgb * scene.ambient_color.w;
-    let key_lit = scene.key_color.rgb * scene.key_dir_intensity.w * (0.35 + 0.65 * toon_step);
+    let ambient = scene.ambient_color.rgb * (scene.ambient_color.w * 0.65);
+    let key_lit = scene.key_color.rgb * (scene.key_dir_intensity.w * 0.55) * (0.45 + 0.55 * toon_step);
 
-    let fresnel = pow(clamp(1.0 - max(dot(n, v), 0.0), 0.0, 1.0), 3.0);
-    let rim = scene.rim_color.rgb * scene.rim_dir_intensity.w * fresnel;
+    let fresnel = pow(clamp(1.0 - max(dot(n, v), 0.0), 0.0, 1.0), 3.5);
+    let rim = scene.rim_color.rgb * (scene.rim_dir_intensity.w * 0.35) * fresnel;
 
-    let alpha = clamp(scene.base_color.a, 0.0, 1.0);
     let rgb = clamp(albedo * (ambient + key_lit) + rim, vec3<f32>(0.0), vec3<f32>(1.0));
     return vec4<f32>(rgb * alpha, alpha);
 }

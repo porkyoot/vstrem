@@ -6,8 +6,10 @@ use vstrem_domain::AppState;
 use wgpu::util::DeviceExt;
 
 use super::gpu_mesh::{
-    GpuMesh, OwnedUniformBuffers, ParticlePassInput, VrmPassInput, create_uniform_buffers,
-    encode_offscreen_pass, upload_gpu_mesh,
+    GpuMesh, MeshUploadCtx, OwnedUniformBuffers, create_uniform_buffers, upload_gpu_mesh,
+};
+use super::gpu_pass::{
+    MeshPaletteFrame, ParticlePassInput, VrmPassInput, encode_offscreen_pass, upload_mesh_palettes,
 };
 use super::gpu_pipelines::{create_blit_pipeline, create_particle_pipeline, create_vrm_pipeline};
 use super::gpu_readback::{
@@ -15,11 +17,11 @@ use super::gpu_readback::{
 };
 use super::gpu_types::{RenderConfig, RenderedFrame, create_blit_bind_group};
 use super::morph::resolve_morph_weights;
-use super::pose::{compute_camera_matrices, compute_posed_world_transforms, compute_skin_palette};
+use super::pose::{compute_camera_matrices, compute_posed_world_transforms};
 use super::spring::SpringBoneSolver;
 use super::uniforms::{
-    BonePaletteUniform, CameraUniformInput, MaterialUniformInput, MorphWeightsUniform,
-    build_particle_instances, build_scene_uniforms,
+    CameraUniformInput, MaterialUniformInput, MorphWeightsUniform, build_particle_instances,
+    build_scene_uniforms,
 };
 use crate::error::AdapterError;
 use crate::vrm::LoadedVrmAsset;
@@ -101,10 +103,16 @@ impl VrmRenderer {
     /// Uploads a [`LoadedVrmAsset`] to the GPU and resets the `SpringBone` solver.
     pub fn load_avatar(&mut self, asset: LoadedVrmAsset) {
         self.spring_solver = SpringBoneSolver::from_asset(&asset);
+        let ctx = MeshUploadCtx {
+            device: &self.device,
+            queue: &self.queue,
+            bgl: &self.vrm_bgl,
+            sampler: &self.sampler,
+        };
         self.gpu_meshes = asset
             .meshes
             .iter()
-            .map(|mesh| upload_gpu_mesh(&self.device, &self.vrm_bgl, &self.uniforms, mesh))
+            .map(|mesh| upload_gpu_mesh(&ctx, &self.uniforms.morphs, mesh))
             .collect();
         self.asset = Some(asset);
     }
@@ -191,39 +199,37 @@ impl VrmRenderer {
         let aspect = f32::from(u16::try_from(self.targets.width).unwrap_or(1280))
             / f32::from(u16::try_from(self.targets.height).unwrap_or(720)).max(1.0);
         let (view_proj, eye) = compute_camera_matrices(&state.camera, aspect);
-        let mat = self.gpu_meshes.first().map_or(
+        let cam = CameraUniformInput { view_proj, eye };
+        let particle_scene = build_scene_uniforms(
+            cam,
+            &state.lighting,
             MaterialUniformInput {
                 base_color: [1.0; 4],
                 shade_color: [0.6, 0.6, 0.7, 1.0],
             },
-            |m| MaterialUniformInput {
-                base_color: m.base_color,
-                shade_color: m.shade_color,
-            },
         );
-        let mut scene_u =
-            build_scene_uniforms(CameraUniformInput { view_proj, eye }, &state.lighting, mat);
-        if let Some(m) = self.gpu_meshes.first() {
-            scene_u.morph_meta = [m.vertex_count, m.target_count, 0, 0];
-        }
         self.queue
-            .write_buffer(&self.uniforms.scene, 0, bytemuck::bytes_of(&scene_u));
+            .write_buffer(&self.uniforms.scene, 0, bytemuck::bytes_of(&particle_scene));
 
         if let Some(asset) = &self.asset {
             let base_world = compute_posed_world_transforms(asset, state, &[]);
             let springs = self.spring_solver.step(&base_world, &state.wind, dt_s);
             let final_world = compute_posed_world_transforms(asset, state, &springs);
-            let palette = compute_skin_palette(asset, &final_world);
-            self.queue.write_buffer(
-                &self.uniforms.bones,
-                0,
-                bytemuck::bytes_of(&BonePaletteUniform::from_mats(&palette)),
-            );
             let weights = resolve_morph_weights(&state.expression, &asset.expression_bindings);
             self.queue.write_buffer(
                 &self.uniforms.morphs,
                 0,
                 bytemuck::bytes_of(&MorphWeightsUniform::from_weights(&weights)),
+            );
+            upload_mesh_palettes(
+                &self.queue,
+                &self.gpu_meshes,
+                &MeshPaletteFrame {
+                    asset,
+                    world_transforms: &final_world,
+                    camera: cam,
+                    state,
+                },
             );
         }
     }

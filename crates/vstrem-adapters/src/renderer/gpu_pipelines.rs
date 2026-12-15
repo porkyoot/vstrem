@@ -3,7 +3,7 @@
 use super::shaders::{BLIT_WGSL, PARTICLE_WGSL, VRM_MTOON_WGSL};
 use super::uniforms::{GpuVertex, ParticleInstance};
 
-const VRM_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 4] = [
+const VRM_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 6] = [
     uniform_entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT),
     uniform_entry(1, wgpu::ShaderStages::VERTEX),
     uniform_entry(2, wgpu::ShaderStages::VERTEX),
@@ -15,6 +15,22 @@ const VRM_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 4] = [
             has_dynamic_offset: false,
             min_binding_size: None,
         },
+        count: None,
+    },
+    wgpu::BindGroupLayoutEntry {
+        binding: 4,
+        visibility: wgpu::ShaderStages::FRAGMENT,
+        ty: wgpu::BindingType::Texture {
+            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+            view_dimension: wgpu::TextureViewDimension::D2,
+            multisampled: false,
+        },
+        count: None,
+    },
+    wgpu::BindGroupLayoutEntry {
+        binding: 5,
+        visibility: wgpu::ShaderStages::FRAGMENT,
+        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
         count: None,
     },
 ];

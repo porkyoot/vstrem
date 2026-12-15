@@ -4128,6 +4128,7 @@ dependencies = [
  "vstrem-domain",
  "vstrem-ipc",
  "vstrem-telemetry",
+ "vstrem-tokens",
  "vstremctl",
  "wgpu",
  "winit",

@@ -1,15 +1,17 @@
-//! glTF 2.0 / GLB VRM 0.x & 1.0 asset loader extracting meshes, skinning, morphs, and nodes.
+//! glTF 2.0 / GLB VRM 0.x & 1.0 asset loader extracting meshes, skins, textures, morphs, and nodes.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use glam::{Mat4, Quat, Vec3};
 use serde_json::Value;
 
+use super::mesh_read::{decode_image_to_rgba8, read_primitive_vertices};
 use super::parse_ext::parse_vrm_extensions;
-use super::types::{LoadedVrmAsset, VrmMesh, VrmNode, VrmSkinJoint, VrmVertex};
+use super::types::{LoadedVrmAsset, VrmMesh, VrmNode, VrmSkinJoint};
 use crate::error::AdapterError;
 
-/// Loads a `.vrm` file from disk and parses its glTF geometry, skeleton, morphs, and VRM extensions.
+/// Loads a `.vrm` file from disk and parses its glTF geometry, skins, textures, morphs, and VRM metadata.
 ///
 /// # Errors
 ///
@@ -35,14 +37,14 @@ pub fn load_vrm_bytes(bytes: &[u8]) -> Result<LoadedVrmAsset, AdapterError> {
         .map_err(|e| AdapterError::VrmParse(format!("glTF buffer import: {e}")))?;
 
     let nodes = extract_nodes(&imported.0);
-    let skin_joints = extract_skin_joints(&imported.0, &imported.1);
-    let meshes = extract_meshes(&imported.0, &imported.1);
+    let skins = extract_all_skins(&imported.0, &imported.1);
+    let meshes = extract_meshes(&imported.0, &imported.1, &imported.2);
 
     Ok(LoadedVrmAsset {
         metadata: parsed_ext.metadata,
         nodes,
         humanoid_node_map: parsed_ext.humanoid_node_map,
-        skin_joints,
+        skins,
         meshes,
         expression_bindings: parsed_ext.expression_bindings,
         spring_chains: parsed_ext.spring_joint_chains,
@@ -94,33 +96,59 @@ fn extract_nodes(document: &gltf::Document) -> Vec<VrmNode> {
     nodes
 }
 
-fn extract_skin_joints(
+fn extract_all_skins(
     document: &gltf::Document,
     buffers: &[gltf::buffer::Data],
-) -> Vec<VrmSkinJoint> {
-    let Some(skin) = document.skins().next() else {
-        return Vec::new();
-    };
-    let reader = skin.reader(|buf| buffers.get(buf.index()).map(|d| d.0.as_slice()));
-    let ibms: Vec<Mat4> = reader
-        .read_inverse_bind_matrices()
-        .map_or_else(Vec::new, |iter| {
-            iter.map(|cols| Mat4::from_cols_array_2d(&cols)).collect()
-        });
-    skin.joints()
-        .enumerate()
-        .map(|(i, joint)| VrmSkinJoint {
-            node_index: joint.index(),
-            inverse_bind_matrix: ibms.get(i).copied().unwrap_or(Mat4::IDENTITY),
+) -> Vec<Vec<VrmSkinJoint>> {
+    document
+        .skins()
+        .map(|skin| {
+            let reader = skin.reader(|buf| buffers.get(buf.index()).map(|d| d.0.as_slice()));
+            let ibms: Vec<Mat4> = reader
+                .read_inverse_bind_matrices()
+                .map_or_else(Vec::new, |iter| {
+                    iter.map(|cols| Mat4::from_cols_array_2d(&cols)).collect()
+                });
+            skin.joints()
+                .enumerate()
+                .map(|(i, joint)| VrmSkinJoint {
+                    node_index: joint.index(),
+                    inverse_bind_matrix: ibms.get(i).copied().unwrap_or(Mat4::IDENTITY),
+                })
+                .collect()
         })
         .collect()
 }
 
-fn extract_meshes(document: &gltf::Document, buffers: &[gltf::buffer::Data]) -> Vec<VrmMesh> {
+struct MeshBinding {
+    mesh: usize,
+    node: Option<usize>,
+    skin: Option<usize>,
+}
+
+fn extract_meshes(
+    document: &gltf::Document,
+    buffers: &[gltf::buffer::Data],
+    images: &[gltf::image::Data],
+) -> Vec<VrmMesh> {
+    let mut mesh_to_node_skin: BTreeMap<usize, (usize, Option<usize>)> = BTreeMap::new();
+    for node in document.nodes() {
+        if let Some(mesh) = node.mesh() {
+            mesh_to_node_skin
+                .entry(mesh.index())
+                .or_insert_with(|| (node.index(), node.skin().map(|s| s.index())));
+        }
+    }
     let mut out = Vec::new();
     for mesh in document.meshes() {
+        let link = mesh_to_node_skin.get(&mesh.index()).copied();
+        let binding = MeshBinding {
+            mesh: mesh.index(),
+            node: link.map(|v| v.0),
+            skin: link.and_then(|v| v.1),
+        };
         for prim in mesh.primitives() {
-            if let Some(extracted) = extract_primitive(mesh.index(), &prim, buffers) {
+            if let Some(extracted) = extract_primitive(&binding, &prim, buffers, images) {
                 out.push(extracted);
             }
         }
@@ -129,9 +157,10 @@ fn extract_meshes(document: &gltf::Document, buffers: &[gltf::buffer::Data]) -> 
 }
 
 fn extract_primitive(
-    mesh_index: usize,
+    binding: &MeshBinding,
     prim: &gltf::Primitive<'_>,
     buffers: &[gltf::buffer::Data],
+    images: &[gltf::image::Data],
 ) -> Option<VrmMesh> {
     let reader = prim.reader(|buf| buffers.get(buf.index()).map(|d| d.0.as_slice()));
     let vertices = read_primitive_vertices(&reader)?;
@@ -139,13 +168,18 @@ fn extract_primitive(
         || (0..u32::try_from(vertices.len()).unwrap_or(0)).collect(),
         |r| r.into_u32().collect(),
     );
-    let base_color = prim.material().pbr_metallic_roughness().base_color_factor();
+    let pbr = prim.material().pbr_metallic_roughness();
+    let base_color = pbr.base_color_factor();
     let shade_color = [
-        base_color[0] * 0.65,
-        base_color[1] * 0.65,
-        base_color[2] * 0.72,
+        base_color[0] * 0.72,
+        base_color[1] * 0.72,
+        base_color[2] * 0.78,
         base_color[3],
     ];
+    let base_texture = pbr
+        .base_color_texture()
+        .and_then(|info| images.get(info.texture().source().index()))
+        .and_then(decode_image_to_rgba8);
     let morph_deltas = reader
         .read_morph_targets()
         .map(|target| {
@@ -155,62 +189,16 @@ fn extract_primitive(
         })
         .collect();
     Some(VrmMesh {
-        mesh_index,
+        mesh_index: binding.mesh,
+        node_index: binding.node,
+        skin_index: binding.skin,
         vertices,
         indices,
         base_color,
         shade_color,
+        base_texture,
         morph_deltas,
     })
-}
-
-fn read_primitive_vertices<'a, F>(reader: &gltf::mesh::Reader<'a, 'a, F>) -> Option<Vec<VrmVertex>>
-where
-    F: Clone + Fn(gltf::Buffer<'a>) -> Option<&'a [u8]>,
-{
-    let positions: Vec<[f32; 3]> = reader.read_positions()?.collect();
-    if positions.is_empty() {
-        return None;
-    }
-    let normals: Vec<[f32; 3]> = reader
-        .read_normals()
-        .map_or_else(|| vec![[0.0, 0.0, 1.0]; positions.len()], Iterator::collect);
-    let uvs: Vec<[f32; 2]> = reader.read_tex_coords(0).map_or_else(
-        || vec![[0.0, 0.0]; positions.len()],
-        |r| r.into_f32().collect(),
-    );
-    let joints: Vec<[u32; 4]> = reader.read_joints(0).map_or_else(
-        || vec![[0, 0, 0, 0]; positions.len()],
-        |r| {
-            r.into_u16()
-                .map(|j| {
-                    [
-                        u32::from(j[0]),
-                        u32::from(j[1]),
-                        u32::from(j[2]),
-                        u32::from(j[3]),
-                    ]
-                })
-                .collect()
-        },
-    );
-    let weights: Vec<[f32; 4]> = reader.read_weights(0).map_or_else(
-        || vec![[1.0, 0.0, 0.0, 0.0]; positions.len()],
-        |r| r.into_f32().collect(),
-    );
-    Some(
-        positions
-            .into_iter()
-            .enumerate()
-            .map(|(i, pos)| VrmVertex {
-                position: pos,
-                normal: normals.get(i).copied().unwrap_or([0.0, 0.0, 1.0]),
-                uv: uvs.get(i).copied().unwrap_or([0.0, 0.0]),
-                joints: joints.get(i).copied().unwrap_or([0, 0, 0, 0]),
-                weights: weights.get(i).copied().unwrap_or([1.0, 0.0, 0.0, 0.0]),
-            })
-            .collect(),
-    )
 }
 
 #[cfg(test)]
@@ -231,6 +219,7 @@ mod tests {
         assert_eq!(asset.meshes.len(), 1);
         assert_eq!(asset.meshes[0].morph_deltas.len(), 2);
         assert_eq!(asset.spring_chains.len(), 1);
+        assert_eq!(asset.skins.len(), 1);
         Ok(())
     }
 }

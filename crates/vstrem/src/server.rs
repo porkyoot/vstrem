@@ -1,9 +1,10 @@
 //! Async Unix domain socket IPC server driving [`HeadlessActor`].
 
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use tokio::net::UnixListener;
+use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::watch;
 use vstrem_ipc::{IpcResponse, read_request_frame, write_response_frame};
 use vstrem_telemetry::TelemetryReloadHandle;
@@ -60,6 +61,28 @@ pub async fn run_ipc_server(
 
     cleanup_socket_path(socket_path);
     Ok(())
+}
+
+pub(crate) async fn handle_shared_ipc_stream(
+    actor: &Arc<Mutex<HeadlessActor>>,
+    mut stream: UnixStream,
+) {
+    let response = match read_request_frame(&mut stream).await {
+        Ok(req) => actor.lock().map_or_else(
+            |_| IpcResponse::Error {
+                code: "lock_poisoned".to_owned(),
+                message: "actor lock poisoned".to_owned(),
+            },
+            |mut guard| guard.handle_request(req),
+        ),
+        Err(err) => IpcResponse::Error {
+            code: "frame_error".to_owned(),
+            message: err.to_string(),
+        },
+    };
+    if let Err(err) = write_response_frame(&mut stream, &response).await {
+        tracing::warn!(error = %err, "ipc_write_failed");
+    }
 }
 
 pub(crate) fn prepare_socket_path(socket_path: &Path) -> std::io::Result<()> {

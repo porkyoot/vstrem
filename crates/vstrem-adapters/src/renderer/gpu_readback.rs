@@ -1,6 +1,6 @@
 //! GPU adapter selection, offscreen render targets, and `Rgba8UnormSrgb` staging readback.
 
-use super::gpu_types::RenderedFrame;
+use super::gpu_types::{RenderedFrame, Texture2dSpec, create_2d_texture};
 use crate::error::AdapterError;
 
 /// Offscreen `Rgba8UnormSrgb` color target + `Depth32Float` depth buffer.
@@ -34,35 +34,28 @@ pub fn create_offscreen_targets(
 ) -> OffscreenTargets {
     let w = width.max(1);
     let h = height.max(1);
-    let size = wgpu::Extent3d {
-        width: w,
-        height: h,
-        depth_or_array_layers: 1,
-    };
-    let color_tex = device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("vstrem_offscreen_color"),
-        size,
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: wgpu::TextureFormat::Rgba8UnormSrgb,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-            | wgpu::TextureUsages::COPY_SRC
-            | wgpu::TextureUsages::TEXTURE_BINDING,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-    });
-    let depth_tex = device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("vstrem_offscreen_depth"),
-        size,
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: wgpu::TextureFormat::Depth32Float,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-    });
+    let color_tex = create_2d_texture(
+        device,
+        &Texture2dSpec {
+            label: "vstrem_offscreen_color",
+            width: w,
+            height: h,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                | wgpu::TextureUsages::COPY_SRC
+                | wgpu::TextureUsages::TEXTURE_BINDING,
+        },
+    );
+    let depth_tex = create_2d_texture(
+        device,
+        &Texture2dSpec {
+            label: "vstrem_offscreen_depth",
+            width: w,
+            height: h,
+            format: wgpu::TextureFormat::Depth32Float,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+        },
+    );
     OffscreenTargets {
         color_view: color_tex.create_view(&wgpu::TextureViewDescriptor::default()),
         depth_view: depth_tex.create_view(&wgpu::TextureViewDescriptor::default()),

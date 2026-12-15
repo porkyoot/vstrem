@@ -1,25 +1,29 @@
-//! GPU mesh upload and shared uniform buffer helpers for [`VrmRenderer`].
+//! GPU mesh upload (per-mesh scene/bone uniforms + `baseColorTexture`) and pass encoding.
 
 use glam::Mat4;
 use wgpu::util::DeviceExt;
 
-use super::gpu_readback::OffscreenTargets;
+use super::gpu_types::{flatten_morph_deltas, upload_rgba_texture};
 use super::morph::MAX_MORPH_TARGETS;
 use super::uniforms::{BonePaletteUniform, GpuVertex, MorphWeightsUniform, SceneUniforms};
 use crate::vrm::VrmMesh;
 
-/// Owned GPU uniform buffers shared across meshes in a frame.
+/// Shared GPU uniform buffers for particles and morph target weights.
 pub struct OwnedUniformBuffers {
-    /// Camera and lighting scene uniform buffer.
+    /// Camera and lighting scene uniform buffer (used by particles).
     pub scene: wgpu::Buffer,
-    /// Skinning bone palette uniform buffer.
-    pub bones: wgpu::Buffer,
-    /// Morph target weights uniform buffer.
+    /// Morph target weights uniform buffer shared across meshes.
     pub morphs: wgpu::Buffer,
 }
 
-/// Uploaded GPU mesh buffers + morph target delta storage buffer.
+/// Uploaded GPU mesh buffers, per-mesh scene & bone uniform buffers, and texture bind group.
 pub struct GpuMesh {
+    /// Optional glTF skin index driving this mesh.
+    pub skin_index: Option<usize>,
+    /// Per-mesh scene uniform buffer (carries mesh base/shade colors and `morph_meta`).
+    pub scene_buf: wgpu::Buffer,
+    /// Per-mesh bone skinning matrix palette buffer.
+    pub bone_buf: wgpu::Buffer,
     /// Skinned vertex buffer.
     pub vertex_buf: wgpu::Buffer,
     /// Triangle index buffer.
@@ -34,13 +38,37 @@ pub struct GpuMesh {
     pub base_color: [f32; 4],
     /// Material `MToon` shade color RGBA.
     pub shade_color: [f32; 4],
-    /// Bind group referencing scene, bones, morph weights, and this mesh's morph deltas.
+    /// Bind group referencing per-mesh scene, bones, morph weights, morph deltas, and base texture.
     pub bind_group: wgpu::BindGroup,
 }
 
-/// Creates initialized scene, bone-palette, and morph-weights GPU uniform buffers.
+/// Upload context bundling `wgpu` device, queue, bind group layout, and sampler.
+pub struct MeshUploadCtx<'a> {
+    /// `wgpu` device.
+    pub device: &'a wgpu::Device,
+    /// `wgpu` queue (used to upload `RGBA8` textures).
+    pub queue: &'a wgpu::Queue,
+    /// VRM mesh bind group layout.
+    pub bgl: &'a wgpu::BindGroupLayout,
+    /// Linear filtering sampler for `baseColorTexture`.
+    pub sampler: &'a wgpu::Sampler,
+}
+
+/// Creates initialized shared scene and morph-weights GPU uniform buffers.
 #[must_use]
 pub fn create_uniform_buffers(device: &wgpu::Device) -> OwnedUniformBuffers {
+    let scene = create_scene_uniform_buffer(device);
+    let morphs = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some("vstrem_morph_ub"),
+        contents: bytemuck::bytes_of(&MorphWeightsUniform::from_weights(
+            &[0.0; MAX_MORPH_TARGETS],
+        )),
+        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+    });
+    OwnedUniformBuffers { scene, morphs }
+}
+
+fn create_scene_uniform_buffer(device: &wgpu::Device) -> wgpu::Buffer {
     let init_scene = SceneUniforms {
         view_proj: Mat4::IDENTITY.to_cols_array_2d(),
         camera_pos: [0.0, 1.4, 1.6, 1.0],
@@ -53,57 +81,49 @@ pub fn create_uniform_buffers(device: &wgpu::Device) -> OwnedUniformBuffers {
         shade_color: [0.6, 0.6, 0.7, 1.0],
         morph_meta: [0; 4],
     };
-    let scene = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("vstrem_scene_ub"),
         contents: bytemuck::bytes_of(&init_scene),
         usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-    });
-    let bones = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("vstrem_bone_ub"),
-        contents: bytemuck::bytes_of(&BonePaletteUniform::from_mats(&[])),
-        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-    });
-    let morphs = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("vstrem_morph_ub"),
-        contents: bytemuck::bytes_of(&MorphWeightsUniform::from_weights(
-            &[0.0; MAX_MORPH_TARGETS],
-        )),
-        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-    });
-    OwnedUniformBuffers {
-        scene,
-        bones,
-        morphs,
-    }
+    })
 }
 
-/// Uploads a [`VrmMesh`] into GPU vertex, index, and morph-delta storage buffers.
+/// Uploads a [`VrmMesh`] into GPU vertex, index, morph-delta, uniform, and texture buffers.
 #[must_use]
 pub fn upload_gpu_mesh(
-    device: &wgpu::Device,
-    bgl: &wgpu::BindGroupLayout,
-    shared: &OwnedUniformBuffers,
+    ctx: &MeshUploadCtx<'_>,
+    morphs_buf: &wgpu::Buffer,
     mesh: &VrmMesh,
 ) -> GpuMesh {
-    let gpu_verts: Vec<GpuVertex> = mesh.vertices.iter().map(GpuVertex::from).collect();
-    let vertex_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("vrm_vb"),
-        contents: bytemuck::cast_slice(&gpu_verts),
-        usage: wgpu::BufferUsages::VERTEX,
-    });
-    let index_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("vrm_ib"),
-        contents: bytemuck::cast_slice(&mesh.indices),
-        usage: wgpu::BufferUsages::INDEX,
-    });
-    let flat_deltas = flatten_morph_deltas(&mesh.morph_deltas);
-    let morph_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("vrm_morph_deltas"),
-        contents: bytemuck::cast_slice(&flat_deltas),
-        usage: wgpu::BufferUsages::STORAGE,
-    });
-    let bind_group = create_mesh_bind_group(device, bgl, shared, &morph_buf);
+    let (vertex_buf, index_buf) = create_mesh_geom_buffers(ctx.device, mesh);
+    let scene_buf = create_scene_uniform_buffer(ctx.device);
+    let bone_buf = create_init_buf(
+        ctx.device,
+        "vrm_bone_ub",
+        bytemuck::bytes_of(&BonePaletteUniform::from_mats(&[])),
+        wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+    );
+    let deltas_buf = create_init_buf(
+        ctx.device,
+        "vrm_morph_deltas",
+        bytemuck::cast_slice(&flatten_morph_deltas(&mesh.morph_deltas)),
+        wgpu::BufferUsages::STORAGE,
+    );
+    let tex_view = upload_rgba_texture(ctx.device, ctx.queue, mesh.base_texture.as_ref());
+    let bind_group = build_mesh_bind_group(
+        ctx,
+        &MeshBindInputs {
+            scene: &scene_buf,
+            bones: &bone_buf,
+            morphs: morphs_buf,
+            deltas: &deltas_buf,
+            tex_view: &tex_view,
+        },
+    );
     GpuMesh {
+        skin_index: mesh.skin_index,
+        scene_buf,
+        bone_buf,
         vertex_buf,
         index_buf,
         index_count: u32::try_from(mesh.indices.len()).unwrap_or(0),
@@ -115,114 +135,75 @@ pub fn upload_gpu_mesh(
     }
 }
 
-fn flatten_morph_deltas(targets: &[Vec<[f32; 3]>]) -> Vec<[f32; 4]> {
-    let mut flat = Vec::new();
-    for target in targets {
-        for d in target {
-            flat.push([d[0], d[1], d[2], 0.0]);
-        }
-    }
-    if flat.is_empty() {
-        flat.push([0.0; 4]);
-    }
-    flat
+fn create_mesh_geom_buffers(device: &wgpu::Device, mesh: &VrmMesh) -> (wgpu::Buffer, wgpu::Buffer) {
+    let gpu_verts: Vec<GpuVertex> = mesh.vertices.iter().map(GpuVertex::from).collect();
+    let vb = create_init_buf(
+        device,
+        "vrm_vb",
+        bytemuck::cast_slice(&gpu_verts),
+        wgpu::BufferUsages::VERTEX,
+    );
+    let ib = create_init_buf(
+        device,
+        "vrm_ib",
+        bytemuck::cast_slice(&mesh.indices),
+        wgpu::BufferUsages::INDEX,
+    );
+    (vb, ib)
 }
 
-fn create_mesh_bind_group(
+struct MeshBindInputs<'a> {
+    scene: &'a wgpu::Buffer,
+    bones: &'a wgpu::Buffer,
+    morphs: &'a wgpu::Buffer,
+    deltas: &'a wgpu::Buffer,
+    tex_view: &'a wgpu::TextureView,
+}
+
+fn create_init_buf(
     device: &wgpu::Device,
-    bgl: &wgpu::BindGroupLayout,
-    shared: &OwnedUniformBuffers,
-    morph_buf: &wgpu::Buffer,
-) -> wgpu::BindGroup {
-    device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("vrm_mesh_bg"),
-        layout: bgl,
-        entries: &[
-            wgpu::BindGroupEntry {
-                binding: 0,
-                resource: shared.scene.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 1,
-                resource: shared.bones.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 2,
-                resource: shared.morphs.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 3,
-                resource: morph_buf.as_entire_binding(),
-            },
-        ],
+    label: &str,
+    contents: &[u8],
+    usage: wgpu::BufferUsages,
+) -> wgpu::Buffer {
+    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some(label),
+        contents,
+        usage,
     })
 }
 
-/// VRM mesh draw inputs for [`encode_offscreen_pass`].
-pub struct VrmPassInput<'a> {
-    /// VRM `MToon` render pipeline.
-    pub pipeline: &'a wgpu::RenderPipeline,
-    /// Uploaded GPU meshes to draw.
-    pub meshes: &'a [GpuMesh],
-}
-
-/// Particle draw inputs for [`encode_offscreen_pass`].
-pub struct ParticlePassInput<'a> {
-    /// Particle render pipeline.
-    pub pipeline: &'a wgpu::RenderPipeline,
-    /// Particle scene uniform bind group.
-    pub bind_group: &'a wgpu::BindGroup,
-    /// Optional instanced particle vertex buffer.
-    pub buffer: Option<&'a wgpu::Buffer>,
-    /// Number of particle instances to draw.
-    pub count: u32,
-}
-
-/// Encodes the VRM `MToon` mesh pass and autonomous `StageFx` particle pass onto `targets`.
-pub fn encode_offscreen_pass(
-    encoder: &mut wgpu::CommandEncoder,
-    targets: &OffscreenTargets,
-    vrm: &VrmPassInput<'_>,
-    particles: &ParticlePassInput<'_>,
-) {
-    let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-        label: Some("vstrem_vrm_pass"),
-        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-            view: &targets.color_view,
-            depth_slice: None,
-            resolve_target: None,
-            ops: wgpu::Operations {
-                load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                store: wgpu::StoreOp::Store,
+fn build_mesh_bind_group(ctx: &MeshUploadCtx<'_>, inputs: &MeshBindInputs<'_>) -> wgpu::BindGroup {
+    ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("vrm_mesh_bg"),
+        layout: ctx.bgl,
+        entries: &[
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: inputs.scene.as_entire_binding(),
             },
-        })],
-        depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-            view: &targets.depth_view,
-            depth_ops: Some(wgpu::Operations {
-                load: wgpu::LoadOp::Clear(1.0),
-                store: wgpu::StoreOp::Store,
-            }),
-            stencil_ops: None,
-        }),
-        timestamp_writes: None,
-        occlusion_query_set: None,
-        multiview_mask: None,
-    });
-    pass.set_pipeline(vrm.pipeline);
-    for mesh in vrm.meshes {
-        pass.set_bind_group(0, &mesh.bind_group, &[]);
-        pass.set_vertex_buffer(0, mesh.vertex_buf.slice(..));
-        pass.set_index_buffer(mesh.index_buf.slice(..), wgpu::IndexFormat::Uint32);
-        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
-    }
-    if let Some(pbuf) = particles.buffer
-        && particles.count > 0
-    {
-        pass.set_pipeline(particles.pipeline);
-        pass.set_bind_group(0, particles.bind_group, &[]);
-        pass.set_vertex_buffer(0, pbuf.slice(..));
-        pass.draw(0..6, 0..particles.count);
-    }
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: inputs.bones.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: inputs.morphs.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: inputs.deltas.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 4,
+                resource: wgpu::BindingResource::TextureView(inputs.tex_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 5,
+                resource: wgpu::BindingResource::Sampler(ctx.sampler),
+            },
+        ],
+    })
 }
 
 #[cfg(test)]

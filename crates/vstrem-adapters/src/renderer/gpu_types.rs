@@ -1,4 +1,6 @@
-//! Shared GPU renderer configuration, output frame, and blit bind-group helper.
+//! Shared GPU renderer configuration, output frame, texture upload, and blit bind-group helpers.
+
+use crate::vrm::VrmTexture;
 
 /// Offscreen renderer resolution configuration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,6 +53,117 @@ pub fn create_blit_bind_group(
             },
         ],
     })
+}
+
+struct TexUploadData<'a> {
+    width: u32,
+    height: u32,
+    data: &'a [u8],
+}
+
+/// Parameters for creating a 2D `wgpu::Texture`.
+pub struct Texture2dSpec<'a> {
+    /// Debug label for the texture.
+    pub label: &'a str,
+    /// Texture width in pixels.
+    pub width: u32,
+    /// Texture height in pixels.
+    pub height: u32,
+    /// Pixel format.
+    pub format: wgpu::TextureFormat,
+    /// Usage flags.
+    pub usage: wgpu::TextureUsages,
+}
+
+/// Creates a single-mip 2D `wgpu::Texture` from [`Texture2dSpec`].
+#[must_use]
+pub fn create_2d_texture(device: &wgpu::Device, spec: &Texture2dSpec<'_>) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(spec.label),
+        size: wgpu::Extent3d {
+            width: spec.width.max(1),
+            height: spec.height.max(1),
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: spec.format,
+        usage: spec.usage,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
+}
+
+/// Uploads an optional [`VrmTexture`] (`RGBA8`) to a `wgpu::TextureView` (1x1 white fallback).
+#[must_use]
+pub fn upload_rgba_texture(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    tex: Option<&VrmTexture>,
+) -> wgpu::TextureView {
+    let fallback = [255_u8, 255, 255, 255];
+    let src = resolve_tex_upload(tex, &fallback);
+    let gpu_tex = create_2d_texture(
+        device,
+        &Texture2dSpec {
+            label: "vrm_base_tex",
+            width: src.width,
+            height: src.height,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        },
+    );
+    queue.write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: &gpu_tex,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        src.data,
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(src.width * 4),
+            rows_per_image: Some(src.height),
+        },
+        wgpu::Extent3d {
+            width: src.width,
+            height: src.height,
+            depth_or_array_layers: 1,
+        },
+    );
+    gpu_tex.create_view(&wgpu::TextureViewDescriptor::default())
+}
+
+fn resolve_tex_upload<'a>(tex: Option<&'a VrmTexture>, fallback: &'a [u8; 4]) -> TexUploadData<'a> {
+    tex.map_or(
+        TexUploadData {
+            width: 1,
+            height: 1,
+            data: fallback.as_slice(),
+        },
+        |t| TexUploadData {
+            width: t.width.max(1),
+            height: t.height.max(1),
+            data: t.rgba.as_slice(),
+        },
+    )
+}
+
+/// Flattens per-target morph position deltas into a non-empty `vec4<f32>` GPU storage array.
+#[must_use]
+pub fn flatten_morph_deltas(targets: &[Vec<[f32; 3]>]) -> Vec<[f32; 4]> {
+    let mut flat = Vec::new();
+    for target in targets {
+        for d in target {
+            flat.push([d[0], d[1], d[2], 0.0]);
+        }
+    }
+    if flat.is_empty() {
+        flat.push([0.0; 4]);
+    }
+    flat
 }
 
 #[cfg(test)]

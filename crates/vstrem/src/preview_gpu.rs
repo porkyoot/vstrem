@@ -7,6 +7,7 @@ use vstrem_adapters::{
     request_best_adapter,
 };
 use vstrem_domain::AppState;
+use vstrem_tokens::TelemetryTokens;
 use winit::window::Window;
 
 /// Configuration for the minimal `--preview-window`.
@@ -39,7 +40,9 @@ pub fn init_preview_gpu(
     window: Arc<Window>,
     config: PreviewConfig,
 ) -> Result<PreviewGpuState, String> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance_desc =
+        wgpu::InstanceDescriptor::new_with_display_handle(Box::new(Arc::clone(&window)));
+    let instance = wgpu::Instance::new(instance_desc);
     let surface = instance
         .create_surface(Arc::clone(&window))
         .map_err(|e| format!("create_surface: {e}"))?;
@@ -162,6 +165,15 @@ fn blit_to_surface(gpu: &PreviewGpuState) {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("preview_blit_enc"),
             });
+    let bg_lin = TelemetryTokens::solarized_dark()
+        .background
+        .to_linear_srgb();
+    let stage_clear = wgpu::Color {
+        r: f64::from(bg_lin.r),
+        g: f64::from(bg_lin.g),
+        b: f64::from(bg_lin.b),
+        a: 1.0,
+    };
     {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("preview_blit_pass"),
@@ -170,7 +182,7 @@ fn blit_to_surface(gpu: &PreviewGpuState) {
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                    load: wgpu::LoadOp::Clear(stage_clear),
                     store: wgpu::StoreOp::Store,
                 },
             })],

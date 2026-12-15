@@ -55,11 +55,26 @@ pub struct VrmVertex {
     pub weights: [f32; 4],
 }
 
+/// Decoded `RGBA8` texture image extracted from a glTF material's `baseColorTexture`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VrmTexture {
+    /// Image width in pixels.
+    pub width: u32,
+    /// Image height in pixels.
+    pub height: u32,
+    /// Tightly packed `RGBA8` texels (`width * height * 4` bytes).
+    pub rgba: Vec<u8>,
+}
+
 /// Extracted mesh primitive ready for `wgpu` upload.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VrmMesh {
     /// Source glTF mesh index.
     pub mesh_index: usize,
+    /// glTF node index referencing this mesh, if any.
+    pub node_index: Option<usize>,
+    /// glTF skin index driving this mesh, if skinned.
+    pub skin_index: Option<usize>,
     /// Mesh vertices in bind pose.
     pub vertices: Vec<VrmVertex>,
     /// Triangle index list.
@@ -68,6 +83,8 @@ pub struct VrmMesh {
     pub base_color: [f32; 4],
     /// Shade/shadow tint RGBA for `MToon` shading.
     pub shade_color: [f32; 4],
+    /// Optional decoded base color texture from the glTF material.
+    pub base_texture: Option<VrmTexture>,
     /// Morph target position deltas: `morph_deltas[target_idx][vertex_idx]`.
     pub morph_deltas: Vec<Vec<[f32; 3]>>,
 }
@@ -105,8 +122,8 @@ pub struct LoadedVrmAsset {
     pub nodes: Vec<VrmNode>,
     /// Mapping from standard [`HumanoidBone`] to glTF node index.
     pub humanoid_node_map: BTreeMap<HumanoidBone, usize>,
-    /// Skinning joints and inverse bind matrices.
-    pub skin_joints: Vec<VrmSkinJoint>,
+    /// All skinning joint palettes indexed by glTF skin index.
+    pub skins: Vec<Vec<VrmSkinJoint>>,
     /// Extracted renderable meshes with morph target deltas.
     pub meshes: Vec<VrmMesh>,
     /// Expression-to-morph-target bindings from VRM extensions.

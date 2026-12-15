@@ -67,25 +67,9 @@ fn parses_both_vrm10_and_vrm0x_extensions_cleanly() -> Result<(), vstrem_adapter
     Ok(())
 }
 
-#[tokio::test]
-async fn headless_wgpu_renders_synthetic_vrm_to_transparent_pipewire_frame()
--> Result<(), Box<dyn std::error::Error>> {
-    let asset = load_vrm_bytes(&build_synthetic_vrm_glb())?;
-    let renderer_res = VrmRenderer::new_headless(RenderConfig {
-        width: 128,
-        height: 128,
-    })
-    .await;
-
-    let Ok(mut renderer) = renderer_res else {
-        // Headless CI without any Vulkan/GLES/lavapipe driver degrades gracefully.
-        return Ok(());
-    };
-    renderer.load_avatar(asset);
-
-    let mut state = AppState::default();
+fn build_animated_state() -> Result<AppState, vstrem_domain::DomainError> {
     let (s1, _) = reduce(
-        &state,
+        &AppState::default(),
         AppEvent::SetEmotion {
             preset: EmotionPreset::Happy,
             weight: UnitFloat::ONE,
@@ -100,14 +84,35 @@ async fn headless_wgpu_renders_synthetic_vrm_to_transparent_pipewire_frame()
         },
     );
     let (s3, _) = reduce(&s2, AppEvent::Tick(DeltaTime::new(0.016)?));
-    state = s3;
+    Ok(s3)
+}
+
+#[tokio::test]
+async fn headless_wgpu_renders_synthetic_vrm_to_transparent_pipewire_frame()
+-> Result<(), Box<dyn std::error::Error>> {
+    let asset = load_vrm_bytes(&build_synthetic_vrm_glb())?;
+    let Ok(mut renderer) = VrmRenderer::new_headless(RenderConfig {
+        width: 128,
+        height: 128,
+    })
+    .await
+    else {
+        return Ok(());
+    };
+    renderer.load_avatar(asset);
+    let state = build_animated_state()?;
 
     let frame = renderer.render_and_readback(&state, 0.016)?;
     assert_eq!(frame.width, 128);
     assert_eq!(frame.height, 128);
     assert_eq!(frame.rgba.len(), 128 * 128 * 4);
-    // Top-left corner outside avatar triangle must remain transparent (alpha == 0).
     assert_eq!(frame.rgba[3], 0);
+    let (pixels, _) = frame.rgba.as_chunks::<4>();
+    let opaque_pixels = pixels
+        .iter()
+        .filter(|px| px[3] > 0 && (px[0] > 0 || px[1] > 0 || px[2] > 0))
+        .count();
+    assert!(opaque_pixels > 0, "expected visible lit avatar pixels");
 
     let mut sink = PipeWireVideoSink::open(PipeWireConfig {
         width: 128,

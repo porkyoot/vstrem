@@ -1,7 +1,9 @@
 //! `wgpu` VRM 3D renderer, pure pose/SpringBone/morph solvers, and GPU uniform packing.
 
+mod camera_mat;
 pub mod gpu;
 mod gpu_mesh;
+mod gpu_pass;
 mod gpu_pipelines;
 mod gpu_readback;
 mod gpu_types;

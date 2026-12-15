@@ -4,18 +4,17 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use tokio::net::{UnixListener, UnixStream};
+use tokio::net::UnixListener;
 use tokio::sync::{mpsc, watch};
 use vstrem_adapters::{
     EvdevZoneAdapter, GamepadAdapter, PipeWireConfig, PipeWireVideoSink, RenderConfig,
     ScreenColorSampler, VrmRenderer, run_osc_udp_listener,
 };
 use vstrem_domain::{AppEvent, AvatarAssetPath};
-use vstrem_ipc::{IpcResponse, read_request_frame, write_response_frame};
 use vstrem_telemetry::TelemetryReloadHandle;
 
 use crate::actor::HeadlessActor;
-use crate::server::{cleanup_socket_path, prepare_socket_path};
+use crate::server::{cleanup_socket_path, handle_shared_ipc_stream, prepare_socket_path};
 
 const TICK_INTERVAL_MS: u64 = 16;
 const TICK_DT_S: f32 = 0.016;
@@ -49,11 +48,11 @@ pub async fn run_runtime_loop(
     mut external_rx: mpsc::Receiver<AppEvent>,
     mut shutdown: watch::Receiver<bool>,
 ) -> std::io::Result<()> {
-    prepare_socket_path(&config.socket_path)?;
-    let listener = UnixListener::bind(&config.socket_path)?;
     if let Some(avatar_path) = &config.avatar_path {
         preload_avatar(&actor, avatar_path);
     }
+    prepare_socket_path(&config.socket_path)?;
+    let listener = UnixListener::bind(&config.socket_path)?;
     let mut osc_rx = spawn_osc_listener(config.osc_port, shutdown.clone());
     let mut headless_gpu = init_optional_gpu(&config, &actor).await;
     let mut inputs = InputAdapters::open();
@@ -66,7 +65,7 @@ pub async fn run_runtime_loop(
             Some(ev) = external_rx.recv() => apply_to_actor(&actor, ev, false),
             accept_res = listener.accept() => {
                 if let Ok((stream, _)) = accept_res {
-                    handle_ipc_stream(&actor, stream).await;
+                    handle_shared_ipc_stream(&actor, stream).await;
                 }
             }
             changed = shutdown.changed() => {
@@ -154,25 +153,6 @@ fn apply_to_actor(actor: &Arc<Mutex<HeadlessActor>>, ev: AppEvent, from_osc: boo
     }
 }
 
-async fn handle_ipc_stream(actor: &Arc<Mutex<HeadlessActor>>, mut stream: UnixStream) {
-    let response = match read_request_frame(&mut stream).await {
-        Ok(req) => actor.lock().map_or_else(
-            |_| IpcResponse::Error {
-                code: "lock_poisoned".to_owned(),
-                message: "actor lock poisoned".to_owned(),
-            },
-            |mut guard| guard.handle_request(req),
-        ),
-        Err(err) => IpcResponse::Error {
-            code: "frame_error".to_owned(),
-            message: err.to_string(),
-        },
-    };
-    if let Err(err) = write_response_frame(&mut stream, &response).await {
-        tracing::warn!(error = %err, "ipc_write_failed");
-    }
-}
-
 fn step_frame(
     actor: &Arc<Mutex<HeadlessActor>>,
     headless_gpu: &mut Option<HeadlessOutput>,
@@ -190,7 +170,12 @@ fn step_frame(
             guard.apply_external_event(ev, false);
         }
         guard.tick(TICK_DT_S);
-        (guard.state().clone(), guard.take_pending_vrm())
+        let new_vrm = if headless_gpu.is_some() {
+            guard.take_pending_vrm()
+        } else {
+            None
+        };
+        (guard.state().clone(), new_vrm)
     };
     if let Some(out) = headless_gpu {
         if let Some(asset) = new_vrm {
@@ -231,13 +216,26 @@ fn preload_avatar(actor: &Arc<Mutex<HeadlessActor>>, path: &std::path::Path) {
 
 #[cfg(test)]
 mod tests {
-    use super::create_shared_actor;
+    use vstrem_adapters::build_synthetic_vrm_glb;
+
+    use super::{InputAdapters, create_shared_actor, preload_avatar, step_frame};
 
     #[test]
-    fn creates_shared_actor_with_default_state() {
+    fn step_frame_in_external_preview_mode_preserves_pending_vrm() -> std::io::Result<()> {
+        let tmp =
+            std::path::PathBuf::from(format!("/tmp/vstrem-pending-{}.vrm", std::process::id()));
+        std::fs::write(&tmp, build_synthetic_vrm_glb())?;
         let actor = create_shared_actor(None);
-        if let Ok(guard) = actor.lock() {
-            assert!(guard.state().avatar.is_none());
-        }
+        preload_avatar(&actor, &tmp);
+        let mut inputs = InputAdapters::open();
+        step_frame(&actor, &mut None, &mut inputs);
+        let loaded_name = actor
+            .lock()
+            .ok()
+            .and_then(|mut guard| guard.take_pending_vrm())
+            .map(|asset| asset.metadata.name);
+        std::fs::remove_file(&tmp)?;
+        assert_eq!(loaded_name.as_deref(), Some("SyntheticTestVrm"));
+        Ok(())
     }
 }

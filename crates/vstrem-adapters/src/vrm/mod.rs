@@ -2,6 +2,7 @@
 
 pub mod bones;
 pub mod loader;
+mod mesh_read;
 pub mod parse_ext;
 mod schema;
 mod schema_vrm0x;
@@ -13,5 +14,5 @@ pub use self::parse_ext::{ParsedVrmExtensions, parse_vrm_extensions};
 pub use self::synth::build_synthetic_vrm_glb;
 pub use self::types::{
     LoadedVrmAsset, MorphBind, ParsedSpringChain, VrmExpressionBinding, VrmMesh, VrmNode,
-    VrmSkinJoint, VrmVertex,
+    VrmSkinJoint, VrmTexture, VrmVertex,
 };

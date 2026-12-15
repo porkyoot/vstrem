@@ -9,11 +9,11 @@ use crate::vrm::LoadedVrmAsset;
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct SpringJointRuntime {
     parent_node: usize,
-    child_node: usize,
     rest_dir: Vec3,
     bone_length: f32,
     current_tail: Vec3,
     prev_tail: Vec3,
+    initialized: bool,
     stiffness: f32,
     drag_force: f32,
     gravity_power: f32,
@@ -46,11 +46,11 @@ impl SpringBoneSolver {
                 let rest_dir = rest_vec.normalize_or_zero();
                 joints.push(SpringJointRuntime {
                     parent_node,
-                    child_node,
                     rest_dir,
                     bone_length,
-                    current_tail: rest_vec,
-                    prev_tail: rest_vec,
+                    current_tail: Vec3::ZERO,
+                    prev_tail: Vec3::ZERO,
+                    initialized: false,
                     stiffness: chain.stiffness.get(),
                     drag_force: chain.drag_force.get(),
                     gravity_power: chain.gravity_power.get(),
@@ -123,6 +123,12 @@ fn step_single_joint(
     let rest_world_dir = parent_world
         .transform_vector3(joint.rest_dir)
         .normalize_or_zero();
+    if !joint.initialized {
+        let init_tail = head_pos + rest_world_dir * joint.bone_length;
+        joint.current_tail = init_tail;
+        joint.prev_tail = init_tail;
+        joint.initialized = true;
+    }
     let damping = (1.0 - (joint.drag_force * env.damping_scale).clamp(0.0, 0.95)).clamp(0.05, 1.0);
     let velocity = (joint.current_tail - joint.prev_tail) * damping;
     let stiffness_force = rest_world_dir * (joint.stiffness * env.stiffness_scale * 12.0);

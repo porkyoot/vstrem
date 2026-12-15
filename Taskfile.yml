@@ -47,3 +47,53 @@ tasks:
       - task: lint
       - task: audit
       - task: test
+
+  fetch:sample:
+    desc: Download the official VRM 1.0 Seed-san.vrm sample to /tmp/Seed-san.vrm
+    status:
+      - test -f /tmp/Seed-san.vrm
+    cmds:
+      - >-
+        curl -fsSL -o /tmp/Seed-san.vrm
+        https://github.com/vrm-c/vrm-specification/raw/master/samples/Seed-san/vrm/Seed-san.vrm
+
+  run:
+    desc: "Launch vstrem with --preview-window (optional: AVATAR=path.vrm, defaults to /tmp/Seed-san.vrm)"
+    cmds:
+      - task: run:preview
+
+  run:preview:
+    desc: "Launch vstrem VRM engine with PipeWire output and --preview-window"
+    cmds:
+      - >-
+        cargo run --release --bin vstrem -- --preview-window
+        {{if .AVATAR}}--avatar "{{.AVATAR}}"{{else}}--avatar "/tmp/Seed-san.vrm"{{end}}
+        {{.CLI_ARGS}}
+
+  run:headless:
+    desc: "Launch vstrem headless daemon (PipeWire + IPC + OSC, optional: AVATAR=path.vrm)"
+    cmds:
+      - >-
+        cargo run --release --bin vstrem --
+        {{if .AVATAR}}--avatar "{{.AVATAR}}"{{end}}
+        {{.CLI_ARGS}}
+
+  run:tui:
+    desc: Launch the live Solarized ratatui telemetry cockpit (vstremctl top)
+    cmds:
+      - cargo run --release --bin vstremctl -- top {{.CLI_ARGS}}
+
+  run:camd:
+    desc: Launch vstrem-camd webcam tracker emitting VMC OSC to 127.0.0.1:39539
+    cmds:
+      - cargo run --release --bin vstrem-camd -- {{.CLI_ARGS}}
+
+  run:camd:mock:
+    desc: Launch vstrem-camd in deterministic mock 6DoF tracking mode
+    cmds:
+      - cargo run --release --bin vstrem-camd -- --mock {{.CLI_ARGS}}
+
+  ctl:
+    desc: "Run a vstremctl command (e.g. task ctl -- status)"
+    cmds:
+      - cargo run --release --bin vstremctl -- {{.CLI_ARGS}}

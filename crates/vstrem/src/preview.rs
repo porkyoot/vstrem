@@ -15,12 +15,19 @@ use crate::actor::HeadlessActor;
 pub use crate::preview_gpu::PreviewConfig;
 use crate::preview_gpu::{PreviewGpuState, init_preview_gpu, render_and_present};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DragMode {
+    None,
+    Orbit,
+    Pan,
+}
+
 struct PreviewApp {
     config: PreviewConfig,
     actor: Arc<Mutex<HeadlessActor>>,
     event_tx: mpsc::Sender<AppEvent>,
     gpu: Option<PreviewGpuState>,
-    dragging: bool,
+    drag_mode: DragMode,
     last_cursor: Option<(f64, f64)>,
     last_frame: Instant,
 }
@@ -43,7 +50,7 @@ pub fn run_preview_window(
         actor,
         event_tx,
         gpu: None,
-        dragging: false,
+        drag_mode: DragMode::None,
         last_cursor: None,
         last_frame: Instant::now(),
     };
@@ -59,8 +66,7 @@ impl ApplicationHandler for PreviewApp {
         }
         let attrs = Window::default_attributes()
             .with_title("vstrem — Stage 1 VRM Preview")
-            .with_inner_size(LogicalSize::new(self.config.width, self.config.height))
-            .with_transparent(true);
+            .with_inner_size(LogicalSize::new(self.config.width, self.config.height));
         let Ok(window) = event_loop.create_window(attrs).map(Arc::new) else {
             tracing::error!("preview_window_create_failed");
             event_loop.exit();
@@ -84,15 +90,8 @@ impl ApplicationHandler for PreviewApp {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => self.handle_resize(size.width, size.height),
-            WindowEvent::MouseInput {
-                state,
-                button: MouseButton::Left,
-                ..
-            } => {
-                self.dragging = state == ElementState::Pressed;
-                if !self.dragging {
-                    self.last_cursor = None;
-                }
+            WindowEvent::MouseInput { state, button, .. } => {
+                self.handle_mouse_button(button, state);
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.handle_cursor(position.x, position.y);
@@ -123,18 +122,31 @@ impl PreviewApp {
         }
     }
 
+    fn handle_mouse_button(&mut self, button: MouseButton, state: ElementState) {
+        let mode = match button {
+            MouseButton::Left => DragMode::Orbit,
+            MouseButton::Middle => DragMode::Pan,
+            _ => return,
+        };
+        if state == ElementState::Pressed {
+            self.drag_mode = mode;
+        } else if self.drag_mode == mode {
+            self.drag_mode = DragMode::None;
+            self.last_cursor = None;
+        }
+    }
+
     fn handle_cursor(&mut self, x: f64, y: f64) {
-        if !self.dragging {
+        if self.drag_mode == DragMode::None {
             return;
         }
         if let Some((px, py)) = self.last_cursor {
             let dx = f64_delta_to_f32(x - px);
             let dy = f64_delta_to_f32(y - py);
-            if let Err(err) = self.event_tx.try_send(AppEvent::CameraOrbit {
-                delta_yaw: dx * 0.008,
-                delta_pitch: dy * 0.008,
-            }) {
-                tracing::trace!(error = %err, "preview_orbit_channel_full");
+            if let Some(ev) = drag_delta_to_event(self.drag_mode, dx, dy)
+                && let Err(err) = self.event_tx.try_send(ev)
+            {
+                tracing::trace!(error = %err, "preview_drag_channel_full");
             }
         }
         self.last_cursor = Some((x, y));
@@ -167,6 +179,20 @@ impl PreviewApp {
     }
 }
 
+const fn drag_delta_to_event(mode: DragMode, dx: f32, dy: f32) -> Option<AppEvent> {
+    match mode {
+        DragMode::None => None,
+        DragMode::Orbit => Some(AppEvent::CameraOrbit {
+            delta_yaw: dx * 0.008,
+            delta_pitch: dy * 0.008,
+        }),
+        DragMode::Pan => Some(AppEvent::CameraPan {
+            delta_x: -dx * 0.003,
+            delta_y: dy * 0.003,
+        }),
+    }
+}
+
 fn f64_delta_to_f32(delta: f64) -> f32 {
     if !delta.is_finite() {
         return 0.0;
@@ -178,10 +204,12 @@ fn f64_delta_to_f32(delta: f64) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{PreviewConfig, f64_delta_to_f32};
+    use vstrem_domain::AppEvent;
+
+    use super::{DragMode, PreviewConfig, drag_delta_to_event, f64_delta_to_f32};
 
     #[test]
-    fn preview_config_and_delta_conversion_work() {
+    fn preview_config_and_drag_events_work() {
         let cfg = PreviewConfig {
             width: 1280,
             height: 720,
@@ -189,5 +217,14 @@ mod tests {
         assert_eq!(cfg.width, 1280);
         assert!((f64_delta_to_f32(12.5) - 12.5).abs() < 1e-2);
         assert!((f64_delta_to_f32(f64::NAN) - 0.0).abs() < f32::EPSILON);
+        assert!(drag_delta_to_event(DragMode::None, 10.0, 5.0).is_none());
+        assert!(matches!(
+            drag_delta_to_event(DragMode::Orbit, 10.0, 5.0),
+            Some(AppEvent::CameraOrbit { .. })
+        ));
+        assert!(matches!(
+            drag_delta_to_event(DragMode::Pan, 10.0, 5.0),
+            Some(AppEvent::CameraPan { delta_x, delta_y }) if delta_x < 0.0 && delta_y > 0.0
+        ));
     }
 }
