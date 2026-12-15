@@ -1,0 +1,338 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1600, initial-scale=1.0">
+  <title>vstrem — Télémétrie &amp; Système</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002B36',
+        'on-surface': '#EEE8D5',
+        'on-surface-variant': '#93A1A1',
+        'surface-container-low': '#00212B',
+        'surface-container': '#073642',
+        'surface-container-high': '#0D4452',
+        'outline': '#586E75',
+        'outline-variant': '#2C4C54',
+        'primary': '#2AA198',
+        'on-primary': '#002B36',
+        'primary-container': '#0E4D52',
+        'on-primary-container': '#EEE8D5',
+        'secondary': '#268BD2',
+        'on-secondary': '#00222B',
+        'warning': '#B58900',
+        'on-warning': '#002B36',
+        'success': '#859900',
+        'on-success': '#002B36',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'control-h': '56px',
+        'control-h-lg': '64px',
+      },
+      fontFamily: {
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'drawer-slide': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'drawer-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..900,0..1,0..1,0..1&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .font-mono-telemetry { font-family: "Recursive", monospace; font-variation-settings: "MONO" 1, "CASL" 0; font-variant-numeric: tabular-nums; }
+    .checkerboard-stage {
+      background-color: #00212B;
+      background-image:
+        linear-gradient(45deg, #002B36 25%, transparent 25%),
+        linear-gradient(-45deg, #002B36 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #002B36 75%),
+        linear-gradient(-45deg, transparent 75%, #002B36 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <div class="grid grid-cols-[96px_440px_1fr] min-h-[1024px] w-full bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. LEFT COLUMN — M3E Navigation Rail (96px, Système Active + Virtual Cam Toggle) -->
+    <aside class="bg-surface-container border-r border-outline flex flex-col items-center justify-between py-lg px-sm min-h-[1024px]" aria-label="Navigation principale" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col items-center gap-sm w-full">
+        <button type="button" aria-label="Replier le tiroir" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center hover:bg-surface-container-high hover:rounded-full transition-all">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">left_panel_close</span>
+        </button>
+        <button id="vcam-toggle" type="button" role="switch" aria-checked="true" aria-label="Caméra Virtuelle PipeWire" class="w-full min-h-control-h py-xs px-xs rounded-full bg-success text-on-success flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">videocam</span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm leading-none">Cam Virt.</span>
+        </button>
+      </div>
+
+      <nav class="flex flex-col items-center gap-md w-full my-md" aria-label="Catégories studio">
+                <button type="button" data-nav-item="direct" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">live_tv</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Direct</span>
+        </button>
+<button type="button" data-nav-item="avatar" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">accessibility_new</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Avatar</span>
+        </button>
+        <button type="button" data-nav-item="visage" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">sentiment_satisfied</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Visage</span>
+        </button>
+        <button type="button" data-nav-item="ambiance" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">air</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Ambiance</span>
+        </button>
+        <button type="button" data-nav-item="props" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">auto_awesome</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Props &amp; FX</span>
+        </button>
+        <button type="button" data-nav-item="systeme" aria-current="page" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-full bg-primary text-on-primary flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">terminal</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Système</span>
+        </button>
+      </nav>
+
+      <div class="flex flex-col items-center gap-md w-full">
+        <button type="button" aria-label="Basculer le thème sombre ou clair" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center hover:bg-surface-container-high hover:rounded-full transition-all">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dark_mode</span>
+        </button>
+        <button type="button" aria-label="Langue : Français" class="w-full min-h-control-h rounded-full bg-surface text-on-surface border border-outline font-mono-telemetry text-mono-md inline-flex items-center justify-center hover:border-primary transition-colors">
+          <span data-design-text-token="mono-md">FR</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 2. MIDDLE-LEFT COLUMN — Télémétrie & Système (440px, Strict SRP) -->
+    <section class="bg-surface-container border-r border-outline flex flex-col gap-md p-lg overflow-y-auto max-h-[1024px]" aria-label="Télémétrie et système" data-stitch-vh="max-h-[1024px]===max-h-screen">
+      <header class="flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">SYSTÈME • CONFIGURATION</span>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Télémétrie &amp; Système</h1>
+        </div>
+        <span class="px-md py-xs rounded-full bg-surface border border-outline inline-flex items-center gap-xs shrink-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-success inline-block"></span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">Nominal</span>
+        </span>
+      </header>
+
+      <!-- 1) Compact Metric Cards in Monospace Font -->
+      <div class="grid grid-cols-3 gap-sm">
+        <article class="rounded-xl bg-surface border border-outline p-md flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Frame Time</span>
+          <span data-design-text-token="title-md" class="font-mono-telemetry text-title-md text-on-surface">1.8 ms</span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">60.0 FPS</span>
+        </article>
+        <article class="rounded-xl bg-surface border border-outline p-md flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">PipeWire</span>
+          <span data-design-text-token="title-md" class="font-mono-telemetry text-title-md text-on-surface">DMA-BUF</span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">Zero-Copy</span>
+        </article>
+        <article class="rounded-xl bg-surface border border-outline p-md flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">IPC &amp; MCP</span>
+          <span data-design-text-token="title-md" class="font-mono-telemetry text-title-md text-on-surface">Actif</span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">Unix + :8080</span>
+        </article>
+      </div>
+
+      <!-- Port Settings (Exclusive to Système) -->
+      <article class="rounded-xl bg-surface border border-outline p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Ports Réseau</h2>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">127.0.0.1</span>
+        </div>
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="min-h-control-h px-md rounded-md bg-surface-container border border-outline flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">OSC</span>
+            <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">9000</span>
+          </div>
+          <div class="min-h-control-h px-md rounded-md bg-surface-container border border-outline flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">VMC</span>
+            <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">39539</span>
+          </div>
+          <div class="min-h-control-h px-md rounded-md bg-surface-container border border-outline flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">MCP</span>
+            <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">8080</span>
+          </div>
+          <div class="min-h-control-h px-md rounded-md bg-surface-container border border-outline flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">WS</span>
+            <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">8765</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2) Quick Preferences Row -->
+      <article class="rounded-xl bg-surface border border-outline p-md flex flex-col gap-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Préférences Rapides</h2>
+
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Densité</span>
+          <div class="grid grid-cols-2 gap-sm">
+            <button type="button" aria-pressed="false" class="min-h-control-h px-sm rounded-md bg-surface-container text-on-surface border border-outline font-label inline-flex items-center justify-center">
+              <span data-design-text-token="label-md" class="text-label-md font-label">Bureau 48dp</span>
+            </button>
+            <button type="button" aria-pressed="true" class="min-h-control-h px-sm rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center">
+              <span data-design-text-token="label-md" class="text-label-md font-label">Confort VR 64dp</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Thème</span>
+          <div class="grid grid-cols-2 gap-sm">
+            <button type="button" aria-pressed="true" class="min-h-control-h px-sm rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center">
+              <span data-design-text-token="label-md" class="text-label-md font-label">Solarized Sombre</span>
+            </button>
+            <button type="button" aria-pressed="false" class="min-h-control-h px-sm rounded-md bg-surface-container text-on-surface border border-outline font-label inline-flex items-center justify-center">
+              <span data-design-text-token="label-md" class="text-label-md font-label">Solarized Clair</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" role="switch" aria-checked="false" class="w-full min-h-control-h px-md rounded-md bg-surface-container border border-outline flex items-center justify-between">
+          <span data-design-text-token="label-lg" class="text-label-lg font-label text-on-surface">Mouvement réduit (WCAG)</span>
+          <span class="w-14 h-8 rounded-full bg-surface border border-outline p-1 flex items-center justify-start"><span class="w-6 h-6 rounded-full bg-on-surface-variant"></span></span>
+        </button>
+      </article>
+
+      <!-- 3) Log Console Filters (Controls the Main Stage Terminal) -->
+      <article class="rounded-xl bg-surface border border-outline p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Filtres Terminal</h2>
+          <button type="button" class="min-h-control-h px-md rounded-full bg-surface-container text-on-surface border border-outline font-mono-telemetry text-mono-sm inline-flex items-center gap-xs">
+            <span data-design-text-token="mono-sm">Module : Tous</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-xs" role="group" aria-label="Filtrer par niveau de journal">
+          <button type="button" aria-pressed="false" class="min-h-control-h px-sm rounded-md bg-surface-container text-on-surface border border-outline font-mono-telemetry text-mono-sm">TRACE</button>
+          <button type="button" aria-pressed="false" class="min-h-control-h px-sm rounded-md bg-surface-container text-on-surface border border-outline font-mono-telemetry text-mono-sm">DEBUG</button>
+          <button type="button" aria-pressed="true" class="min-h-control-h px-sm rounded-full bg-primary text-on-primary font-mono-telemetry text-mono-sm">INFO</button>
+          <button type="button" aria-pressed="true" class="min-h-control-h px-sm rounded-full bg-warning text-on-warning font-mono-telemetry text-mono-sm">WARN</button>
+          <button type="button" aria-pressed="true" class="min-h-control-h px-sm rounded-full bg-surface-container text-on-surface border border-outline font-mono-telemetry text-mono-sm">ERROR</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 3. RIGHT COLUMN — Dedicated Full-Stage Solarized Terminal + Virtual Cam PiP -->
+    <main class="relative min-h-[1024px] checkerboard-stage overflow-hidden flex items-center justify-center p-lg pb-[96px] pr-[112px]" aria-label="Terminal système en direct" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top-Right Compact Telemetry Pill -->
+      <div class="absolute top-lg right-lg z-20 px-md py-xs rounded-full bg-surface-container/80 backdrop-blur-md border border-outline flex items-center gap-md">
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-primary">speed</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">1.8 ms</span></span>
+        <span class="text-outline">•</span>
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-success">videocam</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">Cam Virt. ON</span></span>
+        <span class="text-outline">•</span>
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-secondary">hub</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">MCP :8080</span></span>
+      </div>
+
+      <!-- Dedicated Solarized Dark Terminal Stage (Replaces Avatar on Système View) -->
+      <div class="relative w-full max-w-[840px] aspect-video rounded-xl bg-surface-container-low border-2 border-primary/80 overflow-hidden flex flex-col shadow-2xl">
+        <!-- Terminal Header Bar -->
+        <div class="px-lg py-sm bg-surface-container border-b border-outline flex items-center justify-between">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">terminal</span>
+            <span data-design-text-token="mono-md" class="font-mono-telemetry text-mono-md text-on-surface">vstrem-daemon • journaux temps réel</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">tty0 • UTF-8</span>
+        </div>
+
+        <!-- Monospace Solarized Log Stream -->
+        <div class="flex-1 p-lg flex flex-col gap-sm font-mono-telemetry text-mono-md overflow-y-auto">
+          <div class="flex items-start gap-md"><span class="text-on-surface-variant shrink-0">06:01:12.041</span><span class="text-primary shrink-0">[INFO]</span><span class="text-on-surface">pipewire: flux DMA-BUF 1600x900 @ 60Hz initialisé (Zero-Copy)</span></div>
+          <div class="flex items-start gap-md"><span class="text-on-surface-variant shrink-0">06:01:12.118</span><span class="text-primary shrink-0">[INFO]</span><span class="text-on-surface">vrm-loader: Aura v2.4 chargé (48 os SpringBone, 52 blendshapes)</span></div>
+          <div class="flex items-start gap-md"><span class="text-on-surface-variant shrink-0">06:01:12.304</span><span class="text-primary shrink-0">[INFO]</span><span class="text-on-surface">mcp-server: écoute sur 127.0.0.1:8080 + socket Unix actif</span></div>
+          <div class="flex items-start gap-md"><span class="text-on-surface-variant shrink-0">06:01:13.002</span><span class="text-secondary shrink-0">[DEBUG]</span><span class="text-on-surface-variant">face-mesh: inférence 468 points (4.2 ms, confiance 98.4%)</span></div>
+          <div class="flex items-start gap-md"><span class="text-on-surface-variant shrink-0">06:01:13.415</span><span class="text-warning shrink-0">[WARN]</span><span class="text-on-surface">osc: gigue réseau +2.1 ms sur UDP :9000</span></div>
+          <div class="flex items-start gap-md"><span class="text-on-surface-variant shrink-0">06:01:14.009</span><span class="text-primary shrink-0">[INFO]</span><span class="text-on-surface">audio-3d: profil binaural 48 kHz synchronisé</span></div>
+          <div class="flex items-start gap-md"><span class="text-on-surface-variant shrink-0">06:01:14.220</span><span class="text-on-surface shrink-0">[TRACE]</span><span class="text-on-surface-variant">render-pass: frame #4812 soumise en 1.8 ms</span></div>
+          <div class="mt-auto pt-sm border-t border-outline/50 flex items-center gap-sm text-primary">
+            <span>vstrem@studio:~$</span>
+            <span class="w-2.5 h-5 bg-primary inline-block"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Independent Bottom-Right Virtual Cam / DMA-BUF PiP -->
+      <aside class="absolute right-lg bottom-lg z-30 w-[224px] aspect-video rounded-xl bg-surface-container-low border-2 border-success overflow-hidden shadow-2xl" aria-label="Aperçu Caméra Virtuelle DMA-BUF">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDqzg6kBiU7srZ_ILC5GHx1vTBek_nFUWeOxxask-3sowtPPcEjFsm8DCJK82RigpUcPycdRS1sSFG2AnKsIE3gWjGUdQrTxU2INbEzVf0RvMAws-D0u24O_I8uoGEeOUuhb--1Bll6gZuROf0VYT1OO3ftGFnIDJUtYDwqgb-7oN2Zz3grKfSmcme3PHNaHu2fEeOZRmc5RewWprHsR_gRTktXeF7vg_IcZpaoXf_t0BDaWl7mF7hz" alt="Sortie Caméra Virtuelle DMA-BUF" class="w-full h-full object-cover">
+        <div class="absolute top-xs left-xs px-sm py-xs rounded-full bg-surface/90 border border-outline flex items-center gap-xs">
+          <span class="w-2 h-2 rounded-full bg-success inline-block"></span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">DMA-BUF</span>
+        </div>
+      </aside>
+
+      <!-- Right-Edge Camera Bar -->
+      <aside class="absolute right-lg top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-md bg-surface-container/80 backdrop-blur-md border border-outline rounded-xl p-sm">
+        <button type="button" class="w-control-h min-h-control-h rounded-full bg-primary text-on-primary flex flex-col items-center justify-center"><span class="material-symbols-outlined text-title-md">view_in_ar</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm leading-none">Persp</span></button>
+        <div class="relative w-16 h-16 rounded-full bg-surface-container-low border-2 border-outline flex items-center justify-center" style="background: radial-gradient(circle at 35% 30%, #0D4452 0%, #00212B 75%);"><svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="32" cy="32" rx="26" ry="10" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse><ellipse cx="32" cy="32" rx="10" ry="26" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse></svg><div class="w-4 h-4 rounded-full bg-primary border-2 border-on-surface absolute" style="left: 38px; top: 26px; transform: translate(-50%, -50%);"></div></div>
+        <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">12°/-6°</span>
+        <button type="button" aria-label="Zoomer" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">add</span></button>
+        <div class="relative w-control-h h-[140px] rounded-full bg-surface border border-outline overflow-hidden flex flex-col justify-end"><div class="w-full bg-primary" style="height: 55%;"></div></div>
+        <button type="button" aria-label="Dézoomer" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">remove</span></button>
+        <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">45°</span>
+      </aside>
+
+      <!-- Bottom Dock with Camera Presets + Quick Expressions & VFX Triggers -->
+      <div class="absolute bottom-lg left-lg right-[260px] z-20 bg-surface-container/80 backdrop-blur-md border border-outline rounded-xl p-sm flex items-center gap-sm flex-wrap" aria-label="Contrôles Terminal">
+        <button type="button" class="min-h-control-h px-md rounded-md bg-surface text-on-surface border border-outline font-label inline-flex items-center gap-xs"><span class="material-symbols-outlined text-title-md">delete_sweep</span><span data-design-text-token="label-md" class="text-label-md font-label">Effacer Journaux</span></button>
+        <button type="button" class="min-h-control-h px-md rounded-md bg-surface text-on-surface border border-outline font-label inline-flex items-center gap-xs"><span class="material-symbols-outlined text-title-md">download</span><span data-design-text-token="label-md" class="text-label-md font-label">Exporter Logs</span></button>
+        <button type="button" class="min-h-control-h px-md rounded-full bg-primary text-on-primary font-label inline-flex items-center gap-xs"><span class="material-symbols-outlined text-title-md">refresh</span><span data-design-text-token="label-md" class="text-label-md font-label">Redémarrer IPC</span></button>
+      </div>
+    </main>
+
+  </div>
+
+
+
+</body></html>

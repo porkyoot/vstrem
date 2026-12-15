@@ -1,0 +1,8 @@
+[tools]
+"github:aptitek/garde-fou" = "0.5.2"
+rust = { version = "1.100.1", components = "clippy,rustfmt" }
+task = "3.55.0"
+cargo-nextest = "0.9.152"
+"github:sourcefrog/cargo-mutants" = "27.1.0"
+cargo-deny = "0.22.3"
+taplo = "0.10.0"

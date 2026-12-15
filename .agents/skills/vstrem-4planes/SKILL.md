@@ -1,0 +1,76 @@
+---
+name: vstrem-4planes
+description: Enforce strict 4-plane architectural separation in vstrem across Fond (Fluent i18n), Mise en page (M3E Nav-Rail layout + accesskit WCAG 2.2), Forme (CIELAB L*a*b* Solarized tokens), and Code/Comportement (pure Functional Core). Use whenever creating or reviewing UI, tokens, locales, or core domain crates in vstrem.
+---
+
+# `vstrem` 4-Plane Separation Architecture
+
+Every module in `vstrem` belongs to **one and only one** architectural plane. Crossing plane boundaries is a structural defect and must be rejected at review and static-analysis time (`garde check`).
+
+## 1. Plane 1 — Fond (Content & i18n)
+
+- **Location**: `locales/*.ftl` (Project Fluent syntax, e.g., `locales/en-US.ftl`, `locales/fr-FR.ftl`).
+- **Rust interface**: strongly typed `I18nKey` enum (and optional typed Fluent arguments) in `vstrem-domain` / `vstrem-ui-layout`.
+- **Invariants**:
+  - **Zero human-readable prose** inside `.rs` files (labels, button captions, tooltips, error explanations, accessible names).
+  - 100% key symmetry across all locale `.ftl` files (`GF062`).
+  - Zero markup/HTML/ANSI escape codes inside `.ftl` values.
+  - Every interactive widget's visible label and `accesskit` accessible name resolves from an `I18nKey`.
+
+## 2. Plane 2 — Mise en page (Spatial Topology & Accessibility)
+
+- **Location**: `crates/vstrem-ui-layout`.
+- **Responsibilities**:
+  - Pure declarative layout tree describing the Material Design 3 Expressive (M3E) shell:
+    - Vertical **`NavRail`** anchored on the left serving the **7 avatar/control menus** (Pose & Respiration, Expressions & Auto-Blink, Vent & SpringBones, Lumière CIELAB, Props attachés, Stage FX d'alertes, Rig Périphériques).
+    - Semantic regions, navigation landmarks, focus order, keyboard shortcuts, and responsive breakpoints.
+  - **WCAG 2.2 AA/AAA semantics via `accesskit`**:
+    - Every node carries an explicit `accesskit::Role`, `I18nKey` accessible name/description, live-region politeness where dynamic, and state flags (selected, expanded, disabled, range min/max/value).
+    - Minimum target size >= 48dp (referenced via semantic token, never raw pixels).
+- **Invariants**:
+  - **Zero colors** (no RGB, no hex, no Lab values — only semantic role identifiers like `SurfaceRole::NavRail`).
+  - **Zero raw pixel numbers** (all spacing, radii, and elevation reference semantic size/density tokens from `vstrem-tokens`).
+  - **Zero I/O, zero GPU/windowing dependencies**: `vstrem-ui-layout` produces pure, diffable layout/accessibility trees testable headlessly.
+
+## 3. Plane 3 — Forme (Visual Tokens & Theme)
+
+- **Location**: `tokens/*.toml` (Single Source of Truth) + `crates/vstrem-tokens` + `crates/vstrem-ui-theme`.
+- **Responsibilities**:
+  - **Solarized palette in CIELAB (`L*a*b*`)** color space (`L*` in `[0.0, 100.0]`, `a*`, `b*`) as the sole canonical chromatic source.
+  - Deterministic, pure conversion from CIELAB `L*a*b*` -> linear sRGB / `wgpu` surface color space (and WCAG contrast ratio / APCA verification at build/test time).
+  - M3E dimensional tokens: spacing scale, corner radii, elevation levels, typography scale, motion/spring curves (expressive damping & stiffness).
+- **Invariants**:
+  - **Zero hardcoded hexadecimal colors** (`#RRGGBB`) in Rust code or UI components.
+  - All color contrast pairs (foreground on surface, focus indicator on surface) are verified by automated property/unit tests against WCAG 2.2 contrast thresholds (4.5:1 text, 3:1 UI/focus).
+  - Theme switching (Solarized Dark / Solarized Light / High Contrast) is a pure function `ThemeMode -> ResolvedTheme`.
+
+## 4. Plane 4 — Code / Comportement (Functional Core)
+
+- **Location**: `crates/vstrem-core` (and pure types in `crates/vstrem-domain`).
+- **Signature**: Haskell-style pure state transition:
+  ```rust
+  pub fn step(state: &AvatarState, event: DomainEvent) -> (AvatarState, SmallVec<[Effect; 8]>)
+  ```
+- **Responsibilities**:
+  - Pure deterministic simulation of the 7 avatar subsystems:
+    1. Pose / Respiration
+    2. Expressions / Auto-Blink / Winks
+    3. Wind / SpringBones
+    4. CIELAB Lighting
+    5. Attached Props
+    6. Autonomous Stage FX Alerts (particles & animated props)
+    7. Peripheral Rig (gamepad / keyboard-mouse)
+- **Invariants**:
+  - **Zero I/O** (no `std::fs`, no `std::net`, no `std::env`, no stdout/stderr).
+  - **Zero `async` / executors / threads**.
+  - **Zero system clock calls** (`Instant::now()`, `SystemTime::now()` are forbidden; time enters strictly as explicit monotonic `DeltaTime` / `TickTimestamp` inside `DomainEvent`).
+  - **Zero randomness from OS** (deterministic seeded PRNG state passed explicitly in `AvatarState` or `DomainEvent` for auto-blink/wind/particles).
+  - All side effects (GPU upload, PipeWire DMA-BUF frame submit, OSC send, tracing/telemetry emit, IPC reply) are returned as declarative `Effect` values executed exclusively by the Imperative Shell (`vstrem-adapters`, binaries).
+
+## Verification Checklist Before Committing
+
+- [ ] No human strings in `.rs`? All UI text uses `I18nKey` backed by `locales/*.ftl`.
+- [ ] No colors or raw `px` literals in `vstrem-ui-layout`?
+- [ ] No hardcoded `#hex` in Rust? All colors originate from `tokens/*.toml` in CIELAB `L*a*b*`.
+- [ ] `vstrem-core` has zero `async`, zero I/O, zero `Instant::now()` / `SystemTime::now()`, and returns `(State, SmallVec<[Effect; N]>)`?
+- [ ] `garde check --staged --format agent` reports 0 violations?

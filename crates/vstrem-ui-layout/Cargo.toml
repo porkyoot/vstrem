@@ -1,0 +1,16 @@
+[package]
+name = "vstrem-ui-layout"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+accesskit.workspace = true
+vstrem-domain.workspace = true
+vstrem-tokens.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

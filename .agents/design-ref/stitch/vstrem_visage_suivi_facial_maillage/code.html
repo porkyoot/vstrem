@@ -1,0 +1,352 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1600, initial-scale=1.0">
+  <title>vstrem — Visage : Suivi Facial &amp; Maillage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002B36',
+        'on-surface': '#EEE8D5',
+        'on-surface-variant': '#93A1A1',
+        'surface-container-low': '#00212B',
+        'surface-container': '#073642',
+        'surface-container-high': '#0D4452',
+        'outline': '#586E75',
+        'outline-variant': '#2C4C54',
+        'primary': '#2AA198',
+        'on-primary': '#002B36',
+        'primary-container': '#0E4D52',
+        'on-primary-container': '#EEE8D5',
+        'secondary': '#268BD2',
+        'on-secondary': '#00222B',
+        'warning': '#B58900',
+        'on-warning': '#002B36',
+        'success': '#859900',
+        'on-success': '#002B36',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'control-h': '56px',
+        'control-h-lg': '64px',
+      },
+      fontFamily: {
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'drawer-slide': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'drawer-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..900,0..1,0..1,0..1&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .font-mono-telemetry { font-family: "Recursive", monospace; font-variation-settings: "MONO" 1, "CASL" 0; font-variant-numeric: tabular-nums; }
+    .checkerboard-stage {
+      background-color: #00212B;
+      background-image:
+        linear-gradient(45deg, #002B36 25%, transparent 25%),
+        linear-gradient(-45deg, #002B36 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #002B36 75%),
+        linear-gradient(-45deg, transparent 75%, #002B36 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <div class="grid grid-cols-[96px_440px_1fr] min-h-[1024px] w-full bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. LEFT COLUMN — M3E Navigation Rail (96px, Visage Active) -->
+    <aside class="bg-surface-container border-r border-outline flex flex-col items-center justify-between py-lg px-sm min-h-[1024px]" aria-label="Navigation principale" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col items-center gap-md w-full">
+        <button type="button" aria-label="Replier le tiroir" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center hover:bg-surface-container-high hover:rounded-full transition-all">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">left_panel_close</span>
+        </button>
+        <button id="vcam-toggle" type="button" role="switch" aria-checked="true" aria-label="Caméra Virtuelle PipeWire" class="w-full min-h-control-h py-xs px-xs rounded-full bg-success text-on-success flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">videocam</span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm leading-none">Cam Virt.</span>
+        </button>
+      </div>
+
+      <nav class="flex flex-col items-center gap-sm w-full my-sm" aria-label="Catégories studio">
+                <button type="button" data-nav-item="direct" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">live_tv</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Direct</span>
+        </button>
+<button type="button" data-nav-item="avatar" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">accessibility_new</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Avatar</span>
+        </button>
+        <button type="button" data-nav-item="visage" aria-current="page" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-full bg-primary text-on-primary flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">sentiment_satisfied</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Visage</span>
+        </button>
+        <button type="button" data-nav-item="ambiance" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">air</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Ambiance</span>
+        </button>
+        <button type="button" data-nav-item="props" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">auto_awesome</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Props &amp; FX</span>
+        </button>
+        <button type="button" data-nav-item="systeme" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">terminal</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Système</span>
+        </button>
+      </nav>
+
+      <div class="flex flex-col items-center gap-md w-full">
+        <button type="button" aria-label="Basculer le thème sombre ou clair" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center hover:bg-surface-container-high hover:rounded-full transition-all">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dark_mode</span>
+        </button>
+        <button type="button" aria-label="Langue : Français" class="w-full min-h-control-h rounded-full bg-surface text-on-surface border border-outline font-mono-telemetry text-mono-md inline-flex items-center justify-center hover:border-primary transition-colors">
+          <span data-design-text-token="mono-md">FR</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 2. MIDDLE-LEFT COLUMN — Full Face Tracking Mode Inspector (440px) -->
+    <section class="bg-surface-container border-r border-outline flex flex-col gap-lg p-xl overflow-y-auto max-h-[1024px]" aria-label="Mode suivi facial complet" data-stitch-vh="max-h-[1024px]===max-h-screen">
+      <header class="flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">VISAGE • SUIVI PLEIN ÉCRAN</span>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Suivi Facial &amp; Maillage</h1>
+        </div>
+        <span class="px-md py-xs rounded-full bg-surface border border-outline inline-flex items-center gap-xs shrink-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-success inline-block"></span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">468/468</span>
+        </span>
+      </header>
+
+      <!-- Sub-View Navigation Chips -->
+      <div class="grid grid-cols-2 gap-md">
+        <button type="button" aria-pressed="false" class="min-h-control-h px-md rounded-md bg-surface text-on-surface border border-outline font-label inline-flex items-center justify-center gap-xs">
+          <span data-design-text-token="label-md" class="text-label-md font-label">Caméra &amp; Seuils</span>
+        </button>
+        <button type="button" aria-pressed="true" class="min-h-control-h px-md rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center gap-xs">
+          <span data-design-text-token="label-md" class="text-label-md font-label">Suivi Plein Écran</span>
+        </button>
+      </div>
+
+      <!-- Card 1: Télémétrie du Maillage Inféré -->
+      <article class="rounded-xl bg-surface border border-outline p-xl flex flex-col gap-md">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Télémétrie du Maillage</h2>
+        <div class="grid grid-cols-3 gap-md">
+          <div class="rounded-md bg-surface-container border border-outline p-md flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Confiance</span>
+            <span data-design-text-token="title-lg" class="font-mono-telemetry text-title-lg text-on-surface">98.4%</span>
+          </div>
+          <div class="rounded-md bg-surface-container border border-outline p-md flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Latence</span>
+            <span data-design-text-token="title-lg" class="font-mono-telemetry text-title-lg text-on-surface">4.2 ms</span>
+          </div>
+          <div class="rounded-md bg-surface-container border border-outline p-md flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Points</span>
+            <span data-design-text-token="title-lg" class="font-mono-telemetry text-title-lg text-on-surface">468</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 2: Zones Faciales Inférées -->
+      <article class="rounded-xl bg-surface border border-outline p-xl flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Zones Faciales Actives</h2>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">Superposition 3D</span>
+        </div>
+
+        <button type="button" role="switch" aria-checked="true" class="w-full min-h-control-h px-lg rounded-full bg-surface-container border border-primary flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Yeux &amp; Regard (Iris)</span>
+          <span class="w-14 h-8 rounded-full bg-primary p-1 flex items-center justify-end"><span class="w-6 h-6 rounded-full bg-on-primary"></span></span>
+        </button>
+
+        <button type="button" role="switch" aria-checked="true" class="w-full min-h-control-h px-lg rounded-full bg-surface-container border border-primary flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Sourcils &amp; Front</span>
+          <span class="w-14 h-8 rounded-full bg-primary p-1 flex items-center justify-end"><span class="w-6 h-6 rounded-full bg-on-primary"></span></span>
+        </button>
+
+        <button type="button" role="switch" aria-checked="true" class="w-full min-h-control-h px-lg rounded-full bg-surface-container border border-primary flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Bouche &amp; Lèvres</span>
+          <span class="w-14 h-8 rounded-full bg-primary p-1 flex items-center justify-end"><span class="w-6 h-6 rounded-full bg-on-primary"></span></span>
+        </button>
+
+        <button type="button" role="switch" aria-checked="true" class="w-full min-h-control-h px-lg rounded-full bg-surface-container border border-primary flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Mâchoire &amp; Joues</span>
+          <span class="w-14 h-8 rounded-full bg-primary p-1 flex items-center justify-end"><span class="w-6 h-6 rounded-full bg-on-primary"></span></span>
+        </button>
+      </article>
+
+      <!-- Card 3: Calibration Neutre -->
+      <article class="rounded-xl bg-surface border border-outline p-xl flex flex-col gap-md">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Calibration Neutre</h2>
+        <div class="grid grid-cols-2 gap-md">
+          <button type="button" class="min-h-control-h px-md rounded-full bg-primary text-on-primary font-label inline-flex items-center justify-center gap-xs">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">center_focus_strong</span>
+            <span data-design-text-token="label-lg" class="text-label-lg font-label">Capturer neutre</span>
+          </button>
+          <button type="button" class="min-h-control-h px-md rounded-md bg-surface-container text-on-surface border border-outline font-label inline-flex items-center justify-center gap-xs">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">restart_alt</span>
+            <span data-design-text-token="label-lg" class="text-label-lg font-label">Réinitialiser</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 3. RIGHT COLUMN — Permanent 3D Preview Stage Canvas (Full Face Tracking + Inferred Mesh Overlay) -->
+    <main class="relative min-h-[1024px] checkerboard-stage overflow-hidden flex items-center justify-center p-lg pb-[96px] pr-[112px]" aria-label="Scène de prévisualisation 3D" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top-Left Dual 3D Gizmos -->
+      <div class="absolute top-lg left-lg z-20 flex items-center gap-md">
+        <div class="bg-surface-container/75 backdrop-blur-md border border-outline rounded-xl p-sm flex items-center gap-md">
+          <div class="relative w-14 h-14 rounded-full bg-surface-container-low border border-outline flex items-center justify-center" style="background: radial-gradient(circle at 35% 30%, #0D4452 0%, #00212B 80%);">
+            <svg viewBox="0 0 56 56" class="w-full h-full"><ellipse cx="28" cy="28" rx="22" ry="9" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse><ellipse cx="28" cy="28" rx="9" ry="22" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse><line x1="28" y1="28" x2="43" y2="41" stroke="#2AA198" stroke-width="2.5" stroke-linecap="round"></line><polygon points="45,43 38,41 42,36" fill="#2AA198"></polygon><line x1="28" y1="28" x2="42" y2="14" stroke="#268BD2" stroke-width="2" stroke-linecap="round"></line><polygon points="44,12 37,14 41,18" fill="#268BD2"></polygon><circle cx="28" cy="28" r="3" fill="#EEE8D5"></circle></svg>
+          </div>
+          <div class="flex flex-col gap-xs pr-xs">
+            <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">Vent 135°</span>
+            <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">Clé 45°</span>
+          </div>
+        </div>
+        <div class="bg-surface-container/75 backdrop-blur-md border border-outline rounded-xl p-sm flex items-center gap-md">
+          <div class="relative w-16 h-16 flex items-center justify-center">
+            <svg viewBox="0 0 64 64" class="w-full h-full -rotate-90 pointer-events-none"><circle cx="32" cy="32" r="29" fill="none" stroke="#00212B" stroke-width="4"></circle><circle cx="32" cy="32" r="29" fill="none" stroke="#EEE8D5" stroke-width="4" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="65.6"></circle></svg>
+            <div class="absolute w-11 h-11 rounded-full border border-outline flex items-center justify-center" style="background: radial-gradient(circle at 35% 32%, rgba(238,232,213,0.45) 0%, transparent 45%), conic-gradient(from 0deg, #2AA198, #268BD2, #6C71C4, #D33682, #CB4B16, #B58900, #859900, #2AA198);"><svg viewBox="0 0 44 44" class="w-full h-full pointer-events-none"><line x1="22" y1="22" x2="34" y2="11" stroke="#EEE8D5" stroke-width="2" stroke-linecap="round"></line><polygon points="36,9 30,11 33,15" fill="#EEE8D5"></polygon><circle cx="22" cy="22" r="2.5" fill="#002B36" stroke="#EEE8D5" stroke-width="1"></circle></svg></div>
+          </div>
+          <div class="flex flex-col gap-xs pr-xs">
+            <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">CIELAB 45°</span>
+            <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">L* 64%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Right Compact Telemetry Pill -->
+      <div class="absolute top-lg right-lg z-20 px-md py-xs rounded-full bg-surface-container/80 backdrop-blur-md border border-outline flex items-center gap-md">
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-primary">face</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">Gros Plan</span></span>
+        <span class="text-outline">•</span>
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-primary">grid_4x4</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">468 pts</span></span>
+        <span class="text-outline">•</span>
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-secondary">speed</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">4.2 ms</span></span>
+        <span class="text-outline">•</span>
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-success">sensors</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">98.4%</span></span>
+      </div>
+
+      <!-- 16:9 Stage Frame: Full Face Close-up + Inferred 3D Mesh Overlay -->
+      <div class="relative w-full max-w-[840px] aspect-video rounded-xl border border-outline/60 overflow-hidden flex items-center justify-center shadow-2xl bg-surface-container-low">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDqzg6kBiU7srZ_ILC5GHx1vTBek_nFUWeOxxask-3sowtPPcEjFsm8DCJK82RigpUcPycdRS1sSFG2AnKsIE3gWjGUdQrTxU2INbEzVf0RvMAws-D0u24O_I8uoGEeOUuhb--1Bll6gZuROf0VYT1OO3ftGFnIDJUtYDwqgb-7oN2Zz3grKfSmcme3PHNaHu2fEeOZRmc5RewWprHsR_gRTktXeF7vg_IcZpaoXf_t0BDaWl7mF7hz" alt="Visage Avatar VRM en gros plan" class="w-full h-full object-cover object-top scale-125 translate-y-6">
+
+        <!-- Detailed Inferred Face Mesh Overlay on Avatar Face -->
+        <svg viewBox="0 0 840 472" class="absolute inset-0 w-full h-full pointer-events-none z-10" aria-hidden="true">
+          <!-- Outer Facial Mesh Polygon -->
+          <polygon points="420,96 346,120 318,196 330,286 372,346 420,368 468,346 510,286 522,196 494,120" fill="none" stroke="#2AA198" stroke-width="1.8" opacity="0.9"></polygon>
+          <!-- Inner Cheek & Forehead Triangulation -->
+          <polyline points="346,120 420,156 494,120" fill="none" stroke="#268BD2" stroke-width="1.4" opacity="0.8"></polyline>
+          <polyline points="318,196 376,184 420,156 464,184 522,196" fill="none" stroke="#2AA198" stroke-width="1.4" opacity="0.8"></polyline>
+          <polyline points="318,196 368,242 420,248 472,242 522,196" fill="none" stroke="#268BD2" stroke-width="1.4" opacity="0.8"></polyline>
+          <polyline points="330,286 382,292 420,282 458,292 510,286" fill="none" stroke="#2AA198" stroke-width="1.4" opacity="0.8"></polyline>
+          <polyline points="372,346 420,316 468,346" fill="none" stroke="#268BD2" stroke-width="1.4" opacity="0.8"></polyline>
+          <line x1="420" y1="96" x2="420" y2="368" stroke="#2AA198" stroke-width="1.4" stroke-dasharray="6 4" opacity="0.75"></line>
+          <!-- Eyes & Iris Vectors -->
+          <ellipse cx="376" cy="202" rx="26" ry="12" fill="rgba(42,161,152,0.12)" stroke="#EEE8D5" stroke-width="2"></ellipse>
+          <ellipse cx="464" cy="202" rx="26" ry="12" fill="rgba(42,161,152,0.12)" stroke="#EEE8D5" stroke-width="2"></ellipse>
+          <circle cx="376" cy="202" r="5" fill="#2AA198"></circle>
+          <circle cx="464" cy="202" r="5" fill="#2AA198"></circle>
+          <!-- Eyebrows -->
+          <path d="M 342 174 Q 376 156 406 172" fill="none" stroke="#2AA198" stroke-width="2.5" stroke-linecap="round"></path>
+          <path d="M 434 172 Q 464 156 498 174" fill="none" stroke="#2AA198" stroke-width="2.5" stroke-linecap="round"></path>
+          <!-- Nose & Mouth -->
+          <polyline points="420,196 408,248 420,256 432,248 420,196" fill="none" stroke="#EEE8D5" stroke-width="1.5" opacity="0.85"></polyline>
+          <path d="M 382 292 Q 420 318 458 292 Q 420 302 382 292 Z" fill="rgba(42,161,152,0.28)" stroke="#EEE8D5" stroke-width="2"></path>
+          <!-- Landmark Nodes -->
+          <circle cx="420" cy="96" r="4" fill="#2AA198"></circle>
+          <circle cx="346" cy="120" r="3.5" fill="#268BD2"></circle>
+          <circle cx="494" cy="120" r="3.5" fill="#268BD2"></circle>
+          <circle cx="318" cy="196" r="4" fill="#2AA198"></circle>
+          <circle cx="522" cy="196" r="4" fill="#2AA198"></circle>
+          <circle cx="382" cy="292" r="4" fill="#EEE8D5"></circle>
+          <circle cx="458" cy="292" r="4" fill="#EEE8D5"></circle>
+          <circle cx="420" cy="368" r="4" fill="#2AA198"></circle>
+        </svg>
+
+        <div class="absolute top-md left-md z-20 px-md py-xs rounded-full bg-surface-container/80 backdrop-blur-sm border border-outline flex items-center gap-sm">
+          <span class="material-symbols-outlined text-title-md text-primary">grid_on</span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">Mode Suivi Visage • Maillage 468 pts superposé</span>
+        </div>
+      </div>
+      <!-- Independent Bottom-Right Virtual Cam / DMA-BUF PiP -->
+      <aside class="absolute right-lg bottom-lg z-30 w-[224px] aspect-video rounded-xl bg-surface-container-low border-2 border-success overflow-hidden shadow-2xl" aria-label="Aperçu Caméra Virtuelle DMA-BUF">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDqzg6kBiU7srZ_ILC5GHx1vTBek_nFUWeOxxask-3sowtPPcEjFsm8DCJK82RigpUcPycdRS1sSFG2AnKsIE3gWjGUdQrTxU2INbEzVf0RvMAws-D0u24O_I8uoGEeOUuhb--1Bll6gZuROf0VYT1OO3ftGFnIDJUtYDwqgb-7oN2Zz3grKfSmcme3PHNaHu2fEeOZRmc5RewWprHsR_gRTktXeF7vg_IcZpaoXf_t0BDaWl7mF7hz" alt="Sortie Caméra Virtuelle DMA-BUF" class="w-full h-full object-cover">
+        <div class="absolute top-xs left-xs px-sm py-xs rounded-full bg-surface/90 border border-outline flex items-center gap-xs">
+          <span class="w-2 h-2 rounded-full bg-success inline-block"></span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">DMA-BUF</span>
+        </div>
+      </aside>
+
+      <!-- Right-Edge Camera Bar -->
+      <aside class="absolute right-lg top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-md bg-surface-container/80 backdrop-blur-md border border-outline rounded-xl p-sm">
+        <button type="button" class="w-control-h min-h-control-h rounded-full bg-primary text-on-primary flex flex-col items-center justify-center"><span class="material-symbols-outlined text-title-md">view_in_ar</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm leading-none">Persp</span></button>
+        <div class="relative w-16 h-16 rounded-full bg-surface-container-low border-2 border-outline flex items-center justify-center" style="background: radial-gradient(circle at 35% 30%, #0D4452 0%, #00212B 75%);"><svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="32" cy="32" rx="26" ry="10" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse><ellipse cx="32" cy="32" rx="10" ry="26" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse></svg><div class="w-4 h-4 rounded-full bg-primary border-2 border-on-surface absolute" style="left: 32px; top: 30px; transform: translate(-50%, -50%);"></div></div>
+        <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">0°/0°</span>
+        <button type="button" aria-label="Zoomer" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">add</span></button>
+        <div class="relative w-control-h h-[140px] rounded-full bg-surface border border-outline overflow-hidden flex flex-col justify-end"><div class="w-full bg-primary" style="height: 82%;"></div></div>
+        <button type="button" aria-label="Dézoomer" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">remove</span></button>
+        <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">28°</span>
+      </aside>
+
+      <!-- Bottom Dock -->
+      <div class="absolute bottom-lg left-lg right-[260px] z-20 bg-surface-container/80 backdrop-blur-md border border-outline rounded-xl p-sm flex items-center gap-sm flex-wrap" aria-label="Contrôle Maillage Facial">
+        <span class="min-h-control-h px-md rounded-md bg-surface text-on-surface border border-outline font-mono-telemetry text-mono-sm inline-flex items-center">468/468 pts • 98.4%</span>
+        <button type="button" class="min-h-control-h px-md rounded-full bg-primary text-on-primary font-label inline-flex items-center gap-xs"><span class="material-symbols-outlined text-title-md">center_focus_strong</span><span data-design-text-token="label-md" class="text-label-md font-label">Capturer Neutre</span></button>
+        <button type="button" class="min-h-control-h px-md rounded-md bg-surface text-on-surface border border-outline font-label inline-flex items-center"><span data-design-text-token="label-md" class="text-label-md font-label">Réinit.</span></button>
+      </div>
+    </main>
+
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,49 @@
+---
+version: "3"
+
+tasks:
+  fmt:
+    desc: Verify Rust and TOML formatting without modifying files
+    cmds:
+      - cargo fmt --all -- --check
+      - taplo fmt --check
+
+  fmt:fix:
+    desc: Format Rust and TOML files in place
+    cmds:
+      - cargo fmt --all
+      - taplo fmt
+
+  lint:
+    desc: Run Clippy with -D warnings and full Garde-fou static analysis
+    cmds:
+      - cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - garde check
+
+  audit:
+    desc: Audit dependencies, licenses, advisories, and sources with cargo-deny
+    cmds:
+      - cargo deny check
+
+  test:
+    desc: Run workspace test suite with cargo-nextest
+    cmds:
+      - cargo nextest run --workspace --all-targets --all-features
+
+  mutants:
+    desc: Run mutation testing requiring 0 surviving mutants (100% kill rate)
+    cmds:
+      - cargo mutants --output mutants.out --no-shuffle
+
+  check:staged:
+    desc: Run fast incremental Garde-fou check on staged Git changes
+    cmds:
+      - garde check --staged --format agent
+
+  check:
+    desc: Run full quality gate (fmt, lint, audit, test)
+    cmds:
+      - task: fmt
+      - task: lint
+      - task: audit
+      - task: test

@@ -1,0 +1,15 @@
+[package]
+name = "vstrem-ui-theme"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vstrem-tokens.workspace = true
+vstrem-ui-layout.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

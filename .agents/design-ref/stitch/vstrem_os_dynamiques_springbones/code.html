@@ -1,0 +1,322 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1600, initial-scale=1.0">
+  <title>vstrem — Os Dynamiques (SpringBones)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002B36',
+        'on-surface': '#EEE8D5',
+        'on-surface-variant': '#93A1A1',
+        'surface-container-low': '#00212B',
+        'surface-container': '#073642',
+        'surface-container-high': '#0D4452',
+        'outline': '#586E75',
+        'outline-variant': '#2C4C54',
+        'primary': '#2AA198',
+        'on-primary': '#002B36',
+        'primary-container': '#0E4D52',
+        'on-primary-container': '#EEE8D5',
+        'secondary': '#268BD2',
+        'on-secondary': '#00222B',
+        'warning': '#B58900',
+        'on-warning': '#002B36',
+        'success': '#859900',
+        'on-success': '#002B36',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'control-h': '56px',
+        'control-h-lg': '64px',
+      },
+      fontFamily: {
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'drawer-slide': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'drawer-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..900,0..1,0..1,0..1&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .font-mono-telemetry { font-family: "Recursive", monospace; font-variation-settings: "MONO" 1, "CASL" 0; font-variant-numeric: tabular-nums; }
+    .checkerboard-stage {
+      background-color: #00212B;
+      background-image:
+        linear-gradient(45deg, #002B36 25%, transparent 25%),
+        linear-gradient(-45deg, #002B36 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #002B36 75%),
+        linear-gradient(-45deg, transparent 75%, #002B36 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+    .avatar-blend {
+      -webkit-mask-image: radial-gradient(ellipse 68% 85% at 50% 52%, #000 58%, transparent 98%);
+      mask-image: radial-gradient(ellipse 68% 85% at 50% 52%, #000 58%, transparent 98%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <div class="grid grid-cols-[96px_440px_1fr] min-h-[1024px] w-full bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. LEFT COLUMN — M3E Navigation Rail (96px, Avatar Active) -->
+    <aside class="bg-surface-container border-r border-outline flex flex-col items-center justify-between py-lg px-sm min-h-[1024px]" aria-label="Navigation principale" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col items-center gap-md w-full">
+        <button type="button" aria-label="Replier le tiroir" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center hover:bg-surface-container-high hover:rounded-full transition-all">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">left_panel_close</span>
+        </button>
+        <button id="vcam-toggle" type="button" role="switch" aria-checked="true" aria-label="Caméra Virtuelle PipeWire" class="w-full min-h-control-h py-xs px-xs rounded-full bg-success text-on-success flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">videocam</span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm leading-none">Cam Virt.</span>
+        </button>
+      </div>
+
+      <nav class="flex flex-col items-center gap-sm w-full my-sm" aria-label="Catégories studio">
+                <button type="button" data-nav-item="direct" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">live_tv</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center truncate max-w-full">Direct</span>
+        </button>
+<button type="button" data-nav-item="avatar" aria-current="page" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-full bg-primary text-on-primary flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">accessibility_new</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center">Avatar</span>
+        </button>
+        <button type="button" data-nav-item="visage" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">sentiment_satisfied</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center">Visage</span>
+        </button>
+        <button type="button" data-nav-item="ambiance" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">air</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center">Ambiance</span>
+        </button>
+        <button type="button" data-nav-item="props" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">auto_awesome</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center">Props &amp; FX</span>
+        </button>
+        <button type="button" data-nav-item="systeme" class="nav-rail-item w-full min-h-control-h py-xs px-xs rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex flex-col items-center justify-center gap-xs transition-all">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">terminal</span>
+          <span data-design-text-token="label-md" class="text-label-md font-label text-center">Système</span>
+        </button>
+      </nav>
+
+      <div class="flex flex-col items-center gap-md w-full">
+        <button type="button" aria-label="Basculer le thème sombre ou clair" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center hover:bg-surface-container-high hover:rounded-full transition-all">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dark_mode</span>
+        </button>
+        <button type="button" aria-label="Langue : Français" class="w-full min-h-control-h rounded-full bg-surface text-on-surface border border-outline font-mono-telemetry text-mono-md inline-flex items-center justify-center hover:border-primary transition-colors">
+          <span data-design-text-token="mono-md">FR</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 2. MIDDLE-LEFT COLUMN — Dynamic Bones Hierarchy + Springiness + Wind (440px) -->
+    <section class="bg-surface-container border-r border-outline flex flex-col gap-lg p-xl overflow-y-auto max-h-[1024px]" aria-label="Configuration des os dynamiques" data-stitch-vh="max-h-[1024px]===max-h-screen">
+      <header class="flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">AVATAR • SPRINGBONES</span>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Os Dynamiques</h1>
+        </div>
+        <button type="button" class="min-h-control-h px-lg rounded-full bg-surface text-on-surface border border-outline font-label inline-flex items-center justify-center gap-sm hover:bg-warning hover:text-on-warning hover:border-warning transition-colors shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">restart_alt</span>
+          <span data-design-text-token="label-lg" class="text-label-lg font-label">Réinitialiser</span>
+        </button>
+      </header>
+
+      <!-- Card 1: Hiérarchie des os dynamiques -->
+      <article class="rounded-xl bg-surface border border-outline p-xl flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Hiérarchie Active</h2>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-primary">30 / 48 os</span>
+        </div>
+
+        <button type="button" aria-pressed="true" class="min-h-control-h px-lg rounded-full bg-primary text-on-primary flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md">Cheveux Arrière (18 os)</span>
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">check_circle</span>
+        </button>
+
+        <button type="button" aria-pressed="true" class="min-h-control-h px-lg rounded-md bg-surface-container text-on-surface border border-primary flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md">Mèches Latérales (12 os)</span>
+          <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">check_circle</span>
+        </button>
+
+        <button type="button" aria-pressed="false" class="min-h-control-h px-lg rounded-md bg-surface-container text-on-surface border border-outline flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md">Veste &amp; Col (10 os)</span>
+          <span class="material-symbols-outlined text-title-lg text-on-surface-variant" aria-hidden="true">radio_button_unchecked</span>
+        </button>
+
+        <button type="button" aria-pressed="false" class="min-h-control-h px-lg rounded-md bg-surface-container text-on-surface border border-outline flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md">Accessoires (8 os)</span>
+          <span class="material-symbols-outlined text-title-lg text-on-surface-variant" aria-hidden="true">radio_button_unchecked</span>
+        </button>
+      </article>
+
+      <!-- Card 2: Paramètres de Ressort (Springiness) & Vent -->
+      <article class="rounded-xl bg-surface border border-outline p-xl flex flex-col gap-lg">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Élasticité &amp; Vent</h2>
+
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Raideur (Stiffness)</span><span data-design-text-token="mono-md" class="font-mono-telemetry text-mono-md text-primary">68%</span></div>
+          <div class="flex items-center gap-md">
+            <button type="button" aria-label="Diminuer raideur" class="w-control-h h-control-h shrink-0 rounded-md bg-surface-container text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">remove</span></button>
+            <div class="relative flex-1 h-control-h rounded-full bg-surface-container border border-outline overflow-hidden flex items-center"><div class="h-full bg-primary" style="width: 68%;"></div><div class="w-1.5 h-8 rounded-full bg-on-surface mx-1 shrink-0"></div></div>
+            <button type="button" aria-label="Augmenter raideur" class="w-control-h h-control-h shrink-0 rounded-md bg-surface-container text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">add</span></button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Amortissement (Drag)</span><span data-design-text-token="mono-md" class="font-mono-telemetry text-mono-md text-on-surface">42%</span></div>
+          <div class="flex items-center gap-md">
+            <button type="button" aria-label="Diminuer amortissement" class="w-control-h h-control-h shrink-0 rounded-md bg-surface-container text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">remove</span></button>
+            <div class="relative flex-1 h-control-h rounded-full bg-surface-container border border-outline overflow-hidden flex items-center"><div class="h-full bg-secondary" style="width: 42%;"></div><div class="w-1.5 h-8 rounded-full bg-on-surface mx-1 shrink-0"></div></div>
+            <button type="button" aria-label="Augmenter amortissement" class="w-control-h h-control-h shrink-0 rounded-md bg-surface-container text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">add</span></button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Gravité</span><span data-design-text-token="mono-md" class="font-mono-telemetry text-mono-md text-on-surface">25%</span></div>
+          <div class="flex items-center gap-md">
+            <button type="button" aria-label="Diminuer gravité" class="w-control-h h-control-h shrink-0 rounded-md bg-surface-container text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">remove</span></button>
+            <div class="relative flex-1 h-control-h rounded-full bg-surface-container border border-outline overflow-hidden flex items-center"><div class="h-full bg-warning" style="width: 25%;"></div><div class="w-1.5 h-8 rounded-full bg-on-surface mx-1 shrink-0"></div></div>
+            <button type="button" aria-label="Augmenter gravité" class="w-control-h h-control-h shrink-0 rounded-md bg-surface-container text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">add</span></button>
+          </div>
+        </div>
+
+        <!-- Affected by Wind Toggle + Slider -->
+        <div class="min-h-control-h px-lg rounded-md bg-surface-container border border-outline flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Affecté par le vent</span>
+          <button type="button" role="switch" aria-checked="true" aria-label="Affecté par le vent" class="w-16 h-9 rounded-full bg-primary p-1 inline-flex items-center justify-end">
+            <span class="w-7 h-7 rounded-full bg-on-primary"></span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Sensibilité au vent</span><span data-design-text-token="mono-md" class="font-mono-telemetry text-mono-md text-primary">75%</span></div>
+          <div class="flex items-center gap-md">
+            <button type="button" aria-label="Diminuer sensibilité vent" class="w-control-h h-control-h shrink-0 rounded-md bg-surface-container text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">remove</span></button>
+            <div class="relative flex-1 h-control-h rounded-full bg-surface-container border border-outline overflow-hidden flex items-center"><div class="h-full bg-primary" style="width: 75%;"></div><div class="w-1.5 h-8 rounded-full bg-on-surface mx-1 shrink-0"></div></div>
+            <button type="button" aria-label="Augmenter sensibilité vent" class="w-control-h h-control-h shrink-0 rounded-md bg-surface-container text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">add</span></button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 3. RIGHT COLUMN — Stage Canvas with SpringBone Chain Visualization -->
+    <main class="relative min-h-[1024px] checkerboard-stage overflow-hidden flex items-center justify-center p-lg pb-[96px] pr-[112px]" aria-label="Scène de prévisualisation 3D" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="absolute top-lg left-lg z-20 flex items-center gap-md">
+        <div class="bg-surface-container/75 backdrop-blur-md border border-outline rounded-xl p-sm flex items-center gap-md">
+          <div class="relative w-14 h-14 rounded-full bg-surface-container-low border border-outline flex items-center justify-center" style="background: radial-gradient(circle at 35% 30%, #0D4452 0%, #00212B 80%);"><svg viewBox="0 0 56 56" class="w-full h-full"><ellipse cx="28" cy="28" rx="22" ry="9" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse><ellipse cx="28" cy="28" rx="9" ry="22" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse><line x1="28" y1="28" x2="43" y2="41" stroke="#2AA198" stroke-width="2.5" stroke-linecap="round"></line><polygon points="45,43 38,41 42,36" fill="#2AA198"></polygon><line x1="28" y1="28" x2="42" y2="14" stroke="#268BD2" stroke-width="2" stroke-linecap="round"></line><polygon points="44,12 37,14 41,18" fill="#268BD2"></polygon><circle cx="28" cy="28" r="3" fill="#EEE8D5"></circle></svg></div>
+          <div class="flex flex-col gap-xs pr-xs"><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">Vent 135°</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">Clé 45°</span></div>
+        </div>
+        <div class="bg-surface-container/75 backdrop-blur-md border border-outline rounded-xl p-sm flex items-center gap-md">
+          <div class="relative w-16 h-16 flex items-center justify-center"><svg viewBox="0 0 64 64" class="w-full h-full -rotate-90 pointer-events-none"><circle cx="32" cy="32" r="29" fill="none" stroke="#00212B" stroke-width="4"></circle><circle cx="32" cy="32" r="29" fill="none" stroke="#EEE8D5" stroke-width="4" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="65.6"></circle></svg><div class="absolute w-11 h-11 rounded-full border border-outline flex items-center justify-center" style="background: radial-gradient(circle at 35% 32%, rgba(238,232,213,0.45) 0%, transparent 45%), conic-gradient(from 0deg, #2AA198, #268BD2, #6C71C4, #D33682, #CB4B16, #B58900, #859900, #2AA198);"><svg viewBox="0 0 44 44" class="w-full h-full pointer-events-none"><line x1="22" y1="22" x2="34" y2="11" stroke="#EEE8D5" stroke-width="2" stroke-linecap="round"></line><polygon points="36,9 30,11 33,15" fill="#EEE8D5"></polygon><circle cx="22" cy="22" r="2.5" fill="#002B36" stroke="#EEE8D5" stroke-width="1"></circle></svg></div></div>
+          <div class="flex flex-col gap-xs pr-xs"><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">CIELAB 45°</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">L* 64%</span></div>
+        </div>
+      </div>
+
+      <div class="absolute top-lg right-lg z-20 px-md py-xs rounded-full bg-surface-container/80 backdrop-blur-md border border-outline flex items-center gap-md">
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-primary">videocam</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">60 Hz</span></span>
+        <span class="text-outline">•</span>
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-primary">sentiment_satisfied</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">Sourire</span></span>
+        <span class="text-outline">•</span>
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-secondary">polyline</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">30/48 os</span></span>
+        <span class="text-outline">•</span>
+        <span class="inline-flex items-center gap-xs text-on-surface"><span class="material-symbols-outlined text-title-md text-success">sensors</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm">24 OSC</span></span>
+      </div>
+
+      <!-- 16:9 Stage with Highlighted SpringBone Chains -->
+      <div class="relative w-full max-w-[840px] aspect-video rounded-xl border border-outline/60 overflow-hidden flex items-center justify-center shadow-2xl">
+          <div class="border-r border-b border-on-surface/15"></div><div class="border-r border-b border-on-surface/15"></div><div class="border-b border-on-surface/15"></div>
+          <div class="border-r border-on-surface/15"></div><div class="border-r border-on-surface/15"></div><div></div>
+        </div>
+        <div class="absolute top-md left-md z-20 px-md py-xs rounded-full bg-surface-container/75 backdrop-blur-sm border border-outline flex items-center gap-sm">
+          <span class="material-symbols-outlined text-title-md text-primary">air</span>
+          <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">SpringBones • Vent 75%</span>
+        </div>
+
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDqzg6kBiU7srZ_ILC5GHx1vTBek_nFUWeOxxask-3sowtPPcEjFsm8DCJK82RigpUcPycdRS1sSFG2AnKsIE3gWjGUdQrTxU2INbEzVf0RvMAws-D0u24O_I8uoGEeOUuhb--1Bll6gZuROf0VYT1OO3ftGFnIDJUtYDwqgb-7oN2Zz3grKfSmcme3PHNaHu2fEeOZRmc5RewWprHsR_gRTktXeF7vg_IcZpaoXf_t0BDaWl7mF7hz" alt="Avatar VRM 3D" class="h-full w-auto max-w-none object-contain avatar-blend">
+
+        <!-- Dynamic Hair SpringBone Chain Overlay -->
+        <svg viewBox="0 0 840 472" class="absolute inset-0 w-full h-full pointer-events-none z-20">
+          <!-- Left Hair Chain -->
+          <path d="M 370 110 Q 350 180 338 250 T 325 320" fill="none" stroke="#2AA198" stroke-width="2.5" stroke-dasharray="5 3"></path>
+          <circle cx="370" cy="110" r="5" fill="#2AA198" stroke="#EEE8D5" stroke-width="1.5"></circle>
+          <circle cx="352" cy="180" r="5" fill="#2AA198" stroke="#EEE8D5" stroke-width="1.5"></circle>
+          <circle cx="338" cy="250" r="5" fill="#2AA198" stroke="#EEE8D5" stroke-width="1.5"></circle>
+          <circle cx="325" cy="320" r="5" fill="#2AA198" stroke="#EEE8D5" stroke-width="1.5"></circle>
+          <!-- Right Hair Chain -->
+          <path d="M 470 110 Q 490 180 502 250 T 518 320" fill="none" stroke="#268BD2" stroke-width="2.5" stroke-dasharray="5 3"></path>
+          <circle cx="470" cy="110" r="5" fill="#268BD2" stroke="#EEE8D5" stroke-width="1.5"></circle>
+          <circle cx="488" cy="180" r="5" fill="#268BD2" stroke="#EEE8D5" stroke-width="1.5"></circle>
+          <circle cx="502" cy="250" r="5" fill="#268BD2" stroke="#EEE8D5" stroke-width="1.5"></circle>
+          <circle cx="518" cy="320" r="5" fill="#268BD2" stroke="#EEE8D5" stroke-width="1.5"></circle>
+        </svg>
+      </main></div>
+
+      <aside class="absolute right-lg top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-md bg-surface-container/80 backdrop-blur-md border border-outline rounded-xl p-sm">
+        <button type="button" class="w-control-h min-h-control-h rounded-full bg-primary text-on-primary flex flex-col items-center justify-center"><span class="material-symbols-outlined text-title-md">view_in_ar</span><span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm leading-none">Persp</span></button>
+        <div class="relative w-16 h-16 rounded-full bg-surface-container-low border-2 border-outline flex items-center justify-center" style="background: radial-gradient(circle at 35% 30%, #0D4452 0%, #00212B 75%);"><svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="32" cy="32" rx="26" ry="10" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse><ellipse cx="32" cy="32" rx="10" ry="26" fill="none" stroke="#586E75" stroke-width="1" opacity="0.6"></ellipse></svg><div class="w-4 h-4 rounded-full bg-primary border-2 border-on-surface absolute" style="left: 38px; top: 26px; transform: translate(-50%, -50%);"></div></div>
+        <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface-variant">12°/-6°</span>
+        <button type="button" aria-label="Zoomer" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">add</span></button>
+        <div class="relative w-control-h h-[140px] rounded-full bg-surface border border-outline overflow-hidden flex flex-col justify-end"><div class="w-full bg-primary" style="height: 55%;"></div></div>
+        <button type="button" aria-label="Dézoomer" class="w-control-h h-control-h rounded-md bg-surface text-on-surface border border-outline inline-flex items-center justify-center"><span class="material-symbols-outlined text-headline-md">remove</span></button>
+        <span data-design-text-token="mono-sm" class="font-mono-telemetry text-mono-sm text-on-surface">45°</span>
+      </aside>
+
+      <div class="absolute bottom-lg left-lg right-[260px] z-20 bg-surface-container/80 backdrop-blur-md border border-outline rounded-xl p-sm flex items-center gap-sm flex-wrap" aria-label="Physique SpringBones">
+        <span class="min-h-control-h px-md rounded-full bg-primary text-on-primary font-label inline-flex items-center"><span data-design-text-token="label-md" class="text-label-md font-label">Cheveux</span></span>
+        <button type="button" class="min-h-control-h px-md rounded-md bg-surface text-on-surface border border-outline font-label inline-flex items-center"><span data-design-text-token="label-md" class="text-label-md font-label">Vêtements</span></button>
+        <button type="button" class="min-h-control-h px-md rounded-md bg-surface text-on-surface border border-outline font-label inline-flex items-center"><span data-design-text-token="label-md" class="text-label-md font-label">Tester Vent</span></button>
+      </div>
+    
+  
+
+
+</body></html>

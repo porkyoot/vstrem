@@ -1,0 +1,17 @@
+[package]
+name = "vstrem-telemetry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+crossterm.workspace = true
+ratatui.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tui-logger.workspace = true
+vstrem-tokens.workspace = true
+
+[lints]
+workspace = true
