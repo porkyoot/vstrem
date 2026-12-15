@@ -103,7 +103,9 @@ pub fn lab_to_ansi(color: LabColor) -> AnsiColor {
     }
 }
 
-fn lab_to_tui(color: LabColor) -> TuiColor {
+/// Converts a CIELAB token to a `ratatui` RGB color for TUI widgets.
+#[must_use]
+pub fn lab_to_tui(color: LabColor) -> TuiColor {
     let rgb = color.to_srgb8();
     TuiColor::Rgb(rgb.r, rgb.g, rgb.b)
 }

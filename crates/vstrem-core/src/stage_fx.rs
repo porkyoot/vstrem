@@ -48,6 +48,11 @@ pub fn spawn(fx: &mut StageFxState, rng: &mut RngState, spec: StageFxSpawn) {
     });
 }
 
+/// Clears all active Stage FX instances immediately.
+pub fn clear(fx: &mut StageFxState) {
+    fx.active.clear();
+}
+
 /// Integrates active Stage FX motion and purges instances whose `ttl_ms` reaches zero.
 pub fn tick(fx: &mut StageFxState, seconds: f32, elapsed_ms: u32) {
     if !seconds.is_finite() || seconds < 0.0 {
@@ -69,7 +74,7 @@ mod tests {
     use vstrem_domain::{RngState, StageFxKind, StageFxState};
     use vstrem_tokens::{LabColor, TokenError};
 
-    use super::{StageFxSpawn, spawn, tick};
+    use super::{StageFxSpawn, clear, spawn, tick};
 
     fn assert_kind_kinematics(last: &vstrem_domain::StageFxInstance, rx: f32, rz: f32) {
         match last.kind {
@@ -172,6 +177,19 @@ mod tests {
         assert!((fx.active[0].position.y - (y0 + 0.08)).abs() < 1e-5);
 
         tick(&mut fx, 0.1, 100);
+        assert_eq!(fx.active.len(), 0);
+
+        spawn(
+            &mut fx,
+            &mut rng,
+            StageFxSpawn {
+                kind: StageFxKind::Sparkles,
+                tint,
+                ttl_ms: 500,
+            },
+        );
+        assert_eq!(fx.active.len(), 1);
+        clear(&mut fx);
         assert_eq!(fx.active.len(), 0);
         Ok(())
     }

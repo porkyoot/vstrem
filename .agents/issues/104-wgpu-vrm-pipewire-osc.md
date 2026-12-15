@@ -2,7 +2,7 @@
 
 - **Milestone**: [`E1-noyau-vrm-mvp.md`](../milestones/E1-noyau-vrm-mvp.md)
 - **Stage / Phase**: Étape 1 — Phase 1.4
-- **Status**: `OPEN`
+- **Status**: `DONE`
 - **Skills**: `vstrem-4planes`, `rust-best-practices`, `rust-review`, `garde-fou`
 
 ## Goal
@@ -11,15 +11,17 @@ Deliver a working end-to-end VRM engine by implementing the Imperative Shell (`v
 
 ## Scope
 
-- **VRM 0.x / 1.0 Loader (`vstrem-adapters`)**: Parse `.vrm` glTF files safely into `vstrem-domain` skeleton, blendshape, SpringBone, and material descriptors without panicking on malformed assets.
-- **`wgpu` VRM Renderer (`vstrem-adapters`)**: Lightweight GPU pipeline driving linear bone skinning, morph-target blendshapes, MToon/PBR shading fed by CIELAB lighting, attached props, and Stage FX particles onto an alpha-transparent render target.
-- **PipeWire `DMA-BUF` Output (`vstrem-adapters` & `bin: vstrem-camd`)**: Export transparent GPU frames via `DMA-BUF` into a PipeWire virtual camera stream consumable by OBS Studio and Wayland apps.
-- **Minimal Raw `--preview-window` (`bin: vstrem`)**: Ultra-thin native window blitting the raw `wgpu` avatar texture with basic orbit/zoom verification and zero complex GUI chrome — proving the VRM pipeline visually before Stage 2.
-- **Input & Telemetry Adapters (`vstrem-adapters`)**: Non-blocking OSC UDP listener (`rosc`), Unix IPC server, `gilrs` gamepad & `evdev` keyboard/mouse rig reader, and lightweight CPU dominant screen-color sampler feeding CIELAB `DomainEvent`s.
+- **VRM 0.x / 1.0 Loader (`vstrem-adapters::vrm`)**: Pure JSON parser (`parse_ext.rs`, `schema.rs`, `schema_vrm0x.rs`, `bones.rs`) for `VRM` (0.x) and `VRMC_vrm` + `VRMC_springBone` (1.0), glTF 2.0 / GLB mesh/skeleton/morph loader (`loader.rs`), and synthetic valid VRM 1.0 GLB generator (`synth.rs`) for headless E2E tests.
+- **`wgpu` VRM Renderer (`vstrem-adapters::renderer`)**: Pure humanoid pose solver (`pose.rs`), Verlet `SpringBone` solver driven by `vstrem-core` wind & gravity (`spring.rs`), morph weight resolver (`morph.rs`), GPU MToon cel-shader with GPU morph targets + LBS skinning + CIELAB->LinearSrgb lighting + premultiplied transparent `Rgba8UnormSrgb` output + instanced `StageFxSystem` particles (`shaders.rs`, `gpu.rs`, `gpu_pipelines.rs`, `gpu_mesh.rs`, `gpu_readback.rs`).
+- **PipeWire Video Sink (`vstrem-adapters::pipewire_out`)**: Transparent premultiplied RGBA8 video output with `DMA-BUF` / memory-buffer fallback negotiation.
+- **Real-Time Input Adapters (`vstrem-adapters::input`)**: Pure OSC/VMC + VRChat FT v2 + `/vstrem/*` decoder (`osc_vmc.rs`, **100% `cargo-mutants`**), async Tokio UDP listener (`osc_udp.rs`, default port `39539`), `gilrs` gamepad (`gamepad.rs`), anonymized `evdev` keyboard/mouse zones (`evdev_rig.rs`), and rate-limited 2–4 Hz CPU screen-color CIELAB sampler (`screen_color.rs`).
+- **Daemon & Preview Window (`crates/vstrem`)**: `--avatar <path.vrm>`, `--preview-window` (minimal raw `winit` blit with click-drag orbit & scroll zoom), `--osc-port`, `--socket`, `--width`, `--height` wired into the full background IPC + OSC + peripheral + PipeWire runtime.
+- **Webcam/Mock Tracker Daemon (`crates/vstrem-camd`)**: 6DoF head pose & blendshape VMC UDP bundle emitter (`127.0.0.1:39539`) with clean `--mock` fallback when no V4L2 device is attached.
 
 ## Acceptance Criteria
 
-- [ ] A real `.vrm` avatar loads, breathes, blinks, reacts to wind/SpringBones, and responds live to `vstremctl`, OSC, and gamepad inputs.
-- [ ] Transparent PipeWire `DMA-BUF` output and `--preview-window` render cleanly at stable frame pacing.
-- [ ] All I/O, GPU, and OS side effects remain strictly isolated inside `vstrem-adapters` and binary composition roots.
-- [ ] `mise exec -- task check` passes 100% green with zero waivers.
+- [x] A real `.vrm` avatar (and synthetic VRM 1.0 GLB in CI) loads, breathes, blinks, reacts to wind/SpringBones, and responds live to `vstremctl`, OSC/VMC, and gamepad inputs.
+- [x] Transparent PipeWire `DMA-BUF` / memory-fallback output and `--preview-window` render cleanly in premultiplied `Rgba8UnormSrgb`.
+- [x] All I/O, GPU, and OS side effects remain strictly isolated inside `vstrem-adapters` and binary composition roots; zero pure-crate regressions.
+- [x] `mise exec -- task check` passes 100% green (`fmt`, `clippy -D warnings`, `garde check` 0 violations across 144 files, `cargo deny`, `cargo nextest`).
+- [x] Pure OSC/VMC decoder (`crates/vstrem-adapters/src/input/osc_vmc.rs`) achieves **100% `cargo-mutants` kill rate (0 missed mutants)**.

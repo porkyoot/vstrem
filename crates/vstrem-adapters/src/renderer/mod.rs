@@ -1,0 +1,21 @@
+//! `wgpu` VRM 3D renderer, pure pose/SpringBone/morph solvers, and GPU uniform packing.
+
+pub mod gpu;
+mod gpu_mesh;
+mod gpu_pipelines;
+mod gpu_readback;
+mod gpu_types;
+pub mod morph;
+pub mod pose;
+pub mod shaders;
+pub mod spring;
+pub mod uniforms;
+
+pub use self::gpu::VrmRenderer;
+pub use self::gpu_readback::request_best_adapter;
+pub use self::gpu_types::{RenderConfig, RenderedFrame};
+pub use self::morph::{MAX_MORPH_TARGETS, expression_weight_for_name, resolve_morph_weights};
+pub use self::pose::{
+    MAX_SKIN_BONES, compute_camera_matrices, compute_posed_world_transforms, compute_skin_palette,
+};
+pub use self::spring::SpringBoneSolver;

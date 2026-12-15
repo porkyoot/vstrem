@@ -7,9 +7,9 @@
 | Field | Value |
 | :--- | :--- |
 | **Strategy** | **Core-First MVP VRM** (Stage 1 Headless Core & Runtime -> Stage 2 Split-Stage & VR GUI -> Stage 3 Studio Extensions) |
-| **Active Stage / Milestone** | **E1 — Étape 1 : Le Noyau & Backend Headless Complet** (`OPEN`) |
-| **Next Issue to Execute** | [`103-ipc-cli-tui-mcp.md`](./issues/103-ipc-cli-tui-mcp.md) *(Phase 1.3)* |
-| **Completed Foundations** | **M0** (Quality Fortress) & **M1** (11-crate Workspace DAG, `vstrem-tokens` CIELAB base 100% mutants, `vstrem-telemetry` pipeline) |
+| **Active Stage / Milestone** | **E2 — Étape 2 : Interface Graphique MVP Split-Stage & VR** (`OPEN`) |
+| **Next Issue to Execute** | [`201-ui-4planes-mvp-layout.md`](./issues/201-ui-4planes-mvp-layout.md) *(Phase 2.1)* |
+| **Completed Foundations** | **M0** (Quality Fortress), **M1** (Workspace DAG & CIELAB Base), **E1** (Headless Core, IPC/CLI/TUI/MCP, `wgpu` VRM, PipeWire & `--preview-window`) |
 | **Quality Gate** | `mise exec -- task check` (`fmt`, `lint`, `audit`, `test`) + `garde check` GREEN |
 
 ---
@@ -46,8 +46,8 @@ Before modifying any file in a new session, every agent MUST:
 | :--- | :--- | :--- | :--- |
 | **M0** | Quality Fortress & Governance *(Acquis)* | [`M0-fortress.md`](./milestones/M0-fortress.md) | **DONE** |
 | **M1** | Initial Workspace DAG, CIELAB Base & Telemetry *(Acquis)* | [`M1-workspace-tokens.md`](./milestones/M1-workspace-tokens.md) | **DONE** |
-| **E1** | Étape 1 — Le Noyau & Backend Headless Complet (Phases 1.1–1.4) | [`E1-noyau-vrm-mvp.md`](./milestones/E1-noyau-vrm-mvp.md) | **OPEN** |
-| **E2** | Étape 2 — Interface Graphique MVP Split-Stage & VR (Phases 2.1–2.2) | [`E2-gui-split-stage-mvp.md`](./milestones/E2-gui-split-stage-mvp.md) | PLANNED |
+| **E1** | Étape 1 — Le Noyau & Backend Headless Complet (Phases 1.1–1.4) | [`E1-noyau-vrm-mvp.md`](./milestones/E1-noyau-vrm-mvp.md) | **Completed** |
+| **E2** | Étape 2 — Interface Graphique MVP Split-Stage & VR (Phases 2.1–2.2) | [`E2-gui-split-stage-mvp.md`](./milestones/E2-gui-split-stage-mvp.md) | **OPEN** |
 | **E3** | Étape 3 — Extensions Studio Post-MVP (Phase 3.1) | [`E3-studio-extensions.md`](./milestones/E3-studio-extensions.md) | PLANNED |
 
 ---
@@ -58,9 +58,9 @@ Before modifying any file in a new session, every agent MUST:
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **101** | 1.1 | CIELAB Tokens SSOT & Pure VRM Domain Model | E1 | [`101-tokens-and-vrm-domain.md`](./issues/101-tokens-and-vrm-domain.md) | **DONE** |
 | **102** | 1.2 | Pure Haskell-Style Core Engine (`vstrem-core`) | E1 | [`102-pure-core-engine.md`](./issues/102-pure-core-engine.md) | **DONE** |
-| **103** | 1.3 | IPC, OSC, `vstremctl` CLI, `rmcp` MCP Server & Solarized TUI | E1 | [`103-ipc-cli-tui-mcp.md`](./issues/103-ipc-cli-tui-mcp.md) | **NEXT** |
-| **104** | 1.4 | Imperative Shell (`wgpu` VRM, Transparent PipeWire `DMA-BUF`, OSC/Rig & `--preview-window`) | E1 | [`104-wgpu-vrm-pipewire-osc.md`](./issues/104-wgpu-vrm-pipewire-osc.md) | OPEN |
-| **201** | 2.1 | Pure 4-Plane MVP UI (`taffy` Split-Stage, `accesskit`, CIELAB Theme & Fluent i18n) | E2 | [`201-ui-4planes-mvp-layout.md`](./issues/201-ui-4planes-mvp-layout.md) | OPEN |
+| **103** | 1.3 | IPC, OSC, `vstremctl` CLI, `rmcp` MCP Server & Solarized TUI | E1 | [`103-ipc-cli-tui-mcp.md`](./issues/103-ipc-cli-tui-mcp.md) | **DONE** |
+| **104** | 1.4 | Imperative Shell (`wgpu` VRM, Transparent PipeWire `DMA-BUF`, OSC/Rig & `--preview-window`) | E1 | [`104-wgpu-vrm-pipewire-osc.md`](./issues/104-wgpu-vrm-pipewire-osc.md) | **DONE** |
+| **201** | 2.1 | Pure 4-Plane MVP UI (`taffy` Split-Stage, `accesskit`, CIELAB Theme & Fluent i18n) | E2 | [`201-ui-4planes-mvp-layout.md`](./issues/201-ui-4planes-mvp-layout.md) | **NEXT** |
 | **202** | 2.2 | Thin `egui-wgpu` Split-Stage MVP Painter | E2 | [`202-egui-wgpu-split-stage-mvp.md`](./issues/202-egui-wgpu-split-stage-mvp.md) | OPEN |
 | **301** | 3.1 | Post-MVP Advanced Studio Panels | E3 | [`301-advanced-studio-panels.md`](./issues/301-advanced-studio-panels.md) | PLANNED |
 

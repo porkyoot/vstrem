@@ -1,11 +1,109 @@
-//! Main `vstrem` 3D VRM `VTuber` engine daemon and M3E control panel binary.
+//! Main `vstrem` 3D VRM `VTuber` engine daemon with `PipeWire` output and `--preview-window`.
 
+use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::{Arc, Mutex};
+
+use clap::Parser;
+use tokio::sync::{mpsc, watch};
+use vstrem::actor::HeadlessActor;
+use vstrem::preview::{PreviewConfig, run_preview_window};
+use vstrem::runtime::{RuntimeConfig, create_shared_actor, run_runtime_loop};
+use vstrem_adapters::DEFAULT_OSC_PORT;
+use vstrem_domain::AppEvent;
+use vstrem_ipc::default_socket_path;
 use vstrem_telemetry::{LogLevel, OutputMode, TelemetryConfig, init_global_telemetry};
 
+#[derive(Debug, Parser)]
+#[command(name = "vstrem", version, about = "vstrem 3D VRM VTuber runtime")]
+struct VstremArgs {
+    /// Path to a `.vrm` avatar file to load immediately at startup.
+    #[arg(long)]
+    avatar: Option<PathBuf>,
+    /// Open a minimal raw `winit` preview window displaying the live `wgpu` VRM framebuffer.
+    #[arg(long, default_value_t = false)]
+    preview_window: bool,
+    /// Override the Unix IPC socket path.
+    #[arg(long)]
+    socket: Option<PathBuf>,
+    /// UDP port for incoming OSC/VMC tracking packets.
+    #[arg(long, default_value_t = DEFAULT_OSC_PORT)]
+    osc_port: u16,
+    /// Output frame width in pixels.
+    #[arg(long, default_value_t = 1280)]
+    width: u32,
+    /// Output frame height in pixels.
+    #[arg(long, default_value_t = 720)]
+    height: u32,
+}
+
 fn main() -> ExitCode {
+    let args = VstremArgs::parse();
     let config = TelemetryConfig::new(LogLevel::Info, OutputMode::ConsoleOnly);
-    if init_global_telemetry(&config).is_err() {
+    let Ok(reload_handle) = init_global_telemetry(&config) else {
+        return ExitCode::FAILURE;
+    };
+
+    let runtime_cfg = RuntimeConfig {
+        socket_path: args.socket.unwrap_or_else(default_socket_path),
+        avatar_path: args.avatar,
+        osc_port: args.osc_port,
+        width: args.width,
+        height: args.height,
+        external_preview: args.preview_window,
+    };
+    let actor = create_shared_actor(Some(reload_handle));
+    if args.preview_window {
+        run_with_preview(runtime_cfg, actor)
+    } else {
+        run_headless_daemon(runtime_cfg, actor)
+    }
+}
+
+fn run_with_preview(runtime_cfg: RuntimeConfig, actor: Arc<Mutex<HeadlessActor>>) -> ExitCode {
+    let (ext_tx, ext_rx) = mpsc::channel::<AppEvent>(64);
+    let (shut_tx, shut_rx) = watch::channel(false);
+    let preview_cfg = PreviewConfig {
+        width: runtime_cfg.width,
+        height: runtime_cfg.height,
+    };
+    let bg_actor = Arc::clone(&actor);
+    std::thread::spawn(move || {
+        if let Ok(rt) = tokio::runtime::Runtime::new()
+            && let Err(err) = rt.block_on(run_runtime_loop(runtime_cfg, bg_actor, ext_rx, shut_rx))
+        {
+            tracing::error!(error = %err, "background_runtime_failed");
+        }
+    });
+    let res = run_preview_window(preview_cfg, actor, ext_tx);
+    if let Err(err) = shut_tx.send(true) {
+        tracing::debug!(error = %err, "shutdown_channel_closed");
+    }
+    if let Err(err) = res {
+        tracing::error!(error = %err, "preview_window_failed");
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
+
+fn run_headless_daemon(runtime_cfg: RuntimeConfig, actor: Arc<Mutex<HeadlessActor>>) -> ExitCode {
+    let (_ext_tx, ext_rx) = mpsc::channel::<AppEvent>(64);
+    let (shut_tx, shut_rx) = watch::channel(false);
+    let Ok(rt) = tokio::runtime::Runtime::new() else {
+        return ExitCode::FAILURE;
+    };
+    let run_res = rt.block_on(async move {
+        tokio::spawn(async move {
+            if tokio::signal::ctrl_c().await.is_ok()
+                && let Err(err) = shut_tx.send(true)
+            {
+                tracing::debug!(error = %err, "shutdown_channel_closed");
+            }
+        });
+        run_runtime_loop(runtime_cfg, actor, ext_rx, shut_rx).await
+    });
+    if let Err(err) = run_res {
+        tracing::error!(error = %err, "vstrem_runtime_failed");
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

@@ -5,20 +5,27 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+bytemuck.workspace = true
 evdev.workspace = true
 gilrs.workspace = true
+glam.workspace = true
 gltf.workspace = true
 pipewire.workspace = true
 rosc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 vstrem-core.workspace = true
 vstrem-domain.workspace = true
 vstrem-ipc.workspace = true
 vstrem-telemetry.workspace = true
-vstrem-ui-layout.workspace = true
-vstrem-ui-theme.workspace = true
+vstrem-tokens.workspace = true
 wgpu.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
 
 [lints]
 workspace = true

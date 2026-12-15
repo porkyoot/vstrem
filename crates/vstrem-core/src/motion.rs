@@ -3,7 +3,7 @@
 use core::f32::consts::TAU;
 
 use glam::{EulerRot, Quat, Vec3};
-use vstrem_domain::{MotionState, OscStatus};
+use vstrem_domain::{MotionState, OscStatus, UnitFloat};
 
 const ROOT_POS_LIMIT_M: f32 = 10.0;
 const IDLE_SWAY_RATE_HZ: f32 = 0.12;
@@ -40,6 +40,25 @@ pub fn set_root_pose(motion: &mut MotionState, position: Vec3, rotation: Quat) {
 /// Updates the OSC receiver link status.
 pub const fn set_osc_status(motion: &mut MotionState, status: OscStatus) {
     motion.osc_status = status;
+}
+
+/// Configures procedural breathing cadence (clamped to `[0.05, 2.0]` Hz) and amplitude.
+pub const fn set_breathing(motion: &mut MotionState, rate_hz: f32, amplitude: UnitFloat) {
+    if rate_hz.is_finite() {
+        motion.breathing_rate_hz = rate_hz.clamp(0.05, 2.0);
+    }
+    motion.breathing_amplitude = amplitude;
+}
+
+/// Resets 6DoF pose targets, orientations, and OSC silence timer to neutral identity.
+pub const fn recalibrate(motion: &mut MotionState) {
+    motion.root_position = Vec3::ZERO;
+    motion.root_rotation = Quat::IDENTITY;
+    motion.head_rotation = Quat::IDENTITY;
+    motion.osc_head_target = Quat::IDENTITY;
+    motion.osc_root_target = Vec3::ZERO;
+    motion.osc_root_rotation_target = Quat::IDENTITY;
+    motion.osc_silence_s = 0.0;
 }
 
 /// Evaluates the current normalized breathing chest-expansion scalar in `[-1.0, 1.0]`.
@@ -115,11 +134,12 @@ fn apply_osc_timeout(motion: &mut MotionState, dt_s: f32) {
 mod tests {
     use core::f32::consts::TAU;
     use glam::{EulerRot, Quat, Vec3};
-    use vstrem_domain::{MotionState, OscStatus};
+    use vstrem_domain::{MotionState, OscStatus, UnitFloat};
 
     use super::{
         IDLE_SWAY_RATE_HZ, OSC_DECAY_RATE, POSE_SMOOTH_RATE, ROOT_POS_LIMIT_M, breathing_wave,
-        sanitize_quat, set_head_rotation, set_osc_status, set_root_pose, tick,
+        recalibrate, sanitize_quat, set_breathing, set_head_rotation, set_osc_status,
+        set_root_pose, tick,
     };
 
     #[test]
@@ -179,5 +199,20 @@ mod tests {
         let expected_x = -ROOT_POS_LIMIT_M * (1.0 - decay);
         assert!((state.osc_root_target.x - expected_x).abs() < 1e-3);
         assert!((state.root_position.x - expected_x).abs() < 1e-3);
+
+        set_breathing(&mut state, 5.0, UnitFloat::clamped(0.6));
+        assert!((state.breathing_rate_hz - 2.0).abs() < f32::EPSILON);
+        assert!((state.breathing_amplitude.get() - 0.6).abs() < f32::EPSILON);
+        set_breathing(&mut state, f32::NAN, UnitFloat::clamped(0.4));
+        assert!((state.breathing_rate_hz - 2.0).abs() < f32::EPSILON);
+
+        recalibrate(&mut state);
+        assert_eq!(state.root_position, Vec3::ZERO);
+        assert_eq!(state.root_rotation, Quat::IDENTITY);
+        assert_eq!(state.head_rotation, Quat::IDENTITY);
+        assert_eq!(state.osc_head_target, Quat::IDENTITY);
+        assert_eq!(state.osc_root_target, Vec3::ZERO);
+        assert_eq!(state.osc_root_rotation_target, Quat::IDENTITY);
+        assert!((state.osc_silence_s).abs() < f32::EPSILON);
     }
 }

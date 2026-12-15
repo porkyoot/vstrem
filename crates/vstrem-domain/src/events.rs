@@ -10,7 +10,7 @@ use super::environment::{ScreenColorSync, TimedFlash, WindPhysicsState};
 use super::expression::{AutoBlinkMode, EmotionPreset, WinkState};
 use super::i18n::I18nKey;
 use super::motion::OscStatus;
-use super::peripheral::PeripheralRigState;
+use super::peripheral::{PeripheralMode, PeripheralRigState};
 use super::pointer::PointerDensityMode;
 use super::primitives::{DeltaTime, FovDegrees, UnitFloat};
 use super::stage::{AttachedProp, StageFxKind};
@@ -69,6 +69,15 @@ pub enum AppEvent {
     },
     /// Update the OSC tracking link status.
     SetOscStatus(OscStatus),
+    /// Configure procedural breathing cadence (Hz) and chest-expansion amplitude.
+    SetBreathing {
+        /// Breathing cadence in cycles per second (Hz).
+        rate_hz: f32,
+        /// Chest expansion amplitude normalized to `[0.0, 1.0]`.
+        amplitude: UnitFloat,
+    },
+    /// Recalibrate 6DoF pose targets and orientations back to neutral identity.
+    RecalibratePose,
     /// Set the active VRM emotion preset and blend weight.
     SetEmotion {
         /// Target emotion preset.
@@ -115,8 +124,12 @@ pub enum AppEvent {
         /// Time-to-live in milliseconds.
         ttl_ms: u32,
     },
+    /// Clear all active autonomous Stage FX alert instances.
+    ClearStageFx,
     /// Apply a new peripheral rig snapshot (gamepad + anonymized keyboard/mouse zones).
     UpdatePeripheralRig(PeripheralRigState),
+    /// Override or restore automatic peripheral rig mode (`None` = auto).
+    SetPeripheralMode(Option<PeripheralMode>),
     /// Switch the pointer stabilizer between Desktop (`3dp`) and VR (`8dp`) modes.
     SetPointerMode(PointerDensityMode),
     /// Feed a raw pointer position (`dp`) and press state into the VR/Desktop stabilizer.

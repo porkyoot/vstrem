@@ -5,9 +5,16 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+clap.workspace = true
+glam.workspace = true
+rosc.workspace = true
+tokio.workspace = true
+tracing.workspace = true
 vstrem-adapters.workspace = true
-vstrem-ipc.workspace = true
 vstrem-telemetry.workspace = true
+
+[dev-dependencies]
+vstrem-domain.workspace = true
 
 [lints]
 workspace = true

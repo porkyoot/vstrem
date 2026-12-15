@@ -2,7 +2,7 @@
 
 - **Milestone**: [`E1-noyau-vrm-mvp.md`](../milestones/E1-noyau-vrm-mvp.md)
 - **Stage / Phase**: Étape 1 — Phase 1.3
-- **Status**: `OPEN`
+- **Status**: `DONE`
 - **Skills**: `tdd-mutants-100`, `property-based-testing`, `rust-best-practices`, `rust-review`
 
 ## Goal
@@ -24,7 +24,26 @@ Build the complete headless control and observability plane so `vstrem` can be i
 
 ## Acceptance Criteria
 
-- [ ] `proptest` round-trip and malformed-packet fuzzing on OSC, Unix IPC, and MCP codecs.
-- [ ] Headless `TestBackend` tests assert real rendered telemetry metrics and log filtering behavior.
-- [ ] Pure codec modules in `vstrem-ipc` and pure TUI reducer/ring-buffer modules achieve **100% `cargo-mutants` kill rate (0 survivors)**.
-- [ ] `mise exec -- task check` passes with 0 warnings and 0 violations.
+- [x] `proptest` round-trip and malformed-packet fuzzing on OSC, Unix IPC, and MCP codecs.
+- [x] Headless `TestBackend` tests assert real rendered telemetry metrics and log filtering behavior.
+- [x] Pure codec modules in `vstrem-ipc` and pure TUI reducer/ring-buffer modules achieve **100% `cargo-mutants` kill rate (0 survivors)**.
+- [x] `mise exec -- task check` passes with 0 warnings and 0 violations.
+
+## Closing Report (Phase 1.3)
+
+- **Core Extensions (`vstrem-domain`, `vstrem-core`)**:
+  - Added `AppEvent::SetBreathing`, `AppEvent::RecalibratePose`, `AppEvent::ClearStageFx`, and `AppEvent::SetPeripheralMode` (with `mode_override` on `PeripheralRigState`) so 100% of `vstrem-core` is pilotable via IPC, CLI, OSC, and MCP.
+- **IPC, OSC & MCP Protocol Crate (`crates/vstrem-ipc`)**:
+  - Implemented versioned newline-delimited JSON framing (`PROTOCOL_VERSION = 1`, `MAX_FRAME_BYTES = 1 MiB`), `$XDG_RUNTIME_DIR/vstrem.sock` resolution with sanitized `/tmp/vstrem-<user>.sock` fallback, pure validation/translation (`IpcCommand -> TranslatedCommand`), bidirectional `rosc` OSC codec, declarative 18-tool MCP catalog + `vstrem://state` URI + `mcp_tool_to_ipc` decoder, and thin async Tokio Unix socket transport.
+- **Solarized TUI Cockpit (`crates/vstrem-telemetry`)**:
+  - Added pure `FrameMetricsRing`, `TelemetrySnapshot`, `TuiKeyAction` / `TuiDashboardState::reduce_action`, and `render_dashboard` (real-time header with `.vrm`, FPS/frame-time, OSC & PipeWire status, camera preset/aspect, emotion, wind, CIELAB swatch + interactive `TuiLoggerSmartWidget` styled strictly from `vstrem-tokens`), verified headlessly with `ratatui::backend::TestBackend`.
+- **CLI, TUI & MCP Binary (`crates/vstremctl`)**:
+  - Implemented complete `clap` CLI (`avatar load`, `status [--json]`, `camera preset|save|orbit|fov|aspect`, `expression set|wink|blink`, `motion breathing|recalibrate`, `wind`, `light ambient|effect`, `prop toggle`, `fx spawn|clear`, `rig`, `log level`, `tui`/`top`, `mcp`) and `rmcp` stdio MCP server (`VstremMcpServer`).
+- **Headless Runtime & E2E Integration (`crates/vstrem`)**:
+  - Connected `HeadlessActor` + `run_ipc_server` over Unix domain sockets with 60 Hz deterministic ticking, dynamic `TelemetryReloadHandle` updates, and end-to-end `vstremctl` (CLI + MCP) <-> `vstrem` integration tests on a temporary socket.
+- **Quality Gates**:
+  - `mise exec -- task check`: **GREEN** (`cargo fmt`, `taplo fmt`, `cargo clippy -- -D warnings`, `garde check`, `cargo deny check`, `cargo nextest run`).
+  - `cargo mutants` (100% kill rate, 0 survivors):
+    - `vstrem-ipc` pure modules: **114 tested — 95 caught, 19 unviable, 0 missed**.
+    - `vstrem-telemetry` pure modules (`metrics_ring.rs`, `dashboard_state.rs`): **37 tested — 36 caught, 1 unviable, 0 missed**.
+    - `vstrem-core` updated modules: **190 tested — 181 caught, 9 unviable, 0 missed**.

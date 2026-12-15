@@ -46,6 +46,7 @@ vstrem-ui-theme = { version = "0.1.0", path = "crates/vstrem-ui-theme" }
 
 # External pinned dependencies
 accesskit = "0.25.2"
+bytemuck = { version = "1.25.2", features = ["derive"] }
 clap = { version = "4.6.10", features = ["derive"] }
 crossterm = "0.29.0"
 evdev = "0.13.2"
@@ -57,7 +58,7 @@ palette = "0.7.7"
 pipewire = "0.10.1"
 proptest = "1.12.0"
 ratatui = "0.30.2"
-rmcp = "3.14.0"
+rmcp = { version = "3.14.0", features = ["transport-io"] }
 rosc = "0.11.4"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
@@ -65,6 +66,7 @@ smallvec = "1.16.6"
 thiserror = "2.0.21"
 tokio = { version = "1.54.2", features = [
   "io-std",
+  "io-util",
   "macros",
   "net",
   "rt-multi-thread",
@@ -82,3 +84,9 @@ tracing-subscriber = { version = "0.3.24", features = [
 tui-logger = { version = "0.18.3", features = ["crossterm", "tracing-support"] }
 unic-langid = "0.9.6"
 wgpu = "31.0.1"
+winit = { version = "0.30.13", default-features = false, features = [
+  "rwh_06",
+  "wayland",
+  "wayland-dlopen",
+  "x11",
+] }

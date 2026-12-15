@@ -115,7 +115,10 @@ pub fn update_rig(rig: &mut PeripheralRigState, incoming: PeripheralRigState) {
     rig.mouse_position = mouse_pos;
     rig.deadzone = incoming.deadzone;
 
-    if gamepad_is_active(gp) {
+    if let Some(forced) = rig.mode_override {
+        rig.mode = forced;
+        rig.inactivity_s = 0.0;
+    } else if gamepad_is_active(gp) {
         rig.mode = PeripheralMode::Gamepad;
         rig.inactivity_s = 0.0;
     } else if keyboard_mouse_is_active(rig) {
@@ -125,9 +128,19 @@ pub fn update_rig(rig: &mut PeripheralRigState, incoming: PeripheralRigState) {
     rig.ik_targets = compute_ik_targets(rig);
 }
 
+/// Overrides or restores automatic peripheral rig mode (`None` = automatic).
+pub fn set_mode_override(rig: &mut PeripheralRigState, mode_override: Option<PeripheralMode>) {
+    rig.mode_override = mode_override;
+    if let Some(mode) = mode_override {
+        rig.mode = mode;
+        rig.inactivity_s = 0.0;
+    }
+    rig.ik_targets = compute_ik_targets(rig);
+}
+
 /// Advances peripheral inactivity timer and returns to `HandsFree` after timeout.
 pub fn tick(rig: &mut PeripheralRigState, dt_s: f32) {
-    if !dt_s.is_finite() || dt_s <= 0.0 {
+    if !dt_s.is_finite() || dt_s <= 0.0 || rig.mode_override.is_some() {
         return;
     }
     rig.inactivity_s = (rig.inactivity_s + dt_s.min(10.0)).min(60.0);
@@ -140,9 +153,9 @@ pub fn tick(rig: &mut PeripheralRigState, dt_s: f32) {
 #[cfg(test)]
 mod tests {
     use glam::{Vec2, Vec3};
-    use vstrem_domain::KeyboardZone;
+    use vstrem_domain::{KeyboardZone, PeripheralMode, PeripheralRigState};
 
-    use super::{apply_radial_deadzone, keyboard_hand_offset};
+    use super::{apply_radial_deadzone, keyboard_hand_offset, set_mode_override, tick, update_rig};
 
     #[test]
     fn deadzone_and_keyboard_zone_offsets_are_exact() {
@@ -168,5 +181,17 @@ mod tests {
             Vec3::new(-0.10, 0.02, 0.06)
         );
         assert_eq!(keyboard_hand_offset(None), Vec3::new(-0.15, -0.03, 0.10));
+
+        let mut rig = PeripheralRigState::default();
+        set_mode_override(&mut rig, Some(PeripheralMode::Gamepad));
+        assert_eq!(rig.mode, PeripheralMode::Gamepad);
+        assert!((rig.ik_targets.left_hand.z - 0.18).abs() < 1e-5);
+        tick(&mut rig, 5.0);
+        assert_eq!(rig.mode, PeripheralMode::Gamepad);
+        update_rig(&mut rig, PeripheralRigState::default());
+        assert_eq!(rig.mode, PeripheralMode::Gamepad);
+        set_mode_override(&mut rig, None);
+        tick(&mut rig, 5.0);
+        assert_eq!(rig.mode, PeripheralMode::HandsFree);
     }
 }

@@ -5,15 +5,21 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-fluent-bundle.workspace = true
-unic-langid.workspace = true
+clap.workspace = true
+glam.workspace = true
+tokio.workspace = true
+tracing.workspace = true
 vstrem-adapters.workspace = true
 vstrem-core.workspace = true
 vstrem-domain.workspace = true
 vstrem-ipc.workspace = true
 vstrem-telemetry.workspace = true
-vstrem-ui-layout.workspace = true
-vstrem-ui-theme.workspace = true
+wgpu.workspace = true
+winit.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+vstremctl = { path = "../vstremctl" }
 
 [lints]
 workspace = true

@@ -117,3 +117,45 @@ fn peripheral_keyboard_mouse_respects_idle_boundary() {
     assert_eq!(rig.mode, PeripheralMode::KeyboardMouse);
     assert!((rig.ik_targets.right_finger_curl.get() - 0.75).abs() < f32::EPSILON);
 }
+
+#[test]
+fn breathing_recalibrate_rig_override_and_fx_clear_route_through_reduce()
+-> Result<(), vstrem_tokens::TokenError> {
+    let state = vstrem_domain::AppState::default();
+    let (s1, _) = vstrem_core::reduce(
+        &state,
+        vstrem_domain::AppEvent::SetBreathing {
+            rate_hz: 0.5,
+            amplitude: UnitFloat::clamped(0.7),
+        },
+    );
+    assert!((s1.motion.breathing_rate_hz - 0.5).abs() < f32::EPSILON);
+    assert!((s1.motion.breathing_amplitude.get() - 0.7).abs() < f32::EPSILON);
+
+    let (s2, _) = vstrem_core::reduce(
+        &s1,
+        vstrem_domain::AppEvent::SetHeadRotation(glam::Quat::from_rotation_y(0.6)),
+    );
+    let (s3, _) = vstrem_core::reduce(&s2, vstrem_domain::AppEvent::RecalibratePose);
+    assert_eq!(s3.motion.osc_head_target, glam::Quat::IDENTITY);
+    assert_eq!(s3.motion.head_rotation, glam::Quat::IDENTITY);
+
+    let (s4, _) = vstrem_core::reduce(
+        &s3,
+        vstrem_domain::AppEvent::SetPeripheralMode(Some(PeripheralMode::KeyboardMouse)),
+    );
+    assert_eq!(s4.peripheral_rig.mode, PeripheralMode::KeyboardMouse);
+
+    let (s5, _) = vstrem_core::reduce(
+        &s4,
+        vstrem_domain::AppEvent::SpawnStageFx {
+            kind: vstrem_domain::StageFxKind::Sparkles,
+            tint: vstrem_tokens::LabColor::new(70.0, -10.0, 20.0)?,
+            ttl_ms: 1000,
+        },
+    );
+    assert_eq!(s5.stage_fx.active.len(), 1);
+    let (s6, _) = vstrem_core::reduce(&s5, vstrem_domain::AppEvent::ClearStageFx);
+    assert_eq!(s6.stage_fx.active.len(), 0);
+    Ok(())
+}

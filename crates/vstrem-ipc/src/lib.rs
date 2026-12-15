@@ -1,1 +1,28 @@
 //! Typed Unix socket JSON-RPC, OSC, and MCP protocol contracts for `vstrem`.
+
+mod error;
+mod framing;
+mod mcp;
+mod mcp_decode;
+mod osc;
+mod protocol;
+mod socket;
+mod translate;
+mod translate_parsers;
+mod transport;
+
+pub use error::IpcError;
+pub use framing::{decode_request, decode_response, encode_request, encode_response};
+pub use mcp::{MCP_STATE_RESOURCE_URI, McpToolSpec, mcp_tool_catalog};
+pub use mcp_decode::mcp_tool_to_ipc;
+pub use osc::{decode_osc_bytes, decode_osc_message, decode_osc_packet, encode_osc_message};
+pub use protocol::{
+    IpcCommand, IpcRequest, IpcResponse, MAX_FRAME_BYTES, PROTOCOL_VERSION, RuntimeMetrics,
+};
+pub use socket::{SOCKET_FILENAME, default_socket_path, resolve_socket_path};
+pub use translate::{TranslatedCommand, translate_command};
+pub use translate_parsers::{
+    parse_aspect_ratio, parse_camera_slot, parse_emotion, parse_fx_kind, parse_light_effect,
+    parse_log_level, parse_rig_mode, parse_wink,
+};
+pub use transport::{read_request_frame, send_request, write_response_frame};

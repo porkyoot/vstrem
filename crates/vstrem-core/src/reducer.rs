@@ -137,6 +137,10 @@ fn route_motion_event(state: &mut AppState, event: AppEvent) -> Option<AppEvent>
             motion::set_root_pose(&mut state.motion, position, rotation);
         }
         AppEvent::SetOscStatus(status) => motion::set_osc_status(&mut state.motion, status),
+        AppEvent::SetBreathing { rate_hz, amplitude } => {
+            motion::set_breathing(&mut state.motion, rate_hz, amplitude);
+        }
+        AppEvent::RecalibratePose => motion::recalibrate(&mut state.motion),
         other => return Some(other),
     }
     None
@@ -182,8 +186,12 @@ fn route_stage_and_input_event(state: &mut AppState, event: AppEvent) {
                 StageFxSpawn { kind, tint, ttl_ms },
             );
         }
+        AppEvent::ClearStageFx => stage_fx::clear(&mut state.stage_fx),
         AppEvent::UpdatePeripheralRig(rig) => {
             peripheral::update_rig(&mut state.peripheral_rig, rig);
+        }
+        AppEvent::SetPeripheralMode(mode) => {
+            peripheral::set_mode_override(&mut state.peripheral_rig, mode);
         }
         AppEvent::SetPointerMode(mode) => pointer::set_mode(&mut state.pointer, mode),
         AppEvent::PointerInput {
@@ -201,8 +209,7 @@ mod tests {
     use super::{reduce, seconds_to_ms_u32};
 
     #[test]
-    fn seconds_to_ms_u32_converts_exact_boundaries_and_tick_emits_frame_effects()
-    -> Result<(), DomainError> {
+    fn seconds_to_ms_u32_and_reduce_routing_cover_all_events() -> Result<(), DomainError> {
         assert_eq!(seconds_to_ms_u32(0.0), 0);
         assert_eq!(seconds_to_ms_u32(0.016), 16);
         assert_eq!(seconds_to_ms_u32(1.25), 1250);

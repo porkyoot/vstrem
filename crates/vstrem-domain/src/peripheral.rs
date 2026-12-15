@@ -81,6 +81,8 @@ pub struct GamepadSnapshot {
 pub struct PeripheralRigState {
     /// Active automatic peripheral mode (`HandsFree`, `Gamepad`, or `KeyboardMouse`).
     pub mode: PeripheralMode,
+    /// Optional manual rig mode override (`None` = automatic switching).
+    pub mode_override: Option<PeripheralMode>,
     /// Latest normalized gamepad snapshot.
     pub gamepad: GamepadSnapshot,
     /// Currently active anonymized keyboard hand zone, if any.
@@ -101,6 +103,7 @@ impl Default for PeripheralRigState {
     fn default() -> Self {
         Self {
             mode: PeripheralMode::HandsFree,
+            mode_override: None,
             gamepad: GamepadSnapshot::default(),
             active_keyboard_zone: None,
             mouse_zone: MouseZone::Idle,
