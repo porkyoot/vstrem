@@ -2,8 +2,8 @@
 
 - **Status**: `OPEN`
 - **Phases & Issues**:
-  - **Phase 1.1**: [`101-tokens-and-vrm-domain.md`](../issues/101-tokens-and-vrm-domain.md)
-  - **Phase 1.2**: [`102-pure-core-engine.md`](../issues/102-pure-core-engine.md)
+  - **Phase 1.1**: [`101-tokens-and-vrm-domain.md`](../issues/101-tokens-and-vrm-domain.md) *(DONE)*
+  - **Phase 1.2**: [`102-pure-core-engine.md`](../issues/102-pure-core-engine.md) *(DONE)*
   - **Phase 1.3**: [`103-ipc-cli-tui-mcp.md`](../issues/103-ipc-cli-tui-mcp.md)
   - **Phase 1.4**: [`104-wgpu-vrm-pipewire-osc.md`](../issues/104-wgpu-vrm-pipewire-osc.md)
 

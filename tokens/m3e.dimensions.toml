@@ -1,0 +1,51 @@
+# Material Design 3 Expressive (M3E) dimensions, densities, springs, and stage ratios.
+# Single Source of Truth for Desktop (48dp), VR Comfort (64dp + 8dp hysteresis), and camera framing.
+
+[density.desktop]
+min_target_dp = 48.0
+control_height_dp = 56.0
+gap_dp = 12.0
+pointer_hysteresis_dp = 0.0
+
+[density.vr_comfort]
+min_target_dp = 64.0
+control_height_dp = 64.0
+gap_dp = 16.0
+pointer_hysteresis_dp = 8.0
+
+[spacing]
+xs = 4.0
+sm = 8.0
+md = 12.0
+lg = 16.0
+xl = 24.0
+xxl = 32.0
+
+[radii]
+sm = 8.0
+squircle = 16.0
+card = 24.0
+pill = 9999.0
+
+[split_stage]
+nav_rail_dp = 96.0
+inspector_dp = 440.0
+stage_min_dp = 640.0
+
+[springs.spatial_fast]
+stiffness = 1400.0
+damping_ratio = 1.0
+
+[springs.spatial_default]
+stiffness = 700.0
+damping_ratio = 1.0
+
+[springs.effects]
+stiffness = 1600.0
+damping_ratio = 1.0
+
+[aspect_ratios]
+widescreen_16_9 = { width = 16, height = 9 }
+vertical_9_16 = { width = 9, height = 16 }
+square_1_1 = { width = 1, height = 1 }
+classic_4_3 = { width = 4, height = 3 }

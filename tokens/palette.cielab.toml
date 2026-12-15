@@ -1,0 +1,56 @@
+# Canonical Solarized Dark & Light palette in CIELAB D65 (L*, a*, b*).
+# Single Source of Truth for vstrem 3D lighting, TUI telemetry, and M3E GUI.
+
+[solarized_dark]
+surface = { l = 15.46, a = -9.35, b = -11.09 }
+on_surface = { l = 92.0, a = -1.16, b = 9.96 }
+on_surface_variant = { l = 65.17, a = -4.94, b = -1.69 }
+surface_container_low = { l = 11.01, a = -7.59, b = -10.11 }
+surface_container = { l = 20.35, a = -10.19, b = -11.8 }
+surface_container_high = { l = 26.24, a = -11.77, b = -13.36 }
+outline = { l = 48.5, a = -6.39, b = -6.57 }
+outline_variant = { l = 30.26, a = -9.33, b = -8.42 }
+primary = { l = 60.11, a = -33.85, b = -4.64 }
+on_primary = { l = 15.46, a = -9.35, b = -11.09 }
+primary_container = { l = 29.44, a = -16.9, b = -8.49 }
+on_primary_container = { l = 92.0, a = -1.16, b = 9.96 }
+secondary = { l = 55.61, a = -3.27, b = -44.38 }
+on_secondary = { l = 11.4, a = -8.27, b = -9.49 }
+warning = { l = 59.63, a = 6.71, b = 64.61 }
+on_warning = { l = 15.46, a = -9.35, b = -11.09 }
+success = { l = 59.68, a = -23.62, b = 62.64 }
+on_success = { l = 15.46, a = -9.35, b = -11.09 }
+error = { l = 47.0, a = 64.04, b = 43.34 }
+on_error = { l = 96.96, a = -0.81, b = 9.97 }
+log_trace = { l = 50.67, a = 19.87, b = -44.06 }
+log_debug = { l = 60.11, a = -33.85, b = -4.64 }
+log_info = { l = 59.68, a = -23.62, b = 62.64 }
+log_warn = { l = 59.63, a = 6.71, b = 64.61 }
+log_error = { l = 47.0, a = 64.04, b = 43.34 }
+
+[solarized_light]
+surface = { l = 96.96, a = -0.81, b = 9.97 }
+on_surface = { l = 15.46, a = -9.35, b = -11.09 }
+on_surface_variant = { l = 43.0, a = -6.39, b = -6.57 }
+surface_container_low = { l = 99.0, a = -0.4, b = 6.0 }
+surface_container = { l = 92.0, a = -1.16, b = 9.96 }
+surface_container_high = { l = 86.5, a = -2.0, b = 9.0 }
+outline = { l = 52.0, a = -6.0, b = -5.5 }
+outline_variant = { l = 78.0, a = -3.0, b = 4.0 }
+primary = { l = 46.0, a = -30.0, b = -5.0 }
+on_primary = { l = 96.96, a = -0.81, b = 9.97 }
+primary_container = { l = 84.0, a = -16.0, b = -2.0 }
+on_primary_container = { l = 15.46, a = -9.35, b = -11.09 }
+secondary = { l = 45.0, a = -3.0, b = -42.0 }
+on_secondary = { l = 96.96, a = -0.81, b = 9.97 }
+warning = { l = 47.0, a = 10.0, b = 56.0 }
+on_warning = { l = 96.96, a = -0.81, b = 9.97 }
+success = { l = 46.0, a = -24.0, b = 52.0 }
+on_success = { l = 96.96, a = -0.81, b = 9.97 }
+error = { l = 46.0, a = 64.0, b = 42.0 }
+on_error = { l = 96.96, a = -0.81, b = 9.97 }
+log_trace = { l = 45.0, a = 19.0, b = -42.0 }
+log_debug = { l = 46.0, a = -30.0, b = -5.0 }
+log_info = { l = 46.0, a = -24.0, b = 52.0 }
+log_warn = { l = 47.0, a = 10.0, b = 56.0 }
+log_error = { l = 46.0, a = 64.0, b = 42.0 }

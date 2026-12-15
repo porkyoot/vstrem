@@ -1,7 +1,23 @@
 //! Canonical CIELAB `L*a*b*` Solarized and M3E visual tokens for `vstrem`.
 
+mod dimensions;
+mod error;
 mod lab;
+mod motion_framing;
+mod palette_tokens;
 mod telemetry_tokens;
+mod theme_palette;
+mod wcag;
 
-pub use lab::{LabColor, Srgb8, TokenError};
+pub use dimensions::{
+    DensityScale, DensityTokens, M3eDimensions, RadiiScale, SpacingScale, SplitStageProportions,
+};
+pub use error::TokenError;
+pub use lab::{LabColor, LinearSrgb, Srgb8, delta_e};
+pub use motion_framing::{AspectRatioSpec, AspectRatioTokens, SpringSpec, SpringTokens};
+pub use palette_tokens::PaletteTokens;
 pub use telemetry_tokens::TelemetryTokens;
+pub use theme_palette::ThemePalette;
+pub use wcag::{
+    WCAG_AA_TEXT_MIN, WCAG_AA_UI_MIN, contrast_ratio, relative_luminance, validate_theme_wcag,
+};

@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Strategy** | **Core-First MVP VRM** (Stage 1 Headless Core & Runtime -> Stage 2 Split-Stage & VR GUI -> Stage 3 Studio Extensions) |
 | **Active Stage / Milestone** | **E1 — Étape 1 : Le Noyau & Backend Headless Complet** (`OPEN`) |
-| **Next Issue to Execute** | [`101-tokens-and-vrm-domain.md`](./issues/101-tokens-and-vrm-domain.md) *(Phase 1.1)* |
+| **Next Issue to Execute** | [`103-ipc-cli-tui-mcp.md`](./issues/103-ipc-cli-tui-mcp.md) *(Phase 1.3)* |
 | **Completed Foundations** | **M0** (Quality Fortress) & **M1** (11-crate Workspace DAG, `vstrem-tokens` CIELAB base 100% mutants, `vstrem-telemetry` pipeline) |
 | **Quality Gate** | `mise exec -- task check` (`fmt`, `lint`, `audit`, `test`) + `garde check` GREEN |
 
@@ -56,9 +56,9 @@ Before modifying any file in a new session, every agent MUST:
 
 | # | Phase | Title | Milestone | File | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **101** | 1.1 | CIELAB Tokens SSOT & Pure VRM Domain Model | E1 | [`101-tokens-and-vrm-domain.md`](./issues/101-tokens-and-vrm-domain.md) | **NEXT** |
-| **102** | 1.2 | Pure Haskell-Style Core Engine (`vstrem-core`) | E1 | [`102-pure-core-engine.md`](./issues/102-pure-core-engine.md) | OPEN |
-| **103** | 1.3 | IPC, OSC, `vstremctl` CLI, `rmcp` MCP Server & Solarized TUI | E1 | [`103-ipc-cli-tui-mcp.md`](./issues/103-ipc-cli-tui-mcp.md) | OPEN |
+| **101** | 1.1 | CIELAB Tokens SSOT & Pure VRM Domain Model | E1 | [`101-tokens-and-vrm-domain.md`](./issues/101-tokens-and-vrm-domain.md) | **DONE** |
+| **102** | 1.2 | Pure Haskell-Style Core Engine (`vstrem-core`) | E1 | [`102-pure-core-engine.md`](./issues/102-pure-core-engine.md) | **DONE** |
+| **103** | 1.3 | IPC, OSC, `vstremctl` CLI, `rmcp` MCP Server & Solarized TUI | E1 | [`103-ipc-cli-tui-mcp.md`](./issues/103-ipc-cli-tui-mcp.md) | **NEXT** |
 | **104** | 1.4 | Imperative Shell (`wgpu` VRM, Transparent PipeWire `DMA-BUF`, OSC/Rig & `--preview-window`) | E1 | [`104-wgpu-vrm-pipewire-osc.md`](./issues/104-wgpu-vrm-pipewire-osc.md) | OPEN |
 | **201** | 2.1 | Pure 4-Plane MVP UI (`taffy` Split-Stage, `accesskit`, CIELAB Theme & Fluent i18n) | E2 | [`201-ui-4planes-mvp-layout.md`](./issues/201-ui-4planes-mvp-layout.md) | OPEN |
 | **202** | 2.2 | Thin `egui-wgpu` Split-Stage MVP Painter | E2 | [`202-egui-wgpu-split-stage-mvp.md`](./issues/202-egui-wgpu-split-stage-mvp.md) | OPEN |

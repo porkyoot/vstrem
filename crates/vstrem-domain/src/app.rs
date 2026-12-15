@@ -1,0 +1,44 @@
+//! Complete deterministic `AppState` owned by the Functional Core.
+
+use serde::{Deserialize, Serialize};
+
+use super::camera::StageCameraState;
+use super::environment::{LightingState, WindPhysicsState};
+use super::expression::ExpressionState;
+use super::motion::MotionState;
+use super::peripheral::PeripheralRigState;
+use super::pointer::PointerState;
+use super::rng::RngState;
+use super::stage::{AttachedPropState, StageFxState};
+use super::vrm::{AvatarAssetPath, VrmMetadata};
+
+/// Complete deterministic application state owned by the Functional Core.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct AppState {
+    /// Loaded VRM structural metadata, if an avatar is active.
+    pub avatar: Option<VrmMetadata>,
+    /// Validated path to the active `.vrm` asset, if loaded.
+    pub avatar_path: Option<AvatarAssetPath>,
+    /// Accessibility reduced-motion flag (snaps spring transitions immediately).
+    pub reduced_motion: bool,
+    /// Stage orbit camera, framing ratio, and 8 preset slots.
+    pub camera: StageCameraState,
+    /// 6DoF pose, breathing cycle, idle sway, and OSC tracking status.
+    pub motion: MotionState,
+    /// 52 `ARKit` blendshapes, emotions, auto-blink, and winks.
+    pub expression: ExpressionState,
+    /// Directional wind and `SpringBone` physics configuration.
+    pub wind: WindPhysicsState,
+    /// CIELAB ambient, 3-point rig, screen-color sync, and timed flashes.
+    pub lighting: LightingState,
+    /// Bone-attached 3D props.
+    pub props: AttachedPropState,
+    /// Autonomous visual Stage FX alerts with deterministic TTL.
+    pub stage_fx: StageFxState,
+    /// Gamepad and anonymized keyboard/mouse peripheral rig.
+    pub peripheral_rig: PeripheralRigState,
+    /// Anti-tremor VR/Desktop pointer stabilizer and long-press state.
+    pub pointer: PointerState,
+    /// Deterministic PRNG state for auto-blink, wind gusts, and particles.
+    pub rng: RngState,
+}
