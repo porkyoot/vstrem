@@ -3,26 +3,27 @@
 use std::sync::Arc;
 
 use vstrem_domain::AppState;
-use wgpu::util::DeviceExt;
 
 use super::gpu_mesh::{
     GpuMesh, MeshUploadCtx, OwnedUniformBuffers, create_uniform_buffers, upload_gpu_mesh,
 };
 use super::gpu_pass::{
-    MeshPaletteFrame, ParticlePassInput, VrmPassInput, encode_offscreen_pass, upload_mesh_palettes,
+    MeshPaletteFrame, ParticlePassInput, VrmPassInput, build_particle_scene, encode_offscreen_pass,
+    upload_mesh_palettes,
 };
-use super::gpu_pipelines::{create_blit_pipeline, create_particle_pipeline, create_vrm_pipeline};
+use super::gpu_pipelines::{
+    VrmPipelineSet, create_blit_pipeline, create_particle_pipeline, create_vrm_pipeline_set,
+};
 use super::gpu_readback::{
     OffscreenTargets, create_offscreen_targets, readback_offscreen_rgba, request_best_adapter,
 };
-use super::gpu_types::{RenderConfig, RenderedFrame, create_blit_bind_group};
-use super::morph::resolve_morph_weights;
+use super::gpu_types::{
+    RenderConfig, RenderedFrame, create_blit_bind_group, create_init_buf, create_linear_sampler,
+    create_particle_bind_group,
+};
 use super::pose::{compute_camera_matrices, compute_posed_world_transforms};
 use super::spring::SpringBoneSolver;
-use super::uniforms::{
-    CameraUniformInput, MaterialUniformInput, MorphWeightsUniform, build_particle_instances,
-    build_scene_uniforms,
-};
+use super::uniforms::{CameraUniformInput, build_particle_instances};
 use crate::error::AdapterError;
 use crate::vrm::LoadedVrmAsset;
 
@@ -32,11 +33,12 @@ pub struct VrmRenderer {
     queue: Arc<wgpu::Queue>,
     targets: OffscreenTargets,
     vrm_bgl: wgpu::BindGroupLayout,
-    vrm_pipeline: wgpu::RenderPipeline,
+    vrm_pipelines: VrmPipelineSet,
     particle_pipeline: wgpu::RenderPipeline,
     particle_bg: wgpu::BindGroup,
     uniforms: OwnedUniformBuffers,
     sampler: wgpu::Sampler,
+    mesh_sampler: wgpu::Sampler,
     asset: Option<LoadedVrmAsset>,
     gpu_meshes: Vec<GpuMesh>,
     spring_solver: SpringBoneSolver,
@@ -67,33 +69,31 @@ impl VrmRenderer {
         config: RenderConfig,
     ) -> Self {
         let targets = create_offscreen_targets(&device, config.width, config.height);
-        let (vrm_bgl, vrm_pipeline) = create_vrm_pipeline(&device);
+        let (vrm_bgl, vrm_pipelines) = create_vrm_pipeline_set(&device);
         let (particle_bgl, particle_pipeline) = create_particle_pipeline(&device);
         let uniforms = create_uniform_buffers(&device);
-        let particle_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("particle_bg"),
-            layout: &particle_bgl,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: uniforms.scene.as_entire_binding(),
-            }],
-        });
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("vstrem_blit_sampler"),
-            mag_filter: wgpu::FilterMode::Linear,
-            min_filter: wgpu::FilterMode::Linear,
-            ..wgpu::SamplerDescriptor::default()
-        });
+        let particle_bg = create_particle_bind_group(&device, &particle_bgl, &uniforms.scene);
+        let sampler = create_linear_sampler(
+            &device,
+            "vstrem_blit_sampler",
+            wgpu::AddressMode::ClampToEdge,
+        );
+        let mesh_sampler = create_linear_sampler(
+            &device,
+            "vstrem_vrm_mesh_sampler",
+            wgpu::AddressMode::Repeat,
+        );
         Self {
             device,
             queue,
             targets,
             vrm_bgl,
-            vrm_pipeline,
+            vrm_pipelines,
             particle_pipeline,
             particle_bg,
             uniforms,
             sampler,
+            mesh_sampler,
             asset: None,
             gpu_meshes: Vec::new(),
             spring_solver: SpringBoneSolver::default(),
@@ -107,12 +107,12 @@ impl VrmRenderer {
             device: &self.device,
             queue: &self.queue,
             bgl: &self.vrm_bgl,
-            sampler: &self.sampler,
+            sampler: &self.mesh_sampler,
         };
         self.gpu_meshes = asset
             .meshes
             .iter()
-            .map(|mesh| upload_gpu_mesh(&ctx, &self.uniforms.morphs, mesh))
+            .map(|mesh| upload_gpu_mesh(&ctx, mesh))
             .collect();
         self.asset = Some(asset);
     }
@@ -127,6 +127,12 @@ impl VrmRenderer {
     #[must_use]
     pub const fn queue(&self) -> &Arc<wgpu::Queue> {
         &self.queue
+    }
+
+    /// Returns the offscreen target dimensions `(width, height)` in pixels.
+    #[must_use]
+    pub const fn offscreen_size(&self) -> (u32, u32) {
+        (self.targets.width, self.targets.height)
     }
 
     /// Creates a blit pipeline + bind group targeting `surface_format` for `--preview-window`.
@@ -151,12 +157,12 @@ impl VrmRenderer {
         self.upload_frame_uniforms(state, dt_s);
         let particles = build_particle_instances(state);
         let particle_buf = (!particles.is_empty()).then(|| {
-            self.device
-                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("stage_fx_particles"),
-                    contents: bytemuck::cast_slice(&particles),
-                    usage: wgpu::BufferUsages::VERTEX,
-                })
+            create_init_buf(
+                &self.device,
+                "stage_fx_particles",
+                bytemuck::cast_slice(&particles),
+                wgpu::BufferUsages::VERTEX,
+            )
         });
         let mut encoder = self
             .device
@@ -167,7 +173,7 @@ impl VrmRenderer {
             &mut encoder,
             &self.targets,
             &VrmPassInput {
-                pipeline: &self.vrm_pipeline,
+                pipelines: &self.vrm_pipelines,
                 meshes: &self.gpu_meshes,
             },
             &ParticlePassInput {
@@ -199,15 +205,12 @@ impl VrmRenderer {
         let aspect = f32::from(u16::try_from(self.targets.width).unwrap_or(1280))
             / f32::from(u16::try_from(self.targets.height).unwrap_or(720)).max(1.0);
         let (view_proj, eye) = compute_camera_matrices(&state.camera, aspect);
-        let cam = CameraUniformInput { view_proj, eye };
-        let particle_scene = build_scene_uniforms(
-            cam,
-            &state.lighting,
-            MaterialUniformInput {
-                base_color: [1.0; 4],
-                shade_color: [0.6, 0.6, 0.7, 1.0],
-            },
-        );
+        let cam = CameraUniformInput {
+            view_proj,
+            eye,
+            target: state.camera.target,
+        };
+        let particle_scene = build_particle_scene(cam, state);
         self.queue
             .write_buffer(&self.uniforms.scene, 0, bytemuck::bytes_of(&particle_scene));
 
@@ -215,22 +218,13 @@ impl VrmRenderer {
             let base_world = compute_posed_world_transforms(asset, state, &[]);
             let springs = self.spring_solver.step(&base_world, &state.wind, dt_s);
             let final_world = compute_posed_world_transforms(asset, state, &springs);
-            let weights = resolve_morph_weights(&state.expression, &asset.expression_bindings);
-            self.queue.write_buffer(
-                &self.uniforms.morphs,
-                0,
-                bytemuck::bytes_of(&MorphWeightsUniform::from_weights(&weights)),
-            );
-            upload_mesh_palettes(
-                &self.queue,
-                &self.gpu_meshes,
-                &MeshPaletteFrame {
-                    asset,
-                    world_transforms: &final_world,
-                    camera: cam,
-                    state,
-                },
-            );
+            let frame = MeshPaletteFrame {
+                asset,
+                world_transforms: &final_world,
+                camera: cam,
+                state,
+            };
+            upload_mesh_palettes(&self.queue, &self.gpu_meshes, &frame);
         }
     }
 }

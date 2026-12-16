@@ -1,14 +1,14 @@
 //! glTF 2.0 / GLB VRM 0.x & 1.0 asset loader extracting meshes, skins, textures, morphs, and nodes.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use glam::{Mat4, Quat, Vec3};
 use serde_json::Value;
 
-use super::mesh_read::{decode_image_to_rgba8, read_primitive_vertices};
+use super::material_read::parse_materials_meta;
+use super::mesh_read::extract_meshes;
 use super::parse_ext::parse_vrm_extensions;
-use super::types::{LoadedVrmAsset, VrmMesh, VrmNode, VrmSkinJoint};
+use super::types::{LoadedVrmAsset, VrmNode, VrmSkinJoint};
 use crate::error::AdapterError;
 
 /// Loads a `.vrm` file from disk and parses its glTF geometry, skins, textures, morphs, and VRM metadata.
@@ -38,7 +38,8 @@ pub fn load_vrm_bytes(bytes: &[u8]) -> Result<LoadedVrmAsset, AdapterError> {
 
     let nodes = extract_nodes(&imported.0);
     let skins = extract_all_skins(&imported.0, &imported.1);
-    let meshes = extract_meshes(&imported.0, &imported.1, &imported.2);
+    let mat_meta = parse_materials_meta(&root_json);
+    let meshes = extract_meshes(&imported.0, &imported.1, &imported.2, &mat_meta);
 
     Ok(LoadedVrmAsset {
         metadata: parsed_ext.metadata,
@@ -118,87 +119,6 @@ fn extract_all_skins(
                 .collect()
         })
         .collect()
-}
-
-struct MeshBinding {
-    mesh: usize,
-    node: Option<usize>,
-    skin: Option<usize>,
-}
-
-fn extract_meshes(
-    document: &gltf::Document,
-    buffers: &[gltf::buffer::Data],
-    images: &[gltf::image::Data],
-) -> Vec<VrmMesh> {
-    let mut mesh_to_node_skin: BTreeMap<usize, (usize, Option<usize>)> = BTreeMap::new();
-    for node in document.nodes() {
-        if let Some(mesh) = node.mesh() {
-            mesh_to_node_skin
-                .entry(mesh.index())
-                .or_insert_with(|| (node.index(), node.skin().map(|s| s.index())));
-        }
-    }
-    let mut out = Vec::new();
-    for mesh in document.meshes() {
-        let link = mesh_to_node_skin.get(&mesh.index()).copied();
-        let binding = MeshBinding {
-            mesh: mesh.index(),
-            node: link.map(|v| v.0),
-            skin: link.and_then(|v| v.1),
-        };
-        for prim in mesh.primitives() {
-            if let Some(extracted) = extract_primitive(&binding, &prim, buffers, images) {
-                out.push(extracted);
-            }
-        }
-    }
-    out
-}
-
-fn extract_primitive(
-    binding: &MeshBinding,
-    prim: &gltf::Primitive<'_>,
-    buffers: &[gltf::buffer::Data],
-    images: &[gltf::image::Data],
-) -> Option<VrmMesh> {
-    let reader = prim.reader(|buf| buffers.get(buf.index()).map(|d| d.0.as_slice()));
-    let vertices = read_primitive_vertices(&reader)?;
-    let indices: Vec<u32> = reader.read_indices().map_or_else(
-        || (0..u32::try_from(vertices.len()).unwrap_or(0)).collect(),
-        |r| r.into_u32().collect(),
-    );
-    let pbr = prim.material().pbr_metallic_roughness();
-    let base_color = pbr.base_color_factor();
-    let shade_color = [
-        base_color[0] * 0.72,
-        base_color[1] * 0.72,
-        base_color[2] * 0.78,
-        base_color[3],
-    ];
-    let base_texture = pbr
-        .base_color_texture()
-        .and_then(|info| images.get(info.texture().source().index()))
-        .and_then(decode_image_to_rgba8);
-    let morph_deltas = reader
-        .read_morph_targets()
-        .map(|target| {
-            target
-                .0
-                .map_or_else(|| vec![[0.0, 0.0, 0.0]; vertices.len()], Iterator::collect)
-        })
-        .collect();
-    Some(VrmMesh {
-        mesh_index: binding.mesh,
-        node_index: binding.node,
-        skin_index: binding.skin,
-        vertices,
-        indices,
-        base_color,
-        shade_color,
-        base_texture,
-        morph_deltas,
-    })
 }
 
 #[cfg(test)]

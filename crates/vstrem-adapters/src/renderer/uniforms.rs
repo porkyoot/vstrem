@@ -1,13 +1,14 @@
-//! `bytemuck` GPU uniform, vertex, bone palette, and particle instance structs.
+//! `bytemuck` GPU vertex and `MToon` scene uniform structs.
 
 use bytemuck::{Pod, Zeroable};
-use glam::Mat4;
-use vstrem_domain::{AppState, LightingState, StageFxInstance};
+use glam::{Mat4, Vec3};
+use vstrem_domain::LightingState;
 use vstrem_tokens::LabColor;
 
-use super::morph::MAX_MORPH_TARGETS;
-use super::pose::MAX_SKIN_BONES;
-use crate::vrm::VrmVertex;
+pub use super::uniforms_gpu::{
+    BonePaletteUniform, MorphWeightsUniform, ParticleInstance, build_particle_instances,
+};
+use crate::vrm::{MToonMaterialParams, MaterialAlphaMode, UvTransform, VrmVertex};
 
 /// GPU vertex layout matching the VRM `MToon` WGSL shader.
 #[repr(C)]
@@ -37,7 +38,7 @@ impl From<&VrmVertex> for GpuVertex {
     }
 }
 
-/// Camera and CIELAB->LinearSrgb 3-point + ambient lighting uniform block.
+/// Camera, CIELAB 3-point lighting, and `MToon` 1.0 material uniform block.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
 pub struct SceneUniforms {
@@ -45,6 +46,10 @@ pub struct SceneUniforms {
     pub view_proj: [[f32; 4]; 4],
     /// World-space camera eye position (`w = 1.0`).
     pub camera_pos: [f32; 4],
+    /// World-space camera right basis vector (`w = 0.0`, used for `MatCap`).
+    pub cam_right: [f32; 4],
+    /// World-space camera up basis vector (`w = 0.0`, used for `MatCap`).
+    pub cam_up: [f32; 4],
     /// Ambient linear RGB + intensity in `w`.
     pub ambient_color: [f32; 4],
     /// Key light world direction (`w = intensity`).
@@ -59,78 +64,48 @@ pub struct SceneUniforms {
     pub base_color: [f32; 4],
     /// Mesh `MToon` shade color RGBA.
     pub shade_color: [f32; 4],
+    /// Emissive linear RGB factor (`w = 0.0`).
+    pub emissive_factor: [f32; 4],
+    /// `MToon` shading params `[toony, shift, gi_equalization, 0.0]`.
+    pub mtoon_params: [f32; 4],
+    /// `MToon` parametric rim RGB color (`w = 0.0`).
+    pub mtoon_rim_color: [f32; 4],
+    /// `MToon` parametric rim params `[fresnel_power, lift, lighting_mix, 0.0]`.
+    pub mtoon_rim_params: [f32; 4],
+    /// `MToon` `MatCap` RGB multiplier (`w = 0.0`).
+    pub matcap_factor: [f32; 4],
+    /// UV transform `[scale_u, scale_v, offset_u, offset_v]`.
+    pub uv_transform: [f32; 4],
+    /// UV rotation & alpha mode `[cos_rot, sin_rot, alpha_cutoff, opaque_flag]`.
+    pub uv_rot_alpha: [f32; 4],
     /// Morph metadata: `[vertex_count, target_count, 0, 0]`.
     pub morph_meta: [u32; 4],
 }
 
-/// GPU bone skinning matrix palette (`MAX_SKIN_BONES` 4x4 matrices).
-#[repr(C)]
-#[derive(Debug, Clone, Copy, Pod, Zeroable)]
-pub struct BonePaletteUniform {
-    /// Column-major skinning matrices.
-    pub matrices: [[[f32; 4]; 4]; MAX_SKIN_BONES],
-}
-
-impl BonePaletteUniform {
-    /// Packs a slice of [`Mat4`] skinning matrices into the GPU uniform array.
-    #[must_use]
-    pub fn from_mats(mats: &[Mat4]) -> Self {
-        let mut out = [[[0.0_f32; 4]; 4]; MAX_SKIN_BONES];
-        let identity = Mat4::IDENTITY.to_cols_array_2d();
-        for (slot, dst) in out.iter_mut().enumerate() {
-            *dst = mats.get(slot).map_or(identity, Mat4::to_cols_array_2d);
-        }
-        Self { matrices: out }
-    }
-}
-
-/// GPU morph target weights uniform (`MAX_MORPH_TARGETS` packed into `vec4<f32>`).
-#[repr(C)]
-#[derive(Debug, Clone, Copy, Pod, Zeroable)]
-pub struct MorphWeightsUniform {
-    /// 64 scalar weights packed as 16 `vec4<f32>` lanes.
-    pub weights: [[f32; 4]; MAX_MORPH_TARGETS / 4],
-}
-
-impl MorphWeightsUniform {
-    /// Packs 64 scalar weights into 16 `vec4<f32>` registers.
-    #[must_use]
-    pub fn from_weights(src: &[f32; MAX_MORPH_TARGETS]) -> Self {
-        let mut packed = [[0.0_f32; 4]; MAX_MORPH_TARGETS / 4];
-        for (chunk_idx, dst) in packed.iter_mut().enumerate() {
-            let base = chunk_idx * 4;
-            *dst = [src[base], src[base + 1], src[base + 2], src[base + 3]];
-        }
-        Self { weights: packed }
-    }
-}
-
-/// Instanced particle record for autonomous `StageFxSystem` billboards.
-#[repr(C)]
-#[derive(Debug, Clone, Copy, Pod, Zeroable)]
-pub struct ParticleInstance {
-    /// World-space particle center (`w = radius`).
-    pub pos_size: [f32; 4],
-    /// Linear sRGB tint with premultiplied alpha.
-    pub color: [f32; 4],
-}
-
-/// Camera view-projection and eye position input for [`build_scene_uniforms`].
+/// Camera view-projection and eye/target input for [`build_scene_uniforms`].
 #[derive(Debug, Clone, Copy)]
 pub struct CameraUniformInput {
     /// Combined projection * view matrix.
     pub view_proj: Mat4,
     /// World-space camera eye position.
-    pub eye: glam::Vec3,
+    pub eye: Vec3,
+    /// World-space camera look-at target (for view-space `MatCap` basis).
+    pub target: Vec3,
 }
 
-/// Material base and shade RGBA colors for [`build_scene_uniforms`].
+/// Material colors, `MToon` parameters, UV transform, and alpha mode for [`build_scene_uniforms`].
 #[derive(Debug, Clone, Copy)]
 pub struct MaterialUniformInput {
     /// Diffuse base color RGBA.
     pub base_color: [f32; 4],
     /// `MToon` shadow shade color RGBA.
     pub shade_color: [f32; 4],
+    /// Full `MToon` 1.0 / 0.x shading parameters.
+    pub mtoon: MToonMaterialParams,
+    /// Active UV texture transform (`KHR_texture_transform` + `textureTransformBinds`).
+    pub uv_transform: UvTransform,
+    /// glTF 2.0 / VRM 1.0 alpha blending mode.
+    pub alpha_mode: MaterialAlphaMode,
 }
 
 fn lab_to_linear_vec4(lab: LabColor, w: f32) -> [f32; 4] {
@@ -138,7 +113,27 @@ fn lab_to_linear_vec4(lab: LabColor, w: f32) -> [f32; 4] {
     [lin.r, lin.g, lin.b, w]
 }
 
-/// Builds [`SceneUniforms`] from [`AppState`] lighting, camera matrices, and material colors.
+const fn pad_rgb(rgb: [f32; 3]) -> [f32; 4] {
+    [rgb[0], rgb[1], rgb[2], 0.0]
+}
+
+fn camera_matcap_basis(eye: Vec3, target: Vec3) -> ([f32; 4], [f32; 4]) {
+    let fwd = (target - eye).normalize_or_zero();
+    let right = fwd.cross(Vec3::Y).normalize_or_zero();
+    let up = right.cross(fwd).normalize_or_zero();
+    ([right.x, right.y, right.z, 0.0], [up.x, up.y, up.z, 0.0])
+}
+
+fn pack_uv_rot_alpha(uv: UvTransform, alpha_mode: MaterialAlphaMode) -> [f32; 4] {
+    let (cutoff, opaque) = match alpha_mode {
+        MaterialAlphaMode::Opaque => (-1.0, 1.0),
+        MaterialAlphaMode::Mask { cutoff } => (cutoff.clamp(0.0, 1.0), 0.0),
+        MaterialAlphaMode::Blend => (-1.0, 0.0),
+    };
+    [uv.rotation.cos(), uv.rotation.sin(), cutoff, opaque]
+}
+
+/// Builds [`SceneUniforms`] from [`LightingState`], camera matrices, and `MToon` material inputs.
 #[must_use]
 pub fn build_scene_uniforms(
     camera: CameraUniformInput,
@@ -147,9 +142,14 @@ pub fn build_scene_uniforms(
 ) -> SceneUniforms {
     let key_dir = lighting.key_light.direction.normalize_or_zero();
     let rim_dir = lighting.rim_light.direction.normalize_or_zero();
+    let (cam_right, cam_up) = camera_matcap_basis(camera.eye, camera.target);
+    let mt = material.mtoon;
+    let uv = material.uv_transform;
     SceneUniforms {
         view_proj: camera.view_proj.to_cols_array_2d(),
         camera_pos: [camera.eye.x, camera.eye.y, camera.eye.z, 1.0],
+        cam_right,
+        cam_up,
         ambient_color: lab_to_linear_vec4(lighting.ambient_color, lighting.ambient_intensity.get()),
         key_dir_intensity: [
             key_dir.x,
@@ -167,22 +167,14 @@ pub fn build_scene_uniforms(
         rim_color: lab_to_linear_vec4(lighting.rim_light.color, 1.0),
         base_color: material.base_color,
         shade_color: material.shade_color,
+        emissive_factor: pad_rgb(mt.emissive_factor),
+        mtoon_params: [mt.shading_toony, mt.shading_shift, mt.gi_equalization, 0.0],
+        mtoon_rim_color: pad_rgb(mt.rim_color),
+        mtoon_rim_params: [mt.rim_fresnel_power, mt.rim_lift, mt.rim_lighting_mix, 0.0],
+        matcap_factor: pad_rgb(mt.matcap_factor),
+        uv_transform: [uv.scale[0], uv.scale[1], uv.offset[0], uv.offset[1]],
+        uv_rot_alpha: pack_uv_rot_alpha(uv, material.alpha_mode),
         morph_meta: [0, 0, 0, 0],
-    }
-}
-
-/// Converts active `StageFxInstance` items from `AppState` into GPU [`ParticleInstance`] records.
-#[must_use]
-pub fn build_particle_instances(state: &AppState) -> Vec<ParticleInstance> {
-    state.stage_fx.active.iter().map(particle_from_fx).collect()
-}
-
-fn particle_from_fx(fx: &StageFxInstance) -> ParticleInstance {
-    let alpha = (f32::from(u16::try_from(fx.ttl_ms).unwrap_or(1_000)) / 1_000.0).clamp(0.15, 0.95);
-    let lin = fx.tint.to_linear_srgb();
-    ParticleInstance {
-        pos_size: [fx.position.x, fx.position.y, fx.position.z, 0.045],
-        color: [lin.r * alpha, lin.g * alpha, lin.b * alpha, alpha],
     }
 }
 
@@ -191,37 +183,29 @@ mod tests {
     use glam::{Mat4, Vec3};
     use vstrem_domain::AppState;
 
-    use super::{
-        BonePaletteUniform, CameraUniformInput, MaterialUniformInput, MorphWeightsUniform,
-        build_particle_instances, build_scene_uniforms,
-    };
-    use crate::renderer::morph::MAX_MORPH_TARGETS;
+    use super::{CameraUniformInput, MaterialUniformInput, build_scene_uniforms};
+    use crate::vrm::{MToonMaterialParams, MaterialAlphaMode, UvTransform};
 
     #[test]
-    fn packs_scene_bone_and_morph_uniforms_cleanly() {
+    fn packs_scene_and_mtoon_uniforms_cleanly() {
         let state = AppState::default();
         let u = build_scene_uniforms(
             CameraUniformInput {
                 view_proj: Mat4::IDENTITY,
                 eye: Vec3::new(0.0, 1.4, 1.6),
+                target: Vec3::new(0.0, 1.35, 0.0),
             },
             &state.lighting,
             MaterialUniformInput {
                 base_color: [1.0; 4],
                 shade_color: [0.5; 4],
+                mtoon: MToonMaterialParams::default(),
+                uv_transform: UvTransform::default(),
+                alpha_mode: MaterialAlphaMode::Opaque,
             },
         );
         assert!(u.ambient_color[3] > 0.0);
         assert!(u.key_dir_intensity[3] > 0.0);
-
-        let palette = BonePaletteUniform::from_mats(&[Mat4::IDENTITY]);
-        assert!((palette.matrices[0][0][0] - 1.0).abs() < f32::EPSILON);
-
-        let mut weights = [0.0_f32; MAX_MORPH_TARGETS];
-        weights[1] = 0.8;
-        let packed = MorphWeightsUniform::from_weights(&weights);
-        assert!((packed.weights[0][1] - 0.8).abs() < f32::EPSILON);
-
-        assert!(build_particle_instances(&state).is_empty());
+        assert!((u.mtoon_params[0] - 0.9).abs() < f32::EPSILON);
     }
 }

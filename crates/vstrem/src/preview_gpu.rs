@@ -7,8 +7,9 @@ use vstrem_adapters::{
     request_best_adapter,
 };
 use vstrem_domain::AppState;
-use vstrem_tokens::TelemetryTokens;
 use winit::window::Window;
+
+use crate::preview_viewport::{ViewportRect, compute_aspect_viewport, solarized_stage_clear_color};
 
 /// Configuration for the minimal `--preview-window`.
 #[derive(Debug, Clone, Copy)]
@@ -165,15 +166,13 @@ fn blit_to_surface(gpu: &PreviewGpuState) {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("preview_blit_enc"),
             });
-    let bg_lin = TelemetryTokens::solarized_dark()
-        .background
-        .to_linear_srgb();
-    let stage_clear = wgpu::Color {
-        r: f64::from(bg_lin.r),
-        g: f64::from(bg_lin.g),
-        b: f64::from(bg_lin.b),
-        a: 1.0,
-    };
+    let (src_w, src_h) = gpu.renderer.offscreen_size();
+    let vp: ViewportRect = compute_aspect_viewport(
+        gpu.surface_config.width,
+        gpu.surface_config.height,
+        src_w,
+        src_h,
+    );
     {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("preview_blit_pass"),
@@ -182,7 +181,7 @@ fn blit_to_surface(gpu: &PreviewGpuState) {
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(stage_clear),
+                    load: wgpu::LoadOp::Clear(solarized_stage_clear_color()),
                     store: wgpu::StoreOp::Store,
                 },
             })],
@@ -191,6 +190,7 @@ fn blit_to_surface(gpu: &PreviewGpuState) {
             occlusion_query_set: None,
             multiview_mask: None,
         });
+        pass.set_viewport(vp.x, vp.y, vp.width, vp.height, 0.0, 1.0);
         pass.set_pipeline(&gpu.blit_pipeline);
         pass.set_bind_group(0, &gpu.blit_bg, &[]);
         pass.draw(0..3, 0..1);

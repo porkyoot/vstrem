@@ -1,19 +1,23 @@
 //! Offscreen `wgpu` VRM + particle render pass encoder.
 
 use super::gpu_mesh::GpuMesh;
+use super::gpu_pipelines::{MeshPipelineKind, VrmPipelineSet};
 use super::gpu_readback::OffscreenTargets;
+use super::material_expr::{ResolvedMaterialState, resolve_material_overrides};
+use super::morph::{MorphTargetFilter, resolve_mesh_morph_weights};
 use super::pose::compute_skin_palette;
 use super::uniforms::{
-    BonePaletteUniform, CameraUniformInput, MaterialUniformInput, build_scene_uniforms,
+    BonePaletteUniform, CameraUniformInput, MaterialUniformInput, MorphWeightsUniform,
+    build_scene_uniforms,
 };
-use crate::vrm::LoadedVrmAsset;
+use crate::vrm::{LoadedVrmAsset, MToonMaterialParams, MaterialAlphaMode, UvTransform};
 use vstrem_domain::AppState;
 
 /// VRM mesh draw inputs for [`encode_offscreen_pass`].
 pub struct VrmPassInput<'a> {
-    /// VRM `MToon` render pipeline.
-    pub pipeline: &'a wgpu::RenderPipeline,
-    /// Uploaded GPU meshes to draw.
+    /// All 4 VRM `MToon` `(depth_write, cull_mode)` pipeline variants.
+    pub pipelines: &'a VrmPipelineSet,
+    /// Uploaded GPU meshes to draw in render-queue order.
     pub meshes: &'a [GpuMesh],
 }
 
@@ -59,13 +63,7 @@ pub fn encode_offscreen_pass(
         occlusion_query_set: None,
         multiview_mask: None,
     });
-    pass.set_pipeline(vrm.pipeline);
-    for mesh in vrm.meshes {
-        pass.set_bind_group(0, &mesh.bind_group, &[]);
-        pass.set_vertex_buffer(0, mesh.vertex_buf.slice(..));
-        pass.set_index_buffer(mesh.index_buf.slice(..), wgpu::IndexFormat::Uint32);
-        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
-    }
+    draw_vrm_meshes(&mut pass, vrm);
     if let Some(pbuf) = particles.buffer
         && particles.count > 0
     {
@@ -73,6 +71,20 @@ pub fn encode_offscreen_pass(
         pass.set_bind_group(0, particles.bind_group, &[]);
         pass.set_vertex_buffer(0, pbuf.slice(..));
         pass.draw(0..6, 0..particles.count);
+    }
+}
+
+fn draw_vrm_meshes<'a>(pass: &mut wgpu::RenderPass<'a>, vrm: &VrmPassInput<'a>) {
+    let mut last_kind: Option<MeshPipelineKind> = None;
+    for mesh in vrm.meshes {
+        if last_kind != Some(mesh.pipeline_kind) {
+            pass.set_pipeline(vrm.pipelines.for_kind(mesh.pipeline_kind));
+            last_kind = Some(mesh.pipeline_kind);
+        }
+        pass.set_bind_group(0, &mesh.bind_group, &[]);
+        pass.set_vertex_buffer(0, mesh.vertex_buf.slice(..));
+        pass.set_index_buffer(mesh.index_buf.slice(..), wgpu::IndexFormat::Uint32);
+        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
     }
 }
 
@@ -88,23 +100,83 @@ pub struct MeshPaletteFrame<'a> {
     pub state: &'a AppState,
 }
 
-/// Uploads per-mesh scene uniforms (`base_color`, `shade_color`, `morph_meta`) and skin palettes.
+/// Builds the scene uniform block for the `StageFxSystem` particle billboard pass.
+#[must_use]
+pub fn build_particle_scene(
+    camera: CameraUniformInput,
+    state: &AppState,
+) -> super::uniforms::SceneUniforms {
+    build_scene_uniforms(
+        camera,
+        &state.lighting,
+        MaterialUniformInput {
+            base_color: [1.0; 4],
+            shade_color: [0.6, 0.6, 0.7, 1.0],
+            mtoon: MToonMaterialParams::default(),
+            uv_transform: UvTransform::default(),
+            alpha_mode: MaterialAlphaMode::Blend,
+        },
+    )
+}
+
+/// Uploads per-mesh scene uniforms (colors, UV transforms, `morph_meta`), morph weights,
+/// and skinning palettes.
 pub fn upload_mesh_palettes(queue: &wgpu::Queue, meshes: &[GpuMesh], frame: &MeshPaletteFrame<'_>) {
     for mesh in meshes {
-        let mat = MaterialUniformInput {
+        upload_single_mesh(queue, mesh, frame);
+    }
+}
+
+fn upload_single_mesh(queue: &wgpu::Queue, mesh: &GpuMesh, frame: &MeshPaletteFrame<'_>) {
+    let resolved_mat = resolve_material_overrides(
+        &frame.state.expression,
+        &frame.asset.expression_bindings,
+        mesh.material_index,
+        ResolvedMaterialState {
             base_color: mesh.base_color,
             shade_color: mesh.shade_color,
-        };
-        let mut scene_u = build_scene_uniforms(frame.camera, &frame.state.lighting, mat);
-        scene_u.morph_meta = [mesh.vertex_count, mesh.target_count, 0, 0];
-        queue.write_buffer(&mesh.scene_buf, 0, bytemuck::bytes_of(&scene_u));
-        let palette = compute_skin_palette(frame.asset, mesh.skin_index, frame.world_transforms);
-        queue.write_buffer(
-            &mesh.bone_buf,
-            0,
-            bytemuck::bytes_of(&BonePaletteUniform::from_mats(&palette)),
-        );
+            uv_transform: mesh.base_uv_transform,
+        },
+    );
+    let mat = MaterialUniformInput {
+        base_color: resolved_mat.base_color,
+        shade_color: resolved_mat.shade_color,
+        mtoon: mesh.mtoon,
+        uv_transform: resolved_mat.uv_transform,
+        alpha_mode: mesh.alpha_mode,
+    };
+    let mut scene_u = build_scene_uniforms(frame.camera, &frame.state.lighting, mat);
+    scene_u.morph_meta = [mesh.vertex_count, mesh.target_count, 0, 0];
+    queue.write_buffer(&mesh.scene_buf, 0, bytemuck::bytes_of(&scene_u));
+
+    let morph_w = resolve_mesh_morph_weights(
+        &frame.state.expression,
+        &frame.asset.expression_bindings,
+        MorphTargetFilter {
+            version: frame.asset.metadata.version,
+            node_index: mesh.node_index,
+            mesh_index: mesh.mesh_index,
+        },
+    );
+    queue.write_buffer(
+        &mesh.morph_buf,
+        0,
+        bytemuck::bytes_of(&MorphWeightsUniform::from_weights(&morph_w)),
+    );
+
+    let mut palette = compute_skin_palette(frame.asset, mesh.skin_index, frame.world_transforms);
+    if mesh.skin_index.is_none()
+        && let Some(node_idx) = mesh.node_index
+        && let Some(&world) = frame.world_transforms.get(node_idx)
+        && world.is_finite()
+    {
+        palette[0] = world;
     }
+    queue.write_buffer(
+        &mesh.bone_buf,
+        0,
+        bytemuck::bytes_of(&BonePaletteUniform::from_mats(&palette)),
+    );
 }
 
 #[cfg(test)]

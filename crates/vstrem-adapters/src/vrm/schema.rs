@@ -3,10 +3,12 @@
 use std::collections::BTreeMap;
 
 use serde::Deserialize;
-use vstrem_domain::UnitFloat;
 
 use super::bones::parse_humanoid_bone_name;
-use super::types::{ExtractedExtParts, MorphBind, ParsedSpringChain, VrmExpressionBinding};
+use super::types::{
+    ExtractedExtParts, MaterialColorBind, MaterialColorChannel, MorphBind, ParsedSpringChain,
+    TextureTransformBind, VrmExpressionBinding,
+};
 
 #[derive(Deserialize, Default)]
 pub(super) struct Vrm10Ext {
@@ -35,12 +37,20 @@ struct Vrm10BoneEntry {
 struct Vrm10Expressions {
     #[serde(default)]
     preset: BTreeMap<String, Vrm10ExpressionEntry>,
+    #[serde(default)]
+    custom: BTreeMap<String, Vrm10ExpressionEntry>,
 }
 
 #[derive(Deserialize, Default)]
 struct Vrm10ExpressionEntry {
+    #[serde(rename = "isBinary", default)]
+    is_binary: bool,
     #[serde(rename = "morphTargetBinds", default)]
     morph_target_binds: Vec<Vrm10MorphBind>,
+    #[serde(rename = "textureTransformBinds", default)]
+    texture_transform_binds: Vec<Vrm10TexTransformBind>,
+    #[serde(rename = "materialColorBinds", default)]
+    material_color_binds: Vec<Vrm10MatColorBind>,
 }
 
 #[derive(Deserialize)]
@@ -51,28 +61,22 @@ struct Vrm10MorphBind {
     weight: f32,
 }
 
-#[derive(Deserialize, Default)]
-pub(super) struct Vrm10SpringExt {
+#[derive(Deserialize)]
+struct Vrm10TexTransformBind {
+    material: usize,
+    #[serde(default = "default_scale")]
+    scale: [f32; 2],
     #[serde(default)]
-    springs: Vec<Vrm10Spring>,
-}
-
-#[derive(Deserialize, Default)]
-struct Vrm10Spring {
-    name: Option<String>,
-    #[serde(default)]
-    joints: Vec<Vrm10SpringJoint>,
+    offset: [f32; 2],
 }
 
 #[derive(Deserialize)]
-struct Vrm10SpringJoint {
-    node: usize,
-    #[serde(default = "default_half")]
-    stiffness: f32,
-    #[serde(rename = "dragForce", default = "default_drag")]
-    drag_force: f32,
-    #[serde(rename = "gravityPower", default = "default_gravity")]
-    gravity_power: f32,
+struct Vrm10MatColorBind {
+    material: usize,
+    #[serde(rename = "type")]
+    kind: String,
+    #[serde(rename = "targetValue")]
+    target_value: [f32; 4],
 }
 
 impl Vrm10Ext {
@@ -88,23 +92,7 @@ impl Vrm10Ext {
                 .filter_map(|(k, v)| parse_humanoid_bone_name(&k).map(|b| (b, v.node)))
                 .collect()
         });
-        let expressions = self.expressions.map_or_else(Vec::new, |e| {
-            e.preset
-                .into_iter()
-                .map(|(k, v)| VrmExpressionBinding {
-                    name: k,
-                    morph_binds: v
-                        .morph_target_binds
-                        .into_iter()
-                        .map(|b| MorphBind {
-                            target_node_or_mesh: b.node,
-                            morph_index: b.index,
-                            weight: b.weight.clamp(0.0, 1.0),
-                        })
-                        .collect(),
-                })
-                .collect()
-        });
+        let expressions = self.expressions.map_or_else(Vec::new, convert_vrm10_exprs);
         ExtractedExtParts {
             name,
             bones,
@@ -114,52 +102,108 @@ impl Vrm10Ext {
     }
 }
 
-impl Vrm10SpringExt {
-    pub(super) fn into_chains(self) -> Vec<ParsedSpringChain> {
-        self.springs
-            .into_iter()
-            .enumerate()
-            .filter_map(|(idx, s)| {
-                let first = s.joints.first()?;
-                let name = s
-                    .name
-                    .filter(|n| !n.trim().is_empty())
-                    .unwrap_or_else(|| format!("spring_{idx}"));
-                Some(ParsedSpringChain {
-                    name,
-                    stiffness: UnitFloat::clamped(first.stiffness),
-                    drag_force: UnitFloat::clamped(first.drag_force),
-                    gravity_power: UnitFloat::clamped(first.gravity_power),
-                    joint_nodes: s.joints.into_iter().map(|j| j.node).collect(),
-                })
+fn convert_vrm10_exprs(exprs: Vrm10Expressions) -> Vec<VrmExpressionBinding> {
+    exprs
+        .preset
+        .into_iter()
+        .chain(exprs.custom)
+        .map(|(name, entry)| convert_vrm10_entry(name, entry))
+        .collect()
+}
+
+fn convert_vrm10_entry(name: String, entry: Vrm10ExpressionEntry) -> VrmExpressionBinding {
+    let morph_binds = entry
+        .morph_target_binds
+        .into_iter()
+        .map(|b| MorphBind {
+            target_node_or_mesh: b.node,
+            morph_index: b.index,
+            weight: b.weight.clamp(0.0, 1.0),
+        })
+        .collect();
+    let texture_transform_binds = entry
+        .texture_transform_binds
+        .into_iter()
+        .map(|b| TextureTransformBind {
+            material_index: b.material,
+            scale: b.scale,
+            offset: b.offset,
+        })
+        .collect();
+    let material_color_binds = entry
+        .material_color_binds
+        .into_iter()
+        .filter_map(|b| {
+            let channel = match b.kind.as_str() {
+                "color" => MaterialColorChannel::BaseColor,
+                "shadeColor" => MaterialColorChannel::ShadeColor,
+                _ => return None,
+            };
+            Some(MaterialColorBind {
+                material_index: b.material,
+                channel,
+                target_value: b.target_value,
             })
-            .collect()
+        })
+        .collect();
+    VrmExpressionBinding {
+        name,
+        is_binary: entry.is_binary,
+        morph_binds,
+        texture_transform_binds,
+        material_color_binds,
     }
 }
 
 const fn default_one() -> f32 {
     1.0
 }
-const fn default_half() -> f32 {
-    0.5
-}
-const fn default_drag() -> f32 {
-    0.4
-}
-const fn default_gravity() -> f32 {
-    0.1
+const fn default_scale() -> [f32; 2] {
+    [1.0, 1.0]
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Vrm10Ext, Vrm10SpringExt};
+    use super::Vrm10Ext;
+    use crate::vrm::types::MaterialColorChannel;
 
     #[test]
-    fn converts_vrm10_schema_into_parts() -> Result<(), serde_json::Error> {
-        let ext: Vrm10Ext = serde_json::from_str(r#"{"meta":{"name":"A"}}"#)?;
-        let springs: Vrm10SpringExt = serde_json::from_str(r#"{"springs":[]}"#)?;
-        let parts = ext.into_parts(springs.into_chains());
-        assert_eq!(parts.name, "A");
+    fn converts_vrm10_schema_with_texture_and_color_binds() -> Result<(), serde_json::Error> {
+        let ext: Vrm10Ext = serde_json::from_str(
+            r#"{
+                "meta": { "name": "ScarfVrm" },
+                "expressions": {
+                    "preset": {
+                        "happy": {
+                            "isBinary": true,
+                            "textureTransformBinds": [
+                                { "material": 2, "scale": [0.25, 0.5], "offset": [0.5, 0.0] }
+                            ],
+                            "materialColorBinds": [
+                                { "material": 2, "type": "color", "targetValue": [1.0, 0.8, 0.8, 1.0] }
+                            ]
+                        }
+                    },
+                    "custom": {
+                        "scarfWink": {
+                            "textureTransformBinds": [{ "material": 2, "scale": [0.25, 0.5], "offset": [0.75, 0.5] }]
+                        }
+                    }
+                }
+            }"#,
+        )?;
+        let parts = ext.into_parts(Vec::new());
+        assert_eq!(parts.name, "ScarfVrm");
+        assert_eq!(parts.expressions.len(), 2);
+        let happy = &parts.expressions[0];
+        assert!(happy.is_binary);
+        assert_eq!(happy.texture_transform_binds[0].material_index, 2);
+        assert_eq!(happy.texture_transform_binds[0].scale, [0.25, 0.5]);
+        assert_eq!(
+            happy.material_color_binds[0].channel,
+            MaterialColorChannel::BaseColor
+        );
+        assert_eq!(parts.expressions[1].name, "scarfWink");
         Ok(())
     }
 }

@@ -1,6 +1,23 @@
 //! Shared GPU renderer configuration, output frame, texture upload, and blit bind-group helpers.
 
+use wgpu::util::DeviceExt;
+
 use crate::vrm::VrmTexture;
+
+/// Creates an initialized `wgpu::Buffer` from a raw byte slice.
+#[must_use]
+pub fn create_init_buf(
+    device: &wgpu::Device,
+    label: &str,
+    contents: &[u8],
+    usage: wgpu::BufferUsages,
+) -> wgpu::Buffer {
+    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some(label),
+        contents,
+        usage,
+    })
+}
 
 /// Offscreen renderer resolution configuration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +46,41 @@ pub struct RenderedFrame {
     pub height: u32,
     /// Tightly packed premultiplied RGBA8 pixel buffer (`width * height * 4` bytes).
     pub rgba: Vec<u8>,
+}
+
+/// Creates a linear `wgpu::Sampler` with the requested UV address wrap mode.
+#[must_use]
+pub fn create_linear_sampler(
+    device: &wgpu::Device,
+    label: &str,
+    address_mode: wgpu::AddressMode,
+) -> wgpu::Sampler {
+    device.create_sampler(&wgpu::SamplerDescriptor {
+        label: Some(label),
+        address_mode_u: address_mode,
+        address_mode_v: address_mode,
+        address_mode_w: address_mode,
+        mag_filter: wgpu::FilterMode::Linear,
+        min_filter: wgpu::FilterMode::Linear,
+        ..wgpu::SamplerDescriptor::default()
+    })
+}
+
+/// Builds a single-uniform bind group for the particle pipeline.
+#[must_use]
+pub fn create_particle_bind_group(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    scene_buf: &wgpu::Buffer,
+) -> wgpu::BindGroup {
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("particle_bg"),
+        layout,
+        entries: &[wgpu::BindGroupEntry {
+            binding: 0,
+            resource: scene_buf.as_entire_binding(),
+        }],
+    })
 }
 
 /// Builds a preview blit bind group sampling `color_view` with `sampler`.
@@ -95,14 +147,14 @@ pub fn create_2d_texture(device: &wgpu::Device, spec: &Texture2dSpec<'_>) -> wgp
     })
 }
 
-/// Uploads an optional [`VrmTexture`] (`RGBA8`) to a `wgpu::TextureView` (1x1 white fallback).
+/// Uploads an optional [`VrmTexture`] (`RGBA8`) to a `wgpu::TextureView` with a 1x1 fallback color.
 #[must_use]
 pub fn upload_rgba_texture(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     tex: Option<&VrmTexture>,
+    fallback: [u8; 4],
 ) -> wgpu::TextureView {
-    let fallback = [255_u8, 255, 255, 255];
     let src = resolve_tex_upload(tex, &fallback);
     let gpu_tex = create_2d_texture(
         device,

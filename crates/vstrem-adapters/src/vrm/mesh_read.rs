@@ -1,98 +1,203 @@
-//! Primitive vertex attribute and `baseColorTexture` readers for glTF 2.0 VRM meshes.
+//! Render-queue-sorted glTF primitive extraction for VRM 0.x / 1.0 meshes.
 
-use super::types::{VrmTexture, VrmVertex};
+use std::collections::BTreeSet;
 
-/// Decodes a glTF `R8G8B8A8` or `R8G8B8` image into a tightly packed [`VrmTexture`].
+use super::material_read::ParsedMaterialProps;
+use super::types::{MaterialAlphaMode, VrmMesh, VrmTexture};
+use super::vertex_read::{decode_image_to_rgba8, read_primitive_vertices};
+
+struct MeshBinding {
+    mesh: usize,
+    node: Option<usize>,
+    skin: Option<usize>,
+}
+
+struct ExtractCtx<'a> {
+    document: &'a gltf::Document,
+    buffers: &'a [gltf::buffer::Data],
+    images: &'a [gltf::image::Data],
+    mat_meta: &'a [ParsedMaterialProps],
+}
+
+struct MeshTextures {
+    base: Option<VrmTexture>,
+    shade: Option<VrmTexture>,
+    emissive: Option<VrmTexture>,
+    matcap: Option<VrmTexture>,
+}
+
+/// Extracts all renderable [`VrmMesh`] primitives from a glTF document, sorted by
+/// `(alpha_bucket, render_queue_offset)` so `Opaque`, `Mask`, `Blend+ZWrite`, and `Blend`
+/// layers (such as eye sclera -> iris -> highlight -> eyelashes) render in exact `MToon` order.
 #[must_use]
-pub fn decode_image_to_rgba8(img: &gltf::image::Data) -> Option<VrmTexture> {
-    let rgba = match img.format {
-        gltf::image::Format::R8G8B8A8 => img.pixels.clone(),
-        gltf::image::Format::R8G8B8 => {
-            let (rgb, _) = img.pixels.as_chunks::<3>();
-            let mut out = Vec::with_capacity(rgb.len() * 4);
-            for px in rgb {
-                out.extend_from_slice(&[px[0], px[1], px[2], 255]);
-            }
-            out
-        }
-        _ => return None,
+pub fn extract_meshes(
+    document: &gltf::Document,
+    buffers: &[gltf::buffer::Data],
+    images: &[gltf::image::Data],
+    mat_meta: &[ParsedMaterialProps],
+) -> Vec<VrmMesh> {
+    let ctx = ExtractCtx {
+        document,
+        buffers,
+        images,
+        mat_meta,
     };
-    Some(VrmTexture {
-        width: img.width,
-        height: img.height,
-        rgba,
+    let mut out = Vec::new();
+    let mut seen_meshes = BTreeSet::new();
+    for node in document.nodes() {
+        if let Some(mesh) = node.mesh() {
+            seen_meshes.insert(mesh.index());
+            let binding = MeshBinding {
+                mesh: mesh.index(),
+                node: Some(node.index()),
+                skin: node.skin().map(|s| s.index()),
+            };
+            append_mesh_primitives(&mesh, &binding, &ctx, &mut out);
+        }
+    }
+    for mesh in document.meshes() {
+        if !seen_meshes.contains(&mesh.index()) {
+            let binding = MeshBinding {
+                mesh: mesh.index(),
+                node: None,
+                skin: None,
+            };
+            append_mesh_primitives(&mesh, &binding, &ctx, &mut out);
+        }
+    }
+    out.sort_by_key(|m| {
+        (
+            render_bucket(m.alpha_mode, m.mtoon.transparent_with_z_write),
+            m.mtoon.render_queue_offset,
+        )
+    });
+    out
+}
+
+const fn render_bucket(mode: MaterialAlphaMode, z_write: bool) -> u8 {
+    match mode {
+        MaterialAlphaMode::Opaque => 0,
+        MaterialAlphaMode::Mask { .. } => 1,
+        MaterialAlphaMode::Blend if z_write => 2,
+        MaterialAlphaMode::Blend => 3,
+    }
+}
+
+fn append_mesh_primitives(
+    mesh: &gltf::Mesh<'_>,
+    binding: &MeshBinding,
+    ctx: &ExtractCtx<'_>,
+    out: &mut Vec<VrmMesh>,
+) {
+    for prim in mesh.primitives() {
+        if let Some(extracted) = extract_primitive(binding, &prim, ctx) {
+            out.push(extracted);
+        }
+    }
+}
+
+fn extract_primitive(
+    binding: &MeshBinding,
+    prim: &gltf::Primitive<'_>,
+    ctx: &ExtractCtx<'_>,
+) -> Option<VrmMesh> {
+    let reader = prim.reader(|buf| ctx.buffers.get(buf.index()).map(|d| d.0.as_slice()));
+    let vertices = read_primitive_vertices(&reader)?;
+    let indices: Vec<u32> = reader.read_indices().map_or_else(
+        || (0..u32::try_from(vertices.len()).unwrap_or(0)).collect(),
+        |r| r.into_u32().collect(),
+    );
+    let material_index = prim.material().index();
+    let meta = material_index
+        .and_then(|idx| ctx.mat_meta.get(idx))
+        .copied()
+        .unwrap_or_default();
+    let base_color = prim.material().pbr_metallic_roughness().base_color_factor();
+    let shade_color = resolve_shade_color(base_color, meta.mtoon_shade_rgb);
+    let textures = extract_mesh_textures(prim, &meta, ctx);
+    let morph_deltas = reader
+        .read_morph_targets()
+        .map(|target| {
+            target
+                .0
+                .map_or_else(|| vec![[0.0, 0.0, 0.0]; vertices.len()], Iterator::collect)
+        })
+        .collect();
+    Some(VrmMesh {
+        mesh_index: binding.mesh,
+        node_index: binding.node,
+        skin_index: binding.skin,
+        material_index,
+        vertices,
+        indices,
+        base_color,
+        shade_color,
+        base_uv_transform: meta.uv_transform,
+        alpha_mode: meta.alpha_mode,
+        mtoon: meta.mtoon,
+        base_texture: textures.base,
+        shade_texture: textures.shade,
+        emissive_texture: textures.emissive,
+        matcap_texture: textures.matcap,
+        morph_deltas,
     })
 }
 
-/// Reads positions, normals, UVs, joints, and skin weights from a glTF primitive reader.
-#[must_use]
-pub fn read_primitive_vertices<'a, F>(
-    reader: &gltf::mesh::Reader<'a, 'a, F>,
-) -> Option<Vec<VrmVertex>>
-where
-    F: Clone + Fn(gltf::Buffer<'a>) -> Option<&'a [u8]>,
-{
-    let positions: Vec<[f32; 3]> = reader.read_positions()?.collect();
-    if positions.is_empty() {
-        return None;
+fn extract_mesh_textures(
+    prim: &gltf::Primitive<'_>,
+    meta: &ParsedMaterialProps,
+    ctx: &ExtractCtx<'_>,
+) -> MeshTextures {
+    let pbr = prim.material().pbr_metallic_roughness();
+    let base = pbr
+        .base_color_texture()
+        .and_then(|info| ctx.images.get(info.texture().source().index()))
+        .and_then(decode_image_to_rgba8);
+    let shade = meta
+        .shade_tex_index
+        .and_then(|idx| decode_tex_by_index(ctx, idx))
+        .or_else(|| (!meta.is_mtoon).then(|| base.clone()).flatten());
+    let emissive = meta
+        .emissive_tex_index
+        .and_then(|idx| decode_tex_by_index(ctx, idx));
+    let matcap = meta
+        .matcap_tex_index
+        .and_then(|idx| decode_tex_by_index(ctx, idx));
+    MeshTextures {
+        base,
+        shade,
+        emissive,
+        matcap,
     }
-    let normals: Vec<[f32; 3]> = reader
-        .read_normals()
-        .map_or_else(|| vec![[0.0, 0.0, 1.0]; positions.len()], Iterator::collect);
-    let uvs: Vec<[f32; 2]> = reader.read_tex_coords(0).map_or_else(
-        || vec![[0.0, 0.0]; positions.len()],
-        |r| r.into_f32().collect(),
-    );
-    let joints: Vec<[u32; 4]> = reader.read_joints(0).map_or_else(
-        || vec![[0, 0, 0, 0]; positions.len()],
-        |r| {
-            r.into_u16()
-                .map(|j| {
-                    [
-                        u32::from(j[0]),
-                        u32::from(j[1]),
-                        u32::from(j[2]),
-                        u32::from(j[3]),
-                    ]
-                })
-                .collect()
-        },
-    );
-    let weights: Vec<[f32; 4]> = reader.read_weights(0).map_or_else(
-        || vec![[0.0, 0.0, 0.0, 0.0]; positions.len()],
-        |r| r.into_f32().collect(),
-    );
-    Some(
-        positions
-            .into_iter()
-            .enumerate()
-            .map(|(i, pos)| VrmVertex {
-                position: pos,
-                normal: normals.get(i).copied().unwrap_or([0.0, 0.0, 1.0]),
-                uv: uvs.get(i).copied().unwrap_or([0.0, 0.0]),
-                joints: joints.get(i).copied().unwrap_or([0, 0, 0, 0]),
-                weights: weights.get(i).copied().unwrap_or([0.0, 0.0, 0.0, 0.0]),
-            })
-            .collect(),
+}
+
+fn decode_tex_by_index(ctx: &ExtractCtx<'_>, tex_idx: usize) -> Option<VrmTexture> {
+    let tex = ctx.document.textures().nth(tex_idx)?;
+    ctx.images
+        .get(tex.source().index())
+        .and_then(decode_image_to_rgba8)
+}
+
+fn resolve_shade_color(base: [f32; 4], mtoon_rgb: Option<[f32; 3]>) -> [f32; 4] {
+    mtoon_rgb.map_or(
+        [base[0] * 0.72, base[1] * 0.72, base[2] * 0.78, base[3]],
+        |rgb| [rgb[0], rgb[1], rgb[2], base[3]],
     )
 }
 
 #[cfg(test)]
 mod tests {
-    use super::decode_image_to_rgba8;
+    use super::{MaterialAlphaMode, render_bucket};
 
     #[test]
-    fn expands_rgb8_image_to_rgba8() {
-        let img = gltf::image::Data {
-            pixels: vec![10, 20, 30, 40, 50, 60],
-            format: gltf::image::Format::R8G8B8,
-            width: 2,
-            height: 1,
-        };
-        let tex = decode_image_to_rgba8(&img);
-        assert!(tex.is_some());
-        if let Some(t) = tex {
-            assert_eq!(t.rgba, vec![10, 20, 30, 255, 40, 50, 60, 255]);
-        }
+    fn orders_opaque_mask_zwrite_and_blend_buckets() {
+        assert!(
+            render_bucket(MaterialAlphaMode::Opaque, false)
+                < render_bucket(MaterialAlphaMode::Mask { cutoff: 0.5 }, false)
+        );
+        assert!(
+            render_bucket(MaterialAlphaMode::Blend, true)
+                < render_bucket(MaterialAlphaMode::Blend, false)
+        );
     }
 }

@@ -5,10 +5,15 @@ use std::collections::BTreeMap;
 use glam::{Mat4, Quat, Vec3};
 use vstrem_domain::{HumanoidBone, UnitFloat, VrmMetadata};
 
+pub use super::material_types::{
+    MToonMaterialParams, MaterialAlphaMode, MaterialColorBind, MaterialColorChannel,
+    TextureTransformBind, UvTransform,
+};
+
 /// Single morph target bind connecting a VRM expression to a glTF morph target.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MorphBind {
-    /// glTF node or mesh index.
+    /// glTF node (VRM 1.0) or mesh (VRM 0.x) index.
     pub target_node_or_mesh: usize,
     /// Morph target index within the primitive.
     pub morph_index: usize,
@@ -16,13 +21,19 @@ pub struct MorphBind {
     pub weight: f32,
 }
 
-/// Parsed expression binding mapping a VRM expression name to glTF morph target indices.
+/// Parsed expression binding mapping a VRM expression name to morph, UV, and color binds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VrmExpressionBinding {
-    /// Canonical expression name (e.g. `"happy"`, `"blinkLeft"`, `"aa"`).
+    /// Canonical expression name (e.g. `"happy"`, `"blinkLeft"`, `"aa"`, `"neutral"`).
     pub name: String,
+    /// Whether weight snaps to `0.0` or `1.0` at `0.5` threshold (`isBinary`).
+    pub is_binary: bool,
     /// Weighted morph target bindings.
     pub morph_binds: Vec<MorphBind>,
+    /// Weighted UV texture transform bindings (`textureTransformBinds` / `_MainTex_ST`).
+    pub texture_transform_binds: Vec<TextureTransformBind>,
+    /// Weighted material color bindings (`materialColorBinds` / `_Color` / `_ShadeColor`).
+    pub material_color_binds: Vec<MaterialColorBind>,
 }
 
 /// Parsed `SpringBone` chain referencing glTF node indices.
@@ -55,7 +66,7 @@ pub struct VrmVertex {
     pub weights: [f32; 4],
 }
 
-/// Decoded `RGBA8` texture image extracted from a glTF material's `baseColorTexture`.
+/// Decoded `RGBA8` texture image extracted from a glTF material texture.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VrmTexture {
     /// Image width in pixels.
@@ -75,6 +86,8 @@ pub struct VrmMesh {
     pub node_index: Option<usize>,
     /// glTF skin index driving this mesh, if skinned.
     pub skin_index: Option<usize>,
+    /// Source glTF material index, if any.
+    pub material_index: Option<usize>,
     /// Mesh vertices in bind pose.
     pub vertices: Vec<VrmVertex>,
     /// Triangle index list.
@@ -83,8 +96,20 @@ pub struct VrmMesh {
     pub base_color: [f32; 4],
     /// Shade/shadow tint RGBA for `MToon` shading.
     pub shade_color: [f32; 4],
+    /// Base `KHR_texture_transform` UV offset, scale, and rotation.
+    pub base_uv_transform: UvTransform,
+    /// glTF 2.0 / VRM 1.0 alpha blending mode (`Opaque`, `Mask`, `Blend`).
+    pub alpha_mode: MaterialAlphaMode,
+    /// `MToon` 1.0 / 0.x shading and render-queue parameters.
+    pub mtoon: MToonMaterialParams,
     /// Optional decoded base color texture from the glTF material.
     pub base_texture: Option<VrmTexture>,
+    /// Optional decoded `MToon` shade multiply texture.
+    pub shade_texture: Option<VrmTexture>,
+    /// Optional decoded emissive texture.
+    pub emissive_texture: Option<VrmTexture>,
+    /// Optional decoded `MToon` view-space `MatCap` texture.
+    pub matcap_texture: Option<VrmTexture>,
     /// Morph target position deltas: `morph_deltas[target_idx][vertex_idx]`.
     pub morph_deltas: Vec<Vec<[f32; 3]>>,
 }

@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 use vstrem_domain::{HumanoidBone, SpringBoneChain, VrmMetadata, VrmVersion};
 
-use super::schema::{Vrm10Ext, Vrm10SpringExt};
+use super::schema::Vrm10Ext;
+use super::schema_spring::Vrm10SpringExt;
 use super::schema_vrm0x::Vrm0xExt;
 use super::types::{ExtractedExtParts, ParsedSpringChain, VrmExpressionBinding};
 use crate::error::AdapterError;
@@ -67,11 +68,24 @@ fn parse_vrm10(
 fn parse_vrm0x(root: &Value, vrm0_val: &Value) -> Result<ParsedVrmExtensions, AdapterError> {
     let ext: Vrm0xExt = serde_json::from_value(vrm0_val.clone())
         .map_err(|e| AdapterError::VrmParse(format!("invalid VRM 0.x: {e}")))?;
+    let mat_names = collect_material_names(root);
     Ok(finalize_extensions(
         root,
         VrmVersion::Vrm0x,
-        ext.into_parts(),
+        ext.into_parts(&mat_names),
     ))
+}
+
+fn collect_material_names(root: &Value) -> BTreeMap<String, usize> {
+    let mut map = BTreeMap::new();
+    if let Some(mats) = root.get("materials").and_then(Value::as_array) {
+        for (idx, mat) in mats.iter().enumerate() {
+            if let Some(name) = mat.get("name").and_then(Value::as_str) {
+                map.entry(name.to_owned()).or_insert(idx);
+            }
+        }
+    }
+    map
 }
 
 fn finalize_extensions(

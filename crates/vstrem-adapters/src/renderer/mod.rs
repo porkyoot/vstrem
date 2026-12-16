@@ -1,17 +1,23 @@
 //! `wgpu` VRM 3D renderer, pure pose/SpringBone/morph solvers, and GPU uniform packing.
 
+mod apose;
 mod camera_mat;
+mod expr_names;
 pub mod gpu;
 mod gpu_mesh;
 mod gpu_pass;
 mod gpu_pipelines;
 mod gpu_readback;
 mod gpu_types;
+mod material_expr;
 pub mod morph;
+mod pipeline_set;
 pub mod pose;
 pub mod shaders;
+mod shaders_aux;
 pub mod spring;
 pub mod uniforms;
+mod uniforms_gpu;
 
 pub use self::gpu::VrmRenderer;
 pub use self::gpu_readback::request_best_adapter;

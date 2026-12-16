@@ -1,9 +1,10 @@
 //! `wgpu` render pipeline construction helpers for [`VrmRenderer`].
 
+pub use super::pipeline_set::{MeshPipelineKind, VrmPipelineSet, depth_stencil_state};
 use super::shaders::{BLIT_WGSL, PARTICLE_WGSL, VRM_MTOON_WGSL};
 use super::uniforms::{GpuVertex, ParticleInstance};
 
-const VRM_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 6] = [
+const VRM_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 9] = [
     uniform_entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT),
     uniform_entry(1, wgpu::ShaderStages::VERTEX),
     uniform_entry(2, wgpu::ShaderStages::VERTEX),
@@ -17,35 +18,20 @@ const VRM_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 6] = [
         },
         count: None,
     },
-    wgpu::BindGroupLayoutEntry {
-        binding: 4,
-        visibility: wgpu::ShaderStages::FRAGMENT,
-        ty: wgpu::BindingType::Texture {
-            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-            view_dimension: wgpu::TextureViewDimension::D2,
-            multisampled: false,
-        },
-        count: None,
-    },
+    texture_entry(4),
     wgpu::BindGroupLayoutEntry {
         binding: 5,
         visibility: wgpu::ShaderStages::FRAGMENT,
         ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
         count: None,
     },
+    texture_entry(6),
+    texture_entry(7),
+    texture_entry(8),
 ];
 
 const BLIT_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 2] = [
-    wgpu::BindGroupLayoutEntry {
-        binding: 0,
-        visibility: wgpu::ShaderStages::FRAGMENT,
-        ty: wgpu::BindingType::Texture {
-            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-            view_dimension: wgpu::TextureViewDimension::D2,
-            multisampled: false,
-        },
-        count: None,
-    },
+    texture_entry(0),
     wgpu::BindGroupLayoutEntry {
         binding: 1,
         visibility: wgpu::ShaderStages::FRAGMENT,
@@ -62,11 +48,31 @@ struct PipelineSpec<'a> {
     vertex_buffers: &'a [Option<wgpu::VertexBufferLayout<'a>>],
     color_format: wgpu::TextureFormat,
     depth_stencil: Option<wgpu::DepthStencilState>,
+    cull_mode: Option<wgpu::Face>,
 }
 
-/// Creates the bind group layout and `MToon` VRM render pipeline.
+/// Creates the shared VRM bind group layout and all 4 `(depth_write, cull_mode)` `MToon` pipelines.
 #[must_use]
-pub fn create_vrm_pipeline(device: &wgpu::Device) -> (wgpu::BindGroupLayout, wgpu::RenderPipeline) {
+pub fn create_vrm_pipeline_set(device: &wgpu::Device) -> (wgpu::BindGroupLayout, VrmPipelineSet) {
+    let (bgl, opaque_culled) = build_vrm_variant(device, MeshPipelineKind::OpaqueCulled);
+    let (_, opaque_double) = build_vrm_variant(device, MeshPipelineKind::OpaqueDoubleSided);
+    let (_, blend_culled) = build_vrm_variant(device, MeshPipelineKind::BlendCulled);
+    let (_, blend_double) = build_vrm_variant(device, MeshPipelineKind::BlendDoubleSided);
+    (
+        bgl,
+        VrmPipelineSet {
+            opaque_culled,
+            opaque_double,
+            blend_culled,
+            blend_double,
+        },
+    )
+}
+
+fn build_vrm_variant(
+    device: &wgpu::Device,
+    kind: MeshPipelineKind,
+) -> (wgpu::BindGroupLayout, wgpu::RenderPipeline) {
     build_pipeline_pair(
         device,
         &VRM_BGL_ENTRIES,
@@ -77,7 +83,8 @@ pub fn create_vrm_pipeline(device: &wgpu::Device) -> (wgpu::BindGroupLayout, wgp
             fs_entry: "fs_main",
             vertex_buffers: &[Some(vrm_vertex_layout())],
             color_format: wgpu::TextureFormat::Rgba8UnormSrgb,
-            depth_stencil: Some(depth_stencil_state(true)),
+            depth_stencil: Some(depth_stencil_state(kind.depth_write())),
+            cull_mode: kind.cull_mode(),
         },
     )
 }
@@ -99,6 +106,7 @@ pub fn create_particle_pipeline(
             vertex_buffers: &[Some(particle_instance_layout())],
             color_format: wgpu::TextureFormat::Rgba8UnormSrgb,
             depth_stencil: Some(depth_stencil_state(false)),
+            cull_mode: None,
         },
     )
 }
@@ -120,6 +128,7 @@ pub fn create_blit_pipeline(
             vertex_buffers: &[],
             color_format: surface_format,
             depth_stencil: None,
+            cull_mode: None,
         },
     )
 }
@@ -161,13 +170,29 @@ fn build_pipeline_pair(
                 write_mask: wgpu::ColorWrites::ALL,
             })],
         }),
-        primitive: wgpu::PrimitiveState::default(),
+        primitive: wgpu::PrimitiveState {
+            cull_mode: spec.cull_mode,
+            ..wgpu::PrimitiveState::default()
+        },
         depth_stencil: spec.depth_stencil.clone(),
         multisample: wgpu::MultisampleState::default(),
         multiview_mask: None,
         cache: None,
     });
     (bgl, pipeline)
+}
+
+const fn texture_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility: wgpu::ShaderStages::FRAGMENT,
+        ty: wgpu::BindingType::Texture {
+            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+            view_dimension: wgpu::TextureViewDimension::D2,
+            multisampled: false,
+        },
+        count: None,
+    }
 }
 
 const fn uniform_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
@@ -180,25 +205,6 @@ const fn uniform_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::Bi
             min_binding_size: None,
         },
         count: None,
-    }
-}
-
-const fn depth_stencil_state(write_enabled: bool) -> wgpu::DepthStencilState {
-    wgpu::DepthStencilState {
-        format: wgpu::TextureFormat::Depth32Float,
-        depth_write_enabled: Some(write_enabled),
-        depth_compare: Some(wgpu::CompareFunction::LessEqual),
-        stencil: wgpu::StencilState {
-            front: wgpu::StencilFaceState::IGNORE,
-            back: wgpu::StencilFaceState::IGNORE,
-            read_mask: 0,
-            write_mask: 0,
-        },
-        bias: wgpu::DepthBiasState {
-            constant: 0,
-            slope_scale: 0.0,
-            clamp: 0.0,
-        },
     }
 }
 

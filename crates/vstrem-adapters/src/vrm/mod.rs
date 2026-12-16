@@ -2,17 +2,23 @@
 
 pub mod bones;
 pub mod loader;
+mod material_read;
+mod material_read_vrm0x;
+mod material_types;
 mod mesh_read;
 pub mod parse_ext;
 mod schema;
+mod schema_spring;
 mod schema_vrm0x;
 pub mod synth;
 pub mod types;
+mod vertex_read;
 
 pub use self::loader::{load_vrm_bytes, load_vrm_file};
 pub use self::parse_ext::{ParsedVrmExtensions, parse_vrm_extensions};
 pub use self::synth::build_synthetic_vrm_glb;
 pub use self::types::{
-    LoadedVrmAsset, MorphBind, ParsedSpringChain, VrmExpressionBinding, VrmMesh, VrmNode,
-    VrmSkinJoint, VrmTexture, VrmVertex,
+    LoadedVrmAsset, MToonMaterialParams, MaterialAlphaMode, MaterialColorBind,
+    MaterialColorChannel, MorphBind, ParsedSpringChain, TextureTransformBind, UvTransform,
+    VrmExpressionBinding, VrmMesh, VrmNode, VrmSkinJoint, VrmTexture, VrmVertex,
 };
