@@ -1,0 +1,335 @@
+/* ==========================================================================
+ * Plane 3 (Forme) — Layer 3: ORGANISMS
+ * Left M3E NavRail, Sticky Inspector Header, Section Cards, Clean VR Orbiters,
+ * Container-Query 3D Stage Frame, and 2D Solarized Daemon Log Console
+ * ========================================================================== */
+
+/* Organism 1: Left M3E Navigation Rail (Zero horizontal/vertical clipping) */
+.vs-nav-rail {
+  background: var(--vs-comp-rail-bg);
+  border-right: 1px solid var(--vs-sys-color-outline);
+  padding: var(--vs-ref-space-sm);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: var(--vs-ref-space-sm);
+  min-height: 0;
+}
+
+.vs-rail-top,
+.vs-rail-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.vs-rail-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.vs-rail-item {
+  width: 100%;
+  min-height: var(--vs-sys-target-min);
+  padding: 6px 4px;
+  border-radius: var(--vs-comp-rail-item-radius);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--vs-sys-color-on-surface-variant);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11.5px;
+  line-height: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vs-rail-item:hover:not([aria-current="page"]) {
+  background: var(--vs-sys-color-surface-high);
+  color: var(--vs-sys-color-on-surface);
+}
+
+.vs-rail-item[aria-current="page"] {
+  border-radius: var(--vs-comp-rail-item-active-radius);
+  background: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-on-primary);
+}
+
+.vs-vr-pill {
+  width: 100%;
+  min-height: var(--vs-sys-target-min);
+  padding: 4px 6px;
+  border-radius: var(--vs-comp-rail-item-radius);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface);
+  color: var(--vs-sys-color-on-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vs-vr-pill[aria-pressed="true"] {
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-on-primary);
+  border-color: var(--vs-sys-color-primary);
+}
+
+/* Organism 2: Contextual Inspector Drawer + Sticky Header & SubTabBar */
+.vs-inspector {
+  background: var(--vs-comp-inspector-bg);
+  border-right: 1px solid var(--vs-sys-color-outline);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vs-inspector[hidden] {
+  display: none !important;
+}
+
+.vs-inspector__header {
+  padding: var(--vs-sys-drawer-pad) var(--vs-sys-drawer-pad) var(--vs-ref-space-md);
+  border-bottom: 1px solid var(--vs-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-inspector__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-inspector__body {
+  padding: var(--vs-ref-space-md) var(--vs-sys-drawer-pad) var(--vs-sys-drawer-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-sys-gap);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* Organism 3: Section Card (24px surface container) */
+.vs-section-card {
+  padding: var(--vs-sys-card-pad);
+  border-radius: var(--vs-comp-card-radius);
+  border: 1px solid var(--vs-sys-color-outline);
+  background: var(--vs-comp-card-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-sys-gap);
+}
+
+.vs-section-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-list-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vs-list-action {
+  width: 100%;
+  min-height: var(--vs-sys-target-min);
+  padding: 8px 14px;
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface-container);
+  color: var(--vs-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-list-action[aria-pressed="true"] {
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-on-primary);
+  border-color: var(--vs-sys-color-primary);
+}
+
+/* Organism 4: Clean VR Orbiters (Top Status Row + Bottom Unified Camera Bar) */
+.vs-stage-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--vs-ref-space-sm);
+  z-index: 5;
+}
+
+.vs-stage-top-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-orbiter-pill {
+  min-height: var(--vs-sys-target-min);
+  padding: 0 14px;
+  border-radius: var(--vs-ref-radius-pill);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-comp-orbiter-bg);
+  backdrop-filter: blur(10px);
+  color: var(--vs-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.vs-orbiter-pill[aria-checked="true"] {
+  border-color: var(--vs-sys-color-success);
+}
+
+.vs-camera-orbiter {
+  justify-self: center;
+  max-width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--vs-comp-orbiter-radius);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-comp-orbiter-bg);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  z-index: 5;
+}
+
+.vs-orbiter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 2px 4px;
+  border-radius: var(--vs-ref-radius-squircle);
+}
+
+.vs-orbiter-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--vs-sys-color-outline);
+}
+
+/* Organism 5: Container-Query 3D Stage Frame (Zero aspect-ratio overflow!) */
+.vs-stage-slot {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vs-export-frame {
+  --vs-aspect-w: 16;
+  --vs-aspect-h: 9;
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--vs-aspect-w) / var(--vs-aspect-h)));
+  height: min(100cqh, calc(100cqw * var(--vs-aspect-h) / var(--vs-aspect-w)));
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 2px solid var(--vs-sys-color-primary);
+  background: var(--vs-sys-color-surface-low);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.vs-export-frame:active {
+  cursor: grabbing;
+}
+
+.vs-stage-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.vs-thirds-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+
+.vs-thirds-grid > span {
+  border-right: 1px solid rgba(147, 161, 161, 0.22);
+  border-bottom: 1px solid rgba(147, 161, 161, 0.22);
+}
+
+/* Organism 6: Full-Stage 2D Solarized Daemon Log Console */
+.vs-log-console {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: var(--vs-comp-card-radius);
+  border: 1px solid var(--vs-sys-color-outline);
+  background: var(--vs-sys-color-surface-low);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.vs-log-console__bar {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--vs-sys-color-outline-variant);
+  background: var(--vs-sys-color-surface-container);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-log-console__lines {
+  padding: 14px 16px;
+  margin: 0;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--vs-ref-font-mono);
+  font-variation-settings: "MONO" 1, "CASL" 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.vs-log-lvl--INFO { color: var(--vs-sys-color-success); }
+.vs-log-lvl--DEBUG { color: var(--vs-sys-color-primary); }
+.vs-log-lvl--WARN { color: var(--vs-sys-color-warning); }
+.vs-log-lvl--ERROR { color: var(--vs-sys-color-error); }
+.vs-log-lvl--TRACE { color: var(--vs-sys-color-trace); }

@@ -36,3 +36,7 @@ infection*.log
 /target/
 **/*.rs.bk
 # <<< garde-fou managed <<<
+
+# Local VRM avatars
+avatars/
+

@@ -12,12 +12,12 @@ Wire a thin, stateless `egui-wgpu` painter inside `vstrem` that renders the pure
 ## Scope
 
 - **Zero-Logic Painter**: `egui-wgpu` receives resolved geometry/widgets from `vstrem-ui-layout`, resolved CIELAB-derived colors/shapes from `vstrem-ui-theme`, and localized strings from Fluent; user interactions emit pure `DomainEvent`s directly into `vstrem-core::step`.
-- **5 Consolidated MVP Views**:
-  1. `Direct & Caméra`: VRM file picker, aspect-ratio framing overlay guides, direct click-drag orbit & scroll/slider zoom on the 3D stage, floating glassmorphic Camera Presets Dock.
-  2. `Avatar & Tracking`: VRM model selector, OSC listening status/port controls, SpringBone physics toggles & stiffness/damping sliders, gamepad/keyboard rig status.
-  3. `Visage & Expressions`: Emotion preset grid, blendshape sliders, auto-blink interval/toggle, left/right wink triggers.
-  4. `Ambiance`: Interactive 2D Polar Wind Pad + CIELAB dynamic lighting & CPU screen-color sync controls.
-  5. `Système & Logs`: Live FPS & PipeWire `DMA-BUF` status pill, Desktop (`48dp`) / VR (`64dp` + pointer stabilizer) mode toggle, Solarized Dark/Light/High-Contrast theme toggle, `fr-FR` / `en-US` language toggle, and embedded filterable `tracing` log viewer.
+- **5 Consolidated MVP Views & Clean VR Orbiters** (matching `.agents/design-ref/stitch/index.html`):
+  1. `Direct & Caméra`: PipeWire `DMA-BUF` toggle, quick expression/FX VR pads, container-query aspect-ratio framing guides (`16:9`, `9:16`, `1:1`, `4:3`), direct click-drag orbit, and Unified Bottom Camera Orbiter (5 presets + aspect ratios + `Persp/Ortho` + `- / FOV / +` + Recenter; zero duplicate `DMA-BUF` PiP or Inspector-echo bottom docks).
+  2. `Avatar & Tracking`: `Modèles`, `Suivi & Rig`, and `Physique` sub-tabs (`±` stepper sliders for VR tremor comfort).
+  3. `Visage & Expressions`: Emotion & wink preset group, live/threshold blendshape meters, auto-blink cadence & LookAt controls.
+  4. `Ambiance`: `Lumière CIELAB` (`Key`/`Fill`/`Rim` + CPU screen-color sync) and `Vent Polaire` (2D Polar Wind Pad with `8dp` VR pointer hysteresis) sub-tabs.
+  5. `Système & Logs`: 2×2 runtime metrics, Desktop (`48dp`) / VR Comfort (`64dp` + pointer stabilizer) toggle, Solarized Dark/Light/High-Contrast theme toggle, `fr-FR` / `en-US` language toggle, and full-stage 2D filterable `tracing` log console (with 3D Camera Orbiter automatically hidden).
 - **Accessibility Bridge**: Forward `vstrem-ui-layout`'s `accesskit` tree updates and actions to the native Wayland/windowing host.
 
 ## Acceptance Criteria

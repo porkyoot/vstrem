@@ -14,13 +14,13 @@ Implement the 100% pure UI planes (`Fond`, `Mise en page`, `Forme`) for the **5 
 - **Plane 1 — Fond (`locales/fr-FR.ftl`, `locales/en-US.ftl`)**:
   - Populate 100% key-symmetric Fluent dictionaries (`GF062`) covering all 5 MVP views, floating Camera Presets Dock, VR/Desktop density controls, and `accesskit` accessible labels/descriptions.
 - **Plane 2 — Mise en page (`crates/vstrem-ui-layout`)**:
-  - Pure `taffy`-backed 3-column Split-Stage layout (`NavRail` left -> Scrollable Contextual Inspector -> Permanent 3D Preview Stage + floating Camera Presets Dock).
-  - Exactly **5 consolidated MVP views** in the left `NavRail`:
-    1. `Direct & Caméra` (`.vrm` load, aspect-ratio framing, orbit/zoom, camera presets)
-    2. `Avatar & Tracking` (VRM models, OSC tracking, SpringBones, gamepad/keyboard rig)
-    3. `Visage & Expressions` (emotions, auto-blink, winks, global facial settings)
-    4. `Ambiance` (2D Polar Wind Pad + CIELAB dynamic lighting & CPU screen color)
-    5. `Système & Logs` (FPS, PipeWire status, VR/Theme/Language toggles, filterable logs)
+  - Pure `taffy`-backed 3-column Split-Stage layout matching `.agents/design-ref/stitch/index.html` (`104dp`/`112dp` zero-clipping left `NavRail` -> collapsible Contextual Inspector with `SubTabBar` -> Stage Workspace with **Clean VR Orbiters**: 1 Top Pipeline Status Pill + 1 Unified Bottom Camera Orbiter hidden on 2D `Système` logs; zero duplicate `DMA-BUF` PiP or Inspector-echo bottom docks).
+  - **5 consolidated MVP views** in the left `NavRail` (plus `VR 64dp` quick-toggle footer):
+    1. `Direct & Caméra` (PipeWire `DMA-BUF` toggle, quick emotion/FX pads, Stop FX/Recenter, aspect-ratio framing, Unified Camera Presets/FOV Orbiter)
+    2. `Avatar & Tracking` (`Modèles`, `Suivi & Rig`, `Physique` sub-tabs)
+    3. `Visage & Expressions` (emotions, left/right winks, threshold bars, deterministic auto-blink & LookAt)
+    4. `Ambiance` (`Lumière CIELAB` & `Vent Polaire` 2D sub-tabs, deduplicated)
+    5. `Système & Logs` (2×2 telemetry, VR/Theme/Language/Reduced-Motion toggles, full-stage 2D filterable log console)
   - Desktop (`48dp`) & VR (`64dp`) density token modes + pure VR pointer stabilizer (deadzone & smoothing filter) with zero raw pixel literals and zero colors.
   - Pure `accesskit::TreeUpdate` builder enforcing WCAG 2.2 AA/AAA roles, focus order, keyboard shortcuts, and live regions.
 - **Plane 3 — Forme (`crates/vstrem-ui-theme`)**:

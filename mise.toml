@@ -1,5 +1,5 @@
 [tools]
-"github:aptitek/garde-fou" = "0.5.2"
+"github:aptitek/garde-fou" = "0.5.3"
 rust = { version = "1.100.1", components = "clippy,rustfmt" }
 task = "3.55.0"
 cargo-nextest = "0.9.152"

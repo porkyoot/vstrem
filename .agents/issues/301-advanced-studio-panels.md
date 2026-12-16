@@ -11,14 +11,13 @@ Add the advanced post-MVP studio authoring panels triaged from `.agents/design-r
 
 ## Scope
 
-Extend `vstrem-ui-layout`, `locales/*.ftl`, and the thin `egui-wgpu` painter with:
+Extend `vstrem-ui-layout`, `locales/*.ftl`, and the thin `egui-wgpu` painter to unlock the Stage 3 progressive-disclosure destinations and sub-tabs defined in `.agents/design-ref/stitch/index.html`:
 
-- **Props & Stage FX Alert Catalog** (`vstrem_props_fx_catalogue_alertes`): Visual catalog for bone-anchored props and autonomous Stage FX alerts.
-- **3D Particle & Prop Transform Gizmo** (`vstrem_props_fx_position_angle_particules`): Interactive position, angle, and emitter tuning controls.
-- **Shader Parameter Inspector** (`vstrem_param_tres_shader`): MToon / PBR shader tuning (rim lighting, outline width, matcap, shading shift).
-- **3D Bone Adjustment Panel** (`vstrem_ajustement_des_os_3d`): Fine-grained humanoid bone offset and constraint overrides.
-- **Facial Mesh Tracking Calibration** (`vstrem_visage_suivi_facial_maillage`): Facial landmark / tracking mesh sensitivity and calibration view.
-- **Custom Expression Editor** (`vstrem_visage_diteur_d_expression`): Multi-blendshape curve authoring and custom expression preset saving.
+- **Props & Stage FX Alert Catalog** (`?nav=props&tab=catalog`): Visual catalog for bone-anchored props (`24dp` check-token cards, never `9999px` stadium radius on multi-line cards) and autonomous Stage FX alerts.
+- **Complete 3-Axis (`X`/`Y`/`Z`) Prop Gizmo & Particle Tuner** (`?nav=props&tab=gizmo`): Interactive `Move`/`Rotate`/`Scale` mode group, `X`/`Y`/`Z` axis selector, position/angle steppers, and emitter density controls.
+- **3D Bone Adjustment & MToon Shader Sub-Tab** (`?nav=avatar&tab=studio`): Symmetric humanoid bone Euler offset controls paired with VRM MToon / PBR material shader tuning (`Emission`, `Fresnel Rim`, `Cel-Shading Step`).
+- **Facial Mesh Tracking Calibration Sub-Tab** (`?nav=visage&tab=mesh`): 468-pt facial landmark zone toggles, confidence readout, and neutral pose calibration overlay.
+- **Custom Expression Curve Editor Sub-Tab** (`?nav=visage&tab=editor`): Multi-blendshape curve authoring, canonical `Additive`/`Multiply` blend mode, and transition speed tuning.
 
 ## Explicit Exclusions (SRP)
 

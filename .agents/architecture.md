@@ -111,41 +111,42 @@ Every frame tick or external command enters `vstrem-core::step` as a `DomainEven
 
 ---
 
-## 4. MVP Split-Stage GUI & Google Stitch Design Triage (`.agents/design-ref/stitch/`)
+## 4. MVP Split-Stage GUI & Atomic Design Stitch Reference (`.agents/design-ref/stitch/`)
 
-The raw Google Stitch export stored in `.agents/design-ref/stitch/` (including `vstrem_design_system.md` and 17 screen mockups `*/code.html`) is a **read-only visual design reference**. It is deliberately kept outside `Code`, `Forme`, and `Asset` runtime directories so raw HTML/CSS mockups never enter Cargo builds, Rust/TOML/YAML linters, or `garde check` quality gates (and `garde.lock` / `garde-fou.toml` are never altered to accommodate them).
+The interactive Atomic Design Stitch reference stored in `.agents/design-ref/stitch/` (`index.html`, `workbench.html`, `components/{atoms,molecules,organisms}.html`, `tokens/tokens.css`, and `vstrem_design_system.md`) is a **self-contained, read-only visual & ergonomic specification** built on Material Design 3 Foundations / XR Orbiters and *Design for Ducks* UI/UX principles. It is deliberately kept outside `Code`, `Forme`, and `Asset` runtime directories so HTML/CSS/JS prototypes never enter Cargo builds, Rust/TOML/YAML linters, or `garde check` quality gates (and `garde.lock` / `garde-fou.toml` are never altered to accommodate them).
 
-To eliminate Stitch redundancies and honor strict SRP, every exported Stitch screen is triaged into one of three buckets:
+To eliminate all redundancies and toolbar clipping from the original 17 Stitch screens while honoring strict SRP, the studio UI uses a **Zero-Clipping 3-Column Split-Stage** (`104dp`/`112dp` left `NavRail` -> collapsible `InspectorDrawer` with progressive-disclosure `SubTabBar` -> `StageWorkspace` with **Clean VR Orbiters**: 1 Top Pipeline Status Pill + 1 Bottom Unified Camera Orbiter hidden on 2D logs, zero duplicate `DMA-BUF` PiP, and zero Inspector-echo bottom docks):
 
 ### 4.1. Consolidated 5-View Split-Stage MVP (Stage 2 — Phases 2.1 & 2.2)
 
-Layout follows the **3-Column Split-Stage** (`NavRail` left -> Scrollable Contextual Inspector -> Permanent 3D Preview Stage with floating Camera Presets Dock), supporting Desktop (`48dp`) and VR (`64dp` + pointer stabilizer) ergonomics:
+Layout follows the **3-Column Split-Stage** supporting Desktop (`48dp` targets, `104dp` rail) and VR Comfort (`64dp` targets, `112dp` rail + `8dp` pointer stabilizer) ergonomics:
 
-| MVP View (`NavRail` #) | View Name | Consolidated Stitch Reference(s) | MVP Capabilities |
+| MVP View (`NavRail` #) | View Name | Stitch Reference Route (`index.html`) | MVP Capabilities |
 | :--- | :--- | :--- | :--- |
-| **1** | **Direct & Caméra** | `vstrem_direct_live_studio` | `.vrm` loading, aspect-ratio framing guides, click-drag orbit & zoom, floating camera presets dock. |
-| **2** | **Avatar & Tracking** | `vstrem_avatar_mod_les_vrm` + `vstrem_suivi_osc` + `vstrem_os_dynamiques_springbones` | VRM model switcher, OSC tracking status/ports, SpringBone physics toggles/damping, gamepad/keyboard rig mapping. |
-| **3** | **Visage & Expressions** | `vstrem_visage_aper_u_cam_ra_expressions` + `vstrem_visage_param_tres_globaux` | Emotion presets & blendshape sliders, deterministic auto-blink cadence, left/right winks, global facial tuning. |
-| **4** | **Ambiance** | `vstrem_ambiance_environnement` + `vstrem_clairage_dynamique_cielab` *(deduplicated)* | 2D Polar Wind Pad (direction, speed, gusts) + CIELAB dynamic lighting & CPU screen-color sync. |
-| **5** | **Système & Logs** | `vstrem_t_l_m_trie_syst_me` | Real-time FPS / frame pacing, PipeWire DMA-BUF status pill, VR (`64dp`)/Desktop (`48dp`) toggle, Theme & Fluent Locale switch, filterable live logs. |
+| **1** | **Direct & Caméra** | `?nav=direct` + Unified Bottom Camera Orbiter | PipeWire `DMA-BUF` live toggle/metrics, quick expression/FX pads, emergency Stop FX & Recenter, `16:9`/`9:16`/`1:1`/`4:3` container-query framing guides, click-drag orbit & Unified Camera Presets Orbiter. |
+| **2** | **Avatar & Tracking** | `?nav=avatar&tab=models\|osc\|physics` | VRM model switcher & `.vrm` import, OSC/VMC tracking status & Kalman smoothing, gamepad/keyboard desk rig status, SpringBone chain toggles & stiffness/drag/gravity sliders. |
+| **3** | **Visage & Expressions** | `?nav=visage&tab=expr` | Emotion presets & left/right winks, live vs. threshold blendshape bars, deterministic auto-blink cadence, Eye LookAt toggle. |
+| **4** | **Ambiance** | `?nav=ambiance&tab=light\|wind` *(deduplicated)* | CIELAB `L*a*b*` dynamic lighting (`Key`/`Fill`/`Rim` + CPU screen-dominant color sync) and 2D Polar Wind Radar (`direction`, `force`, `turbulence`). |
+| **5** | **Système & Logs** | `?nav=systeme` *(2D stage, camera orbiter hidden)* | 2×2 FPS / frame-pacing / port telemetry, Desktop (`48dp`) / VR Comfort (`64dp`) density toggle, Solarized Dark/Light theme & `fr-FR`/`en-US` locale switches, full-stage filterable 2D log console. |
 
 ### 4.2. Post-MVP Studio Extensions (Stage 3 — Phase 3.1)
 
-| Stitch Reference | Target Feature (Stage 3.1) |
-| :--- | :--- |
-| `vstrem_props_fx_catalogue_alertes` | Graphical Props & Stage FX alert catalog editor. |
-| `vstrem_props_fx_position_angle_particules` | 3D gizmo for particle/prop position, angle, and emitter tuning. |
-| `vstrem_param_tres_shader` | MToon / PBR shader parameter inspector (rim, matcap, outline). |
-| `vstrem_ajustement_des_os_3d` | Fine-grained 3D bone offset & constraint adjustment panel. |
-| `vstrem_visage_suivi_facial_maillage` | Facial tracking mesh/landmark calibration view. |
-| `vstrem_visage_diteur_d_expression` | Custom blendshape curve & expression authoring editor. |
+Unlocked via progressive disclosure (`Props & FX` NavRail destination + `Avatar` / `Visage` studio sub-tabs):
 
-### 4.3. Explicit SRP Exclusions (Out of Scope for `vstrem`)
-
-| Stitch Reference | Disposition & Rationale (SRP) |
+| Stitch Reference Route (`index.html`) | Target Feature (Stage 3.1) |
 | :--- | :--- |
-| `vstrem_props_fx_sons_dynamique_3d` | **EXCLUDED** — 3D audio playback and sound effects belong exclusively to PipeWire / `regied`, never to the visual avatar engine `vstrem`. |
-| `vstrem_props_fx_combinaisons_prop_fx_son` | **EXCLUDED** — Audio-visual sound routing and cue combinations are orchestrated externally via PipeWire / `regied` (triggered over OSC/IPC/MCP). |
+| `?nav=props&tab=catalog` | Graphical bone-anchored Props & autonomous Stage FX alert catalog (`24dp` check-token cards, zero `9999px` multi-line corner clipping). |
+| `?nav=props&tab=gizmo` | Complete 3-axis (`X`/`Y`/`Z`) prop transform gizmo (`Move`/`Rotate`/`Scale`) and particle emitter tuning. |
+| `?nav=avatar&tab=studio` | Symmetric 3D humanoid bone Euler offset panel + VRM MToon / PBR material shader inspector (`Emission`, `Fresnel Rim`, `Cel-Shading Step`). |
+| `?nav=visage&tab=mesh` | 468-pt facial tracking mesh zone toggles, confidence readout, and neutral pose calibration overlay. |
+| `?nav=visage&tab=editor` | Custom blendshape curve, `Additive`/`Multiply` blend mode, and transition speed editor. |
+
+### 4.3. Explicit SRP Exclusions (Permanently Removed from Stitch & `vstrem`)
+
+| Removed Legacy Stitch Screen | Disposition & Rationale (SRP) |
+| :--- | :--- |
+| `vstrem_props_fx_sons_dynamique_3d` | **DELETED / EXCLUDED** — 3D audio playback and sound effects belong exclusively to PipeWire / `regied`, never to the visual avatar engine `vstrem`. |
+| `vstrem_props_fx_combinaisons_prop_fx_son` | **DELETED / EXCLUDED** — Audio-visual sound routing and cue combinations are orchestrated externally via PipeWire / `regied` (triggered over OSC/IPC/MCP). |
 
 ---
 

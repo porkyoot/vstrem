@@ -1,0 +1,3355 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="solarized-dark" data-density="desktop" data-motion="expressive">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>vstrem — Studio VRM 3D (M3E &amp; Solarized CIELAB)</title>
+  <style>
+/* === tokens/tokens.css === */
+/* ==========================================================================
+ * vstrem — Material Design 3 Expressive & Solarized CIELAB Three-Tier Tokens
+ * Canonical mirror of tokens/palette.cielab.toml & tokens/m3e.dimensions.toml
+ * Architecture: Reference (--vs-ref-*) -> System (--vs-sys-*) -> Component (--vs-comp-*)
+ * ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+   * TIER 1 — REFERENCE TOKENS (--vs-ref-*)
+   * Derived 1:1 from CIELAB D65 (L*a*b*) values in tokens/palette.cielab.toml
+   * ------------------------------------------------------------------------ */
+  --vs-ref-dark-surface: #002b36;                /* L* 15.46, a* -9.35, b* -11.09 */
+  --vs-ref-dark-surface-low: #00212b;            /* L* 11.01, a* -7.59, b* -10.11 */
+  --vs-ref-dark-surface-container: #073642;      /* L* 20.35, a* -10.19, b* -11.80 */
+  --vs-ref-dark-surface-high: #0d4452;           /* L* 26.24, a* -11.77, b* -13.36 */
+  --vs-ref-dark-on-surface: #eee8d5;             /* L* 92.00, a* -1.16, b* 9.96   */
+  --vs-ref-dark-on-surface-variant: #98a8a8;     /* WCAG AA >= 4.8:1 on containers */
+  --vs-ref-dark-outline: #586e75;                /* L* 48.50, a* -6.39, b* -6.57  */
+  --vs-ref-dark-outline-strong: #6f8790;         /* WCAG 1.4.11 >= 3.2:1 UI border */
+  --vs-ref-dark-outline-variant: #2c4c54;        /* L* 30.26, a* -9.33, b* -8.42  */
+  --vs-ref-dark-primary: #2aa198;                /* L* 60.11, a* -33.85, b* -4.64 */
+  --vs-ref-dark-on-primary: #00212b;             /* >= 4.9:1 on #2aa198           */
+  --vs-ref-dark-primary-container: #0e4d52;      /* L* 29.44, a* -16.90, b* -8.49 */
+  --vs-ref-dark-on-primary-container: #eee8d5;
+  --vs-ref-dark-secondary: #268bd2;              /* L* 55.61, a* -3.27, b* -44.38 */
+  --vs-ref-dark-on-secondary: #00212b;
+  --vs-ref-dark-warning: #b58900;                /* L* 59.63, a* 6.71, b* 64.61   */
+  --vs-ref-dark-on-warning: #00212b;
+  --vs-ref-dark-success: #859900;                /* L* 59.68, a* -23.62, b* 62.64 */
+  --vs-ref-dark-on-success: #00212b;
+  --vs-ref-dark-error: #e04b47;                  /* L* 54.0, accessible on dark   */
+  --vs-ref-dark-on-error: #00212b;
+  --vs-ref-dark-violet: #8589d6;
+
+  /* Solarized Light CIELAB anchors (tokens/palette.cielab.toml [solarized_light]) */
+  --vs-ref-light-surface: #fdf6e3;               /* L* 96.96, a* -0.81, b* 9.97   */
+  --vs-ref-light-surface-low: #fffbf0;           /* L* 99.00, a* -0.40, b* 6.00   */
+  --vs-ref-light-surface-container: #eee8d5;     /* L* 92.00, a* -1.16, b* 9.96   */
+  --vs-ref-light-surface-high: #e1dac5;          /* L* 86.50, a* -2.00, b* 9.00   */
+  --vs-ref-light-on-surface: #002b36;            /* L* 15.46, a* -9.35, b* -11.09 */
+  --vs-ref-light-on-surface-variant: #44585f;    /* L* 43.00, >= 5.5:1 on #eee8d5 */
+  --vs-ref-light-outline: #7a8b8e;               /* Structural divider            */
+  --vs-ref-light-outline-strong: #53676e;        /* >= 3.8:1 on #eee8d5           */
+  --vs-ref-light-outline-variant: #c8c1ae;
+  --vs-ref-light-primary: #0e746e;               /* L* 46.0, a* -30.0, b* -5.0    */
+  --vs-ref-light-on-primary: #fdf6e3;            /* >= 5.1:1                      */
+  --vs-ref-light-primary-container: #cbe7e3;     /* L* 84.0, a* -16.0, b* -2.0    */
+  --vs-ref-light-on-primary-container: #002b36;
+  --vs-ref-light-secondary: #1768a8;             /* L* 45.0, a* -3.0, b* -42.0    */
+  --vs-ref-light-on-secondary: #fdf6e3;
+  --vs-ref-light-warning: #8a6200;               /* L* 47.0, a* 10.0, b* 56.0     */
+  --vs-ref-light-on-warning: #fdf6e3;
+  --vs-ref-light-success: #536e00;               /* L* 46.0, a* -24.0, b* 52.0    */
+  --vs-ref-light-on-success: #fdf6e3;
+  --vs-ref-light-error: #b82522;                 /* L* 46.0, a* 64.0, b* 42.0     */
+  --vs-ref-light-on-error: #fdf6e3;
+  --vs-ref-light-violet: #595dab;
+
+  /* 8-Point Grid Spacing Scale (tokens/m3e.dimensions.toml [spacing]) */
+  --vs-ref-space-2xs: 2px;
+  --vs-ref-space-xs: 4px;
+  --vs-ref-space-sm: 8px;
+  --vs-ref-space-md: 12px;
+  --vs-ref-space-lg: 16px;
+  --vs-ref-space-xl: 24px;
+  --vs-ref-space-2xl: 32px;
+
+  /* M3E Shape Radii (tokens/m3e.dimensions.toml [radii]) */
+  --vs-ref-radius-sm: 8px;
+  --vs-ref-radius-squircle: 16px;
+  --vs-ref-radius-card: 24px;
+  --vs-ref-radius-pill: 9999px;
+
+  /* Typography — Recursive Variable Font + Clean System Geometric Fallbacks */
+  --vs-ref-font-sans: "Recursive", "Inter", "Cantarell", "Noto Sans", system-ui, sans-serif;
+  --vs-ref-font-mono: "Recursive", "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+
+  /* M3E Expressive Motion & State Layer Opacities */
+  --vs-ref-ease-expressive: cubic-bezier(0.2, 0, 0, 1);
+  --vs-ref-duration-fast: 150ms;
+  --vs-ref-duration-drawer: 240ms;
+  --vs-ref-state-hover: 0.08;
+  --vs-ref-state-focus: 0.12;
+  --vs-ref-state-pressed: 0.14;
+  --vs-ref-state-disabled: 0.38;
+}
+
+/* --------------------------------------------------------------------------
+ * TIER 2 — SYSTEM TOKENS (--vs-sys-*)
+ * Context A: Color Theme (Solarized Dark default vs Solarized Light)
+ * -------------------------------------------------------------------------- */
+:root,
+[data-theme="solarized-dark"] {
+  --vs-sys-color-surface: var(--vs-ref-dark-surface);
+  --vs-sys-color-surface-low: var(--vs-ref-dark-surface-low);
+  --vs-sys-color-surface-container: var(--vs-ref-dark-surface-container);
+  --vs-sys-color-surface-high: var(--vs-ref-dark-surface-high);
+  --vs-sys-color-glass: rgba(7, 54, 66, 0.84);
+  --vs-sys-color-stage-checker-a: #00212b;
+  --vs-sys-color-stage-checker-b: #042e3a;
+  --vs-sys-color-on-surface: var(--vs-ref-dark-on-surface);
+  --vs-sys-color-on-surface-variant: var(--vs-ref-dark-on-surface-variant);
+  --vs-sys-color-outline: var(--vs-ref-dark-outline);
+  --vs-sys-color-outline-strong: var(--vs-ref-dark-outline-strong);
+  --vs-sys-color-outline-variant: var(--vs-ref-dark-outline-variant);
+  --vs-sys-color-primary: var(--vs-ref-dark-primary);
+  --vs-sys-color-on-primary: var(--vs-ref-dark-on-primary);
+  --vs-sys-color-primary-container: var(--vs-ref-dark-primary-container);
+  --vs-sys-color-on-primary-container: var(--vs-ref-dark-on-primary-container);
+  --vs-sys-color-secondary: var(--vs-ref-dark-secondary);
+  --vs-sys-color-on-secondary: var(--vs-ref-dark-on-secondary);
+  --vs-sys-color-warning: var(--vs-ref-dark-warning);
+  --vs-sys-color-on-warning: var(--vs-ref-dark-on-warning);
+  --vs-sys-color-success: var(--vs-ref-dark-success);
+  --vs-sys-color-on-success: var(--vs-ref-dark-on-success);
+  --vs-sys-color-error: var(--vs-ref-dark-error);
+  --vs-sys-color-on-error: var(--vs-ref-dark-on-error);
+  --vs-sys-color-trace: var(--vs-ref-dark-violet);
+}
+
+[data-theme="solarized-light"] {
+  --vs-sys-color-surface: var(--vs-ref-light-surface);
+  --vs-sys-color-surface-low: var(--vs-ref-light-surface-low);
+  --vs-sys-color-surface-container: var(--vs-ref-light-surface-container);
+  --vs-sys-color-surface-high: var(--vs-ref-light-surface-high);
+  --vs-sys-color-glass: rgba(238, 232, 213, 0.88);
+  --vs-sys-color-stage-checker-a: #f4eedb;
+  --vs-sys-color-stage-checker-b: #e8e1cc;
+  --vs-sys-color-on-surface: var(--vs-ref-light-on-surface);
+  --vs-sys-color-on-surface-variant: var(--vs-ref-light-on-surface-variant);
+  --vs-sys-color-outline: var(--vs-ref-light-outline);
+  --vs-sys-color-outline-strong: var(--vs-ref-light-outline-strong);
+  --vs-sys-color-outline-variant: var(--vs-ref-light-outline-variant);
+  --vs-sys-color-primary: var(--vs-ref-light-primary);
+  --vs-sys-color-on-primary: var(--vs-ref-light-on-primary);
+  --vs-sys-color-primary-container: var(--vs-ref-light-primary-container);
+  --vs-sys-color-on-primary-container: var(--vs-ref-light-on-primary-container);
+  --vs-sys-color-secondary: var(--vs-ref-light-secondary);
+  --vs-sys-color-on-secondary: var(--vs-ref-light-on-secondary);
+  --vs-sys-color-warning: var(--vs-ref-light-warning);
+  --vs-sys-color-on-warning: var(--vs-ref-light-on-warning);
+  --vs-sys-color-success: var(--vs-ref-light-success);
+  --vs-sys-color-on-success: var(--vs-ref-light-on-success);
+  --vs-sys-color-error: var(--vs-ref-light-error);
+  --vs-sys-color-on-error: var(--vs-ref-light-on-error);
+  --vs-sys-color-trace: var(--vs-ref-light-violet);
+}
+
+/* Context B: Ergonomic Density (Desktop 48dp vs VR Comfort 64dp) */
+:root,
+[data-density="desktop"] {
+  --vs-sys-target-min: 48px;
+  --vs-sys-control-h: 50px;
+  --vs-sys-control-h-lg: 56px;
+  --vs-sys-gap: var(--vs-ref-space-md);
+  --vs-sys-card-pad: var(--vs-ref-space-lg);
+  --vs-sys-drawer-pad: var(--vs-ref-space-lg);
+  --vs-sys-rail-w: 104px;
+  --vs-sys-inspector-w: 432px;
+  --vs-sys-pointer-hysteresis: 0;
+  --vs-sys-switch-w: 58px;
+  --vs-sys-switch-h: 32px;
+  --vs-sys-switch-thumb: 24px;
+}
+
+[data-density="vr-comfort"] {
+  --vs-sys-target-min: 64px;
+  --vs-sys-control-h: 64px;
+  --vs-sys-control-h-lg: 68px;
+  --vs-sys-gap: var(--vs-ref-space-lg);
+  --vs-sys-card-pad: 20px;
+  --vs-sys-drawer-pad: 20px;
+  --vs-sys-rail-w: 112px;
+  --vs-sys-inspector-w: 460px;
+  --vs-sys-pointer-hysteresis: 8;
+  --vs-sys-switch-w: 68px;
+  --vs-sys-switch-h: 38px;
+  --vs-sys-switch-thumb: 30px;
+}
+
+/* Context C: Motion Accessibility (Expressive vs WCAG Reduced Motion) */
+:root,
+[data-motion="expressive"] {
+  --vs-sys-duration-state: var(--vs-ref-duration-fast);
+  --vs-sys-duration-drawer: var(--vs-ref-duration-drawer);
+}
+
+[data-motion="reduced"] {
+  --vs-sys-duration-state: 0ms;
+  --vs-sys-duration-drawer: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vs-sys-duration-state: 0ms;
+    --vs-sys-duration-drawer: 0ms;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * TIER 3 — COMPONENT TOKENS (--vs-comp-*)
+ * -------------------------------------------------------------------------- */
+:root {
+  --vs-comp-rail-bg: var(--vs-sys-color-surface-container);
+  --vs-comp-rail-item-radius: var(--vs-ref-radius-squircle);
+  --vs-comp-rail-item-active-radius: var(--vs-ref-radius-pill);
+
+  --vs-comp-inspector-bg: var(--vs-sys-color-surface-container);
+  --vs-comp-card-bg: var(--vs-sys-color-surface);
+  --vs-comp-card-radius: var(--vs-ref-radius-card);
+
+  --vs-comp-btn-radius: var(--vs-ref-radius-squircle);
+  --vs-comp-btn-active-radius: var(--vs-ref-radius-pill);
+
+  --vs-comp-orbiter-bg: var(--vs-sys-color-glass);
+  --vs-comp-orbiter-radius: var(--vs-ref-radius-card);
+  --vs-comp-focus-ring: 3px solid var(--vs-sys-color-primary);
+}
+
+/* === styles/atoms.css === */
+/* ==========================================================================
+ * Plane 3 (Forme) — Layer 1: ATOMS
+ * Base reset, typography scale, M3 interaction state layers, buttons, switches
+ * ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--vs-sys-color-surface);
+  color: var(--vs-sys-color-on-surface);
+  font-family: var(--vs-ref-font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Typography Atoms */
+.vs-eyebrow {
+  font-family: var(--vs-ref-font-mono);
+  font-variation-settings: "MONO" 1, "CASL" 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vs-sys-color-on-surface-variant);
+}
+
+.vs-h1 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--vs-sys-color-on-surface);
+}
+
+.vs-h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 650;
+  color: var(--vs-sys-color-on-surface);
+}
+
+.vs-label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--vs-sys-color-on-surface);
+}
+
+.vs-subtext {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--vs-sys-color-on-surface-variant);
+}
+
+.vs-mono {
+  font-family: var(--vs-ref-font-mono);
+  font-variation-settings: "MONO" 1, "CASL" 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.vs-mono-sm {
+  font-family: var(--vs-ref-font-mono);
+  font-variation-settings: "MONO" 1, "CASL" 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.vs-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/* Interactive Base + M3 State Layer + WCAG 2.2 Focus Ring */
+.vs-interactive {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  font-family: inherit;
+  transition:
+    border-radius var(--vs-sys-duration-state) var(--vs-ref-ease-expressive),
+    background-color var(--vs-sys-duration-state) var(--vs-ref-ease-expressive),
+    color var(--vs-sys-duration-state) var(--vs-ref-ease-expressive),
+    border-color var(--vs-sys-duration-state) var(--vs-ref-ease-expressive);
+}
+
+.vs-interactive::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--vs-sys-duration-state) var(--vs-ref-ease-expressive);
+}
+
+.vs-interactive:hover:not(:disabled):not([aria-disabled="true"])::after {
+  opacity: var(--vs-ref-state-hover);
+}
+
+.vs-interactive:active:not(:disabled):not([aria-disabled="true"])::after {
+  opacity: var(--vs-ref-state-pressed);
+}
+
+.vs-interactive:focus-visible {
+  outline: var(--vs-comp-focus-ring);
+  outline-offset: 2px;
+  z-index: 4;
+}
+
+.vs-interactive:disabled,
+.vs-interactive[aria-disabled="true"] {
+  opacity: var(--vs-ref-state-disabled);
+  cursor: not-allowed;
+}
+
+/* Button Atom (3-Level Hierarchy + M3E Shape Morphing) */
+.vs-btn {
+  min-height: var(--vs-sys-target-min);
+  padding: 0 var(--vs-ref-space-lg);
+  border-radius: var(--vs-comp-btn-radius);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface-container);
+  color: var(--vs-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vs-ref-space-sm);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vs-btn:hover:not(:disabled),
+.vs-btn[aria-pressed="true"],
+.vs-btn[data-active="true"] {
+  border-radius: var(--vs-comp-btn-active-radius);
+}
+
+.vs-btn--primary,
+.vs-btn[aria-pressed="true"],
+.vs-btn[data-active="true"] {
+  background: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-on-primary);
+  border-color: var(--vs-sys-color-primary);
+  border-radius: var(--vs-comp-btn-active-radius);
+}
+
+.vs-btn--warning {
+  background: var(--vs-sys-color-warning);
+  color: var(--vs-sys-color-on-warning);
+  border-color: var(--vs-sys-color-warning);
+  border-radius: var(--vs-comp-btn-active-radius);
+}
+
+.vs-btn--success {
+  background: var(--vs-sys-color-success);
+  color: var(--vs-sys-color-on-success);
+  border-color: var(--vs-sys-color-success);
+  border-radius: var(--vs-comp-btn-active-radius);
+}
+
+.vs-btn--full {
+  width: 100%;
+}
+
+/* IconButton Atom (48dp Desktop / 64dp VR Comfort square hit target) */
+.vs-icon-btn {
+  width: var(--vs-sys-target-min);
+  height: var(--vs-sys-target-min);
+  min-width: var(--vs-sys-target-min);
+  min-height: var(--vs-sys-target-min);
+  padding: 0;
+  border-radius: var(--vs-comp-btn-radius);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface);
+  color: var(--vs-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vs-icon-btn:hover:not(:disabled),
+.vs-icon-btn[aria-pressed="true"],
+.vs-icon-btn[data-active="true"] {
+  border-radius: var(--vs-comp-btn-active-radius);
+}
+
+.vs-icon-btn[aria-pressed="true"],
+.vs-icon-btn[data-active="true"] {
+  background: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-on-primary);
+  border-color: var(--vs-sys-color-primary);
+}
+
+/* Switch Atom (Unambiguous thumb with embedded check/minus icon) */
+.vs-switch {
+  width: var(--vs-sys-switch-w);
+  height: var(--vs-sys-switch-h);
+  min-height: var(--vs-sys-switch-h);
+  padding: 3px;
+  border-radius: var(--vs-ref-radius-pill);
+  border: 1.5px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface);
+  color: var(--vs-sys-color-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+}
+
+.vs-switch[aria-checked="true"] {
+  background: var(--vs-sys-color-primary);
+  border-color: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-primary);
+  justify-content: flex-end;
+}
+
+.vs-switch__thumb {
+  width: var(--vs-sys-switch-thumb);
+  height: var(--vs-sys-switch-thumb);
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-on-surface-variant);
+  color: var(--vs-sys-color-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vs-switch[aria-checked="true"] .vs-switch__thumb {
+  background: var(--vs-sys-color-on-primary);
+  color: var(--vs-sys-color-primary);
+}
+
+/* Badge & Status Dot Atoms */
+.vs-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--vs-ref-radius-pill);
+  border: 1px solid var(--vs-sys-color-outline);
+  background: var(--vs-sys-color-surface);
+  color: var(--vs-sys-color-on-surface);
+  white-space: nowrap;
+}
+
+.vs-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.vs-dot--live {
+  background: var(--vs-sys-color-success);
+}
+
+.vs-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--vs-ref-radius-pill);
+  border: 1.5px solid var(--vs-sys-color-on-surface);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* === styles/molecules.css === */
+/* ==========================================================================
+ * Plane 3 (Forme) — Layer 2: MOLECULES
+ * Stepper sliders, threshold bars, M3E connected button groups, check-token
+ * cards, switch rows, 2-col safe metric tiles, and 2D polar/CIELAB pads
+ * ========================================================================== */
+
+/* Molecule 1: Switch Row (Full-row hit target >= 48dp Desktop / 64dp VR) */
+.vs-switch-row {
+  width: 100%;
+  min-height: var(--vs-sys-control-h);
+  padding: var(--vs-ref-space-sm) var(--vs-ref-space-md);
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface-container);
+  color: var(--vs-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-md);
+  text-align: left;
+}
+
+.vs-switch-row__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Molecule 2: VR-Ergonomic Stepper Slider (- / Thick Pill Track / +) */
+.vs-slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vs-slider-field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-stepper-slider {
+  display: grid;
+  grid-template-columns: var(--vs-sys-target-min) minmax(0, 1fr) var(--vs-sys-target-min);
+  align-items: center;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-slider-track {
+  position: relative;
+  height: var(--vs-sys-target-min);
+  border-radius: var(--vs-ref-radius-pill);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface-container);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.vs-slider-track__fill {
+  height: 100%;
+  background: var(--vs-sys-color-primary);
+  transition: width 80ms linear;
+}
+
+.vs-slider-track__fill--secondary {
+  background: var(--vs-sys-color-secondary);
+}
+
+.vs-slider-track__fill--warning {
+  background: var(--vs-sys-color-warning);
+}
+
+.vs-slider-track__Indicator {
+  width: 5px;
+  height: 60%;
+  margin: 0 3px;
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-on-surface);
+  flex-shrink: 0;
+}
+
+/* Molecule 3: Dual Live-Input / Threshold Bar (Visage triggers) */
+.vs-threshold-bar {
+  position: relative;
+  height: var(--vs-sys-target-min);
+  border-radius: var(--vs-ref-radius-pill);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface-container);
+  overflow: hidden;
+}
+
+.vs-threshold-bar__live {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--vs-sys-color-secondary);
+  opacity: 0.35;
+}
+
+.vs-threshold-bar__marker {
+  position: absolute;
+  top: 14%;
+  bottom: 14%;
+  width: 14px;
+  margin-left: -7px;
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-primary);
+  border: 2px solid var(--vs-sys-color-on-surface);
+}
+
+/* Molecule 4: M3E Connected Button Group / Choice Chips / SubTabBar */
+.vs-choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vs-choice-group--equal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vs-choice-group--equal > .vs-choice-btn {
+  flex: 1 1 auto;
+}
+
+.vs-choice-btn {
+  min-height: var(--vs-sys-target-min);
+  padding: 0 12px;
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface);
+  color: var(--vs-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vs-choice-btn[aria-selected="true"],
+.vs-choice-btn[aria-checked="true"],
+.vs-choice-btn[aria-pressed="true"] {
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-on-primary);
+  border-color: var(--vs-sys-color-primary);
+}
+
+.vs-choice-btn--warn[aria-pressed="true"] {
+  background: var(--vs-sys-color-warning);
+  color: var(--vs-sys-color-on-warning);
+  border-color: var(--vs-sys-color-warning);
+}
+
+/* Molecule 5: 2-Column Safe Metric Tile (Zero 79.6px horizontal text overflow) */
+.vs-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-metric-tile {
+  padding: 10px 12px;
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 1px solid var(--vs-sys-color-outline);
+  background: var(--vs-sys-color-surface-container);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Molecule 6: Check-Token Card (24px multi-line card — NEVER 9999px stadium!) */
+.vs-card-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-check-card {
+  min-height: var(--vs-sys-control-h-lg);
+  padding: 10px 12px;
+  border-radius: 20px;
+  border: 1.5px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface-container);
+  color: var(--vs-sys-color-on-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+  text-align: left;
+}
+
+.vs-check-card[aria-pressed="true"],
+.vs-check-card[aria-checked="true"] {
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 2px solid var(--vs-sys-color-primary);
+  background: var(--vs-sys-color-primary-container);
+  color: var(--vs-sys-color-on-primary-container);
+}
+
+.vs-check-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.vs-thumb-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+}
+
+/* Molecule 7: Fluid 2D Polar / CIELAB / Orbit Sphere Pad + VR 8dp Deadzone Ring */
+.vs-dual-pads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-pad-box {
+  padding: 10px;
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 1px solid var(--vs-sys-color-outline);
+  background: var(--vs-sys-color-surface-low);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vs-polar-disc {
+  position: relative;
+  width: 100%;
+  max-width: 136px;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--vs-ref-radius-pill);
+  border: 2px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface-container);
+  touch-action: none;
+}
+
+.vs-polar-disc--lg {
+  max-width: 184px;
+}
+
+.vs-polar-disc--cielab {
+  background:
+    radial-gradient(circle at 36% 34%, rgba(238, 232, 213, 0.42) 0%, transparent 48%),
+    conic-gradient(from 0deg, #2aa198, #268bd2, #6c71c4, #d33682, #cb4b16, #b58900, #859900, #2aa198);
+}
+
+.vs-polar-handle {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-primary);
+  border: 2.5px solid var(--vs-sys-color-on-surface);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+[data-density="vr-comfort"] .vs-polar-handle {
+  box-shadow: 0 0 0 8px rgba(42, 161, 152, 0.24);
+}
+
+/* === styles/organisms.css === */
+/* ==========================================================================
+ * Plane 3 (Forme) — Layer 3: ORGANISMS
+ * Left M3E NavRail, Sticky Inspector Header, Section Cards, Clean VR Orbiters,
+ * Container-Query 3D Stage Frame, and 2D Solarized Daemon Log Console
+ * ========================================================================== */
+
+/* Organism 1: Left M3E Navigation Rail (Zero horizontal/vertical clipping) */
+.vs-nav-rail {
+  background: var(--vs-comp-rail-bg);
+  border-right: 1px solid var(--vs-sys-color-outline);
+  padding: var(--vs-ref-space-sm);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: var(--vs-ref-space-sm);
+  min-height: 0;
+}
+
+.vs-rail-top,
+.vs-rail-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.vs-rail-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.vs-rail-item {
+  width: 100%;
+  min-height: var(--vs-sys-target-min);
+  padding: 6px 4px;
+  border-radius: var(--vs-comp-rail-item-radius);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--vs-sys-color-on-surface-variant);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11.5px;
+  line-height: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vs-rail-item:hover:not([aria-current="page"]) {
+  background: var(--vs-sys-color-surface-high);
+  color: var(--vs-sys-color-on-surface);
+}
+
+.vs-rail-item[aria-current="page"] {
+  border-radius: var(--vs-comp-rail-item-active-radius);
+  background: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-on-primary);
+}
+
+.vs-vr-pill {
+  width: 100%;
+  min-height: var(--vs-sys-target-min);
+  padding: 4px 6px;
+  border-radius: var(--vs-comp-rail-item-radius);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface);
+  color: var(--vs-sys-color-on-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vs-vr-pill[aria-pressed="true"] {
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-on-primary);
+  border-color: var(--vs-sys-color-primary);
+}
+
+/* Organism 2: Contextual Inspector Drawer + Sticky Header & SubTabBar */
+.vs-inspector {
+  background: var(--vs-comp-inspector-bg);
+  border-right: 1px solid var(--vs-sys-color-outline);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vs-inspector[hidden] {
+  display: none !important;
+}
+
+.vs-inspector__header {
+  padding: var(--vs-sys-drawer-pad) var(--vs-sys-drawer-pad) var(--vs-ref-space-md);
+  border-bottom: 1px solid var(--vs-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-inspector__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-inspector__body {
+  padding: var(--vs-ref-space-md) var(--vs-sys-drawer-pad) var(--vs-sys-drawer-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-sys-gap);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* Organism 3: Section Card (24px surface container) */
+.vs-section-card {
+  padding: var(--vs-sys-card-pad);
+  border-radius: var(--vs-comp-card-radius);
+  border: 1px solid var(--vs-sys-color-outline);
+  background: var(--vs-comp-card-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-sys-gap);
+}
+
+.vs-section-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-list-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vs-list-action {
+  width: 100%;
+  min-height: var(--vs-sys-target-min);
+  padding: 8px 14px;
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-sys-color-surface-container);
+  color: var(--vs-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-list-action[aria-pressed="true"] {
+  border-radius: var(--vs-ref-radius-pill);
+  background: var(--vs-sys-color-primary);
+  color: var(--vs-sys-color-on-primary);
+  border-color: var(--vs-sys-color-primary);
+}
+
+/* Organism 4: Clean VR Orbiters (Top Status Row + Bottom Unified Camera Bar) */
+.vs-stage-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--vs-ref-space-sm);
+  z-index: 5;
+}
+
+.vs-stage-top-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-orbiter-pill {
+  min-height: var(--vs-sys-target-min);
+  padding: 0 14px;
+  border-radius: var(--vs-ref-radius-pill);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-comp-orbiter-bg);
+  backdrop-filter: blur(10px);
+  color: var(--vs-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.vs-orbiter-pill[aria-checked="true"] {
+  border-color: var(--vs-sys-color-success);
+}
+
+.vs-camera-orbiter {
+  justify-self: center;
+  max-width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--vs-comp-orbiter-radius);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-comp-orbiter-bg);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  z-index: 5;
+}
+
+.vs-orbiter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 2px 4px;
+  border-radius: var(--vs-ref-radius-squircle);
+}
+
+.vs-orbiter-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--vs-sys-color-outline);
+}
+
+/* Organism 5: Container-Query 3D Stage Frame (Zero aspect-ratio overflow!) */
+.vs-stage-slot {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vs-export-frame {
+  --vs-aspect-w: 16;
+  --vs-aspect-h: 9;
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--vs-aspect-w) / var(--vs-aspect-h)));
+  height: min(100cqh, calc(100cqw * var(--vs-aspect-h) / var(--vs-aspect-w)));
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 2px solid var(--vs-sys-color-primary);
+  background: var(--vs-sys-color-surface-low);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.vs-export-frame:active {
+  cursor: grabbing;
+}
+
+.vs-stage-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.vs-thirds-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+
+.vs-thirds-grid > span {
+  border-right: 1px solid rgba(147, 161, 161, 0.22);
+  border-bottom: 1px solid rgba(147, 161, 161, 0.22);
+}
+
+/* Organism 6: Full-Stage 2D Solarized Daemon Log Console */
+.vs-log-console {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: var(--vs-comp-card-radius);
+  border: 1px solid var(--vs-sys-color-outline);
+  background: var(--vs-sys-color-surface-low);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.vs-log-console__bar {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--vs-sys-color-outline-variant);
+  background: var(--vs-sys-color-surface-container);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-log-console__lines {
+  padding: 14px 16px;
+  margin: 0;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--vs-ref-font-mono);
+  font-variation-settings: "MONO" 1, "CASL" 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.vs-log-lvl--INFO { color: var(--vs-sys-color-success); }
+.vs-log-lvl--DEBUG { color: var(--vs-sys-color-primary); }
+.vs-log-lvl--WARN { color: var(--vs-sys-color-warning); }
+.vs-log-lvl--ERROR { color: var(--vs-sys-color-error); }
+.vs-log-lvl--TRACE { color: var(--vs-sys-color-trace); }
+
+/* === styles/templates.css === */
+/* ==========================================================================
+ * Plane 2 (Mise en page) — Layer 4: TEMPLATES
+ * 3-Column Split-Stage Scaffold (M3 Supporting Pane / Android XR Spatial Panel)
+ * & Atomic Design Sticker-Sheet Workbench Layout
+ * ========================================================================== */
+
+.vs-split-stage {
+  display: grid;
+  grid-template-columns: var(--vs-sys-rail-w) var(--vs-sys-inspector-w) minmax(0, 1fr);
+  width: 100vw;
+  height: 100dvh;
+  min-height: 600px;
+  overflow: hidden;
+  background: var(--vs-sys-color-surface);
+  transition: grid-template-columns var(--vs-sys-duration-drawer) var(--vs-ref-ease-expressive);
+}
+
+.vs-split-stage[data-drawer="collapsed"] {
+  grid-template-columns: var(--vs-sys-rail-w) minmax(0, 1fr);
+}
+
+/* M3 Adaptive Window Size Class: Medium/Expanded (1024px - 1279px XR Spatial Panel) */
+@media (max-width: 1279px) {
+  :root,
+  [data-density="desktop"] {
+    --vs-sys-inspector-w: 368px;
+  }
+
+  [data-density="vr-comfort"] {
+    --vs-sys-inspector-w: 388px;
+  }
+
+  .vs-orbiter-sep {
+    display: none;
+  }
+}
+
+.vs-stage-pane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--vs-sys-gap);
+  padding: var(--vs-ref-space-md) var(--vs-ref-space-lg);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--vs-sys-color-stage-checker-a);
+  background-image:
+    linear-gradient(45deg, var(--vs-sys-color-stage-checker-b) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--vs-sys-color-stage-checker-b) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--vs-sys-color-stage-checker-b) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--vs-sys-color-stage-checker-b) 75%);
+  background-size: 28px 28px;
+  background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+}
+
+.vs-stage-pane--2d {
+  grid-template-rows: auto minmax(0, 1fr);
+  background-image: none;
+  background-color: var(--vs-sys-color-surface);
+}
+
+/* Sticker-Sheet Workbench Layout (workbench.html & components/*.html) */
+.vs-workbench {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--vs-ref-space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vs-ref-space-xl);
+}
+
+.vs-workbench__bar {
+  position: sticky;
+  top: var(--vs-ref-space-md);
+  z-index: 10;
+  padding: var(--vs-ref-space-md) var(--vs-ref-space-lg);
+  border-radius: var(--vs-ref-radius-card);
+  border: 1px solid var(--vs-sys-color-outline-strong);
+  background: var(--vs-comp-orbiter-bg);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--vs-ref-space-md);
+}
+
+.vs-workbench__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--vs-ref-space-lg);
+}
+
+.vs-token-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--vs-ref-space-sm);
+}
+
+.vs-token-chip {
+  padding: 10px 12px;
+  border-radius: var(--vs-ref-radius-squircle);
+  border: 1px solid var(--vs-sys-color-outline);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+  </style>
+</head>
+<body>
+  <div id="vstrem-app" class="vs-split-stage" data-drawer="expanded"></div>
+  <script>
+/* === assets/icons.js === */
+// Sanitized, offline-capable inline SVG icon catalog (M3 24x24 viewBox).
+// Zero external font requests, zero <script>/<foreignObject>/SMIL/event attributes.
+
+const PATHS = {
+  panel_close: '<rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="9" y1="4" x2="9" y2="20" stroke="currentColor" stroke-width="2"/><polyline points="16 9 13 12 16 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  panel_open: '<rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="9" y1="4" x2="9" y2="20" stroke="currentColor" stroke-width="2"/><polyline points="13 9 16 12 13 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  live_tv: '<rect x="3" y="6" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="10 9.5 15.5 12.5 10 15.5" fill="currentColor"/><polyline points="8 2.5 12 6 16 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  avatar: '<circle cx="12" cy="5" r="2.4" fill="currentColor"/><path d="M5 9.5h14M12 9.5v5.5m0 0l-3.2 5.5M12 15l3.2 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
+  face: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><path d="M8.5 14.2c.9 1.6 2.2 2.3 3.5 2.3s2.6-.7 3.5-2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  wink: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><path d="M13.6 10.2h2.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8.5 14.3c.9 1.5 2.2 2.2 3.5 2.2s2.6-.7 3.5-2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  surprise: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9.8" r="1.2" fill="currentColor"/><circle cx="15" cy="9.8" r="1.2" fill="currentColor"/><ellipse cx="12" cy="15.2" rx="2.1" ry="2.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+  air: '<path d="M3 8h11.5a2.5 2.5 0 1 0-2.4-3.2M3 12h15.5a2.5 2.5 0 1 1-2.4 3.2M3 16h8.5a2.2 2.2 0 1 1-2.1 2.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  sparkles: '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1z" fill="currentColor"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="7.5 9.5 10.5 12 7.5 14.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12.5" y1="15" x2="16.5" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  vr_headset: '<rect x="2.5" y="7.5" width="19" height="9.5" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.8 17l1.3-2.2h1.8L14.2 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="12" r="1.5" fill="currentColor"/><circle cx="16" cy="12" r="1.5" fill="currentColor"/>',
+  videocam: '<rect x="3" y="6.5" width="13" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16 10.2 21 7.5 21 16.5 16 13.8" fill="currentColor"/>',
+  reset: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="4.5 4.5 4.5 9 9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  recenter: '<circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  stop: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/>',
+  plus: '<line x1="12" y1="5.5" x2="12" y2="18.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="5.5" y1="12" x2="18.5" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  minus: '<line x1="6" y1="12" x2="18" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  check: '<polyline points="5.5 12.5 10 17 18.5 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  upload: '<path d="M12 15V4m0 0L8 8m4-4l4 4M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><polyline points="4 7.5 12 12 20 7.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="12" x2="12" y2="21" stroke="currentColor" stroke-width="2"/>',
+  portrait: '<rect x="4" y="3.5" width="16" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/><path d="M7.5 17.5c.8-2.3 2.3-3.5 4.5-3.5s3.7 1.2 4.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  hand: '<path d="M8.5 11V5.5a1 1 0 0 1 2 0V10m0 0V4.5a1 1 0 0 1 2 0V10m0 0V5.5a1 1 0 0 1 2 0V11m0 0V7.5a1 1 0 0 1 2 0v6.5a5.5 5.5 0 0 1-11 0v-3a1 1 0 0 1 2 0v1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  orbit: '<ellipse cx="12" cy="12" rx="9" ry="4.2" fill="none" stroke="currentColor" stroke-width="1.9"/><ellipse cx="12" cy="12" rx="4.2" ry="9" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
+  grid_thirds: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><line x1="9" y1="5" x2="9" y2="19" stroke="currentColor" stroke-width="1.6"/><line x1="15" y1="5" x2="15" y2="19" stroke="currentColor" stroke-width="1.6"/><line x1="3" y1="9.7" x2="21" y2="9.7" stroke="currentColor" stroke-width="1.6"/><line x1="3" y1="14.3" x2="21" y2="14.3" stroke="currentColor" stroke-width="1.6"/>',
+  sensors: '<circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  gamepad: '<rect x="2.5" y="7" width="19" height="10.5" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 10.2v4M5.5 12.2h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15.2" cy="11" r="1.1" fill="currentColor"/><circle cx="17.5" cy="13.2" r="1.1" fill="currentColor"/>',
+  headphones: '<path d="M4.5 13.5V12a7.5 7.5 0 0 1 15 0v1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3.5" y="13" width="3.5" height="6" rx="1.5" fill="currentColor"/><rect x="17" y="13" width="3.5" height="6" rx="1.5" fill="currentColor"/>',
+  glasses: '<circle cx="7.5" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.7 13h2.6M4.3 12.2L3 10.5M19.7 12.2L21 10.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  coffee: '<path d="M5 8h11v6a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 14V8z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 9.5h2a2 2 0 0 1 0 4h-2M7.5 4.5v1.8M11.5 4.5v1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  mic: '<rect x="9" y="3.5" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5M8.5 20.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  play: '<polygon points="7.5 5.5 18.5 12 7.5 18.5" fill="currentColor"/>',
+  sun: '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  moon: '<path d="M19.5 14.5A7.8 7.8 0 0 1 9.5 4.5a7.8 7.8 0 1 0 10 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  trash: '<path d="M4.5 7h15M9.5 7V4.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7M6.8 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.8a1.5 1.5 0 0 0 1.5-1.4l.8-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  gizmo: '<line x1="12" y1="18" x2="12" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="9 8 12 5 15 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="14" x2="20" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="14" x2="4" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+};
+
+globalThis.VS = globalThis.VS || {};
+globalThis.VS.renderIcon = function renderIcon(name, sizePx = 20) {
+  const inner = PATHS[name] || PATHS.sparkles;
+  return `<svg class="vs-icon" width="${sizePx}" height="${sizePx}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${inner}</svg>`;
+};
+
+/* === assets/stage-art.js === */
+// Reactive, sanitized inline SVG VRM 3D Stage & Thumbnail Art Renderer.
+// Replaces expired external lh3.googleusercontent.com/aida/* URLs and missing ../../images/*.
+
+const MODEL_THEMES = {
+  aura: { hair: '#2aa198', accent: '#268bd2', outfit: '#0d4452', ears: false, visor: false },
+  kitsune: { hair: '#cb4b16', accent: '#b58900', outfit: '#073642', ears: true, visor: false },
+  neko: { hair: '#6c71c4', accent: '#d33682', outfit: '#002b36', ears: true, visor: false },
+  visor: { hair: '#268bd2', accent: '#859900', outfit: '#0e4d52', ears: false, visor: true }
+};
+
+const PRESET_TRANSFORMS = {
+  wide: 'translate(0, 26) scale(0.82)',
+  bust: 'translate(0, 8) scale(1.0)',
+  closeup: 'translate(0, 62) scale(1.38)',
+  hands: 'translate(0, -18) scale(1.08)',
+  free: 'translate(0, 8) scale(1.0)'
+};
+
+globalThis.VS = globalThis.VS || {};
+globalThis.VS.renderModelThumbSvg = function renderModelThumbSvg(modelId) {
+  const m = MODEL_THEMES[modelId] || MODEL_THEMES.aura;
+  const ears = m.ears
+    ? `<polygon points="34,26 42,8 52,24" fill="${m.hair}"/><polygon points="86,26 78,8 68,24" fill="${m.hair}"/>`
+    : '';
+  const visor = m.visor
+    ? `<rect x="41" y="40" width="38" height="11" rx="5.5" fill="${m.accent}" opacity="0.88"/>`
+    : `<circle cx="50" cy="45" r="3" fill="#002b36"/><circle cx="70" cy="45" r="3" fill="#002b36"/>`;
+  return `<svg viewBox="0 0 120 84" class="vs-thumb-svg" aria-hidden="true">
+    <rect width="120" height="84" rx="12" fill="var(--vs-sys-color-surface-low)"/>
+    ${ears}
+    <path d="M32 52c0-20 12-34 28-34s28 14 28 34v22H32V52z" fill="${m.hair}" opacity="0.35"/>
+    <path d="M36 84c4-14 13-21 24-21s20 7 24 21H36z" fill="${m.outfit}" stroke="${m.accent}" stroke-width="1.5"/>
+    <ellipse cx="60" cy="45" rx="19" ry="20" fill="#eee8d5"/>
+    <path d="M39 40c2-14 11-22 21-22s19 8 21 22c-7-5-14-7-21-7s-14 2-21 7z" fill="${m.hair}"/>
+    ${visor}
+    <path d="M55 54q5 4 10 0" fill="none" stroke="#002b36" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+globalThis.VS.renderLiveAvatarSvg = function renderLiveAvatarSvg(state) {
+  const m = MODEL_THEMES[state.activeModel] || MODEL_THEMES.aura;
+  const baseTf = PRESET_TRANSFORMS[state.cameraPreset] || PRESET_TRANSFORMS.bust;
+  const zoomScale = (45 / Math.max(25, Math.min(85, state.fov))).toFixed(2);
+  const yawShift = Math.round((state.orbitYaw || 0) * 0.55);
+  const windSway = state.windEnabled ? Math.round(Math.sin((state.windDeg * Math.PI) / 180) * (state.windForce * 0.22)) : 0;
+  const keyOpacity = ((state.lightKey || 80) / 100 * 0.55).toFixed(2);
+  const rimOpacity = ((state.lightRim || 65) / 100 * 0.85).toFixed(2);
+
+  const eyesSvg = buildEyesSvg(state.activeEmotion, m);
+  const mouthSvg = buildMouthSvg(state.activeEmotion);
+  const propsSvg = buildPropsSvg(state.activeProps);
+  const fxSvg = buildStageFxSvg(state.activeFx);
+  const debugSvg = buildContextualDebugOverlay(state, windSway);
+
+  return `<svg viewBox="0 0 640 360" class="vs-stage-svg" role="img" aria-label="VRM 3D Stage">
+    <defs>
+      <radialGradient id="vsKeyGlow" cx="68%" cy="24%" r="65%">
+        <stop offset="0%" stop-color="${state.lightHex || '#2aa198'}" stop-opacity="${keyOpacity}"/>
+        <stop offset="100%" stop-color="#00212b" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="640" height="360" fill="url(#vsKeyGlow)"/>
+    <g transform="translate(${320 + yawShift}, 188) scale(${zoomScale})">
+      <g transform="${baseTf}">
+        ${m.ears ? `<polygon points="-56,-112 -38,-154 -16,-116" fill="${m.hair}"/><polygon points="56,-112 38,-154 16,-116" fill="${m.hair}"/>` : ''}
+        <!-- Back Hair with SpringBone Wind Sway -->
+        <path d="M-64,-78 C-74,10 ${-78 + windSway},72 ${-54 + windSway},118 L${54 + windSway},118 C${78 + windSway},72 74,10 64,-78 Z" fill="${m.hair}" opacity="0.45"/>
+        <!-- Torso & Shoulders -->
+        <path d="M-92,165 C-78,86 -46,56 0,56 C46,56 78,86 92,165 Z" fill="${m.outfit}" stroke="${state.lightHex || m.accent}" stroke-width="2.5" stroke-opacity="${rimOpacity}"/>
+        <path d="M-24,58 L0,94 L24,58" fill="none" stroke="${m.accent}" stroke-width="3"/>
+        <!-- Neck & Head -->
+        <rect x="-13" y="34" width="26" height="28" rx="10" fill="#e6dec8"/>
+        <ellipse cx="0" cy="-24" rx="52" ry="58" fill="#eee8d5" stroke="${state.lightHex || '#2aa198'}" stroke-width="2" stroke-opacity="${rimOpacity}"/>
+        <!-- Bangs & Side Locks -->
+        <path d="M-54,-38 C-48,-82 -24,-96 0,-96 C24,-96 48,-82 54,-38 C36,-54 18,-60 0,-60 C-18,-60 -36,-54 -54,-38 Z" fill="${m.hair}"/>
+        <path d="M-53,-36 C-58,4 ${-54 + windSway * 0.6},42 ${-40 + windSway * 0.8},68 L${-28 + windSway * 0.6},62 C-38,34 -40,-2 -38,-34 Z" fill="${m.hair}"/>
+        <path d="M53,-36 C58,4 ${54 + windSway * 0.6},42 ${40 + windSway * 0.8},68 L${28 + windSway * 0.6},62 C38,34 40,-2 38,-34 Z" fill="${m.hair}"/>
+        ${eyesSvg}
+        ${mouthSvg}
+        ${propsSvg}
+      </g>
+    </g>
+    ${fxSvg}
+    ${debugSvg}
+  </svg>`;
+}
+
+function buildEyesSvg(emotion, m) {
+  if (m.visor) {
+    return `<rect x="-38" y="-34" width="76" height="20" rx="10" fill="${m.accent}" opacity="0.9"/>`;
+  }
+  const winkR = emotion === 'wink_r' || emotion === 'wink';
+  const winkL = emotion === 'wink_l';
+  const left = winkL
+    ? `<path d="M-29,-24 Q-20,-18 -11,-24" fill="none" stroke="#002b36" stroke-width="3.2" stroke-linecap="round"/>`
+    : `<ellipse cx="-20" cy="-24" rx="7.5" ry="${emotion === 'surprise' ? 9.5 : 7.5}" fill="#002b36"/><circle cx="-17.5" cy="-26.5" r="2.4" fill="#eee8d5"/>`;
+  const right = winkR
+    ? `<path d="M11,-24 Q20,-18 29,-24" fill="none" stroke="#002b36" stroke-width="3.2" stroke-linecap="round"/>`
+    : `<ellipse cx="20" cy="-24" rx="7.5" ry="${emotion === 'surprise' ? 9.5 : 7.5}" fill="#002b36"/><circle cx="22.5" cy="-26.5" r="2.4" fill="#eee8d5"/>`;
+  return left + right;
+}
+
+function buildMouthSvg(emotion) {
+  if (emotion === 'surprise') {
+    return `<ellipse cx="0" cy="8" rx="6.5" ry="8" fill="#073642"/>`;
+  }
+  if (emotion === 'neutral') {
+    return `<line x1="-8" y1="8" x2="8" y2="8" stroke="#002b36" stroke-width="2.8" stroke-linecap="round"/>`;
+  }
+  return `<path d="M-13,5 Q0,18 13,5" fill="none" stroke="#002b36" stroke-width="3.2" stroke-linecap="round"/>`;
+}
+
+function buildPropsSvg(props) {
+  let out = '';
+  if (props.includes('headphones')) {
+    out += `<path d="M-56,-26 A56,56 0 0 1 56,-26" fill="none" stroke="#2aa198" stroke-width="7"/><rect x="-64" y="-36" width="13" height="28" rx="6" fill="#073642" stroke="#2aa198" stroke-width="2.5"/><rect x="51" y="-36" width="13" height="28" rx="6" fill="#073642" stroke="#2aa198" stroke-width="2.5"/>`;
+  }
+  if (props.includes('glasses')) {
+    out += `<rect x="-36" y="-33" width="28" height="17" rx="4" fill="#00212b" fill-opacity="0.55" stroke="#eee8d5" stroke-width="2.5"/><rect x="8" y="-33" width="28" height="17" rx="4" fill="#00212b" fill-opacity="0.55" stroke="#eee8d5" stroke-width="2.5"/><line x1="-8" y1="-25" x2="8" y2="-25" stroke="#eee8d5" stroke-width="2.5"/>`;
+  }
+  if (props.includes('coffee')) {
+    out += `<g transform="translate(-74, 92)"><rect x="0" y="0" width="26" height="30" rx="5" fill="#eee8d5" stroke="#2aa198" stroke-width="2"/><path d="M26,7 h6 a5,5 0 0 1 0,14 h-6" fill="none" stroke="#eee8d5" stroke-width="2.5"/></g>`;
+  }
+  if (props.includes('mic')) {
+    out += `<g transform="translate(56, 76)"><rect x="-7" y="0" width="14" height="24" rx="7" fill="#073642" stroke="#268bd2" stroke-width="2.5"/><line x1="0" y1="24" x2="0" y2="66" stroke="#93a1a1" stroke-width="4"/></g>`;
+  }
+  return out;
+}
+
+function buildStageFxSvg(activeFx) {
+  if (!activeFx || activeFx === 'none') return '';
+  if (activeFx === 'confetti') {
+    return `<g opacity="0.92">
+      <rect x="92" y="48" width="12" height="6" rx="2" fill="#2aa198" transform="rotate(24 92 48)"/>
+      <rect x="188" y="84" width="12" height="6" rx="2" fill="#b58900" transform="rotate(-18 188 84)"/>
+      <circle cx="470" cy="64" r="5" fill="#268bd2"/><rect x="524" y="124" width="13" height="6" rx="2" fill="#859900" transform="rotate(35 524 124)"/>
+      <circle cx="144" cy="210" r="4.5" fill="#eee8d5"/><rect x="488" y="236" width="12" height="6" rx="2" fill="#2aa198" transform="rotate(-28 488 236)"/>
+    </g>`;
+  }
+  return `<g fill="#b58900" opacity="0.92">
+    <circle cx="136" cy="96" r="4"/><circle cx="502" cy="88" r="5"/><circle cx="468" cy="196" r="3.5"/><circle cx="168" cy="228" r="4.5"/>
+  </g>`;
+}
+
+function buildContextualDebugOverlay(state, windSway) {
+  const nav = state.activeNav;
+  const tab = state.subTabs[nav];
+  if (nav === 'avatar' && tab === 'osc') {
+    return `<g stroke="#2aa198" stroke-width="2.5" fill="#073642">
+      <line x1="320" y1="150" x2="320" y2="320"/><line x1="252" y1="238" x2="388" y2="238"/>
+      <line x1="252" y1="238" x2="224" y2="324" stroke="#268bd2"/><line x1="388" y1="238" x2="416" y2="324" stroke="#268bd2"/>
+      <circle cx="320" cy="150" r="6"/><circle cx="320" cy="238" r="6"/><circle cx="252" cy="238" r="6"/><circle cx="388" cy="238" r="6"/>
+    </g>`;
+  }
+  if (nav === 'avatar' && tab === 'physics') {
+    return `<g stroke="#2aa198" stroke-width="2" stroke-dasharray="4 4" fill="#002b36">
+      <path d="M272,162 Q${264 + windSway},214 ${274 + windSway},264" fill="none"/>
+      <path d="M368,162 Q${376 + windSway},214 ${366 + windSway},264" fill="none" stroke="#268bd2"/>
+      <circle cx="272" cy="162" r="4.5"/><circle cx="${274 + windSway}" cy="264" r="4.5"/>
+      <circle cx="368" cy="162" r="4.5" stroke="#268bd2"/><circle cx="${366 + windSway}" cy="264" r="4.5" stroke="#268bd2"/>
+    </g>`;
+  }
+  if (nav === 'avatar' && tab === 'studio') {
+    return `<g fill="none" stroke-width="2">
+      <line x1="320" y1="40" x2="320" y2="330" stroke="#586e75" stroke-dasharray="5 5"/>
+      <circle cx="256" cy="244" r="26" stroke="#2aa198"/><ellipse cx="256" cy="244" rx="26" ry="10" stroke="#268bd2"/>
+      <circle cx="384" cy="244" r="26" stroke="#2aa198" stroke-dasharray="4 3"/>
+    </g>`;
+  }
+  if (nav === 'visage' && tab === 'mesh') {
+    return `<g fill="none" stroke="#2aa198" stroke-width="1.3" opacity="0.82" transform="translate(320, 168)">
+      <polygon points="0,-64 -46,-30 -38,34 0,62 38,34 46,-30"/>
+      <line x1="0" y1="-64" x2="0" y2="62" stroke-dasharray="3 3"/>
+      <line x1="-46" y1="-30" x2="46" y2="-30"/><line x1="-38" y1="34" x2="38" y2="34"/>
+    </g>`;
+  }
+  if (nav === 'props' && tab === 'gizmo') {
+    return `<g transform="translate(376, 134)" stroke-width="2.8" stroke-linecap="round">
+      <circle cx="0" cy="0" r="36" fill="none" stroke="#586e75" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <line x1="0" y1="0" x2="0" y2="-48" stroke="#2aa198"/><line x1="0" y1="0" x2="48" y2="0" stroke="#b58900"/><line x1="0" y1="0" x2="-34" y2="28" stroke="#268bd2"/>
+      <circle cx="0" cy="0" r="4.5" fill="#eee8d5"/>
+    </g>`;
+  }
+  return '';
+}
+
+/* === js/i18n.js === */
+// Plane 1 (Fond) — 100% Key-Symmetric Bilingual Plain-Text Dictionary (GF062).
+// Zero HTML markup in values; startup assertion enforces strict key parity.
+
+globalThis.VS = globalThis.VS || {};
+const DICT = {
+  'fr-FR': {
+    'nav.collapse': 'Replier le tiroir inspecteur',
+    'nav.expand': 'Ouvrir le tiroir inspecteur',
+    'nav.direct': 'Direct',
+    'nav.avatar': 'Avatar',
+    'nav.visage': 'Visage',
+    'nav.ambiance': 'Ambiance',
+    'nav.props': 'Props & FX',
+    'nav.systeme': 'Système',
+    'nav.vr_mode': 'VR 64dp',
+    'nav.vr_aria': 'Basculer le mode confort VR 64dp et stabilisateur pointeur',
+
+    'orbiter.vcam_on': 'Cam Virt. DMA-BUF',
+    'orbiter.vcam_off': 'Cam Virt. Pause',
+    'orbiter.thirds': 'Grille des tiers',
+    'orbiter.preset.wide': 'Large',
+    'orbiter.preset.bust': 'Buste',
+    'orbiter.preset.closeup': 'Visage',
+    'orbiter.preset.hands': 'Mains',
+    'orbiter.preset.free': 'Libre',
+    'orbiter.persp': 'Persp',
+    'orbiter.ortho': 'Ortho',
+    'orbiter.zoom_in': 'Zoomer la caméra',
+    'orbiter.zoom_out': 'Dézoomer la caméra',
+    'orbiter.recenter': 'Recentrer caméra et posture',
+
+    'common.reset': 'Réinitialiser la section',
+    'common.active': 'Actif',
+    'common.connected': 'Connecté',
+
+    'direct.eyebrow': 'DIRECT • RÉGIE LIVE',
+    'direct.title': 'Régie & Diffusion',
+    'direct.stream_card': 'Sortie PipeWire Transparente',
+    'direct.vcam_switch': 'Flux virtuel DMA-BUF (OBS / Wayland)',
+    'direct.vcam_sub': 'Canal alpha transparent zéro-copie GPU',
+    'direct.res': 'Résolution',
+    'direct.fps': 'Cadence',
+    'direct.latency': 'Latence GPU',
+    'direct.model': 'Avatar actif',
+    'direct.deck_card': 'Pavé Expressif Rapide (VR 64dp)',
+    'direct.fx_card': 'Alertes Rapides & Urgence',
+    'direct.recenter_cta': 'Recentrer Caméra & Posture',
+    'direct.stop_fx': 'Stopper tous les FX',
+
+    'avatar.eyebrow': 'AVATAR • MODÈLES & SUIVI',
+    'avatar.title': 'Avatar & Squelette',
+    'avatar.tab.models': 'Modèles',
+    'avatar.tab.osc': 'OSC & Rig',
+    'avatar.tab.physics': 'Physique',
+    'avatar.tab.studio': 'Studio 3D',
+    'avatar.import': 'Importer .vrm',
+    'avatar.library': 'Bibliothèque VRM',
+    'avatar.turntable': 'Rotation aperçu',
+    'avatar.osc_card': 'Flux OSC / VMC Temps Réel',
+    'avatar.osc_toggle': 'Suivi corps & mains OSC',
+    'avatar.kalman': 'Lissage temporel',
+    'avatar.rig_card': 'Rig Périphériques (Bureau)',
+    'avatar.gamepad': 'Manette (gilrs)',
+    'avatar.kbmouse': 'Clavier & Souris (evdev)',
+    'avatar.chains': 'Chaînes SpringBones',
+    'avatar.chain.hair': 'Cheveux arrière (18 os)',
+    'avatar.chain.locks': 'Mèches latérales (12 os)',
+    'avatar.chain.coat': 'Veste & col (10 os)',
+    'avatar.chain.acc': 'Accessoires (8 os)',
+    'avatar.stiffness': 'Raideur (Stiffness)',
+    'avatar.drag': 'Amortissement (Drag)',
+    'avatar.gravity': 'Gravité',
+    'avatar.wind_link': 'Vent géré dans Ambiance',
+    'avatar.bones_card': 'Ajustement Os 3D (Stage 3)',
+    'avatar.symmetry': 'Symétrie miroir G / D',
+    'avatar.bone_pitch': 'Tangage (Axe X)',
+    'avatar.bone_yaw': 'Lacet (Axe Y)',
+    'avatar.shader_card': 'Shader MToon VRM (Stage 3)',
+    'avatar.emission': 'Émission MToon',
+    'avatar.rim_fresnel': 'Contour Fresnel matériau',
+    'avatar.toon_step': 'Seuil Cel-Shading',
+
+    'visage.eyebrow': 'VISAGE • EXPRESSIONS',
+    'visage.title': 'Visage & Regard',
+    'visage.tab.expr': 'Expressions',
+    'visage.tab.editor': 'Éditeur',
+    'visage.tab.mesh': 'Maillage',
+    'visage.presets': 'Émotions & Clins d’œil',
+    'visage.em.neutral': 'Neutre',
+    'visage.em.joy': 'Joie',
+    'visage.em.surprise': 'Surprise',
+    'visage.em.wink_l': 'Clin G',
+    'visage.em.wink_r': 'Clin D',
+    'visage.thresholds': 'Seuils de déclenchement (Actuel / Seuil)',
+    'visage.smile': 'Sourire bouche',
+    'visage.jaw': 'Ouverture mâchoire',
+    'visage.brows': 'Haussement sourcils',
+    'visage.blink_card': 'Clignement Auto & Regard',
+    'visage.autoblink': 'Clignement déterministe',
+    'visage.blink_rate': 'Cadence clignement',
+    'visage.lookat': 'Suivi regard yeux (LookAt)',
+    'visage.editor_card': 'Courbe & Mélange Blendshapes (Stage 3)',
+    'visage.blend_add': 'Additif',
+    'visage.blend_mul': 'Multiplicatif',
+    'visage.transition': 'Durée transition',
+    'visage.targets_3': '3 cibles actives',
+    'visage.mesh_card': 'Zones Maillage 468 pts (Stage 3)',
+    'visage.zone_eyes': 'Yeux & iris',
+    'visage.zone_brows': 'Sourcils & front',
+    'visage.zone_mouth': 'Bouche & lèvres',
+    'visage.calibrate': 'Capturer pose neutre',
+
+    'ambiance.eyebrow': 'AMBIANCE • CIELAB & VENT',
+    'ambiance.title': 'Lumière & Vent',
+    'ambiance.tab.light': 'Lumière CIELAB',
+    'ambiance.tab.wind': 'Vent Polaire',
+    'ambiance.screen_sync': 'Couleur dominante écran (CPU)',
+    'ambiance.screen_sub': 'Adaptation chromatique CIELAB sans gris boueux',
+    'ambiance.chroma_pad': 'Chroma a*b*',
+    'ambiance.orbit_pad': 'Orbite lumières',
+    'ambiance.light_l': 'Luminance (L*)',
+    'ambiance.light_key': 'Lumière clé (Key)',
+    'ambiance.light_fill': 'Appoint (Fill)',
+    'ambiance.light_rim': 'Contour scène (Rim)',
+    'ambiance.preset.studio': 'Studio Doux',
+    'ambiance.preset.cyber': 'Néon Cyber',
+    'ambiance.preset.alert': 'Flash Alerte',
+    'ambiance.wind_card': 'Radar Polaire du Vent 2D',
+    'ambiance.wind_toggle': 'Activer le vent physique',
+    'ambiance.wind_dir': 'Direction & force',
+    'ambiance.turbulence': 'Turbulence & rafales',
+
+    'props.eyebrow': 'PROPS & FX • SCÈNE VISUELLE',
+    'props.title': 'Accessoires & Alertes',
+    'props.tab.catalog': 'Catalogue',
+    'props.tab.gizmo': 'Gizmo 3D',
+    'props.attached_card': 'Props Attachés aux Os',
+    'props.item.headphones': 'Casque Studio',
+    'props.item.glasses': 'Lunettes Pixel',
+    'props.item.coffee': 'Tasse Café',
+    'props.item.mic': 'Micro Bras',
+    'props.slot.head': 'Tête',
+    'props.slot.hand': 'Main G',
+    'props.slot.desk': 'Bureau',
+    'props.alerts_card': 'Alertes FX Visuelles (TTL Auto)',
+    'props.fx.confetti': 'Pluie de Confettis',
+    'props.fx.sparkles': 'Étincelles Dorées',
+    'props.gizmo_card': 'Transformation 3 Axes Complète',
+    'props.mode.move': 'Déplacer',
+    'props.mode.rotate': 'Pivoter',
+    'props.mode.scale': 'Échelle',
+    'props.pos_offset': 'Position sur axe',
+    'props.rot_offset': 'Rotation sur axe',
+    'props.particles_card': 'Émetteur de Particules',
+    'props.emission_rate': 'Densité émission',
+
+    'sys.eyebrow': 'SYSTÈME • TÉLÉMÉTRIE & LOGS',
+    'sys.title': 'Système & Préférences',
+    'sys.metrics_card': 'Santé Runtime & Ports Locaux',
+    'sys.prefs_card': 'Ergonomie, Thème & Langue',
+    'sys.density_desktop': 'Bureau 48dp',
+    'sys.density_vr': 'Confort VR 64dp',
+    'sys.theme_dark': 'Solarized Sombre',
+    'sys.theme_light': 'Solarized Clair',
+    'sys.lang_fr': 'Français',
+    'sys.lang_en': 'English',
+    'sys.reduced_motion': 'Mouvement réduit (WCAG 2.2)',
+    'sys.filters_card': 'Filtres Journaux Temps Réel',
+    'sys.console_title': 'vstrem-daemon • journaux structurés tracing',
+    'sys.clear_logs': 'Effacer'
+  },
+  'en-US': {
+    'nav.collapse': 'Collapse inspector drawer',
+    'nav.expand': 'Expand inspector drawer',
+    'nav.direct': 'Live',
+    'nav.avatar': 'Avatar',
+    'nav.visage': 'Face',
+    'nav.ambiance': 'Ambiance',
+    'nav.props': 'Props & FX',
+    'nav.systeme': 'System',
+    'nav.vr_mode': 'VR 64dp',
+    'nav.vr_aria': 'Toggle VR 64dp comfort mode and pointer stabilizer',
+
+    'orbiter.vcam_on': 'Virt. Cam DMA-BUF',
+    'orbiter.vcam_off': 'Virt. Cam Paused',
+    'orbiter.thirds': 'Rule-of-thirds grid',
+    'orbiter.preset.wide': 'Wide',
+    'orbiter.preset.bust': 'Bust',
+    'orbiter.preset.closeup': 'Face',
+    'orbiter.preset.hands': 'Hands',
+    'orbiter.preset.free': 'Free',
+    'orbiter.persp': 'Persp',
+    'orbiter.ortho': 'Ortho',
+    'orbiter.zoom_in': 'Zoom camera in',
+    'orbiter.zoom_out': 'Zoom camera out',
+    'orbiter.recenter': 'Recenter camera and pose',
+
+    'common.reset': 'Reset section',
+    'common.active': 'Active',
+    'common.connected': 'Connected',
+
+    'direct.eyebrow': 'LIVE • BROADCAST DECK',
+    'direct.title': 'Broadcast Cockpit',
+    'direct.stream_card': 'Transparent PipeWire Output',
+    'direct.vcam_switch': 'DMA-BUF virtual stream (OBS / Wayland)',
+    'direct.vcam_sub': 'Zero-copy GPU transparent alpha channel',
+    'direct.res': 'Resolution',
+    'direct.fps': 'Frame rate',
+    'direct.latency': 'GPU latency',
+    'direct.model': 'Active avatar',
+    'direct.deck_card': 'Quick Expression Pad (VR 64dp)',
+    'direct.fx_card': 'Quick Alerts & Emergency',
+    'direct.recenter_cta': 'Recenter Camera & Pose',
+    'direct.stop_fx': 'Stop all Stage FX',
+
+    'avatar.eyebrow': 'AVATAR • MODELS & TRACKING',
+    'avatar.title': 'Avatar & Rigging',
+    'avatar.tab.models': 'Models',
+    'avatar.tab.osc': 'OSC & Rig',
+    'avatar.tab.physics': 'Physics',
+    'avatar.tab.studio': 'Studio 3D',
+    'avatar.import': 'Import .vrm',
+    'avatar.library': 'VRM Library',
+    'avatar.turntable': 'Preview turntable',
+    'avatar.osc_card': 'Real-Time OSC / VMC Stream',
+    'avatar.osc_toggle': 'OSC body & hand tracking',
+    'avatar.kalman': 'Temporal smoothing',
+    'avatar.rig_card': 'Peripheral Desk Rig',
+    'avatar.gamepad': 'Gamepad (gilrs)',
+    'avatar.kbmouse': 'Keyboard & Mouse (evdev)',
+    'avatar.chains': 'SpringBone Chains',
+    'avatar.chain.hair': 'Back hair (18 bones)',
+    'avatar.chain.locks': 'Side locks (12 bones)',
+    'avatar.chain.coat': 'Coat & collar (10 bones)',
+    'avatar.chain.acc': 'Accessories (8 bones)',
+    'avatar.stiffness': 'Stiffness',
+    'avatar.drag': 'Damping (Drag)',
+    'avatar.gravity': 'Gravity',
+    'avatar.wind_link': 'Wind set in Ambiance',
+    'avatar.bones_card': '3D Bone Offsets (Stage 3)',
+    'avatar.symmetry': 'Mirror L / R symmetry',
+    'avatar.bone_pitch': 'Pitch (X Axis)',
+    'avatar.bone_yaw': 'Yaw (Y Axis)',
+    'avatar.shader_card': 'VRM MToon Shader (Stage 3)',
+    'avatar.emission': 'MToon emission',
+    'avatar.rim_fresnel': 'Material Fresnel rim',
+    'avatar.toon_step': 'Cel-shading step',
+
+    'visage.eyebrow': 'FACE • EXPRESSIONS',
+    'visage.title': 'Face & Gaze',
+    'visage.tab.expr': 'Expressions',
+    'visage.tab.editor': 'Editor',
+    'visage.tab.mesh': 'Mesh',
+    'visage.presets': 'Emotions & Winks',
+    'visage.em.neutral': 'Neutral',
+    'visage.em.joy': 'Joy',
+    'visage.em.surprise': 'Surprise',
+    'visage.em.wink_l': 'Wink L',
+    'visage.em.wink_r': 'Wink R',
+    'visage.thresholds': 'Trigger Thresholds (Live / Target)',
+    'visage.smile': 'Mouth smile',
+    'visage.jaw': 'Jaw open',
+    'visage.brows': 'Brow raise',
+    'visage.blink_card': 'Auto-Blink & Eye LookAt',
+    'visage.autoblink': 'Deterministic auto-blink',
+    'visage.blink_rate': 'Blink cadence',
+    'visage.lookat': 'Eye bone LookAt tracking',
+    'visage.editor_card': 'Blendshape Curve & Blend (Stage 3)',
+    'visage.blend_add': 'Additive',
+    'visage.blend_mul': 'Multiply',
+    'visage.transition': 'Transition duration',
+    'visage.targets_3': '3 active targets',
+    'visage.mesh_card': '468-pt Facial Mesh Zones (Stage 3)',
+    'visage.zone_eyes': 'Eyes & iris',
+    'visage.zone_brows': 'Brows & forehead',
+    'visage.zone_mouth': 'Mouth & lips',
+    'visage.calibrate': 'Capture neutral pose',
+
+    'ambiance.eyebrow': 'AMBIANCE • CIELAB & WIND',
+    'ambiance.title': 'Lighting & Wind',
+    'ambiance.tab.light': 'CIELAB Light',
+    'ambiance.tab.wind': 'Polar Wind',
+    'ambiance.screen_sync': 'Screen dominant color (CPU)',
+    'ambiance.screen_sub': 'Mud-free CIELAB chromatic adaptation',
+    'ambiance.chroma_pad': 'Chroma a*b*',
+    'ambiance.orbit_pad': 'Light orbit',
+    'ambiance.light_l': 'Lightness (L*)',
+    'ambiance.light_key': 'Key light',
+    'ambiance.light_fill': 'Fill light',
+    'ambiance.light_rim': 'Scene rim light',
+    'ambiance.preset.studio': 'Soft Studio',
+    'ambiance.preset.cyber': 'Cyber Neon',
+    'ambiance.preset.alert': 'Alert Flash',
+    'ambiance.wind_card': '2D Polar Wind Radar',
+    'ambiance.wind_toggle': 'Enable physical wind',
+    'ambiance.wind_dir': 'Direction & force',
+    'ambiance.turbulence': 'Turbulence & gusts',
+
+    'props.eyebrow': 'PROPS & FX • VISUAL STAGE',
+    'props.title': 'Props & Visual FX',
+    'props.tab.catalog': 'Catalog',
+    'props.tab.gizmo': '3D Gizmo',
+    'props.attached_card': 'Bone-Anchored Props',
+    'props.item.headphones': 'Studio Headset',
+    'props.item.glasses': 'Pixel Glasses',
+    'props.item.coffee': 'Coffee Mug',
+    'props.item.mic': 'Boom Mic',
+    'props.slot.head': 'Head',
+    'props.slot.hand': 'Hand L',
+    'props.slot.desk': 'Desk',
+    'props.alerts_card': 'Autonomous Stage FX (Auto-TTL)',
+    'props.fx.confetti': 'Confetti Shower',
+    'props.fx.sparkles': 'Golden Sparkles',
+    'props.gizmo_card': 'Full 3-Axis Transform',
+    'props.mode.move': 'Move',
+    'props.mode.rotate': 'Rotate',
+    'props.mode.scale': 'Scale',
+    'props.pos_offset': 'Axis position',
+    'props.rot_offset': 'Axis rotation',
+    'props.particles_card': 'Particle Emitter',
+    'props.emission_rate': 'Emission rate',
+
+    'sys.eyebrow': 'SYSTEM • TELEMETRY & LOGS',
+    'sys.title': 'System & Preferences',
+    'sys.metrics_card': 'Runtime Health & Local Ports',
+    'sys.prefs_card': 'Ergonomics, Theme & Locale',
+    'sys.density_desktop': 'Desktop 48dp',
+    'sys.density_vr': 'VR Comfort 64dp',
+    'sys.theme_dark': 'Solarized Dark',
+    'sys.theme_light': 'Solarized Light',
+    'sys.lang_fr': 'Français',
+    'sys.lang_en': 'English',
+    'sys.reduced_motion': 'Reduced motion (WCAG 2.2)',
+    'sys.filters_card': 'Live Log Level Filters',
+    'sys.console_title': 'vstrem-daemon • structured tracing logs',
+    'sys.clear_logs': 'Clear'
+  }
+};
+
+function assertKeySymmetry() {
+  const fr = Object.keys(DICT['fr-FR']).sort();
+  const en = Object.keys(DICT['en-US']).sort();
+  if (fr.length !== en.length || fr.some((k, i) => k !== en[i])) {
+    throw new Error('GF062 Fond violation: fr-FR and en-US i18n keys are not 100% symmetric');
+  }
+  return true;
+}
+
+function createTranslator(locale) {
+  const table = DICT[locale] || DICT['fr-FR'];
+  return (key) => table[key] ?? `[MISSING:${key}]`;
+}
+
+globalThis.VS.i18n = { DICT, assertKeySymmetry, createTranslator };
+
+/* === js/state.js === */
+// Plane 4 (Code / Comportement) — Pure Deterministic UI State Reducer & VR Pointer Stabilizer.
+// Mirrors vstrem-core functional purity + m3e.dimensions.toml pointer_hysteresis_dp = 8.0.
+
+const INITIAL_LOGS = [
+  { ts: '21:58:01.012', lvl: 'INFO', msg: 'pipewire: transparent DMA-BUF stream 1920x1080 @ 60Hz ready (zero-copy)' },
+  { ts: '21:58:01.104', lvl: 'INFO', msg: 'vrm-loader: Aura v2.4 loaded (48 SpringBones, 52 blendshapes, MToon 1.0)' },
+  { ts: '21:58:01.240', lvl: 'INFO', msg: 'ipc-mcp: listening on /run/user/1000/vstrem.sock + rmcp stdio bridge' },
+  { ts: '21:58:01.518', lvl: 'DEBUG', msg: 'osc-vmc: receiving 240 msg/s on 127.0.0.1:39539 (Kalman 45%)' },
+  { ts: '21:58:02.004', lvl: 'WARN', msg: 'osc-udp: +1.6 ms jitter spike absorbed by deterministic step buffer' },
+  { ts: '21:58:02.310', lvl: 'TRACE', msg: 'wgpu-pass: frame #4812 submitted in 1.8 ms (CIELAB L*64 a*-32 b*-8)' }
+];
+
+function createInitialState() {
+  return {
+    activeNav: 'direct',
+    subTabs: {
+      avatar: 'models',
+      visage: 'expr',
+      ambiance: 'light',
+      props: 'catalog'
+    },
+    drawerCollapsed: false,
+    density: 'desktop',
+    theme: 'solarized-dark',
+    locale: 'fr-FR',
+    reducedMotion: false,
+
+    vcamActive: true,
+    showThirds: true,
+    aspectRatio: '16:9',
+    cameraPreset: 'bust',
+    projection: 'persp',
+    fov: 45,
+    orbitYaw: 12,
+    orbitPitch: -6,
+
+    activeModel: 'aura',
+    turntableDeg: 24,
+    oscEnabled: true,
+    kalmanPct: 45,
+    springChains: ['hair', 'locks'],
+    stiffnessPct: 68,
+    dragPct: 42,
+    gravityPct: 25,
+    boneSymmetry: true,
+    bonePitchDeg: 12,
+    boneYawDeg: -8,
+    shaderEmission: 42,
+    shaderRim: 68,
+    shaderToonStep: 25,
+
+    activeEmotion: 'joy',
+    autoBlink: true,
+    blinkRate: 14,
+    lookAt: true,
+    blendMode: 'add',
+    transitionMs: 180,
+    meshZones: { eyes: true, brows: true, mouth: true },
+
+    screenColorSync: true,
+    lightPreset: 'studio',
+    lightHex: '#2aa198',
+    lightL: 64,
+    lightKey: 80,
+    lightFill: 35,
+    lightRim: 65,
+    chromaX: 36,
+    chromaY: 40,
+    lightOrbitDeg: 45,
+
+    windEnabled: true,
+    windDeg: 135,
+    windForce: 62,
+    windTurbulence: 35,
+
+    activeProps: ['headphones'],
+    activeFx: 'confetti',
+    gizmoMode: 'move',
+    gizmoAxis: 'Y',
+    gizmoPosCm: { X: 2, Y: 14, Z: -4 },
+    gizmoRotDeg: { X: -6, Y: 0, Z: 12 },
+    particleRate: 120,
+
+    logLevels: ['INFO', 'DEBUG', 'WARN', 'ERROR'],
+    logs: INITIAL_LOGS
+  };
+}
+
+function stabilizeVrPointer(prevPt, rawPt, hysteresisPx = 8, alpha = 0.42) {
+  if (!prevPt || hysteresisPx <= 0) return { x: rawPt.x, y: rawPt.y };
+  const dist = Math.hypot(rawPt.x - prevPt.x, rawPt.y - prevPt.y);
+  if (dist < hysteresisPx) return prevPt;
+  return {
+    x: prevPt.x + (rawPt.x - prevPt.x) * alpha,
+    y: prevPt.y + (rawPt.y - prevPt.y) * alpha
+  };
+}
+
+const PRESET_FOV = { wide: 62, bust: 45, closeup: 30, hands: 50, free: 45 };
+const LIGHT_PRESETS = {
+  studio: { lightHex: '#2aa198', lightL: 64, lightKey: 80, lightFill: 35, lightRim: 65 },
+  cyber: { lightHex: '#268bd2', lightL: 58, lightKey: 72, lightFill: 25, lightRim: 90 },
+  alert: { lightHex: '#b58900', lightL: 70, lightKey: 92, lightFill: 40, lightRim: 75 }
+};
+
+function reduce(state, action) {
+  switch (action.type) {
+    case 'SET_NAV':
+      return { ...state, activeNav: action.nav };
+    case 'SET_SUBTAB':
+      return { ...state, subTabs: { ...state.subTabs, [action.nav]: action.tab } };
+    case 'TOGGLE_DRAWER':
+      return { ...state, drawerCollapsed: !state.drawerCollapsed };
+    case 'SET_DENSITY':
+      return { ...state, density: action.density };
+    case 'TOGGLE_VR':
+      return { ...state, density: state.density === 'vr-comfort' ? 'desktop' : 'vr-comfort' };
+    case 'SET_THEME':
+      return { ...state, theme: action.theme };
+    case 'SET_LOCALE':
+      return { ...state, locale: action.locale };
+    case 'TOGGLE_BOOL':
+      return { ...state, [action.key]: !state[action.key] };
+    case 'SET_VALUE':
+      return { ...state, [action.key]: action.value };
+    case 'STEP_VALUE': {
+      const next = Math.max(action.min, Math.min(action.max, state[action.key] + action.delta));
+      return { ...state, [action.key]: next };
+    }
+    case 'SET_CAMERA_PRESET':
+      return { ...state, cameraPreset: action.preset, fov: PRESET_FOV[action.preset] ?? state.fov };
+    case 'RECENTER_CAMERA':
+      return { ...state, cameraPreset: 'bust', fov: 45, orbitYaw: 0, orbitPitch: 0, turntableDeg: 0 };
+    case 'TOGGLE_LIST_ITEM': {
+      const list = state[action.key];
+      const next = list.includes(action.item) ? list.filter((x) => x !== action.item) : [...list, action.item];
+      return { ...state, [action.key]: next };
+    }
+    case 'TOGGLE_MESH_ZONE':
+      return { ...state, meshZones: { ...state.meshZones, [action.zone]: !state.meshZones[action.zone] } };
+    case 'SET_LIGHT_PRESET':
+      return { ...state, lightPreset: action.preset, ...(LIGHT_PRESETS[action.preset] || {}) };
+    case 'SET_GIZMO_AXIS_VAL':
+      return {
+        ...state,
+        [action.mapKey]: { ...state[action.mapKey], [state.gizmoAxis]: action.value }
+      };
+    case 'STOP_ALL_FX':
+      return { ...state, activeFx: 'none' };
+    case 'CLEAR_LOGS':
+      return { ...state, logs: [] };
+    case 'RESET_SECTION':
+      return resetSection(state, action.section);
+    default:
+      return state;
+  }
+}
+
+function resetSection(state, section) {
+  const fresh = createInitialState();
+  if (section === 'ambiance') {
+    return { ...state, lightPreset: 'studio', ...LIGHT_PRESETS.studio, windEnabled: true, windDeg: 135, windForce: 62, windTurbulence: 35 };
+  }
+  if (section === 'avatar') {
+    return { ...state, turntableDeg: 0, kalmanPct: 45, stiffnessPct: 68, dragPct: 42, gravityPct: 25, bonePitchDeg: 0, boneYawDeg: 0 };
+  }
+  if (section === 'visage') {
+    return { ...state, activeEmotion: 'neutral', autoBlink: true, blinkRate: 14, lookAt: true, transitionMs: 180 };
+  }
+  if (section === 'props') {
+    return { ...state, activeFx: 'none', gizmoPosCm: fresh.gizmoPosCm, gizmoRotDeg: fresh.gizmoRotDeg, particleRate: 120 };
+  }
+  return state;
+}
+
+globalThis.VS = globalThis.VS || {};
+globalThis.VS.state = { INITIAL_LOGS, createInitialState, stabilizeVrPointer, reduce };
+
+/* === js/atoms.js === */
+// Atomic Design Layer 1 — ATOMS (Pure HTML string builders)
+(function () {
+const { renderIcon } = globalThis.VS;
+
+function vsButton({ label, icon, variant = 'default', full = false, active = false, action = '', ariaLabel = '' }) {
+  const cls = [
+    'vs-btn',
+    'vs-interactive',
+    variant === 'primary' ? 'vs-btn--primary' : '',
+    variant === 'warning' ? 'vs-btn--warning' : '',
+    variant === 'success' ? 'vs-btn--success' : '',
+    full ? 'vs-btn--full' : ''
+  ].filter(Boolean).join(' ');
+  const aria = ariaLabel ? ` aria-label="${escapeAttr(ariaLabel)}"` : '';
+  const pressed = active ? ' aria-pressed="true"' : '';
+  return `<button type="button" class="${cls}" ${action}${aria}${pressed}>
+    ${icon ? renderIcon(icon, 18) : ''}
+    <span>${escapeHtml(label)}</span>
+  </button>`;
+}
+
+function vsIconButton({ icon, ariaLabel, active = false, action = '', title = '' }) {
+  const pressed = active ? ' aria-pressed="true"' : '';
+  const ttl = title || ariaLabel;
+  return `<button type="button" class="vs-icon-btn vs-interactive" aria-label="${escapeAttr(ariaLabel)}" title="${escapeAttr(ttl)}"${pressed} ${action}>
+    ${renderIcon(icon, 20)}
+  </button>`;
+}
+
+function vsSwitchVisual(checked) {
+  return `<span class="vs-switch" aria-checked="${checked ? 'true' : 'false'}" aria-hidden="true">
+    <span class="vs-switch__thumb">${renderIcon(checked ? 'check' : 'minus', 14)}</span>
+  </span>`;
+}
+
+function vsBadge({ text, live = false, swatchHex = '' }) {
+  return `<span class="vs-badge vs-mono-sm">
+    ${live ? '<span class="vs-dot vs-dot--live" aria-hidden="true"></span>' : ''}
+    ${swatchHex ? `<span class="vs-swatch" style="background:${escapeAttr(swatchHex)}" aria-hidden="true"></span>` : ''}
+    <span>${escapeHtml(text)}</span>
+  </span>`;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function escapeAttr(str) {
+  return escapeHtml(str).replaceAll("'", '&#39;');
+}
+
+globalThis.VS.atoms = { vsButton, vsIconButton, vsSwitchVisual, vsBadge, escapeHtml, escapeAttr };
+})();
+
+/* === js/molecules.js === */
+// Atomic Design Layer 2 — MOLECULES (Composed solely from Atoms & Tokens)
+(function () {
+const { renderIcon } = globalThis.VS;
+const { vsIconButton, vsSwitchVisual, vsBadge, escapeHtml, escapeAttr } = globalThis.VS.atoms;
+
+function vsSwitchRow({ label, subtitle = '', swatchHex = '', checked, action }) {
+  return `<button type="button" role="switch" aria-checked="${checked ? 'true' : 'false'}" class="vs-switch-row vs-interactive" ${action}>
+    <span class="vs-switch-row__copy">
+      <span class="vs-label">${escapeHtml(label)}</span>
+      ${subtitle ? `<span class="vs-subtext">${swatchHex ? `<span class="vs-swatch" style="background:${escapeAttr(swatchHex)};vertical-align:middle;margin-right:6px;"></span>` : ''}${escapeHtml(subtitle)}</span>` : ''}
+    </span>
+    ${vsSwitchVisual(checked)}
+  </button>`;
+}
+
+function vsStepperSlider({ id, label, value, min = 0, max = 100, step = 5, unit = '%', tone = 'primary', stateKey, mapKey = '' }) {
+  const pct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+  const fillTone = tone === 'secondary' ? 'vs-slider-track__fill--secondary' : tone === 'warning' ? 'vs-slider-track__fill--warning' : '';
+  const dataAttrs = mapKey
+    ? `data-slider-map="${escapeAttr(mapKey)}"`
+    : `data-slider-key="${escapeAttr(stateKey)}"`;
+  const stepAttr = mapKey ? `data-step-map="${escapeAttr(mapKey)}"` : `data-step-key="${escapeAttr(stateKey)}"`;
+
+  return `<div class="vs-slider-field">
+    <div class="vs-slider-field__head">
+      <span class="vs-label" id="lbl-${escapeAttr(id)}">${escapeHtml(label)}</span>
+      <span class="vs-mono">${escapeHtml(`${value}${unit}`)}</span>
+    </div>
+    <div class="vs-stepper-slider">
+      ${vsIconButton({
+        icon: 'minus',
+        ariaLabel: `${label} -${step}${unit}`,
+        action: `${stepAttr} data-min="${min}" data-max="${max}" data-delta="${-step}"`
+      })}
+      <div role="slider" tabindex="0" aria-labelledby="lbl-${escapeAttr(id)}"
+           aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${value}"
+           class="vs-slider-track vs-interactive"
+           ${dataAttrs} data-min="${min}" data-max="${max}" data-step="${step}">
+        <div class="vs-slider-track__fill ${fillTone}" style="width:${pct.toFixed(1)}%"></div>
+        <div class="vs-slider-track__Indicator"></div>
+      </div>
+      ${vsIconButton({
+        icon: 'plus',
+        ariaLabel: `${label} +${step}${unit}`,
+        action: `${stepAttr} data-min="${min}" data-max="${max}" data-delta="${step}"`
+      })}
+    </div>
+  </div>`;
+}
+
+function vsThresholdBar({ label, liveVal, targetVal }) {
+  const livePct = Math.round(liveVal * 100);
+  const targetPct = Math.round(targetVal * 100);
+  return `<div class="vs-slider-field">
+    <div class="vs-slider-field__head">
+      <span class="vs-label">${escapeHtml(label)}</span>
+      <span class="vs-mono-sm">${liveVal.toFixed(2)} / ${targetVal.toFixed(2)}</span>
+    </div>
+    <div class="vs-threshold-bar" role="meter" aria-label="${escapeAttr(label)}" aria-valuemin="0" aria-valuemax="1" aria-valuenow="${liveVal}">
+      <div class="vs-threshold-bar__live" style="width:${livePct}%"></div>
+      <div class="vs-threshold-bar__marker" style="left:${targetPct}%"></div>
+    </div>
+  </div>`;
+}
+
+function vsChoiceGroup({ items, role = 'tablist', equal = false, ariaLabel = '' }) {
+  const cls = equal ? 'vs-choice-group--equal' : 'vs-choice-group';
+  const itemRole = role === 'tablist' ? 'tab' : role === 'radiogroup' ? 'radio' : 'button';
+  const stateAttr = role === 'tablist' ? 'aria-selected' : role === 'radiogroup' ? 'aria-checked' : 'aria-pressed';
+
+  return `<div class="${cls}" role="${role}" ${ariaLabel ? `aria-label="${escapeAttr(ariaLabel)}"` : ''}>
+    ${items.map((it) => `<button type="button" role="${itemRole}" ${stateAttr}="${it.active ? 'true' : 'false'}"
+      class="vs-choice-btn vs-interactive ${it.warn ? 'vs-choice-btn--warn' : ''}" ${it.action}>
+      ${it.active ? renderIcon('check', 15) : it.icon ? renderIcon(it.icon, 16) : ''}
+      <span>${escapeHtml(it.label)}</span>
+    </button>`).join('')}
+  </div>`;
+}
+
+function vsMetricGrid(tiles) {
+  return `<div class="vs-metric-grid">
+    ${tiles.map((t) => `<div class="vs-metric-tile">
+      <span class="vs-subtext">${escapeHtml(t.label)}</span>
+      <span class="vs-mono">${escapeHtml(t.value)}</span>
+    </div>`).join('')}
+  </div>`;
+}
+
+function vsCheckCard({ title, badgeText = '', icon = '', thumbHtml = '', active = false, action = '' }) {
+  return `<button type="button" class="vs-check-card vs-interactive" aria-pressed="${active ? 'true' : 'false'}" ${action}>
+    ${thumbHtml}
+    <div class="vs-check-card__top">
+      ${icon ? renderIcon(icon, 20) : ''}
+      ${badgeText ? vsBadge({ text: badgeText }) : '<span></span>'}
+      ${active ? renderIcon('check', 18) : ''}
+    </div>
+    <span class="vs-label">${escapeHtml(title)}</span>
+  </button>`;
+}
+
+function vsPolarPad({ id, label, readout, xPct, yPct, variant = 'radar', large = false }) {
+  const cls = [
+    'vs-polar-disc',
+    'vs-interactive',
+    large ? 'vs-polar-disc--lg' : '',
+    variant === 'cielab' ? 'vs-polar-disc--cielab' : ''
+  ].filter(Boolean).join(' ');
+
+  const gridSvg = variant === 'cielab'
+    ? ''
+    : `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+        <circle cx="50" cy="50" r="34" fill="none" stroke="var(--vs-sys-color-outline)" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="50" y1="8" x2="50" y2="92" stroke="var(--vs-sys-color-outline-variant)" stroke-width="1"/>
+        <line x1="8" y1="50" x2="92" y2="50" stroke="var(--vs-sys-color-outline-variant)" stroke-width="1"/>
+        <line x1="50" y1="50" x2="${xPct}" y2="${yPct}" stroke="var(--vs-sys-color-primary)" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="50" cy="50" r="4" fill="var(--vs-sys-color-on-surface)"/>
+      </svg>`;
+
+  return `<div class="vs-pad-box">
+    <span class="vs-label">${escapeHtml(label)}</span>
+    <div id="${escapeAttr(id)}" role="slider" tabindex="0" aria-label="${escapeAttr(label)}" aria-valuemin="0" aria-valuemax="360" aria-valuenow="135" class="${cls}" data-polar-pad="${escapeAttr(id)}">
+      ${gridSvg}
+      <div class="vs-polar-handle" style="left:${xPct}%;top:${yPct}%"></div>
+    </div>
+    <span class="vs-mono-sm">${escapeHtml(readout)}</span>
+  </div>`;
+}
+
+globalThis.VS.molecules = { vsSwitchRow, vsStepperSlider, vsThresholdBar, vsChoiceGroup, vsMetricGrid, vsCheckCard, vsPolarPad };
+})();
+
+/* === js/organisms.js === */
+// Atomic Design Layer 3 — ORGANISMS
+// Left M3E NavRail, Sticky Inspector Header, Section Card, Clean VR Orbiters,
+// Container-Query 3D Stage Viewport, and 2D Solarized Daemon Log Console.
+
+(function () {
+const { renderIcon, renderLiveAvatarSvg } = globalThis.VS;
+const { vsIconButton, vsBadge, escapeHtml, escapeAttr } = globalThis.VS.atoms;
+const { vsChoiceGroup } = globalThis.VS.molecules;
+
+const NAV_ITEMS = [
+  { id: 'direct', icon: 'live_tv', key: 'nav.direct' },
+  { id: 'avatar', icon: 'avatar', key: 'nav.avatar' },
+  { id: 'visage', icon: 'face', key: 'nav.visage' },
+  { id: 'ambiance', icon: 'air', key: 'nav.ambiance' },
+  { id: 'props', icon: 'sparkles', key: 'nav.props' },
+  { id: 'systeme', icon: 'terminal', key: 'nav.systeme' }
+];
+
+const ASPECT_RATIOS = {
+  '16:9': { w: 16, h: 9, res: '1920×1080' },
+  '9:16': { w: 9, h: 16, res: '1080×1920' },
+  '1:1': { w: 1, h: 1, res: '1080×1080' },
+  '4:3': { w: 4, h: 3, res: '1440×1080' }
+};
+
+function vsNavRail(state, t) {
+  const isVr = state.density === 'vr-comfort';
+  return `<aside class="vs-nav-rail" aria-label="Studio Navigation">
+    <div class="vs-rail-top">
+      ${vsIconButton({
+        icon: state.drawerCollapsed ? 'panel_open' : 'panel_close',
+        ariaLabel: t(state.drawerCollapsed ? 'nav.expand' : 'nav.collapse'),
+        active: state.drawerCollapsed,
+        action: 'data-action="toggle-drawer"'
+      })}
+    </div>
+    <nav class="vs-rail-nav" aria-label="Destinations">
+      ${NAV_ITEMS.map((item) => {
+        const active = state.activeNav === item.id;
+        return `<button type="button" class="vs-rail-item vs-interactive"
+          ${active ? 'aria-current="page"' : ''}
+          data-nav="${item.id}">
+          ${renderIcon(item.icon, 20)}
+          <span>${escapeHtml(t(item.key))}</span>
+        </button>`;
+      }).join('')}
+    </nav>
+    <div class="vs-rail-bottom">
+      <button type="button" class="vs-vr-pill vs-interactive"
+        aria-pressed="${isVr ? 'true' : 'false'}"
+        aria-label="${escapeAttr(t('nav.vr_aria'))}"
+        data-action="toggle-vr">
+        ${renderIcon('vr_headset', 19)}
+        <span>${escapeHtml(t('nav.vr_mode'))}</span>
+      </button>
+    </div>
+  </aside>`;
+}
+
+function vsInspectorHeader({ eyebrow, title, resetSection = '', subTabs = [], t }) {
+  return `<header class="vs-inspector__header">
+    <div class="vs-inspector__title-row">
+      <div>
+        <div class="vs-eyebrow">${escapeHtml(eyebrow)}</div>
+        <h1 class="vs-h1">${escapeHtml(title)}</h1>
+      </div>
+      ${resetSection
+        ? vsIconButton({
+            icon: 'reset',
+            ariaLabel: t('common.reset'),
+            action: `data-reset-section="${escapeAttr(resetSection)}"`
+          })
+        : ''}
+    </div>
+    ${subTabs.length > 0 ? vsChoiceGroup({ items: subTabs, role: 'tablist', equal: true, ariaLabel: title }) : ''}
+  </header>`;
+}
+
+function vsSectionCard({ title, meta = '', bodyHtml }) {
+  return `<article class="vs-section-card">
+    <div class="vs-section-card__head">
+      <h2 class="vs-h2">${escapeHtml(title)}</h2>
+      ${meta ? `<span class="vs-mono-sm" style="color:var(--vs-sys-color-on-surface-variant)">${escapeHtml(meta)}</span>` : ''}
+    </div>
+    ${bodyHtml}
+  </article>`;
+}
+
+function vsStageTopBar(state, t) {
+  const ratio = ASPECT_RATIOS[state.aspectRatio] || ASPECT_RATIOS['16:9'];
+  const is2d = state.activeNav === 'systeme';
+  const showAmbianceVector = state.activeNav === 'ambiance';
+
+  return `<div class="vs-stage-top-bar">
+    <div class="vs-stage-top-left">
+      ${!is2d
+        ? `<button type="button" class="vs-orbiter-pill vs-interactive"
+            aria-pressed="${state.showThirds ? 'true' : 'false'}"
+            aria-label="${escapeAttr(t('orbiter.thirds'))}"
+            data-toggle-bool="showThirds">
+            ${renderIcon('grid_thirds', 18)}
+            <span class="vs-mono-sm">${escapeHtml(`${state.aspectRatio} • ${ratio.res}`)}</span>
+          </button>`
+        : vsBadge({ text: 'IPC Unix • MCP stdio • 60.0 FPS', live: true })}
+      ${showAmbianceVector
+        ? vsBadge({
+            text: `L*${state.lightL} • ${state.lightOrbitDeg}° | ${state.windEnabled ? `${state.windDeg}° • ${state.windForce}%` : '0%'}`,
+            swatchHex: state.lightHex
+          })
+        : ''}
+    </div>
+    <button type="button" role="switch" aria-checked="${state.vcamActive ? 'true' : 'false'}"
+      class="vs-orbiter-pill vs-interactive" data-toggle-bool="vcamActive">
+      <span class="vs-dot ${state.vcamActive ? 'vs-dot--live' : ''}"></span>
+      ${renderIcon('videocam', 18)}
+      <span class="vs-mono-sm">${escapeHtml(t(state.vcamActive ? 'orbiter.vcam_on' : 'orbiter.vcam_off'))} • 60 Hz • 1.8 ms</span>
+    </button>
+  </div>`;
+}
+
+function vsStageViewport(state) {
+  const ratio = ASPECT_RATIOS[state.aspectRatio] || ASPECT_RATIOS['16:9'];
+  const thirds = state.showThirds
+    ? `<div class="vs-thirds-grid" aria-hidden="true">${'<span></span>'.repeat(9)}</div>`
+    : '';
+  return `<div class="vs-stage-slot">
+    <div id="export-stage-frame" class="vs-export-frame"
+         style="--vs-aspect-w:${ratio.w};--vs-aspect-h:${ratio.h}"
+         data-stage-orbit="true">
+      ${thirds}
+      ${renderLiveAvatarSvg(state)}
+    </div>
+  </div>`;
+}
+
+function vsCameraOrbiter(state, t) {
+  const presets = [
+    { id: 'wide', icon: 'avatar', key: 'orbiter.preset.wide' },
+    { id: 'bust', icon: 'portrait', key: 'orbiter.preset.bust' },
+    { id: 'closeup', icon: 'face', key: 'orbiter.preset.closeup' },
+    { id: 'hands', icon: 'hand', key: 'orbiter.preset.hands' },
+    { id: 'free', icon: 'orbit', key: 'orbiter.preset.free' }
+  ];
+  const ratios = ['16:9', '9:16', '1:1', '4:3'];
+
+  return `<div class="vs-camera-orbiter" role="toolbar" aria-label="Camera & Framing Controls">
+    <div class="vs-orbiter-group" role="radiogroup" aria-label="Camera Presets">
+      ${presets.map((p) => {
+        const active = state.cameraPreset === p.id;
+        const lbl = t(p.key);
+        return `<button type="button" role="radio"
+          aria-checked="${active ? 'true' : 'false'}"
+          aria-label="${escapeAttr(lbl)}"
+          title="${escapeAttr(lbl)}"
+          class="${active ? 'vs-choice-btn' : 'vs-icon-btn'} vs-interactive"
+          data-cam-preset="${p.id}">
+          ${renderIcon(p.icon, 18)}
+          ${active ? `<span>${escapeHtml(lbl)}</span>` : ''}
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="vs-orbiter-group" role="radiogroup" aria-label="Aspect Ratio">
+      ${ratios.map((r) => `<button type="button" role="radio"
+        aria-checked="${state.aspectRatio === r ? 'true' : 'false'}"
+        class="vs-choice-btn vs-interactive vs-mono-sm"
+        data-aspect-ratio="${r}">
+        <span>${r}</span>
+      </button>`).join('')}
+    </div>
+    <div class="vs-orbiter-group">
+      <button type="button" class="vs-choice-btn vs-interactive vs-mono-sm"
+        aria-pressed="${state.projection === 'ortho' ? 'true' : 'false'}"
+        data-set-key="projection" data-set-val="${state.projection === 'persp' ? 'ortho' : 'persp'}">
+        ${renderIcon('cube', 16)}
+        <span>${escapeHtml(t(state.projection === 'persp' ? 'orbiter.persp' : 'orbiter.ortho'))}</span>
+      </button>
+      ${vsIconButton({ icon: 'minus', ariaLabel: t('orbiter.zoom_out'), action: 'data-step-key="fov" data-min="25" data-max="85" data-delta="5"' })}
+      <span class="vs-badge vs-mono-sm" style="align-self:center">${state.fov}°</span>
+      ${vsIconButton({ icon: 'plus', ariaLabel: t('orbiter.zoom_in'), action: 'data-step-key="fov" data-min="25" data-max="85" data-delta="-5"' })}
+      ${vsIconButton({ icon: 'recenter', ariaLabel: t('orbiter.recenter'), action: 'data-action="recenter-camera"' })}
+    </div>
+  </div>`;
+}
+
+function vsLogConsole(state, t) {
+  const visible = state.logs.filter((l) => state.logLevels.includes(l.lvl));
+  return `<section class="vs-log-console" aria-label="Daemon Logs">
+    <div class="vs-log-console__bar">
+      <span class="vs-mono-sm">${renderIcon('terminal', 16)} ${escapeHtml(t('sys.console_title'))}</span>
+      <button type="button" class="vs-choice-btn vs-interactive" data-action="clear-logs">
+        ${renderIcon('trash', 15)}
+        <span>${escapeHtml(t('sys.clear_logs'))}</span>
+      </button>
+    </div>
+    <ul class="vs-log-console__lines" aria-live="polite">
+      ${visible.map((l) => `<li>
+        <span style="color:var(--vs-sys-color-on-surface-variant)">${escapeHtml(l.ts)}</span>
+        <strong class="vs-log-lvl--${escapeAttr(l.lvl)}">[${escapeHtml(l.lvl)}]</strong>
+        <span>${escapeHtml(l.msg)}</span>
+      </li>`).join('')}
+    </ul>
+  </section>`;
+}
+
+globalThis.VS.organisms = { vsNavRail, vsInspectorHeader, vsSectionCard, vsStageTopBar, vsStageViewport, vsCameraOrbiter, vsLogConsole };
+})();
+
+/* === js/pages/direct.js === */
+// Page 1 — Direct (Live Broadcast Cockpit, MVP View 1)
+(function () {
+const { vsButton } = globalThis.VS.atoms;
+const { vsSwitchRow, vsMetricGrid, vsChoiceGroup } = globalThis.VS.molecules;
+const { vsInspectorHeader, vsSectionCard } = globalThis.VS.organisms;
+
+const MODEL_NAMES = {
+  aura: 'Aura v2.4',
+  kitsune: 'Kitsune 1.0',
+  neko: 'Cyber Neko',
+  visor: 'Visor Tech'
+};
+
+globalThis.VS.pages = globalThis.VS.pages || {};
+globalThis.VS.pages.renderDirectInspector = function renderDirectInspector(state, t) {
+  const header = vsInspectorHeader({
+    eyebrow: t('direct.eyebrow'),
+    title: t('direct.title'),
+    t
+  });
+
+  const streamCard = vsSectionCard({
+    title: t('direct.stream_card'),
+    meta: 'DMA-BUF',
+    bodyHtml: [
+      vsSwitchRow({
+        label: t('direct.vcam_switch'),
+        subtitle: t('direct.vcam_sub'),
+        checked: state.vcamActive,
+        action: 'data-toggle-bool="vcamActive"'
+      }),
+      vsMetricGrid([
+        { label: t('direct.res'), value: state.aspectRatio === '9:16' ? '1080×1920' : state.aspectRatio === '1:1' ? '1080×1080' : '1920×1080' },
+        { label: t('direct.fps'), value: '60.0 Hz' },
+        { label: t('direct.latency'), value: '1.8 ms' },
+        { label: t('direct.model'), value: MODEL_NAMES[state.activeModel] || 'Aura v2.4' }
+      ])
+    ].join('')
+  });
+
+  const emotions = [
+    { id: 'neutral', icon: 'face', label: t('visage.em.neutral') },
+    { id: 'joy', icon: 'face', label: t('visage.em.joy') },
+    { id: 'surprise', icon: 'surprise', label: t('visage.em.surprise') },
+    { id: 'wink_r', icon: 'wink', label: t('visage.em.wink_r') }
+  ];
+
+  const deckCard = vsSectionCard({
+    title: t('direct.deck_card'),
+    bodyHtml: vsChoiceGroup({
+      equal: true,
+      role: 'radiogroup',
+      ariaLabel: t('direct.deck_card'),
+      items: emotions.map((e) => ({
+        label: e.label,
+        icon: e.icon,
+        active: state.activeEmotion === e.id,
+        action: `data-set-key="activeEmotion" data-set-val="${e.id}"`
+      }))
+    })
+  });
+
+  const fxCard = vsSectionCard({
+    title: t('direct.fx_card'),
+    bodyHtml: [
+      vsChoiceGroup({
+        equal: true,
+        role: 'group',
+        ariaLabel: t('direct.fx_card'),
+        items: [
+          {
+            label: t('props.fx.confetti'),
+            icon: 'sparkles',
+            active: state.activeFx === 'confetti',
+            action: `data-set-key="activeFx" data-set-val="${state.activeFx === 'confetti' ? 'none' : 'confetti'}"`
+          },
+          {
+            label: t('props.fx.sparkles'),
+            icon: 'sparkles',
+            active: state.activeFx === 'sparkles',
+            action: `data-set-key="activeFx" data-set-val="${state.activeFx === 'sparkles' ? 'none' : 'sparkles'}"`
+          }
+        ]
+      }),
+      vsButton({
+        label: t('direct.recenter_cta'),
+        icon: 'recenter',
+        full: true,
+        action: 'data-action="recenter-camera"'
+      }),
+      vsButton({
+        label: t('direct.stop_fx'),
+        icon: 'stop',
+        variant: 'warning',
+        full: true,
+        action: 'data-action="stop-fx"'
+      })
+    ].join('')
+  });
+
+  return `${header}<div class="vs-inspector__body">${streamCard}${deckCard}${fxCard}</div>`;
+};
+})();
+
+/* === js/pages/avatar.js === */
+// Page 2 — Avatar & Tracking (Consolidates 4 screens: Modèles, OSC & Rig, SpringBones, Os 3D & Shader)
+(function () {
+const { renderModelThumbSvg } = globalThis.VS;
+const { vsButton, vsBadge } = globalThis.VS.atoms;
+const { vsSwitchRow, vsStepperSlider, vsMetricGrid, vsCheckCard } = globalThis.VS.molecules;
+const { vsInspectorHeader, vsSectionCard } = globalThis.VS.organisms;
+
+const MODELS = [
+  { id: 'aura', name: 'Aura v2.4', spec: 'VRM 1.0' },
+  { id: 'kitsune', name: 'Kitsune', spec: 'VRM 1.0' },
+  { id: 'neko', name: 'Cyber Neko', spec: 'VRM 0.x' },
+  { id: 'visor', name: 'Visor Tech', spec: 'VRM 1.0' }
+];
+
+globalThis.VS.pages = globalThis.VS.pages || {};
+globalThis.VS.pages.renderAvatarInspector = function renderAvatarInspector(state, t) {
+  const tab = state.subTabs.avatar || 'models';
+  const header = vsInspectorHeader({
+    eyebrow: t('avatar.eyebrow'),
+    title: t('avatar.title'),
+    resetSection: 'avatar',
+    t,
+    subTabs: [
+      { label: t('avatar.tab.models'), active: tab === 'models', action: 'data-subtab="models" data-subtab-nav="avatar"' },
+      { label: t('avatar.tab.osc'), active: tab === 'osc', action: 'data-subtab="osc" data-subtab-nav="avatar"' },
+      { label: t('avatar.tab.physics'), active: tab === 'physics', action: 'data-subtab="physics" data-subtab-nav="avatar"' },
+      { label: t('avatar.tab.studio'), active: tab === 'studio', action: 'data-subtab="studio" data-subtab-nav="avatar"' }
+    ]
+  });
+
+  let body = '';
+  if (tab === 'models') {
+    body = vsSectionCard({
+      title: t('avatar.library'),
+      meta: '4 VRM',
+      bodyHtml: [
+        `<div class="vs-card-grid-2">
+          ${MODELS.map((m) => vsCheckCard({
+            title: m.name,
+            badgeText: m.spec,
+            thumbHtml: renderModelThumbSvg(m.id),
+            active: state.activeModel === m.id,
+            action: `data-set-key="activeModel" data-set-val="${m.id}"`
+          })).join('')}
+        </div>`,
+        vsStepperSlider({
+          id: 'turntable',
+          label: t('avatar.turntable'),
+          value: state.turntableDeg,
+          min: -180,
+          max: 180,
+          step: 15,
+          unit: '°',
+          stateKey: 'turntableDeg'
+        }),
+        vsButton({ label: t('avatar.import'), icon: 'upload', variant: 'primary', full: true, action: 'data-set-key="activeModel" data-set-val="aura"' })
+      ].join('')
+    });
+  } else if (tab === 'osc') {
+    body = [
+      vsSectionCard({
+        title: t('avatar.osc_card'),
+        meta: 'UDP :39539',
+        bodyHtml: [
+          vsMetricGrid([
+            { label: 'OSC / VMC', value: '240 msg/s' },
+            { label: t('direct.latency'), value: '1.4 ms' }
+          ]),
+          vsSwitchRow({
+            label: t('avatar.osc_toggle'),
+            checked: state.oscEnabled,
+            action: 'data-toggle-bool="oscEnabled"'
+          }),
+          vsStepperSlider({
+            id: 'kalman',
+            label: t('avatar.kalman'),
+            value: state.kalmanPct,
+            stateKey: 'kalmanPct'
+          })
+        ].join('')
+      }),
+      vsSectionCard({
+        title: t('avatar.rig_card'),
+        bodyHtml: vsMetricGrid([
+          { label: t('avatar.gamepad'), value: t('common.connected') },
+          { label: t('avatar.kbmouse'), value: t('common.active') }
+        ])
+      })
+    ].join('');
+  } else if (tab === 'physics') {
+    const chains = [
+      { id: 'hair', key: 'avatar.chain.hair' },
+      { id: 'locks', key: 'avatar.chain.locks' },
+      { id: 'coat', key: 'avatar.chain.coat' },
+      { id: 'acc', key: 'avatar.chain.acc' }
+    ];
+    body = vsSectionCard({
+      title: t('avatar.chains'),
+      meta: '48 os',
+      bodyHtml: [
+        `<div class="vs-list-stack">
+          ${chains.map((c) => vsSwitchRow({
+            label: t(c.key),
+            checked: state.springChains.includes(c.id),
+            action: `data-toggle-list="springChains" data-list-item="${c.id}"`
+          })).join('')}
+        </div>`,
+        vsStepperSlider({ id: 'stiff', label: t('avatar.stiffness'), value: state.stiffnessPct, stateKey: 'stiffnessPct' }),
+        vsStepperSlider({ id: 'drag', label: t('avatar.drag'), value: state.dragPct, tone: 'secondary', stateKey: 'dragPct' }),
+        vsStepperSlider({ id: 'grav', label: t('avatar.gravity'), value: state.gravityPct, tone: 'warning', stateKey: 'gravityPct' }),
+        vsBadge({ text: `${t('avatar.wind_link')} (${state.windDeg}° • ${state.windForce}%)`, live: state.windEnabled })
+      ].join('')
+    });
+  } else {
+    body = [
+      vsSectionCard({
+        title: t('avatar.bones_card'),
+        meta: 'E3',
+        bodyHtml: [
+          vsSwitchRow({ label: t('avatar.symmetry'), checked: state.boneSymmetry, action: 'data-toggle-bool="boneSymmetry"' }),
+          vsStepperSlider({ id: 'bpitch', label: t('avatar.bone_pitch'), value: state.bonePitchDeg, min: -45, max: 45, step: 2, unit: '°', stateKey: 'bonePitchDeg' }),
+          vsStepperSlider({ id: 'byaw', label: t('avatar.bone_yaw'), value: state.boneYawDeg, min: -45, max: 45, step: 2, unit: '°', tone: 'secondary', stateKey: 'boneYawDeg' })
+        ].join('')
+      }),
+      vsSectionCard({
+        title: t('avatar.shader_card'),
+        meta: 'MToon',
+        bodyHtml: [
+          vsStepperSlider({ id: 'semit', label: t('avatar.emission'), value: state.shaderEmission, stateKey: 'shaderEmission' }),
+          vsStepperSlider({ id: 'srim', label: t('avatar.rim_fresnel'), value: state.shaderRim, tone: 'secondary', stateKey: 'shaderRim' }),
+          vsStepperSlider({ id: 'stoon', label: t('avatar.toon_step'), value: state.shaderToonStep, tone: 'warning', stateKey: 'shaderToonStep' })
+        ].join('')
+      })
+    ].join('');
+  }
+
+  return `${header}<div class="vs-inspector__body">${body}</div>`;
+};
+})();
+
+/* === js/pages/visage.js === */
+// Page 3 — Visage & Expressions (Consolidates 4 screens: Expressions + Global Blink, Éditeur, Maillage)
+(function () {
+const { vsButton, vsBadge } = globalThis.VS.atoms;
+const { vsSwitchRow, vsStepperSlider, vsThresholdBar, vsChoiceGroup, vsMetricGrid } = globalThis.VS.molecules;
+const { vsInspectorHeader, vsSectionCard } = globalThis.VS.organisms;
+
+globalThis.VS.pages = globalThis.VS.pages || {};
+globalThis.VS.pages.renderVisageInspector = function renderVisageInspector(state, t) {
+  const tab = state.subTabs.visage || 'expr';
+  const header = vsInspectorHeader({
+    eyebrow: t('visage.eyebrow'),
+    title: t('visage.title'),
+    resetSection: 'visage',
+    t,
+    subTabs: [
+      { label: t('visage.tab.expr'), active: tab === 'expr', action: 'data-subtab="expr" data-subtab-nav="visage"' },
+      { label: t('visage.tab.editor'), active: tab === 'editor', action: 'data-subtab="editor" data-subtab-nav="visage"' },
+      { label: t('visage.tab.mesh'), active: tab === 'mesh', action: 'data-subtab="mesh" data-subtab-nav="visage"' }
+    ]
+  });
+
+  let body = '';
+  if (tab === 'expr') {
+    const presets = [
+      { id: 'neutral', icon: 'face', label: t('visage.em.neutral') },
+      { id: 'joy', icon: 'face', label: t('visage.em.joy') },
+      { id: 'surprise', icon: 'surprise', label: t('visage.em.surprise') },
+      { id: 'wink_l', icon: 'wink', label: t('visage.em.wink_l') },
+      { id: 'wink_r', icon: 'wink', label: t('visage.em.wink_r') }
+    ];
+    body = [
+      vsSectionCard({
+        title: t('visage.presets'),
+        meta: 'VRM 1.0',
+        bodyHtml: vsChoiceGroup({
+          role: 'radiogroup',
+          ariaLabel: t('visage.presets'),
+          items: presets.map((p) => ({
+            label: p.label,
+            icon: p.icon,
+            active: state.activeEmotion === p.id,
+            action: `data-set-key="activeEmotion" data-set-val="${p.id}"`
+          }))
+        })
+      }),
+      vsSectionCard({
+        title: t('visage.thresholds'),
+        bodyHtml: [
+          vsThresholdBar({ label: t('visage.smile'), liveVal: state.activeEmotion === 'joy' ? 0.84 : 0.22, targetVal: 0.72 }),
+          vsThresholdBar({ label: t('visage.jaw'), liveVal: state.activeEmotion === 'surprise' ? 0.78 : 0.18, targetVal: 0.6 }),
+          vsThresholdBar({ label: t('visage.brows'), liveVal: 0.46, targetVal: 0.7 })
+        ].join('')
+      }),
+      vsSectionCard({
+        title: t('visage.blink_card'),
+        bodyHtml: [
+          vsSwitchRow({ label: t('visage.autoblink'), checked: state.autoBlink, action: 'data-toggle-bool="autoBlink"' }),
+          vsStepperSlider({ id: 'blink', label: t('visage.blink_rate'), value: state.blinkRate, min: 4, max: 30, step: 2, unit: '/min', stateKey: 'blinkRate' }),
+          vsSwitchRow({ label: t('visage.lookat'), checked: state.lookAt, action: 'data-toggle-bool="lookAt"' })
+        ].join('')
+      })
+    ].join('');
+  } else if (tab === 'editor') {
+    body = vsSectionCard({
+      title: t('visage.editor_card'),
+      meta: t('visage.targets_3'),
+      bodyHtml: [
+        vsChoiceGroup({
+          equal: true,
+          role: 'radiogroup',
+          ariaLabel: 'Blend Operation',
+          items: [
+            { label: t('visage.blend_add'), active: state.blendMode === 'add', action: 'data-set-key="blendMode" data-set-val="add"' },
+            { label: t('visage.blend_mul'), active: state.blendMode === 'mul', action: 'data-set-key="blendMode" data-set-val="mul"' }
+          ]
+        }),
+        `<div class="vs-choice-group">
+          ${vsBadge({ text: 'MouthSmile 1.00' })}
+          ${vsBadge({ text: 'CheekSquint 0.65' })}
+          ${vsBadge({ text: 'Jaw +4°' })}
+        </div>`,
+        vsStepperSlider({ id: 'trans', label: t('visage.transition'), value: state.transitionMs, min: 40, max: 400, step: 20, unit: ' ms', stateKey: 'transitionMs' }),
+        `<svg viewBox="0 0 280 76" width="100%" height="76" style="border-radius:12px;background:var(--vs-sys-color-surface-low);border:1px solid var(--vs-sys-color-outline)" aria-hidden="true">
+          <path d="M16,62 C88,60 112,14 264,14" fill="none" stroke="var(--vs-sys-color-primary)" stroke-width="2.5"/>
+          <path d="M16,44 Q112,8 156,42 T264,44" fill="none" stroke="var(--vs-sys-color-secondary)" stroke-width="1.8" stroke-dasharray="4 3"/>
+        </svg>`
+      ].join('')
+    });
+  } else {
+    body = vsSectionCard({
+      title: t('visage.mesh_card'),
+      meta: '468/468',
+      bodyHtml: [
+        vsMetricGrid([
+          { label: 'Confiance', value: '98.4%' },
+          { label: t('direct.latency'), value: '4.2 ms' }
+        ]),
+        vsSwitchRow({ label: t('visage.zone_eyes'), checked: state.meshZones.eyes, action: 'data-toggle-mesh="eyes"' }),
+        vsSwitchRow({ label: t('visage.zone_brows'), checked: state.meshZones.brows, action: 'data-toggle-mesh="brows"' }),
+        vsSwitchRow({ label: t('visage.zone_mouth'), checked: state.meshZones.mouth, action: 'data-toggle-mesh="mouth"' }),
+        vsButton({ label: t('visage.calibrate'), icon: 'recenter', variant: 'primary', full: true, action: 'data-reset-section="visage"' })
+      ].join('')
+    });
+  }
+
+  return `${header}<div class="vs-inspector__body">${body}</div>`;
+};
+})();
+
+/* === js/pages/ambiance.js === */
+// Page 4 — Ambiance (Deduplicates ambiance_environnement + clairage_dynamique_cielab into 2 clean sub-tabs)
+(function () {
+const { vsSwitchRow, vsStepperSlider, vsChoiceGroup, vsPolarPad } = globalThis.VS.molecules;
+const { vsInspectorHeader, vsSectionCard } = globalThis.VS.organisms;
+
+globalThis.VS.pages = globalThis.VS.pages || {};
+globalThis.VS.pages.renderAmbianceInspector = function renderAmbianceInspector(state, t) {
+  const tab = state.subTabs.ambiance || 'light';
+  const header = vsInspectorHeader({
+    eyebrow: t('ambiance.eyebrow'),
+    title: t('ambiance.title'),
+    resetSection: 'ambiance',
+    t,
+    subTabs: [
+      { label: t('ambiance.tab.light'), active: tab === 'light', action: 'data-subtab="light" data-subtab-nav="ambiance"' },
+      { label: t('ambiance.tab.wind'), active: tab === 'wind', action: 'data-subtab="wind" data-subtab-nav="ambiance"' }
+    ]
+  });
+
+  let body = '';
+  if (tab === 'light') {
+    const orbitRad = ((state.lightOrbitDeg - 90) * Math.PI) / 180;
+    const ox = Math.round(50 + Math.cos(orbitRad) * 34);
+    const oy = Math.round(50 + Math.sin(orbitRad) * 34);
+
+    body = vsSectionCard({
+      title: t('ambiance.tab.light'),
+      meta: 'D65 L*a*b*',
+      bodyHtml: [
+        vsSwitchRow({
+          label: t('ambiance.screen_sync'),
+          subtitle: `${state.lightHex.toUpperCase()} • ${t('ambiance.screen_sub')}`,
+          swatchHex: state.lightHex,
+          checked: state.screenColorSync,
+          action: 'data-toggle-bool="screenColorSync"'
+        }),
+        `<div class="vs-dual-pads">
+          ${vsPolarPad({
+            id: 'pad-cielab',
+            label: t('ambiance.chroma_pad'),
+            readout: `L*${state.lightL} ${state.lightHex}`,
+            xPct: state.chromaX,
+            yPct: state.chromaY,
+            variant: 'cielab'
+          })}
+          ${vsPolarPad({
+            id: 'pad-light-orbit',
+            label: t('ambiance.orbit_pad'),
+            readout: `${state.lightOrbitDeg}° / ${(state.lightOrbitDeg + 180) % 360}°`,
+            xPct: ox,
+            yPct: oy
+          })}
+        </div>`,
+        vsStepperSlider({ id: 'lum-l', label: t('ambiance.light_l'), value: state.lightL, stateKey: 'lightL' }),
+        vsStepperSlider({ id: 'l-key', label: t('ambiance.light_key'), value: state.lightKey, stateKey: 'lightKey' }),
+        vsStepperSlider({ id: 'l-rim', label: t('ambiance.light_rim'), value: state.lightRim, tone: 'secondary', stateKey: 'lightRim' }),
+        vsStepperSlider({ id: 'l-fill', label: t('ambiance.light_fill'), value: state.lightFill, tone: 'warning', stateKey: 'lightFill' }),
+        vsChoiceGroup({
+          equal: true,
+          role: 'radiogroup',
+          ariaLabel: 'Lighting Presets',
+          items: [
+            { label: t('ambiance.preset.studio'), active: state.lightPreset === 'studio', action: 'data-light-preset="studio"' },
+            { label: t('ambiance.preset.cyber'), active: state.lightPreset === 'cyber', action: 'data-light-preset="cyber"' },
+            { label: t('ambiance.preset.alert'), active: state.lightPreset === 'alert', action: 'data-light-preset="alert"' }
+          ]
+        })
+      ].join('')
+    });
+  } else {
+    const rad = ((state.windDeg - 90) * Math.PI) / 180;
+    const r = (state.windForce / 100) * 38;
+    const wx = Math.round(50 + Math.cos(rad) * r);
+    const wy = Math.round(50 + Math.sin(rad) * r);
+
+    body = vsSectionCard({
+      title: t('ambiance.wind_card'),
+      meta: '60 Hz',
+      bodyHtml: [
+        vsSwitchRow({
+          label: t('ambiance.wind_toggle'),
+          checked: state.windEnabled,
+          action: 'data-toggle-bool="windEnabled"'
+        }),
+        vsPolarPad({
+          id: 'pad-wind',
+          label: t('ambiance.wind_dir'),
+          readout: `${state.windDeg}° • ${state.windForce}%`,
+          xPct: wx,
+          yPct: wy,
+          large: true
+        }),
+        vsStepperSlider({
+          id: 'wind-turb',
+          label: t('ambiance.turbulence'),
+          value: state.windTurbulence,
+          stateKey: 'windTurbulence'
+        })
+      ].join('')
+    });
+  }
+
+  return `${header}<div class="vs-inspector__body">${body}</div>`;
+};
+})();
+
+/* === js/pages/props.js === */
+// Page 5 — Props & FX (Stage 3 Visual Props & Autonomous Stage FX; Zero Audio SRP Violation)
+(function () {
+const { renderIcon } = globalThis.VS;
+const { vsButton, vsBadge, escapeHtml } = globalThis.VS.atoms;
+const { vsStepperSlider, vsChoiceGroup, vsCheckCard } = globalThis.VS.molecules;
+const { vsInspectorHeader, vsSectionCard } = globalThis.VS.organisms;
+
+globalThis.VS.pages = globalThis.VS.pages || {};
+globalThis.VS.pages.renderPropsInspector = function renderPropsInspector(state, t) {
+  const tab = state.subTabs.props || 'catalog';
+  const header = vsInspectorHeader({
+    eyebrow: t('props.eyebrow'),
+    title: t('props.title'),
+    resetSection: 'props',
+    t,
+    subTabs: [
+      { label: t('props.tab.catalog'), active: tab === 'catalog', action: 'data-subtab="catalog" data-subtab-nav="props"' },
+      { label: t('props.tab.gizmo'), active: tab === 'gizmo', action: 'data-subtab="gizmo" data-subtab-nav="props"' }
+    ]
+  });
+
+  let body = '';
+  if (tab === 'catalog') {
+    const propsList = [
+      { id: 'headphones', icon: 'headphones', name: t('props.item.headphones'), slot: t('props.slot.head') },
+      { id: 'glasses', icon: 'glasses', name: t('props.item.glasses'), slot: t('props.slot.head') },
+      { id: 'coffee', icon: 'coffee', name: t('props.item.coffee'), slot: t('props.slot.hand') },
+      { id: 'mic', icon: 'mic', name: t('props.item.mic'), slot: t('props.slot.desk') }
+    ];
+    const alerts = [
+      { id: 'confetti', name: t('props.fx.confetti'), ttl: '5s' },
+      { id: 'sparkles', name: t('props.fx.sparkles'), ttl: '3s' }
+    ];
+
+    body = [
+      vsSectionCard({
+        title: t('props.attached_card'),
+        meta: `${state.activeProps.length} ${t('common.active').toLowerCase()}`,
+        bodyHtml: `<div class="vs-card-grid-2">
+          ${propsList.map((p) => vsCheckCard({
+            title: p.name,
+            badgeText: `[${p.slot}]`,
+            icon: p.icon,
+            active: state.activeProps.includes(p.id),
+            action: `data-toggle-list="activeProps" data-list-item="${p.id}"`
+          })).join('')}
+        </div>`
+      }),
+      vsSectionCard({
+        title: t('props.alerts_card'),
+        bodyHtml: [
+          `<div class="vs-list-stack">
+            ${alerts.map((a) => {
+              const active = state.activeFx === a.id;
+              return `<button type="button" class="vs-list-action vs-interactive"
+                aria-pressed="${active ? 'true' : 'false'}"
+                data-set-key="activeFx" data-set-val="${active ? 'none' : a.id}">
+                <span style="display:inline-flex;align-items:center;gap:8px" class="vs-label">
+                  ${renderIcon('play', 16)}
+                  <span>${escapeHtml(a.name)}</span>
+                </span>
+                ${vsBadge({ text: a.ttl })}
+              </button>`;
+            }).join('')}
+          </div>`,
+          vsButton({ label: t('direct.stop_fx'), icon: 'stop', variant: 'warning', full: true, action: 'data-action="stop-fx"' })
+        ].join('')
+      })
+    ].join('');
+  } else {
+    const ax = state.gizmoAxis;
+    body = [
+      vsSectionCard({
+        title: t('props.gizmo_card'),
+        meta: `Axe ${ax}`,
+        bodyHtml: [
+          vsChoiceGroup({
+            equal: true,
+            role: 'radiogroup',
+            ariaLabel: 'Gizmo Transform Mode',
+            items: [
+              { label: t('props.mode.move'), icon: 'gizmo', active: state.gizmoMode === 'move', action: 'data-set-key="gizmoMode" data-set-val="move"' },
+              { label: t('props.mode.rotate'), icon: 'orbit', active: state.gizmoMode === 'rotate', action: 'data-set-key="gizmoMode" data-set-val="rotate"' },
+              { label: t('props.mode.scale'), icon: 'cube', active: state.gizmoMode === 'scale', action: 'data-set-key="gizmoMode" data-set-val="scale"' }
+            ]
+          }),
+          vsChoiceGroup({
+            equal: true,
+            role: 'radiogroup',
+            ariaLabel: 'Gizmo Axis X Y Z',
+            items: ['X', 'Y', 'Z'].map((axis) => ({
+              label: `Axe ${axis}`,
+              active: ax === axis,
+              action: `data-set-key="gizmoAxis" data-set-val="${axis}"`
+            }))
+          }),
+          vsStepperSlider({
+            id: 'gpos',
+            label: `${t('props.pos_offset')} ${ax}`,
+            value: state.gizmoPosCm[ax],
+            min: -50,
+            max: 50,
+            step: 2,
+            unit: ' cm',
+            mapKey: 'gizmoPosCm'
+          }),
+          vsStepperSlider({
+            id: 'grot',
+            label: `${t('props.rot_offset')} ${ax}`,
+            value: state.gizmoRotDeg[ax],
+            min: -180,
+            max: 180,
+            step: 5,
+            unit: '°',
+            tone: 'secondary',
+            mapKey: 'gizmoRotDeg'
+          })
+        ].join('')
+      }),
+      vsSectionCard({
+        title: t('props.particles_card'),
+        bodyHtml: vsStepperSlider({
+          id: 'prate',
+          label: t('props.emission_rate'),
+          value: state.particleRate,
+          min: 10,
+          max: 300,
+          step: 10,
+          unit: ' /s',
+          stateKey: 'particleRate'
+        })
+      })
+    ].join('');
+  }
+
+  return `${header}<div class="vs-inspector__body">${body}</div>`;
+};
+})();
+
+/* === js/pages/systeme.js === */
+// Page 6 — Système & Logs (Canonical Ergonomics/Theme/Locale SSOT + 2x2 Telemetry + Log Filters)
+(function () {
+const { vsSwitchRow, vsChoiceGroup, vsMetricGrid } = globalThis.VS.molecules;
+const { vsInspectorHeader, vsSectionCard } = globalThis.VS.organisms;
+
+globalThis.VS.pages = globalThis.VS.pages || {};
+globalThis.VS.pages.renderSystemeInspector = function renderSystemeInspector(state, t) {
+  const header = vsInspectorHeader({
+    eyebrow: t('sys.eyebrow'),
+    title: t('sys.title'),
+    t
+  });
+
+  const metricsCard = vsSectionCard({
+    title: t('sys.metrics_card'),
+    meta: '127.0.0.1',
+    bodyHtml: vsMetricGrid([
+      { label: 'Frame Pacing', value: '1.8 ms • 60 FPS' },
+      { label: 'PipeWire Sink', value: 'DMA-BUF Zero-Copy' },
+      { label: 'OSC / VMC UDP', value: ':9000 / :39539' },
+      { label: 'vstremctl IPC', value: 'Unix + MCP stdio' }
+    ])
+  });
+
+  const prefsCard = vsSectionCard({
+    title: t('sys.prefs_card'),
+    bodyHtml: [
+      vsChoiceGroup({
+        equal: true,
+        role: 'radiogroup',
+        ariaLabel: 'Density Mode',
+        items: [
+          {
+            label: t('sys.density_desktop'),
+            active: state.density === 'desktop',
+            action: 'data-set-density="desktop"'
+          },
+          {
+            label: t('sys.density_vr'),
+            icon: 'vr_headset',
+            active: state.density === 'vr-comfort',
+            action: 'data-set-density="vr-comfort"'
+          }
+        ]
+      }),
+      vsChoiceGroup({
+        equal: true,
+        role: 'radiogroup',
+        ariaLabel: 'Solarized CIELAB Theme',
+        items: [
+          {
+            label: t('sys.theme_dark'),
+            icon: 'moon',
+            active: state.theme === 'solarized-dark',
+            action: 'data-set-theme="solarized-dark"'
+          },
+          {
+            label: t('sys.theme_light'),
+            icon: 'sun',
+            active: state.theme === 'solarized-light',
+            action: 'data-set-theme="solarized-light"'
+          }
+        ]
+      }),
+      vsChoiceGroup({
+        equal: true,
+        role: 'radiogroup',
+        ariaLabel: 'Interface Language',
+        items: [
+          {
+            label: t('sys.lang_fr'),
+            active: state.locale === 'fr-FR',
+            action: 'data-set-locale="fr-FR"'
+          },
+          {
+            label: t('sys.lang_en'),
+            active: state.locale === 'en-US',
+            action: 'data-set-locale="en-US"'
+          }
+        ]
+      }),
+      vsSwitchRow({
+        label: t('sys.reduced_motion'),
+        checked: state.reducedMotion,
+        action: 'data-toggle-bool="reducedMotion"'
+      })
+    ].join('')
+  });
+
+  const levels = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR'];
+  const filtersCard = vsSectionCard({
+    title: t('sys.filters_card'),
+    bodyHtml: vsChoiceGroup({
+      role: 'group',
+      ariaLabel: t('sys.filters_card'),
+      items: levels.map((lvl) => ({
+        label: lvl,
+        warn: lvl === 'WARN',
+        active: state.logLevels.includes(lvl),
+        action: `data-toggle-list="logLevels" data-list-item="${lvl}"`
+      }))
+    })
+  });
+
+  return `${header}<div class="vs-inspector__body">${metricsCard}${prefsCard}${filtersCard}</div>`;
+};
+})();
+
+/* === js/app.js === */
+// Imperative Shell / Entry Controller for the vstrem Atomic Design Stitch App.
+(function () {
+const { assertKeySymmetry, createTranslator } = globalThis.VS.i18n;
+const { createInitialState, reduce, stabilizeVrPointer } = globalThis.VS.state;
+const { vsNavRail, vsStageTopBar, vsStageViewport, vsCameraOrbiter, vsLogConsole } = globalThis.VS.organisms;
+const {
+  renderDirectInspector,
+  renderAvatarInspector,
+  renderVisageInspector,
+  renderAmbianceInspector,
+  renderPropsInspector,
+  renderSystemeInspector
+} = globalThis.VS.pages;
+
+assertKeySymmetry();
+
+let state = applyQueryOverrides(createInitialState());
+let dragCtx = null;
+
+function applyQueryOverrides(initial) {
+  const params = new URLSearchParams(window.location.search);
+  let next = { ...initial };
+  if (params.get('nav')) next.activeNav = params.get('nav');
+  if (params.get('tab') && next.subTabs[next.activeNav] !== undefined) {
+    next.subTabs = { ...next.subTabs, [next.activeNav]: params.get('tab') };
+  }
+  if (params.get('density')) next.density = params.get('density');
+  if (params.get('theme')) next.theme = params.get('theme');
+  if (params.get('locale')) next.locale = params.get('locale');
+  if (params.get('drawer') === 'collapsed') next.drawerCollapsed = true;
+  return next;
+}
+
+function dispatch(action) {
+  state = reduce(state, action);
+  renderApp();
+}
+
+function renderInspector(t) {
+  switch (state.activeNav) {
+    case 'avatar': return renderAvatarInspector(state, t);
+    case 'visage': return renderVisageInspector(state, t);
+    case 'ambiance': return renderAmbianceInspector(state, t);
+    case 'props': return renderPropsInspector(state, t);
+    case 'systeme': return renderSystemeInspector(state, t);
+    case 'direct':
+    default:
+      return renderDirectInspector(state, t);
+  }
+}
+
+function syncRootAttributes() {
+  const docEl = document.documentElement;
+  docEl.lang = state.locale === 'en-US' ? 'en' : 'fr';
+  docEl.dataset.theme = state.theme;
+  docEl.dataset.density = state.density;
+  docEl.dataset.motion = state.reducedMotion ? 'reduced' : 'expressive';
+}
+
+function renderApp() {
+  syncRootAttributes();
+  const root = document.getElementById('vstrem-app');
+  if (!root) return;
+
+  const t = createTranslator(state.locale);
+  const is2d = state.activeNav === 'systeme';
+  root.dataset.drawer = state.drawerCollapsed ? 'collapsed' : 'expanded';
+
+  const inspectorScroll = root.querySelector('.vs-inspector__body')?.scrollTop ?? 0;
+
+  root.innerHTML = [
+    vsNavRail(state, t),
+    `<section class="vs-inspector" aria-label="Contextual Inspector" ${state.drawerCollapsed ? 'hidden' : ''}>
+      ${renderInspector(t)}
+    </section>`,
+    `<main class="vs-stage-pane ${is2d ? 'vs-stage-pane--2d' : ''}" aria-label="Primary Stage">
+      ${vsStageTopBar(state, t)}
+      ${is2d ? vsLogConsole(state, t) : vsStageViewport(state)}
+      ${is2d ? '' : vsCameraOrbiter(state, t)}
+    </main>`
+  ].join('');
+
+  const nextBody = root.querySelector('.vs-inspector__body');
+  if (nextBody && inspectorScroll > 0) nextBody.scrollTop = inspectorScroll;
+}
+
+function bindEvents() {
+  const root = document.getElementById('vstrem-app');
+  if (!root) return;
+
+  root.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button, [role="slider"]');
+    if (!btn) return;
+
+    if (btn.dataset.nav) return dispatch({ type: 'SET_NAV', nav: btn.dataset.nav });
+    if (btn.dataset.subtab) return dispatch({ type: 'SET_SUBTAB', nav: btn.dataset.subtabNav, tab: btn.dataset.subtab });
+    if (btn.dataset.action === 'toggle-drawer') return dispatch({ type: 'TOGGLE_DRAWER' });
+    if (btn.dataset.action === 'toggle-vr') return dispatch({ type: 'TOGGLE_VR' });
+    if (btn.dataset.action === 'recenter-camera') return dispatch({ type: 'RECENTER_CAMERA' });
+    if (btn.dataset.action === 'stop-fx') return dispatch({ type: 'STOP_ALL_FX' });
+    if (btn.dataset.action === 'clear-logs') return dispatch({ type: 'CLEAR_LOGS' });
+    if (btn.dataset.resetSection) return dispatch({ type: 'RESET_SECTION', section: btn.dataset.resetSection });
+
+    if (btn.dataset.setDensity) return dispatch({ type: 'SET_DENSITY', density: btn.dataset.setDensity });
+    if (btn.dataset.setTheme) return dispatch({ type: 'SET_THEME', theme: btn.dataset.setTheme });
+    if (btn.dataset.setLocale) return dispatch({ type: 'SET_LOCALE', locale: btn.dataset.setLocale });
+    if (btn.dataset.toggleBool) return dispatch({ type: 'TOGGLE_BOOL', key: btn.dataset.toggleBool });
+    if (btn.dataset.camPreset) return dispatch({ type: 'SET_CAMERA_PRESET', preset: btn.dataset.camPreset });
+    if (btn.dataset.aspectRatio) return dispatch({ type: 'SET_VALUE', key: 'aspectRatio', value: btn.dataset.aspectRatio });
+    if (btn.dataset.lightPreset) return dispatch({ type: 'SET_LIGHT_PRESET', preset: btn.dataset.lightPreset });
+    if (btn.dataset.toggleMesh) return dispatch({ type: 'TOGGLE_MESH_ZONE', zone: btn.dataset.toggleMesh });
+
+    if (btn.dataset.toggleList) {
+      return dispatch({ type: 'TOGGLE_LIST_ITEM', key: btn.dataset.toggleList, item: btn.dataset.listItem });
+    }
+    if (btn.dataset.setKey) {
+      return dispatch({ type: 'SET_VALUE', key: btn.dataset.setKey, value: btn.dataset.setVal });
+    }
+    if (btn.dataset.stepKey) {
+      return dispatch({
+        type: 'STEP_VALUE',
+        key: btn.dataset.stepKey,
+        min: Number(btn.dataset.min),
+        max: Number(btn.dataset.max),
+        delta: Number(btn.dataset.delta)
+      });
+    }
+    if (btn.dataset.stepMap) {
+      const mapKey = btn.dataset.stepMap;
+      const cur = state[mapKey][state.gizmoAxis];
+      const next = Math.max(Number(btn.dataset.min), Math.min(Number(btn.dataset.max), cur + Number(btn.dataset.delta)));
+      return dispatch({ type: 'SET_GIZMO_AXIS_VAL', mapKey, value: next });
+    }
+    if (btn.dataset.sliderKey || btn.dataset.sliderMap) {
+      updateSliderFromEvent(btn, ev.clientX);
+    }
+  });
+
+  root.addEventListener('pointerdown', (ev) => {
+    const pad = ev.target.closest('[data-polar-pad]');
+    if (pad) {
+      dragCtx = { kind: 'pad', id: pad.dataset.polarPad, rect: pad.getBoundingClientRect(), prev: null };
+      updatePolarFromPointer(ev.clientX, ev.clientY);
+      return;
+    }
+    const stage = ev.target.closest('[data-stage-orbit]');
+    if (stage) {
+      dragCtx = { kind: 'orbit', startX: ev.clientX, baseYaw: state.orbitYaw, prev: null };
+    }
+  });
+
+  window.addEventListener('pointermove', (ev) => {
+    if (!dragCtx) return;
+    if (dragCtx.kind === 'pad') updatePolarFromPointer(ev.clientX, ev.clientY);
+    if (dragCtx.kind === 'orbit') {
+      const hyst = state.density === 'vr-comfort' ? 8 : 0;
+      const pt = stabilizeVrPointer(dragCtx.prev, { x: ev.clientX, y: ev.clientY }, hyst);
+      dragCtx.prev = pt;
+      const yaw = Math.max(-60, Math.min(60, Math.round(dragCtx.baseYaw + (pt.x - dragCtx.startX) * 0.25)));
+      dispatch({ type: 'SET_VALUE', key: 'orbitYaw', value: yaw });
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    dragCtx = null;
+  });
+}
+
+function updateSliderFromEvent(trackEl, clientX) {
+  const rect = trackEl.getBoundingClientRect();
+  const min = Number(trackEl.dataset.min);
+  const max = Number(trackEl.dataset.max);
+  const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  const val = Math.round(min + ratio * (max - min));
+  if (trackEl.dataset.sliderMap) {
+    dispatch({ type: 'SET_GIZMO_AXIS_VAL', mapKey: trackEl.dataset.sliderMap, value: val });
+  } else {
+    dispatch({ type: 'SET_VALUE', key: trackEl.dataset.sliderKey, value: val });
+  }
+}
+
+function updatePolarFromPointer(clientX, clientY) {
+  if (!dragCtx || dragCtx.kind !== 'pad') return;
+  const hyst = state.density === 'vr-comfort' ? 8 : 0;
+  const pt = stabilizeVrPointer(dragCtx.prev, { x: clientX, y: clientY }, hyst);
+  dragCtx.prev = pt;
+
+  const { rect, id } = dragCtx;
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = pt.x - cx;
+  const dy = pt.y - cy;
+  const maxR = rect.width * 0.42;
+  const dist = Math.min(maxR, Math.hypot(dx, dy));
+  let deg = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
+  if (deg < 0) deg += 360;
+
+  if (id === 'pad-wind') {
+    const force = Math.round((dist / maxR) * 100);
+    state = reduce(state, { type: 'SET_VALUE', key: 'windDeg', value: deg });
+    dispatch({ type: 'SET_VALUE', key: 'windForce', value: force });
+  } else if (id === 'pad-light-orbit') {
+    dispatch({ type: 'SET_VALUE', key: 'lightOrbitDeg', value: deg });
+  } else if (id === 'pad-cielab') {
+    const xPct = Math.max(15, Math.min(85, Math.round(((pt.x - rect.left) / rect.width) * 100)));
+    const yPct = Math.max(15, Math.min(85, Math.round(((pt.y - rect.top) / rect.height) * 100)));
+    const wheel = ['#2aa198', '#268bd2', '#6c71c4', '#d33682', '#cb4b16', '#b58900', '#859900'];
+    const hex = wheel[Math.floor((deg / 360) * wheel.length) % wheel.length];
+    state = reduce(state, { type: 'SET_VALUE', key: 'chromaX', value: xPct });
+    state = reduce(state, { type: 'SET_VALUE', key: 'chromaY', value: yPct });
+    dispatch({ type: 'SET_VALUE', key: 'lightHex', value: hex });
+  }
+}
+
+window.__VSTREM_APP__ = {
+  getState: () => state,
+  dispatch
+};
+
+renderApp();
+bindEvents();
+})();
+  </script>
+</body>
+</html>

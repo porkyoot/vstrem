@@ -1,182 +1,56 @@
 ---
-name: "vstrem — Material Design 3 Expressive & Solarized Dark"
-description: "Ergonomic VR-first and desktop 3D VTuber studio design system combining Material Design 3 Expressive shapes with the Solarized Dark palette and Recursive typography."
+name: "vstrem — Material Design 3 Expressive, Solarized CIELAB & VR Atomic Design System"
+description: "Zero-clipping, VR-first and desktop 3D VRM studio design system built on M3 Foundations/XR Orbiters, Design for Ducks UI/UX laws, Solarized CIELAB tokens, and strict Atomic Design."
 ---
 
-## Overview
+## 1. Overview & Architectural Alignment
 
-**vstrem** is a lightweight 3D VTuber Studio engineered for both precision desktop mouse workflows and effortless VR laser-pointer control. The interface balances technical clarity with expressive, tactile ergonomics: every interactive target is oversized (56px to 64px height) with generous breathing room (12px–16px gaps) so raycasted VR pointers and desktop cursors hit targets without fatigue.
+**vstrem** is an ultra-lightweight 3D VRM VTuber studio engineered for precision desktop mouse workflows (`48dp` targets) and effortless VR laser-pointer operation (`64dp` targets + `8dp` pointer hysteresis).
 
-The visual identity pairs **Material Design 3 Expressive (M3E)** shape morphing—16px rounded squircles at rest transitioning to 9999px full pills when active—with the calm, high-contrast **Solarized Dark** palette and subtle glassmorphism overlays for floating stage controls. All interface copy is in French.
+This directory hosts the **self-contained, offline-capable Atomic Design reference prototype**:
+- **Interactive 6-Destination Studio App**: `index.html` (`?nav=direct|avatar|visage|ambiance|props|systeme&density=desktop|vr-comfort&theme=solarized-dark|solarized-light&locale=fr-FR|en-US`)
+- **Atomic Design Workbench**: `workbench.html`
+- **Canonical Sticker Sheets**: `components/atoms.html`, `components/molecules.html`, `components/organisms.html`
 
-## Colors
+## 2. Three-Tier Design Tokens (`tokens/tokens.css`)
 
-Solarized Dark provides a low-glare, eye-comfort studio foundation (`#002B36` deep base and `#073642` elevated containers) that keeps the 3D VRM avatar stage as the undisputed focal point while maintaining WCAG AA/AAA legibility.
+Mirrors `tokens/palette.cielab.toml` and `tokens/m3e.dimensions.toml` across Material Design 3's three token tiers:
 
-- **Primary (`#2AA198`):** Solarized Cyan for active navigation pills, VR comfort mode, interactive slider fills, and 2D polar vector handles.
-- **Secondary (`#268BD2`):** Solarized Blue for secondary lighting controls and subtle telemetry accents.
-- **Warning (`#B58900`):** Solarized Amber for active caution indicators and reset states.
-- **Success (`#859900`):** Solarized Green reserved strictly for live pipeline status indicators (`PipeWire DMA-BUF • 60 FPS`).
-- **Surface Tiers:** `#002B36` (`surface`) forms the stage and card wells; `#073642` (`surface-container`) forms the Navigation Rail, Inspector Drawer, and glassmorphic dock; `#586E75` (`outline`) provides crisp, low-glare dividers.
+1. **Reference Tokens (`--vs-ref-*`)**: Canonical CIELAB D65 (`L*a*b*`) -> sRGB Solarized Dark & Light values, 8-point spacing scale (`4, 8, 12, 16, 24, 32`), radii (`8, 16, 24, 9999`), `Recursive` variable font axes (`MONO`, `CASL`), and expressive cubic-bezier curves.
+2. **System Tokens (`--vs-sys-*`)**: Live context resolution across:
+   - `data-theme="solarized-dark" | "solarized-light"` (every foreground/background pair verified WCAG 2.2 AA `>= 4.5:1` text and `>= 3.0:1` interactive outlines, with low-halation dark surfaces).
+   - `data-density="desktop" | "vr-comfort"` (`48dp` / `104px` rail / `0dp` hysteresis vs `64dp` / `112px` rail / `8dp` pointer deadzone + EMA stabilizer).
+   - `data-motion="expressive" | "reduced"` (instant `0ms` transitions for WCAG 2.2 `prefers-reduced-motion`).
+3. **Component Tokens (`--vs-comp-*`)**: Scoped tokens for `nav-rail`, `inspector`, `card`, `btn`, `orbiter`, and `focus-ring`.
 
-```yaml
-colors:
-  surface: "#002B36"
-  on-surface: "#EEE8D5"
-  on-surface-variant: "#93A1A1"
-  surface-container-low: "#00212B"
-  surface-container: "#073642"
-  surface-container-high: "#0D4452"
-  outline: "#586E75"
-  outline-variant: "#2C4C54"
-  primary: "#2AA198"
-  on-primary: "#002B36"
-  primary-container: "#0E4D52"
-  on-primary-container: "#EEE8D5"
-  secondary: "#268BD2"
-  on-secondary: "#00222B"
-  warning: "#B58900"
-  on-warning: "#002B36"
-  success: "#859900"
-  on-success: "#002B36"
-```
+## 3. Zero-Clipping Spatial Layout & Clean VR Orbiters
 
-## Typography
+Follows M3's **Supporting Pane / Split-Stage** scaffold and M3 Android XR **Spatial Panel** guidelines (`1024×720dp` minimum comfortable panel at `1.75m`, central `41°` FoV, `-5°` eye level):
 
-**Recursive** serves as a unified variable font across all roles: clean geometric sans-serif (`MONO 0`) for French UI labels and section headers, and crisp monospace (`MONO 1`, `tabular-nums`) for numeric telemetry values, angles, percentages, and frame-rate badges.
+1. **Column 1 — Left M3E `NavRail` (`104px` Desktop / `112px` VR Comfort)**:
+   - Houses **8 vertical controls max**: Top `Collapse Drawer` button + scrollable `<nav>` with **6 destinations** (`Direct`, `Avatar`, `Visage`, `Ambiance`, `Props & FX`, `Système`) + Bottom `VR 64dp` quick-switch (`574px` total in VR mode -> zero clipping even at `720p`).
+   - `88px` (Desktop) / `96px` (VR) inner label width fits every French/English label on a single crisp line without truncation.
+2. **Column 2 — Contextual `InspectorDrawer` (`432px` Desktop / `460px` VR Comfort, Collapsible)**:
+   - Sticky header with icon-only `Reset` button (preventing `<h1>` wrapping) + sticky M3E Connected Button Group `SubTabBar` for progressive disclosure + `scrollbar-gutter: stable` body with 2-column safe metric grids and fluid `aspect-square` 2D polar/CIELAB discs.
+3. **Column 3 — Primary Stage Workspace (`grid-template-rows: auto minmax(0, 1fr) auto`)**:
+   - **Clean VR Orbiters Law**: Zero duplicate `DMA-BUF` PiP thumbnails and zero Inspector-echo bottom docks.
+   - **Row 1 (Top Status Row)**: Framing/Rule-of-Thirds chip (+ contextual `Ambiance` vector badge only on View 4) on the left; interactive **`PipelineStatusOrbiter`** (`Cam Virt. DMA-BUF • 60 Hz • 1.8 ms`) on the right.
+   - **Row 2 (Container-Query 3D Stage Frame)**: Uses `cqw`/`cqh` container units so `16:9`, `9:16`, `1:1`, and `4:3` frames fit 100% inside the stage slot with `0px` vertical or horizontal overflow.
+   - **Row 3 (Bottom Unified Camera Orbiter)**: Single centered M3E floating toolbar (`5 Camera Presets` + `4 Canonical Aspect Ratios` + `Persp/Ortho` + `- / FOV / +` + `Recenter`), automatically hidden on View 6 (`Système` 2D daemon log console).
 
-```yaml
-typography:
-  headline-lg:
-    fontFamily: "Recursive"
-    fontSize: 24px
-    fontWeight: 700
-    lineHeight: 32px
-    letterSpacing: -0.3px
-  headline-md:
-    fontFamily: "Recursive"
-    fontSize: 20px
-    fontWeight: 600
-    lineHeight: 28px
-    letterSpacing: -0.2px
-  title-lg:
-    fontFamily: "Recursive"
-    fontSize: 18px
-    fontWeight: 600
-    lineHeight: 24px
-    letterSpacing: 0px
-  title-md:
-    fontFamily: "Recursive"
-    fontSize: 16px
-    fontWeight: 600
-    lineHeight: 22px
-    letterSpacing: 0px
-  body-md:
-    fontFamily: "Recursive"
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 20px
-    letterSpacing: 0px
-  label-lg:
-    fontFamily: "Recursive"
-    fontSize: 14px
-    fontWeight: 600
-    lineHeight: 20px
-    letterSpacing: 0.1px
-  label-md:
-    fontFamily: "Recursive"
-    fontSize: 12px
-    fontWeight: 600
-    lineHeight: 16px
-    letterSpacing: 0.2px
-  mono-md:
-    fontFamily: "Recursive"
-    fontSize: 14px
-    fontWeight: 600
-    lineHeight: 20px
-    letterSpacing: 0px
-    fontVariation: "'MONO' 1"
-  mono-sm:
-    fontFamily: "Recursive"
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 16px
-    letterSpacing: 0px
-    fontVariation: "'MONO' 1"
-```
+## 4. Shape Morphing & VR Interaction Laws
 
-## Layout & Spacing
+- **Single-Line Pill Morphing Only**: Single-row buttons, choice chips, and `NavRail` pills morph `16px` squircle -> `9999px` full pill when active. **Multi-line cards (`VsCheckCard`) never use `9999px`** (preventing semicircle corner text clipping); they use `20px -> 16px` container morph + `2px primary` border + `check` badge.
+- **Unambiguous Switches & Choice Groups**: Binary switches (`role="switch"`) embed a `check` / `minus` glyph inside the thumb; multi-option choices use M3E Connected Button Groups (`role="radiogroup"` / `role="tablist"`) with an explicit active `check` icon.
+- **VR Tremor Mitigation**: Every continuous slider is flanked by `-` / `+` discrete stepper buttons (`48dp` / `64dp`), and 2D Polar / CIELAB / Stage Orbit drags pass through `stabilizeVrPointer` (`8dp` hysteresis deadzone + EMA filter).
 
-The application uses a persistent **3-Column Split-Stage Layout** locked to a `1600x960` desktop/VR workspace:
-1. **Left Column (96px):** M3E Navigation Rail on `surface-container`.
-2. **Middle-Left Column (440px):** Scrollable Contextual Inspector Drawer on `surface-container` housing `24px`-rounded inner cards on `surface`.
-3. **Right Column (~1064px / ~68%):** Permanent 3D Preview Stage Canvas with framing guides, edge Zoom/FOV slider, and floating glassmorphic Camera Presets Dock.
+## 5. Consolidated 6-Destination Information Architecture
 
-All interactive controls enforce a minimum `56px` to `64px` hit target height with `12px` to `16px` gaps between adjacent controls.
-
-```yaml
-spacing:
-  xs: 4px
-  sm: 8px
-  md: 12px
-  lg: 16px
-  xl: 24px
-  2xl: 32px
-  control-h: 56px
-  control-h-lg: 64px
-```
-
-## Elevation & Depth
-
-Hierarchy relies on **tonal layering** (`#002B36` base vs `#073642` elevated rail/drawer) paired with `1px` `outline` (`#586E75`) hairline dividers at subtle opacity. Floating stage overlays—specifically the bottom Camera Presets Dock and top-right telemetry pill—use **glassmorphism** (`#073642` at 75% opacity with `backdrop-blur-md` and a crisp `1px` `outline` border).
-
-## Shapes
-
-M3E **expressive shape morphing** communicates state at a glance, especially in VR:
-- **At rest:** Interactive buttons, cards, and chips use `16px` (`lg`) squircle corners; inner inspector cards and floating docks use `24px` (`xl`).
-- **Active / Selected:** Active navigation indicators, selected camera presets, active aspect ratios, and toggle pills morph into full `9999px` (`full`) pills.
-
-```yaml
-rounded:
-  sm: 8px
-  DEFAULT: 16px
-  md: 16px
-  lg: 24px
-  xl: 24px
-  full: 9999px
-```
-
-## Motion & Micro-interaction
-
-State transitions are crisp and immediate for VR laser-pointer feedback. Shape morphing (squircle to pill) and color fills animate over `150ms` using an expressive decelerating curve, while slider thumbs and 2D polar vector handles track pointer movement in real time without lag.
-
-```yaml
-motion:
-  state-change:
-    duration: 150ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-  drawer-slide:
-    duration: 250ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-```
-
-## Voice & Content Strategy
-
-All visible UI copy is written in clear, idiomatic **French** tailored to 3D VTubers and live streamers.
-- **Capitalisation:** Title Case for section headers and preset names (`Ambiance & Environnement`, `Plan Large`); sentence case for descriptive labels (`Activer le vent`, `Couleur dominante de l'écran`).
-- **Conciseness:** Short, scannable labels (1–3 words) that never wrap inside `56px` VR-ergonomic buttons.
-- **Telemetry:** Monospace `tabular-nums` with explicit units (`35%`, `70%`, `60 FPS`, `135°`).
-
-## Components
-
-Component implementations live as individual HTML sticker sheet files in
-`components/`. Each file contains the canonical, styled HTML components with
-`<!-- COMPONENT: name -->` comment markers. Read each file before use.
-
-- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
-- **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
-- **Chip** → `@components/chip.html` — `chip-action`, `chip-input`, `chip-with-icon`
-- **Slider** → `@components/slider.html` — `slider-continuous`, `slider-discrete`, `slider-range`
-- **Toggle** → `@components/toggle.html` — `toggle-standard`, `toggle-label`, `toggle-description`
+| # | NavRail Destination | Sub-Tabs (Progressive Disclosure) | Stage Scope |
+| :--- | :--- | :--- | :--- |
+| **1** | **Direct** | *(Single cockpit)* Stream DMA-BUF status, 2×2 Quick Emotion Pad, Quick Alerts & Stop FX / Recenter | Stage 2 MVP |
+| **2** | **Avatar** | `Modèles` (MVP) • `Suivi & Rig` (MVP) • `Physique` (MVP) • `Os & Shader` (Stage 3) | Stage 2 + 3 |
+| **3** | **Visage** | `Expressions` + Auto-Blink (MVP) • `Éditeur` (Stage 3) • `Maillage` 468 pts (Stage 3) | Stage 2 + 3 |
+| **4** | **Ambiance** | `Lumière CIELAB` (MVP) • `Vent Polaire` 2D (MVP) *(deduplicated)* | Stage 2 MVP |
+| **5** | **Props & FX** | `Catalogue` Props & Stage FX (Stage 3) • `Gizmo 3D` X/Y/Z & Particules (Stage 3) *(zero audio SRP)* | Stage 3 |
+| **6** | **Système** | *(Single cockpit)* 2×2 Runtime Telemetry, Density/Theme/Locale/WCAG Prefs, Full-Stage 2D Logs | Stage 2 MVP |

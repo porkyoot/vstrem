@@ -1,0 +1,218 @@
+/* ==========================================================================
+ * vstrem — Material Design 3 Expressive & Solarized CIELAB Three-Tier Tokens
+ * Canonical mirror of tokens/palette.cielab.toml & tokens/m3e.dimensions.toml
+ * Architecture: Reference (--vs-ref-*) -> System (--vs-sys-*) -> Component (--vs-comp-*)
+ * ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+   * TIER 1 — REFERENCE TOKENS (--vs-ref-*)
+   * Derived 1:1 from CIELAB D65 (L*a*b*) values in tokens/palette.cielab.toml
+   * ------------------------------------------------------------------------ */
+  --vs-ref-dark-surface: #002b36;                /* L* 15.46, a* -9.35, b* -11.09 */
+  --vs-ref-dark-surface-low: #00212b;            /* L* 11.01, a* -7.59, b* -10.11 */
+  --vs-ref-dark-surface-container: #073642;      /* L* 20.35, a* -10.19, b* -11.80 */
+  --vs-ref-dark-surface-high: #0d4452;           /* L* 26.24, a* -11.77, b* -13.36 */
+  --vs-ref-dark-on-surface: #eee8d5;             /* L* 92.00, a* -1.16, b* 9.96   */
+  --vs-ref-dark-on-surface-variant: #98a8a8;     /* WCAG AA >= 4.8:1 on containers */
+  --vs-ref-dark-outline: #586e75;                /* L* 48.50, a* -6.39, b* -6.57  */
+  --vs-ref-dark-outline-strong: #6f8790;         /* WCAG 1.4.11 >= 3.2:1 UI border */
+  --vs-ref-dark-outline-variant: #2c4c54;        /* L* 30.26, a* -9.33, b* -8.42  */
+  --vs-ref-dark-primary: #2aa198;                /* L* 60.11, a* -33.85, b* -4.64 */
+  --vs-ref-dark-on-primary: #00212b;             /* >= 4.9:1 on #2aa198           */
+  --vs-ref-dark-primary-container: #0e4d52;      /* L* 29.44, a* -16.90, b* -8.49 */
+  --vs-ref-dark-on-primary-container: #eee8d5;
+  --vs-ref-dark-secondary: #268bd2;              /* L* 55.61, a* -3.27, b* -44.38 */
+  --vs-ref-dark-on-secondary: #00212b;
+  --vs-ref-dark-warning: #b58900;                /* L* 59.63, a* 6.71, b* 64.61   */
+  --vs-ref-dark-on-warning: #00212b;
+  --vs-ref-dark-success: #859900;                /* L* 59.68, a* -23.62, b* 62.64 */
+  --vs-ref-dark-on-success: #00212b;
+  --vs-ref-dark-error: #e04b47;                  /* L* 54.0, accessible on dark   */
+  --vs-ref-dark-on-error: #00212b;
+  --vs-ref-dark-violet: #8589d6;
+
+  /* Solarized Light CIELAB anchors (tokens/palette.cielab.toml [solarized_light]) */
+  --vs-ref-light-surface: #fdf6e3;               /* L* 96.96, a* -0.81, b* 9.97   */
+  --vs-ref-light-surface-low: #fffbf0;           /* L* 99.00, a* -0.40, b* 6.00   */
+  --vs-ref-light-surface-container: #eee8d5;     /* L* 92.00, a* -1.16, b* 9.96   */
+  --vs-ref-light-surface-high: #e1dac5;          /* L* 86.50, a* -2.00, b* 9.00   */
+  --vs-ref-light-on-surface: #002b36;            /* L* 15.46, a* -9.35, b* -11.09 */
+  --vs-ref-light-on-surface-variant: #44585f;    /* L* 43.00, >= 5.5:1 on #eee8d5 */
+  --vs-ref-light-outline: #7a8b8e;               /* Structural divider            */
+  --vs-ref-light-outline-strong: #53676e;        /* >= 3.8:1 on #eee8d5           */
+  --vs-ref-light-outline-variant: #c8c1ae;
+  --vs-ref-light-primary: #0e746e;               /* L* 46.0, a* -30.0, b* -5.0    */
+  --vs-ref-light-on-primary: #fdf6e3;            /* >= 5.1:1                      */
+  --vs-ref-light-primary-container: #cbe7e3;     /* L* 84.0, a* -16.0, b* -2.0    */
+  --vs-ref-light-on-primary-container: #002b36;
+  --vs-ref-light-secondary: #1768a8;             /* L* 45.0, a* -3.0, b* -42.0    */
+  --vs-ref-light-on-secondary: #fdf6e3;
+  --vs-ref-light-warning: #8a6200;               /* L* 47.0, a* 10.0, b* 56.0     */
+  --vs-ref-light-on-warning: #fdf6e3;
+  --vs-ref-light-success: #536e00;               /* L* 46.0, a* -24.0, b* 52.0    */
+  --vs-ref-light-on-success: #fdf6e3;
+  --vs-ref-light-error: #b82522;                 /* L* 46.0, a* 64.0, b* 42.0     */
+  --vs-ref-light-on-error: #fdf6e3;
+  --vs-ref-light-violet: #595dab;
+
+  /* 8-Point Grid Spacing Scale (tokens/m3e.dimensions.toml [spacing]) */
+  --vs-ref-space-2xs: 2px;
+  --vs-ref-space-xs: 4px;
+  --vs-ref-space-sm: 8px;
+  --vs-ref-space-md: 12px;
+  --vs-ref-space-lg: 16px;
+  --vs-ref-space-xl: 24px;
+  --vs-ref-space-2xl: 32px;
+
+  /* M3E Shape Radii (tokens/m3e.dimensions.toml [radii]) */
+  --vs-ref-radius-sm: 8px;
+  --vs-ref-radius-squircle: 16px;
+  --vs-ref-radius-card: 24px;
+  --vs-ref-radius-pill: 9999px;
+
+  /* Typography — Recursive Variable Font + Clean System Geometric Fallbacks */
+  --vs-ref-font-sans: "Recursive", "Inter", "Cantarell", "Noto Sans", system-ui, sans-serif;
+  --vs-ref-font-mono: "Recursive", "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+
+  /* M3E Expressive Motion & State Layer Opacities */
+  --vs-ref-ease-expressive: cubic-bezier(0.2, 0, 0, 1);
+  --vs-ref-duration-fast: 150ms;
+  --vs-ref-duration-drawer: 240ms;
+  --vs-ref-state-hover: 0.08;
+  --vs-ref-state-focus: 0.12;
+  --vs-ref-state-pressed: 0.14;
+  --vs-ref-state-disabled: 0.38;
+}
+
+/* --------------------------------------------------------------------------
+ * TIER 2 — SYSTEM TOKENS (--vs-sys-*)
+ * Context A: Color Theme (Solarized Dark default vs Solarized Light)
+ * -------------------------------------------------------------------------- */
+:root,
+[data-theme="solarized-dark"] {
+  --vs-sys-color-surface: var(--vs-ref-dark-surface);
+  --vs-sys-color-surface-low: var(--vs-ref-dark-surface-low);
+  --vs-sys-color-surface-container: var(--vs-ref-dark-surface-container);
+  --vs-sys-color-surface-high: var(--vs-ref-dark-surface-high);
+  --vs-sys-color-glass: rgba(7, 54, 66, 0.84);
+  --vs-sys-color-stage-checker-a: #00212b;
+  --vs-sys-color-stage-checker-b: #042e3a;
+  --vs-sys-color-on-surface: var(--vs-ref-dark-on-surface);
+  --vs-sys-color-on-surface-variant: var(--vs-ref-dark-on-surface-variant);
+  --vs-sys-color-outline: var(--vs-ref-dark-outline);
+  --vs-sys-color-outline-strong: var(--vs-ref-dark-outline-strong);
+  --vs-sys-color-outline-variant: var(--vs-ref-dark-outline-variant);
+  --vs-sys-color-primary: var(--vs-ref-dark-primary);
+  --vs-sys-color-on-primary: var(--vs-ref-dark-on-primary);
+  --vs-sys-color-primary-container: var(--vs-ref-dark-primary-container);
+  --vs-sys-color-on-primary-container: var(--vs-ref-dark-on-primary-container);
+  --vs-sys-color-secondary: var(--vs-ref-dark-secondary);
+  --vs-sys-color-on-secondary: var(--vs-ref-dark-on-secondary);
+  --vs-sys-color-warning: var(--vs-ref-dark-warning);
+  --vs-sys-color-on-warning: var(--vs-ref-dark-on-warning);
+  --vs-sys-color-success: var(--vs-ref-dark-success);
+  --vs-sys-color-on-success: var(--vs-ref-dark-on-success);
+  --vs-sys-color-error: var(--vs-ref-dark-error);
+  --vs-sys-color-on-error: var(--vs-ref-dark-on-error);
+  --vs-sys-color-trace: var(--vs-ref-dark-violet);
+}
+
+[data-theme="solarized-light"] {
+  --vs-sys-color-surface: var(--vs-ref-light-surface);
+  --vs-sys-color-surface-low: var(--vs-ref-light-surface-low);
+  --vs-sys-color-surface-container: var(--vs-ref-light-surface-container);
+  --vs-sys-color-surface-high: var(--vs-ref-light-surface-high);
+  --vs-sys-color-glass: rgba(238, 232, 213, 0.88);
+  --vs-sys-color-stage-checker-a: #f4eedb;
+  --vs-sys-color-stage-checker-b: #e8e1cc;
+  --vs-sys-color-on-surface: var(--vs-ref-light-on-surface);
+  --vs-sys-color-on-surface-variant: var(--vs-ref-light-on-surface-variant);
+  --vs-sys-color-outline: var(--vs-ref-light-outline);
+  --vs-sys-color-outline-strong: var(--vs-ref-light-outline-strong);
+  --vs-sys-color-outline-variant: var(--vs-ref-light-outline-variant);
+  --vs-sys-color-primary: var(--vs-ref-light-primary);
+  --vs-sys-color-on-primary: var(--vs-ref-light-on-primary);
+  --vs-sys-color-primary-container: var(--vs-ref-light-primary-container);
+  --vs-sys-color-on-primary-container: var(--vs-ref-light-on-primary-container);
+  --vs-sys-color-secondary: var(--vs-ref-light-secondary);
+  --vs-sys-color-on-secondary: var(--vs-ref-light-on-secondary);
+  --vs-sys-color-warning: var(--vs-ref-light-warning);
+  --vs-sys-color-on-warning: var(--vs-ref-light-on-warning);
+  --vs-sys-color-success: var(--vs-ref-light-success);
+  --vs-sys-color-on-success: var(--vs-ref-light-on-success);
+  --vs-sys-color-error: var(--vs-ref-light-error);
+  --vs-sys-color-on-error: var(--vs-ref-light-on-error);
+  --vs-sys-color-trace: var(--vs-ref-light-violet);
+}
+
+/* Context B: Ergonomic Density (Desktop 48dp vs VR Comfort 64dp) */
+:root,
+[data-density="desktop"] {
+  --vs-sys-target-min: 48px;
+  --vs-sys-control-h: 50px;
+  --vs-sys-control-h-lg: 56px;
+  --vs-sys-gap: var(--vs-ref-space-md);
+  --vs-sys-card-pad: var(--vs-ref-space-lg);
+  --vs-sys-drawer-pad: var(--vs-ref-space-lg);
+  --vs-sys-rail-w: 104px;
+  --vs-sys-inspector-w: 432px;
+  --vs-sys-pointer-hysteresis: 0;
+  --vs-sys-switch-w: 58px;
+  --vs-sys-switch-h: 32px;
+  --vs-sys-switch-thumb: 24px;
+}
+
+[data-density="vr-comfort"] {
+  --vs-sys-target-min: 64px;
+  --vs-sys-control-h: 64px;
+  --vs-sys-control-h-lg: 68px;
+  --vs-sys-gap: var(--vs-ref-space-lg);
+  --vs-sys-card-pad: 20px;
+  --vs-sys-drawer-pad: 20px;
+  --vs-sys-rail-w: 112px;
+  --vs-sys-inspector-w: 460px;
+  --vs-sys-pointer-hysteresis: 8;
+  --vs-sys-switch-w: 68px;
+  --vs-sys-switch-h: 38px;
+  --vs-sys-switch-thumb: 30px;
+}
+
+/* Context C: Motion Accessibility (Expressive vs WCAG Reduced Motion) */
+:root,
+[data-motion="expressive"] {
+  --vs-sys-duration-state: var(--vs-ref-duration-fast);
+  --vs-sys-duration-drawer: var(--vs-ref-duration-drawer);
+}
+
+[data-motion="reduced"] {
+  --vs-sys-duration-state: 0ms;
+  --vs-sys-duration-drawer: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vs-sys-duration-state: 0ms;
+    --vs-sys-duration-drawer: 0ms;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * TIER 3 — COMPONENT TOKENS (--vs-comp-*)
+ * -------------------------------------------------------------------------- */
+:root {
+  --vs-comp-rail-bg: var(--vs-sys-color-surface-container);
+  --vs-comp-rail-item-radius: var(--vs-ref-radius-squircle);
+  --vs-comp-rail-item-active-radius: var(--vs-ref-radius-pill);
+
+  --vs-comp-inspector-bg: var(--vs-sys-color-surface-container);
+  --vs-comp-card-bg: var(--vs-sys-color-surface);
+  --vs-comp-card-radius: var(--vs-ref-radius-card);
+
+  --vs-comp-btn-radius: var(--vs-ref-radius-squircle);
+  --vs-comp-btn-active-radius: var(--vs-ref-radius-pill);
+
+  --vs-comp-orbiter-bg: var(--vs-sys-color-glass);
+  --vs-comp-orbiter-radius: var(--vs-ref-radius-card);
+  --vs-comp-focus-ring: 3px solid var(--vs-sys-color-primary);
+}
