@@ -2,15 +2,30 @@
 
 mod catalog;
 mod catalog_atoms;
+mod catalog_chapters;
+mod catalog_entries;
 mod catalog_molecules;
 mod catalog_organisms;
 mod catalog_pages;
 mod catalog_shapes;
 mod fixtures;
+mod pages_ambiance_env;
+mod pages_ambiance_lighting;
+mod pages_ambiance_shader;
+mod pages_avatar_physics;
+mod pages_avatar_rig;
+mod pages_batch_b_helpers;
+mod pages_face_eyes;
+mod pages_face_spring;
+mod pages_face_tracking;
+mod pages_live;
+mod pages_shell;
+mod pages_widgets;
 mod preset_builders;
 mod xray;
 
-pub use catalog::{StoryChapter, StoryDescriptor, StoryRegistry};
+pub use catalog::StoryRegistry;
+pub use catalog_chapters::{StoryChapter, StoryDescriptor};
 pub use fixtures::{StoryFixtureState, StoryPreset};
 use vstrem_tokens::M3eDimensions;
 pub use xray::{

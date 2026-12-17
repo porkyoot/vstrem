@@ -64,19 +64,20 @@ fn i18n_keys_are_100_percent_symmetric_and_design_compliant() -> Result<(), Stri
         "fr-FR.ftl and en-US.ftl keys must match 1:1"
     );
 
-    let enum_keys: BTreeSet<&str> = I18nKey::ENTRIES.iter().map(|(_, id)| *id).collect();
+    let all_entries = I18nKey::all_entries();
+    let enum_keys: BTreeSet<&str> = all_entries.iter().map(|(_, id)| *id).collect();
     assert_eq!(
         enum_keys.len(),
-        I18nKey::ENTRIES.len(),
-        "I18nKey::ENTRIES must have unique IDs"
+        all_entries.len(),
+        "I18nKey::all_entries() must have unique IDs"
     );
     assert_eq!(
         enum_keys, fr_keys,
-        "I18nKey::ENTRIES must match locales/*.ftl 1:1"
+        "I18nKey::all_entries() must match locales/*.ftl 1:1"
     );
 
-    for (key, id) in I18nKey::ENTRIES {
-        assert_eq!(key.ftl_id(), *id);
+    for (key, id) in all_entries {
+        assert_eq!(key.ftl_id(), id);
         assert!(fr_bundle.has_message(id), "missing in fr-FR: {id}");
         assert!(en_bundle.has_message(id), "missing in en-US: {id}");
     }

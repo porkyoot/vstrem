@@ -9,7 +9,10 @@ mod events;
 mod expression;
 mod facial;
 mod i18n;
+mod i18n_ambiance;
+mod i18n_face;
 mod i18n_keys;
+mod i18n_pages;
 mod motion;
 mod navigation;
 mod particles;
@@ -36,6 +39,9 @@ pub use {
         FacialRigCapability, TrackingProfile, TrackingProtocol, UnifiedFacialState, VrcftParam,
     },
     i18n::I18nKey,
+    i18n_ambiance::AmbianceI18nKey,
+    i18n_face::FaceI18nKey,
+    i18n_pages::PageI18nKey,
     motion::{CalibrationOffset, MotionState, OscStatus},
     navigation::{
         AmbianceSubView, AvatarSubView, FaceSubView, NavDestination, PropsFxSubView, StudioRoute,

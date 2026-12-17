@@ -15,6 +15,7 @@ mod molecule_painter;
 mod nav_rail_painter;
 mod organism_painter;
 mod painter;
+mod painter_interact;
 mod png_encode;
 mod png_snapshot;
 mod png_wgpu;
@@ -22,6 +23,7 @@ mod sdf_callback;
 mod sdf_shaders;
 mod segmented_painter;
 mod shape_crop;
+mod stage_viewport_painter;
 mod telemetry_badge;
 mod xray_overlay;
 

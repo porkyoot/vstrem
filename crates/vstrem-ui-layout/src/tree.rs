@@ -15,7 +15,7 @@ use super::molecules::{
 };
 use super::organisms::{
     CielabRadialColorPicker, FloatingToolbar, LivePiPMonitorFrame, OrbitalDirectionSphere,
-    SpringSpeedCurveEditor, StudioNavRail,
+    SpringSpeedCurveEditor, StageViewportSlot, StudioNavRail,
 };
 use super::roles::{SurfaceRole, WidgetId};
 use super::shapes::ShapeCropDecorator;
@@ -131,4 +131,6 @@ pub enum LayoutNode {
     CielabRadialColorPicker(CielabRadialColorPicker),
     /// M3 Spring & speed curve editor organism.
     SpringSpeedCurveEditor(SpringSpeedCurveEditor),
+    /// Center 3D stage viewport slot organism (alpha checkerboard + Cyan ratio brackets + 3D overlay).
+    StageViewportSlot(StageViewportSlot),
 }

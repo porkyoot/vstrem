@@ -61,7 +61,7 @@ fn paint_staging_pill(painter: &egui::Painter, action: PillAction, frame: &Paint
         Pos2::new(text_box.min.x, action.rect.center().y),
         Align2::LEFT_CENTER,
         frame.localizer.get(action.label),
-        FontId::proportional(12.5),
+        FontId::proportional(11.0),
         ink,
     );
 }
@@ -84,12 +84,12 @@ fn paint_staging_bar(
         StrokeKind::Inside,
     );
     let left = Rect::from_min_max(
-        Pos2::new(rect.min.x + 8.0, rect.min.y + 8.0),
-        Pos2::new(rect.center().x - 16.0, rect.max.y - 8.0),
+        Pos2::new(rect.min.x + 6.0, rect.min.y + 8.0),
+        Pos2::new(rect.center().x - 12.0, rect.max.y - 8.0),
     );
     let right = Rect::from_min_max(
-        Pos2::new(rect.center().x + 16.0, rect.min.y + 8.0),
-        Pos2::new(rect.max.x - 8.0, rect.max.y - 8.0),
+        Pos2::new(rect.center().x + 12.0, rect.min.y + 8.0),
+        Pos2::new(rect.max.x - 6.0, rect.max.y - 8.0),
     );
     paint_staging_pill(
         painter,

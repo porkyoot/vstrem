@@ -33,7 +33,7 @@ pub use molecules::{
 };
 pub use organisms::{
     CielabRadialColorPicker, FloatingToolbar, LivePiPMonitorFrame, OrbitalDirectionSphere,
-    SpringSpeedCurveEditor, StudioNavRail,
+    SpringSpeedCurveEditor, StageOverlayMode, StageViewportSlot, StudioNavRail,
 };
 pub use roles::{
     ControlBounds, DecoratorButtonVariant, IconGlyph, InteractionState, MediaAspect,

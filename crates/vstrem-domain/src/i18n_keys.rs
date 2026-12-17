@@ -2,6 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::i18n_ambiance::AmbianceI18nKey;
+use super::i18n_face::FaceI18nKey;
+use super::i18n_pages::PageI18nKey;
+
 /// Strongly typed Fluent localization key resolved exclusively from `locales/*.ftl`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum I18nKey {
@@ -135,4 +139,10 @@ pub enum I18nKey {
     StorybookPagesPlaceholder,
     /// Storybook language toggle (`fr-FR` / `en-US`).
     StorybookLocaleToggle,
+    /// Page-specific keys for Studio Batch A (`screen-01`..`05`).
+    Page(PageI18nKey),
+    /// Page-specific keys for Destination 3 (`Face`, `screen-06`..`08`).
+    Face(FaceI18nKey),
+    /// Page-specific keys for Destination 4 (`Ambiance`, `screen-09`..`11`).
+    Ambiance(AmbianceI18nKey),
 }

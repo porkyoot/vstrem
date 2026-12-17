@@ -1,10 +1,13 @@
-//! Mutable interactive Storybook session state decoupled from `PipeWire`, OSC, and `.vrm` files.
+//! Mutable interactive Storybook session state backed by `BroadcastStore<AppState>`.
 
-use vstrem_adapters::ui_painter::{FluentLocalizer, UiInteractionEvent, UiLocale};
-use vstrem_domain::ThemeMode;
+use vstrem_adapters::ui_painter::{FluentLocalizer, UiLocale};
+use vstrem_core::BroadcastStore;
+use vstrem_domain::{AppState, ThemeMode};
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 use vstrem_ui_layout::InteractionState;
 use vstrem_ui_layout::storybook::{StoryDescriptor, StoryFixtureState, StoryPreset, StoryRegistry};
+
+use crate::storybook_routes::route_for_story;
 
 const MAX_LOG_ENTRIES: usize = 24;
 
@@ -18,6 +21,8 @@ pub struct StorybookSession {
     pub selected_story_id: &'static str,
     /// Active fixture preset.
     pub preset: StoryPreset,
+    /// Safe-Stream Staging store (`live` vs `staged`) backing Pages Sandbox interactions.
+    pub store: BroadcastStore<AppState>,
     /// Mutable deterministic fixture state (reacts to scroll-wheel / clicks / wave tick).
     pub fixture: StoryFixtureState,
     /// Optional forced interaction state override.
@@ -55,11 +60,16 @@ impl StorybookSession {
             .map_or("foundations/tokens-and-typography", |s| s.id);
         let preset = StoryPreset::OscCalibrationWave;
         let fixture = StoryFixtureState::from_preset(preset, &palettes, &dims);
+        let mut store = BroadcastStore::new(AppState::default());
+        if let Some(route) = route_for_story(selected_story_id) {
+            store.navigate(route);
+        }
         Ok(Self {
             palettes,
             dims,
             selected_story_id,
             preset,
+            store,
             fixture,
             forced_state: None,
             xray_enabled,
@@ -105,60 +115,24 @@ impl StorybookSession {
         }
         self.event_log.push(line);
     }
-
-    /// Applies captured interactive clicks and scroll-wheel deltas to the active fixture.
-    pub fn handle_events(&mut self, events: &[UiInteractionEvent]) {
-        for ev in events {
-            match *ev {
-                UiInteractionEvent::Clicked(id, key) => {
-                    if id.0 == 1203 || id.0 == 2004 {
-                        self.fixture.toggle_comparator();
-                    } else if id.0 == 1202 {
-                        self.fixture.switch_checked = !self.fixture.switch_checked;
-                    }
-                    self.push_log(format!("click #{} ({})", id.0, key.ftl_id()));
-                }
-                UiInteractionEvent::Scrolled(id, delta) => {
-                    self.fixture.apply_scroll_delta(delta);
-                    self.push_log(format!("scroll #{} ({delta:+.3})", id.0));
-                }
-                UiInteractionEvent::ColorPicked(id, lab) => {
-                    self.fixture.staged_color = lab;
-                    self.push_log(format!(
-                        "color #{} L*{:.0} a*{:.0} b*{:.0}",
-                        id.0,
-                        lab.l(),
-                        lab.a(),
-                        lab.b()
-                    ));
-                }
-            }
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use vstrem_adapters::ui_painter::{UiInteractionEvent, UiLocale};
-    use vstrem_domain::{I18nKey, ThemeMode};
-    use vstrem_ui_layout::WidgetId;
+    use vstrem_adapters::ui_painter::UiLocale;
+    use vstrem_domain::ThemeMode;
     use vstrem_ui_layout::storybook::StoryPreset;
 
     use super::StorybookSession;
 
     #[test]
-    fn session_handles_wave_presets_locale_and_events() -> Result<(), String> {
+    fn session_handles_wave_and_presets() -> Result<(), String> {
         let mut s = StorybookSession::new(ThemeMode::SolarizedDark, UiLocale::FrFr, true, None)?;
         let before = s.wave_phase;
         s.advance_wave(0.2);
         assert!(s.wave_phase > before);
         s.set_locale(UiLocale::EnUs);
         assert_eq!(s.locale, UiLocale::EnUs);
-        s.handle_events(&[
-            UiInteractionEvent::Clicked(WidgetId(1203), I18nKey::ComparatorGreaterEqual),
-            UiInteractionEvent::Scrolled(WidgetId(2004), 0.05),
-        ]);
-        assert_eq!(s.event_log.len(), 2);
         s.set_preset(StoryPreset::CleanIdle);
         assert_eq!(s.fixture.staged_diff_count, 0);
         Ok(())

@@ -196,6 +196,11 @@ pub fn spec_organism(node: &LayoutNode, dims: &M3eDimensions) -> Option<LeafSpec
             OrgBox::new(hit * 4.0, hit * 3.0, hit),
             c.label,
         )),
+        LayoutNode::StageViewportSlot(s) => Some(org_spec(
+            s.id,
+            OrgBox::new(hit * 6.5, hit * 4.0, hit),
+            s.label,
+        )),
         _ => None,
     }
 }

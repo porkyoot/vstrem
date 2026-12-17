@@ -2,7 +2,7 @@
 
 - **Milestone**: [`E2-gui-split-stage-mvp.md`](../milestones/E2-gui-split-stage-mvp.md)
 - **Stage / Phase**: Étape 2 — Phase 2.3
-- **Status**: `OPEN`
+- **Status**: `DONE`
 - **Skills**: `vstrem-4planes`, `tdd-mutants-100`, `wcag-audit-patterns`, `garde-fou`
 
 ## Goal
@@ -16,5 +16,5 @@ Assembler la coque globale persistante (`StudioNavRail`, `CollapsibleSupportingI
 
 ## Acceptance Criteria
 
-- [ ] Composition 100% déclarative via les primitives de `vstrem-ui-layout` (zéro géométrie ad-hoc).
-- [ ] `mise exec -- task check` et `cargo mutants` sur les nouveaux modules purs à 100%.
+- [x] Composition 100% déclarative via les primitives de `vstrem-ui-layout` (zéro géométrie ad-hoc).
+- [x] `mise exec -- task check` et `cargo mutants` sur les nouveaux modules purs à 100%.

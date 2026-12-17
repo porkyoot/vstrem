@@ -1,7 +1,9 @@
 //! Deterministic Storybook state presets decoupled from `PipeWire`, OSC, and `.vrm` files.
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::{GhostThreshold, I18nKey, RailShellState, SphericalDirection, UnitFloat};
+use vstrem_domain::{
+    GhostThreshold, I18nKey, MToonShaderParams, RailShellState, SphericalDirection, UnitFloat,
+};
 use vstrem_tokens::{LabColor, SpringSpec};
 
 /// Deterministic preset scenarios for Storybook inspection and headless verification.
@@ -83,6 +85,8 @@ pub struct StoryFixtureState {
     pub staged_color: LabColor,
     /// Spring curve parameters for `SpringSpeedCurveEditor`.
     pub spring: SpringSpec,
+    /// `MToon` shader parameters (`vstrem-domain::shader`) driving `screen-11`.
+    pub mtoon: MToonShaderParams,
 }
 
 impl StoryFixtureState {

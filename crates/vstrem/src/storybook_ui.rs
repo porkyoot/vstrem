@@ -161,7 +161,7 @@ fn draw_stage_panel(ui: &mut Ui, session: &mut StorybookSession, theme: &Resolve
         localizer: &session.localizer,
     };
     let events = paint_styled_region(ui, origin, &frame);
-    session.handle_events(&events);
+    crate::storybook_session_events::dispatch_storybook_events(session, &events);
     if session.xray_enabled {
         let report = audit_layout(&solved, &session.dims);
         let xray = XRayOverlayInput {
@@ -182,13 +182,13 @@ pub fn draw_storybook_ui(ui: &mut Ui, session: &mut StorybookSession) {
     let canvas_bg = c32(theme.surfaces.level0_canvas);
 
     egui::Panel::left("storybook_chapters")
-        .exact_size(250.0)
-        .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(12.0))
+        .exact_size(210.0)
+        .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(10.0))
         .show(ui, |ui| draw_chapter_sidebar(ui, session, &theme));
 
     egui::Panel::right("storybook_knobs")
-        .exact_size(320.0)
-        .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(12.0))
+        .exact_size(250.0)
+        .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(10.0))
         .show(ui, |ui| draw_knobs_inspector(ui, session, &theme));
 
     egui::CentralPanel::default()

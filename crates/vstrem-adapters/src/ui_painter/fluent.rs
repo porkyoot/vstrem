@@ -27,7 +27,7 @@ pub struct FluentLocalizer {
 }
 
 fn populate_messages(bundle: &FluentBundle<FluentResource>, out: &mut BTreeMap<I18nKey, String>) {
-    for (key, id) in I18nKey::ENTRIES {
+    for (key, id) in I18nKey::all_entries() {
         let Some(msg) = bundle.get_message(id) else {
             continue;
         };
@@ -36,7 +36,7 @@ fn populate_messages(bundle: &FluentBundle<FluentResource>, out: &mut BTreeMap<I
         };
         let mut errors = Vec::new();
         let value = bundle.format_pattern(pattern, None, &mut errors);
-        out.insert(*key, value.into_owned());
+        out.insert(key, value.into_owned());
     }
 }
 
@@ -88,9 +88,9 @@ mod tests {
         let en = FluentLocalizer::load(UiLocale::EnUs);
         assert_eq!(fr.locale(), UiLocale::FrFr);
         assert_eq!(en.locale(), UiLocale::EnUs);
-        for (key, id) in I18nKey::ENTRIES {
-            assert_ne!(fr.get(*key), *id);
-            assert_ne!(en.get(*key), *id);
+        for (key, id) in I18nKey::all_entries() {
+            assert_ne!(fr.get(key), id);
+            assert_ne!(en.get(key), id);
         }
     }
 }

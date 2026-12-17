@@ -171,10 +171,21 @@ pub fn style_molecule(
     }
 }
 
+fn card_org(
+    id: WidgetId,
+    state: InteractionState,
+    radius: f32,
+    ctx: &StyleCtx<'_>,
+) -> (WidgetId, ResolvedWidgetStyle) {
+    (id, card_style(ctx, state, FontRole::TelemetryMono, radius))
+}
+
 pub fn style_organism(
     node: &LayoutNode,
     ctx: &StyleCtx<'_>,
 ) -> Option<(WidgetId, ResolvedWidgetStyle)> {
+    let card_r = ctx.dims.radii.corner_card;
+    let pip_r = ctx.dims.radii.corner_pip;
     match node {
         LayoutNode::StudioNavRail(r) => Some((
             r.id,
@@ -188,33 +199,12 @@ pub fn style_organism(
             p.id,
             resolve_surface_style(ctx.palette, ctx.dims, SurfaceRole::LivePip),
         )),
-        LayoutNode::OrbitalDirectionSphere(o) => Some((
-            o.id,
-            card_style(
-                ctx,
-                o.state,
-                FontRole::TelemetryMono,
-                ctx.dims.radii.corner_card,
-            ),
-        )),
-        LayoutNode::CielabRadialColorPicker(p) => Some((
-            p.id,
-            card_style(
-                ctx,
-                p.state,
-                FontRole::TelemetryMono,
-                ctx.dims.radii.corner_card,
-            ),
-        )),
-        LayoutNode::SpringSpeedCurveEditor(c) => Some((
-            c.id,
-            card_style(
-                ctx,
-                c.state,
-                FontRole::TelemetryMono,
-                ctx.dims.radii.corner_card,
-            ),
-        )),
+        LayoutNode::OrbitalDirectionSphere(o) => Some(card_org(o.id, o.state, card_r, ctx)),
+        LayoutNode::CielabRadialColorPicker(p) => Some(card_org(p.id, p.state, card_r, ctx)),
+        LayoutNode::SpringSpeedCurveEditor(c) => Some(card_org(c.id, c.state, card_r, ctx)),
+        LayoutNode::StageViewportSlot(s) => {
+            Some(card_org(s.id, InteractionState::Resting, pip_r, ctx))
+        }
         _ => None,
     }
 }

@@ -1,7 +1,9 @@
 //! Autonomous UI organisms (`StudioNavRail`, `FloatingToolbar`, `TonalInspectorCard`, `LivePiPMonitorFrame`, spatial/color/curve editors).
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::{I18nKey, PipAnchorCorner, RailShellState, SphericalDirection};
+use vstrem_domain::{
+    AmbianceI18nKey, FaceI18nKey, I18nKey, PipAnchorCorner, RailShellState, SphericalDirection,
+};
 use vstrem_tokens::{LabColor, SpringSpec};
 
 use super::atoms::IconButton;
@@ -79,4 +81,123 @@ pub struct SpringSpeedCurveEditor {
     pub spring: SpringSpec,
     /// Current interaction state.
     pub state: InteractionState,
+}
+
+/// Active 3D overlay visualization mode inside [`StageViewportSlot`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum StageOverlayMode {
+    /// Direct on-air 3D broadcast stage (`screen-01`).
+    #[default]
+    DirectOnAir,
+    /// Graduated 3D turntable pedestal (`screen-02`).
+    TurntablePedestal,
+    /// X-Ray VRM armature skeleton overlay (`screen-03`).
+    XraySkeleton,
+    /// 3D spherical rotation / translation bone gizmo (`screen-04`).
+    SphericalBoneGizmo,
+    /// Articulated `SpringBone` capsules & colliders (`screen-05`).
+    SpringBoneCapsules,
+    /// 16:9 Live webcam feed with 3D wireframe face mesh & pupil vectors (`screen-06`).
+    FaceCameraMesh,
+    /// Close-up 3D face preview with eye-convergence target reticle (`screen-07`).
+    FaceCloseUpGaze,
+    /// Close-up 3D face preview playing expression transition loop (`screen-08`).
+    FaceTransitionPreview,
+    /// 3D avatar with animated airflow wind streamlines (`screen-09`).
+    WindStreamlines,
+    /// 3D avatar lit by staged CIELAB light with incoming light-ray gizmo (`screen-10`).
+    CielabLightRay,
+    /// Zoomed upper-body `MToon` shader rim tip & shadow preview (`screen-11`).
+    MToonRimPreview,
+}
+
+impl StageOverlayMode {
+    /// Complete table mapping each [`StageOverlayMode`] to its localized Fluent key.
+    pub const LABEL_TABLE: &[(Self, I18nKey)] = &[
+        (
+            Self::DirectOnAir,
+            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlayDirect),
+        ),
+        (
+            Self::TurntablePedestal,
+            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlayPedestal),
+        ),
+        (
+            Self::XraySkeleton,
+            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlayXraySkeleton),
+        ),
+        (
+            Self::SphericalBoneGizmo,
+            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlayBoneGizmo),
+        ),
+        (
+            Self::SpringBoneCapsules,
+            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlaySpringCapsules),
+        ),
+        (
+            Self::FaceCameraMesh,
+            I18nKey::Face(FaceI18nKey::StageOverlayFaceMesh),
+        ),
+        (
+            Self::FaceCloseUpGaze,
+            I18nKey::Face(FaceI18nKey::StageOverlayFaceGaze),
+        ),
+        (
+            Self::FaceTransitionPreview,
+            I18nKey::Face(FaceI18nKey::StageOverlayFaceSpring),
+        ),
+        (
+            Self::WindStreamlines,
+            I18nKey::Ambiance(AmbianceI18nKey::StageOverlayWindStream),
+        ),
+        (
+            Self::CielabLightRay,
+            I18nKey::Ambiance(AmbianceI18nKey::StageOverlayLightRay),
+        ),
+        (
+            Self::MToonRimPreview,
+            I18nKey::Ambiance(AmbianceI18nKey::StageOverlayMToonRim),
+        ),
+    ];
+
+    /// Returns the localized Fluent label key describing this 3D overlay mode.
+    #[must_use]
+    pub fn label(self) -> I18nKey {
+        Self::LABEL_TABLE
+            .iter()
+            .find_map(|(m, k)| if *m == self { Some(*k) } else { None })
+            .unwrap_or(I18nKey::Page(
+                vstrem_domain::PageI18nKey::StageOverlayDirect,
+            ))
+    }
+}
+
+/// Center 3D stage viewport slot rendering alpha checkerboard, Cyan aspect-ratio brackets, and 3D overlay badge.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct StageViewportSlot {
+    /// Stable widget identifier.
+    pub id: WidgetId,
+    /// Accessible role label key.
+    pub label: I18nKey,
+    /// Active aspect ratio `(width / height)` for the Cyan crop brackets (e.g. `16.0 / 9.0`).
+    pub aspect_ratio: f32,
+    /// Active 3D overlay visualization mode requested by the current screen.
+    pub overlay_mode: StageOverlayMode,
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::StageOverlayMode;
+
+    #[test]
+    fn stage_overlay_mode_maps_to_distinct_i18n_keys() {
+        assert_eq!(StageOverlayMode::LABEL_TABLE.len(), 11);
+        let mut seen = BTreeSet::new();
+        for &(mode, expected) in StageOverlayMode::LABEL_TABLE {
+            assert_eq!(mode.label(), expected);
+            assert!(seen.insert(expected));
+        }
+    }
 }

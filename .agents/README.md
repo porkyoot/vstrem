@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Strategy** | **Core-First MVP VRM** (Stage 1 Headless Core & Runtime -> Stage 2 Split-Stage & VR GUI -> Stage 3 Studio Extensions) |
 | **Active Stage / Milestone** | **E2 — Étape 2 : Interface Graphique Solarized M3E & Safe-Stream Staging** (`IN-PROGRESS`) |
-| **Next Issue to Execute** | [`203-pages-batch-a-live-and-avatar.md`](./issues/203-pages-batch-a-live-and-avatar.md) *(Phase 2.3)* |
+| **Next Issue to Execute** | [`205-pages-batch-c-props-and-system-tui.md`](./issues/205-pages-batch-c-props-and-system-tui.md) *(Phase 2.5)* |
 | **Completed Foundations** | **M0** (Quality Fortress), **M1** (Workspace DAG & CIELAB Base), **E1** (Headless Core, IPC/CLI/TUI/MCP, `wgpu` VRM, PipeWire & `--preview-window`) |
 | **Quality Gate** | `mise exec -- task check` (`fmt`, `lint`, `audit`, `test`) + `garde check` GREEN |
 
@@ -65,9 +65,9 @@ Before modifying any file in a new session, every agent MUST:
 | **200** | 2.0 | Design Constitution, CIELAB/M3E SSOT & Safe-Stream Staging Core | E2 | [`200-design-constitution-and-staging-core.md`](./issues/200-design-constitution-and-staging-core.md) | **DONE** |
 | **201** | 2.1 | Primitives de Design Atomique & Peintre SDF `WGSL` | E2 | [`201-atomic-design-primitives.md`](./issues/201-atomic-design-primitives.md) | **DONE** |
 | **202** | 2.2 | Storybook CLI Interactif (`vstrem storybook`) & X-Ray VR 56px | E2 | [`202-interactive-storybook-cli.md`](./issues/202-interactive-storybook-cli.md) | **DONE** |
-| **203** | 2.3 | Coque Globale & Pages Lot A (Écrans 01 à 05 en Sandbox) | E2 | [`203-pages-batch-a-live-and-avatar.md`](./issues/203-pages-batch-a-live-and-avatar.md) | **NEXT** |
-| **204** | 2.4 | Pages Lot B — Visage & Ambiance (Écrans 06 à 11 en Sandbox) | E2 | [`204-pages-batch-b-face-and-ambiance.md`](./issues/204-pages-batch-b-face-and-ambiance.md) | OPEN |
-| **205** | 2.5 | Pages Lot C — Props & FX + Système TUI Kitty (Écrans 12 à 14) | E2 | [`205-pages-batch-c-props-and-system-tui.md`](./issues/205-pages-batch-c-props-and-system-tui.md) | OPEN |
+| **203** | 2.3 | Coque Globale & Pages Lot A (Écrans 01 à 05 en Sandbox) | E2 | [`203-pages-batch-a-live-and-avatar.md`](./issues/203-pages-batch-a-live-and-avatar.md) | **DONE** |
+| **204** | 2.4 | Pages Lot B — Visage & Ambiance (Écrans 06 à 11 en Sandbox) | E2 | [`204-pages-batch-b-face-and-ambiance.md`](./issues/204-pages-batch-b-face-and-ambiance.md) | **DONE** |
+| **205** | 2.5 | Pages Lot C — Props & FX + Système TUI Kitty (Écrans 12 à 14) | E2 | [`205-pages-batch-c-props-and-system-tui.md`](./issues/205-pages-batch-c-props-and-system-tui.md) | **NEXT** |
 | **206** | 2.6 | Branchement Backend Live, Double Passe `wgpu` & Gizmos 3D | E2 | [`206-backend-live-wiring-and-3d-gizmos.md`](./issues/206-backend-live-wiring-and-3d-gizmos.md) | OPEN |
 | **301** | 3.1 | Post-MVP Advanced Studio Panels | E3 | [`301-advanced-studio-panels.md`](./issues/301-advanced-studio-panels.md) | PLANNED |
 

@@ -116,6 +116,10 @@ where
         LayoutNode::SpringSpeedCurveEditor(c) => {
             Some((c.id, make_labeled(Role::Canvas, resolve(c.label), c.state)))
         }
+        LayoutNode::StageViewportSlot(s) => Some((
+            s.id,
+            make_labeled(Role::Region, resolve(s.label), InteractionState::Resting),
+        )),
         _ => None,
     }
 }

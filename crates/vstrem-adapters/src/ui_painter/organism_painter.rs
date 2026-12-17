@@ -8,6 +8,7 @@ use super::atom_icons::draw_vector_icon;
 use super::box_painter::to_color32;
 use super::events::PaintFrame;
 use super::nav_rail_painter::paint_nav_rail;
+use super::stage_viewport_painter::paint_stage_viewport_slot;
 
 fn paint_floating_toolbar(
     painter: &egui::Painter,
@@ -113,6 +114,7 @@ fn find_organism(root: &LayoutNode, target: WidgetId) -> Option<&LayoutNode> {
         LayoutNode::StudioNavRail(r) if r.id == target => Some(root),
         LayoutNode::FloatingToolbar(t) if t.id == target => Some(root),
         LayoutNode::LivePiPMonitorFrame(p) if p.id == target => Some(root),
+        LayoutNode::StageViewportSlot(s) if s.id == target => Some(root),
         _ => None,
     }
 }
@@ -131,6 +133,9 @@ pub fn try_paint_organism(
         LayoutNode::StudioNavRail(rail) => paint_nav_rail(painter, rect, rail, frame),
         LayoutNode::FloatingToolbar(tb) => paint_floating_toolbar(painter, rect, tb, frame),
         LayoutNode::LivePiPMonitorFrame(pip) => paint_live_pip(painter, rect, pip, frame),
+        LayoutNode::StageViewportSlot(slot) => {
+            paint_stage_viewport_slot(painter, rect, slot, frame);
+        }
         _ => return false,
     }
     true

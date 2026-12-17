@@ -1,9 +1,12 @@
 //! Plane 1 (`Fond`) Fluent ID lookup table for [`I18nKey`].
 
+use super::i18n_ambiance::AmbianceI18nKey;
+use super::i18n_face::FaceI18nKey;
 pub use super::i18n_keys::I18nKey;
+use super::i18n_pages::PageI18nKey;
 
 impl I18nKey {
-    /// Complete key-to-Fluent-ID table for `locales/*.ftl` parity verification.
+    /// Base key-to-Fluent-ID table for `locales/*.ftl` parity verification.
     pub const ENTRIES: &[(Self, &str)] = &[
         (Self::ViewDirectCamera, "view-direct-camera"),
         (Self::ViewAvatarTracking, "view-avatar-tracking"),
@@ -99,13 +102,40 @@ impl I18nKey {
         (Self::StorybookLocaleToggle, "storybook-locale-toggle"),
     ];
 
+    /// Returns all key-to-Fluent-ID pairs across base and page-specific keys.
+    #[must_use]
+    pub fn all_entries() -> Vec<(Self, &'static str)> {
+        let mut all = Self::ENTRIES.to_vec();
+        all.extend(
+            PageI18nKey::ENTRIES
+                .iter()
+                .map(|(k, id)| (Self::Page(*k), *id)),
+        );
+        all.extend(
+            FaceI18nKey::ENTRIES
+                .iter()
+                .map(|(k, id)| (Self::Face(*k), *id)),
+        );
+        all.extend(
+            AmbianceI18nKey::ENTRIES
+                .iter()
+                .map(|(k, id)| (Self::Ambiance(*k), *id)),
+        );
+        all
+    }
+
     /// Returns the canonical Project Fluent message identifier (`kebab-case`).
     #[must_use]
     pub fn ftl_id(self) -> &'static str {
-        Self::ENTRIES
-            .iter()
-            .find_map(|(key, id)| if *key == self { Some(*id) } else { None })
-            .unwrap_or("unknown")
+        match self {
+            Self::Page(p) => p.ftl_id(),
+            Self::Face(f) => f.ftl_id(),
+            Self::Ambiance(a) => a.ftl_id(),
+            _ => Self::ENTRIES
+                .iter()
+                .find_map(|(key, id)| if *key == self { Some(*id) } else { None })
+                .unwrap_or("unknown"),
+        }
     }
 }
 
@@ -115,10 +145,11 @@ mod tests {
 
     #[test]
     fn every_entry_maps_to_non_empty_kebab_id() {
-        assert_ne!(I18nKey::ENTRIES, []);
-        for (key, expected) in I18nKey::ENTRIES {
-            assert_eq!(key.ftl_id(), *expected);
-            assert_ne!(*expected, "");
+        let all = I18nKey::all_entries();
+        assert_ne!(all, []);
+        for (key, expected) in all {
+            assert_eq!(key.ftl_id(), expected);
+            assert_ne!(expected, "");
         }
     }
 }

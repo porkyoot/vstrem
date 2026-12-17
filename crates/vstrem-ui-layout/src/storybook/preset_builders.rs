@@ -1,8 +1,9 @@
 //! Preset constructors for [`StoryFixtureState`].
 
 use vstrem_domain::{
-    AmbianceSubView, FaceSubView, GhostThreshold, PipAnchorCorner, RailShellState,
-    SphericalDirection, StudioRoute, ThemeMode, ThresholdComparator, UnitFloat,
+    AmbianceSubView, FaceSubView, GhostThreshold, MToonShaderParams, PipAnchorCorner,
+    RailShellState, ShaderPipelineMode, SignedUnitFloat, SphericalDirection, StudioRoute,
+    ThemeMode, ThresholdComparator, UnitFloat,
 };
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
@@ -40,6 +41,7 @@ fn build_clean_idle(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryFixt
         live_color: dark.primary,
         staged_color: dark.primary,
         spring: dims.springs.spatial_spring_default,
+        mtoon: MToonShaderParams::default(),
     }
 }
 
@@ -68,6 +70,16 @@ fn build_staged_drafts(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryF
         live_color: dark.primary,
         staged_color: dark.tertiary,
         spring: dims.springs.spatial_spring_fast,
+        mtoon: MToonShaderParams {
+            pipeline: ShaderPipelineMode::LilToonStyle,
+            shade_toony: UnitFloat::clamped(0.72),
+            shade_shift: SignedUnitFloat::clamped(-0.18),
+            rim_intensity: UnitFloat::clamped(0.68),
+            rim_fresnel_power: UnitFloat::clamped(0.82),
+            rim_lift: UnitFloat::clamped(0.28),
+            outline_width: UnitFloat::clamped(0.22),
+            emissive_multiplier: 1.4,
+        },
     }
 }
 
@@ -96,6 +108,11 @@ fn build_osc_wave(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryFixtur
         live_color: dark.secondary,
         staged_color: dark.primary,
         spring: dims.springs.spatial_spring_default,
+        mtoon: MToonShaderParams {
+            rim_intensity: UnitFloat::clamped(0.85),
+            emissive_multiplier: 1.2,
+            ..MToonShaderParams::default()
+        },
     }
 }
 
@@ -125,6 +142,16 @@ fn build_warning_overload(palettes: &PaletteTokens, dims: &M3eDimensions) -> Sto
         live_color: dark.warning,
         staged_color: dark.error,
         spring: dims.springs.effects_spring_critically_damped,
+        mtoon: MToonShaderParams {
+            pipeline: ShaderPipelineMode::Unlit,
+            shade_toony: UnitFloat::clamped(0.95),
+            shade_shift: SignedUnitFloat::clamped(0.15),
+            rim_intensity: UnitFloat::clamped(0.92),
+            rim_fresnel_power: UnitFloat::clamped(0.90),
+            rim_lift: UnitFloat::clamped(0.45),
+            outline_width: UnitFloat::clamped(0.40),
+            emissive_multiplier: 2.4,
+        },
     }
 }
 
@@ -169,8 +196,11 @@ mod tests {
             StudioRoute::Ambiance(AmbianceSubView::CielabLighting)
         );
         assert!(staged.orbital_direction.azimuth_rad < 0.0);
+        assert!(staged.mtoon.shade_shift.get() < 0.0);
 
         assert_eq!(osc.fps, 120);
+        assert!(osc.mtoon.rim_intensity.get() > 0.8);
+        assert!(osc.mtoon.emissive_multiplier > 1.1);
         assert_eq!(
             osc.shell.route,
             StudioRoute::Face(FaceSubView::CameraThresholds)

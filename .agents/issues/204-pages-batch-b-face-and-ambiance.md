@@ -2,7 +2,7 @@
 
 - **Milestone**: [`E2-gui-split-stage-mvp.md`](../milestones/E2-gui-split-stage-mvp.md)
 - **Stage / Phase**: Étape 2 — Phase 2.4
-- **Status**: `OPEN`
+- **Status**: `DONE`
 - **Skills**: `vstrem-4planes`, `tdd-mutants-100`, `wcag-audit-patterns`, `garde-fou`
 
 ## Goal
@@ -17,5 +17,5 @@ Assembler les écrans déclaratifs 06 à 11 en sandbox :
 
 ## Acceptance Criteria
 
-- [ ] Réutilisation intégrale de `SliderMolecule` (`GhostThresholdComparator`), `CielabRadialColorPicker`, `OrbitalDirectionSphere` et `SpringSpeedCurveEditor`.
-- [ ] `mise exec -- task check` et `cargo mutants` 100% verts.
+- [x] Réutilisation intégrale de `SliderMolecule` (`GhostThresholdComparator`), `CielabRadialColorPicker`, `OrbitalDirectionSphere` et `SpringSpeedCurveEditor`.
+- [x] `mise exec -- task check` et `cargo mutants` 100% verts.

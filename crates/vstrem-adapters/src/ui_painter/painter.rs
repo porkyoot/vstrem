@@ -3,8 +3,10 @@
 use egui::{Rect, Ui};
 use vstrem_ui_layout as layout;
 
-use super::box_painter;
-use super::events::PaintFrame;
+use super::box_painter::{GhostDrawCtx, draw_styled_box, maybe_draw_ghost_wave, to_color32};
+use super::events::{PaintFrame, UiInteractionEvent};
+use super::painter_interact::interact_standard_control;
+use super::sdf_shaders::SdfShaderKind;
 
 fn bounds_to_rect(b: &layout::ControlBounds, origin: egui::Pos2) -> Rect {
     Rect::from_min_size(
@@ -13,10 +15,7 @@ fn bounds_to_rect(b: &layout::ControlBounds, origin: egui::Pos2) -> Rect {
     )
 }
 
-fn find_sdf_kind(
-    node: &layout::LayoutNode,
-    target: layout::WidgetId,
-) -> Option<super::sdf_shaders::SdfShaderKind> {
+fn find_sdf_kind(node: &layout::LayoutNode, target: layout::WidgetId) -> Option<SdfShaderKind> {
     match node {
         layout::LayoutNode::Container { children, .. }
         | layout::LayoutNode::Box { children, .. } => {
@@ -26,13 +25,13 @@ fn find_sdf_kind(
             card.children.iter().find_map(|c| find_sdf_kind(c, target))
         }
         layout::LayoutNode::CielabRadialColorPicker(p) if p.id == target => {
-            Some(super::sdf_shaders::SdfShaderKind::CielabRadialPicker)
+            Some(SdfShaderKind::CielabRadialPicker)
         }
         layout::LayoutNode::OrbitalDirectionSphere(o) if o.id == target => {
-            Some(super::sdf_shaders::SdfShaderKind::OrbitalDirectionSphere)
+            Some(SdfShaderKind::OrbitalDirectionSphere)
         }
         layout::LayoutNode::SpringSpeedCurveEditor(c) if c.id == target => {
-            Some(super::sdf_shaders::SdfShaderKind::SpringSpeedCurve)
+            Some(SdfShaderKind::SpringSpeedCurve)
         }
         _ => None,
     }
@@ -40,7 +39,7 @@ fn find_sdf_kind(
 
 fn paint_surfaces(painter: &egui::Painter, origin: egui::Pos2, frame: &PaintFrame<'_>) {
     let palette = &frame.styled.theme.palette;
-    let outline = box_painter::to_color32(
+    let outline = to_color32(
         vstrem_ui_theme::ThemeColor::from_lab(palette.outline_variant),
         0.8,
     );
@@ -56,7 +55,7 @@ fn paint_surfaces(painter: &egui::Painter, origin: egui::Pos2, frame: &PaintFram
         painter.rect(
             rect,
             r,
-            box_painter::to_color32(style.background, style.opacity),
+            to_color32(style.background, style.opacity),
             egui::Stroke::new(1.0, outline),
             egui::StrokeKind::Inside,
         );
@@ -77,39 +76,14 @@ fn paint_control(
     {
         tracing::trace!(id = ctrl.id.0, "painted_expressive_widget");
     } else if let Some(style) = frame.styled.styles.get(&ctrl.id) {
-        box_painter::draw_styled_box(painter, rect, style, frame.localizer.get(ctrl.label));
-        let ctx = box_painter::GhostDrawCtx {
+        draw_styled_box(painter, rect, style, frame.localizer.get(ctrl.label));
+        let ctx = GhostDrawCtx {
             node: frame.root,
             target: ctrl.id,
             styled: frame.styled,
         };
-        box_painter::maybe_draw_ghost_wave(painter, rect, &ctx);
+        maybe_draw_ghost_wave(painter, rect, &ctx);
     }
-}
-
-fn interact_standard_control(
-    ui: &Ui,
-    rect: Rect,
-    ctrl: &layout::ControlBounds,
-    scroll_y: f32,
-) -> Option<super::events::UiInteractionEvent> {
-    let resp = ui.interact(
-        rect,
-        ui.make_persistent_id(egui::IdSalt::new(ctrl.id.0)),
-        egui::Sense::click(),
-    );
-    if resp.clicked() {
-        return Some(super::events::UiInteractionEvent::Clicked(
-            ctrl.id, ctrl.label,
-        ));
-    }
-    if resp.hovered() && scroll_y.abs() > 0.1 {
-        return Some(super::events::UiInteractionEvent::Scrolled(
-            ctrl.id,
-            scroll_y * 0.002,
-        ));
-    }
-    None
 }
 
 /// Paints a solved `LayoutNode` tree into an arbitrary `ui` region at `origin` and returns captured events.
@@ -117,9 +91,8 @@ pub fn paint_styled_region(
     ui: &mut Ui,
     origin: egui::Pos2,
     frame: &PaintFrame<'_>,
-) -> Vec<super::events::UiInteractionEvent> {
+) -> Vec<UiInteractionEvent> {
     let mut events = Vec::new();
-    let scroll_y = ui.input(|i| i.smooth_scroll_delta.y);
     paint_surfaces(ui.painter(), origin, frame);
     for ctrl in &frame.solved.controls {
         let rect = bounds_to_rect(ctrl, origin);
@@ -131,7 +104,7 @@ pub fn paint_styled_region(
             }
             continue;
         }
-        if let Some(ev) = interact_standard_control(ui, rect, ctrl, scroll_y) {
+        if let Some(ev) = interact_standard_control(ui, rect, ctrl, frame) {
             events.push(ev);
         }
         paint_control(ui.painter(), rect, ctrl, frame);
@@ -141,7 +114,7 @@ pub fn paint_styled_region(
 
 /// Paints a solved `LayoutNode` tree and its `StyledTree` onto `ui`.
 pub fn paint_styled_tree(ui: &mut Ui, frame: &PaintFrame<'_>) {
-    let canvas_bg = box_painter::to_color32(frame.styled.canvas_color(), 1.0);
+    let canvas_bg = to_color32(frame.styled.canvas_color(), 1.0);
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(canvas_bg))
         .show(ui, |ui| {

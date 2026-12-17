@@ -59,13 +59,13 @@ struct RailSlot {
 
 fn paint_rail_fab(painter: &egui::Painter, rect: Rect, live: bool, p: &ThemePalette) {
     let fab = Rect::from_center_size(
-        Pos2::new(rect.center().x, rect.min.y + 34.0),
-        Vec2::splat(48.0),
+        Pos2::new(rect.center().x, rect.min.y + 24.0),
+        Vec2::splat(36.0),
     );
     let (bg, fg) = if live {
-        (p.primary, p.on_primary)
+        (p.secondary, p.on_secondary)
     } else {
-        (p.tertiary_container, p.on_tertiary_container)
+        (p.surface_container_high, p.on_surface_variant)
     };
     painter.rect_filled(
         fab,
@@ -151,9 +151,9 @@ pub fn paint_nav_rail(
     );
     paint_rail_fab(painter, rect, rail.shell.virtual_camera_enabled, p);
     let active_dest = rail.shell.route.destination();
-    let step_h = ((rect.height() - 72.0) / 6.0).max(40.0);
+    let step_h = ((rect.height() - 104.0) / 6.0).max(36.0);
     for (idx, dest) in RAIL_DESTS.iter().enumerate() {
-        let cy = f32::from(u16::try_from(idx).unwrap_or(0)).mul_add(step_h, rect.min.y + 82.0);
+        let cy = f32::from(u16::try_from(idx).unwrap_or(0)).mul_add(step_h, rect.min.y + 68.0);
         let slot = RailSlot {
             rect,
             cy,
@@ -161,6 +161,13 @@ pub fn paint_nav_rail(
         };
         paint_rail_dest(painter, slot, dest, frame);
     }
+    let theme_center = Pos2::new(rect.center().x, rect.max.y - 18.0);
+    draw_vector_icon(
+        painter,
+        theme_center,
+        IconGlyph::ThemeMode,
+        to_color32(ThemeColor::from_lab(p.on_surface_variant), 1.0),
+    );
 }
 
 #[cfg(test)]
