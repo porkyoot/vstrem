@@ -10,15 +10,8 @@ struct GhostWave {
     pub threshold: f32,
 }
 
-fn f32_to_u8(val: f32) -> u8 {
-    let clamped = val.clamp(0.0, 255.0);
-    (0_u8..=255)
-        .find(|&b| f32::from(b) >= clamped - 0.5)
-        .unwrap_or(255)
-}
-
 pub fn to_color32(color: ThemeColor, opacity: f32) -> egui::Color32 {
-    let a = f32_to_u8(opacity.clamp(0.0, 1.0) * 255.0);
+    let a = vstrem_tokens::f32_to_u8_round(opacity.clamp(0.0, 1.0) * 255.0);
     let [r, g, b, alpha] = color.to_srgba8(a);
     egui::Color32::from_rgba_unmultiplied(r, g, b, alpha)
 }
@@ -74,7 +67,7 @@ pub fn draw_styled_box(
     style: &ResolvedWidgetStyle,
     label: &str,
 ) {
-    let rounding = egui::CornerRadius::same(f32_to_u8(style.corner_radius_px));
+    let rounding = egui::CornerRadius::same(vstrem_tokens::f32_to_u8_round(style.corner_radius_px));
     let fill = to_color32(style.background, style.opacity);
     let stroke = style.border.map_or(egui::Stroke::NONE, |b| {
         egui::Stroke::new(1.0, to_color32(b, style.opacity))
@@ -104,17 +97,17 @@ pub fn draw_styled_box(
 
 #[cfg(test)]
 mod tests {
-    use vstrem_tokens::LabColor;
+    use vstrem_tokens::{LabColor, f32_to_u8_round};
 
-    use super::{f32_to_u8, to_color32};
+    use super::to_color32;
     use vstrem_ui_theme::ThemeColor;
 
     #[test]
     fn converts_lab_and_clamps_u8_cleanly() -> Result<(), vstrem_tokens::TokenError> {
-        assert_eq!(f32_to_u8(-5.0), 0);
-        assert_eq!(f32_to_u8(300.0), 255);
+        assert_eq!(f32_to_u8_round(-5.0), 0);
+        assert_eq!(f32_to_u8_round(300.0), 255);
         let c = to_color32(ThemeColor::from_lab(LabColor::new(50.0, 0.0, 0.0)?), 0.5);
-        assert_eq!(c.a(), 127);
+        assert_eq!(c.a(), 128);
         Ok(())
     }
 }

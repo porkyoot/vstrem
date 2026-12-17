@@ -4,6 +4,7 @@ mod dimensions;
 mod error;
 mod lab;
 mod motion_framing;
+mod numeric;
 mod palette_tokens;
 mod scales;
 mod telemetry_tokens;
@@ -15,6 +16,10 @@ pub use dimensions::{DensityScale, DensityTokens, M3eDimensions};
 pub use error::TokenError;
 pub use lab::{LabColor, LinearSrgb, Srgb8, delta_e};
 pub use motion_framing::{AspectRatioSpec, AspectRatioTokens, SpringSpec, SpringTokens};
+pub use numeric::{
+    f32_to_u8_round, f32_to_u32_round_clamped, f32_to_u32_trunc, f32_to_usize_round_clamped,
+    f64_to_f32,
+};
 pub use palette_tokens::PaletteTokens;
 pub use scales::{RadiiScale, SpacingScale, SplitStageProportions};
 pub use telemetry_tokens::TelemetryTokens;

@@ -211,13 +211,11 @@ const fn drag_delta_to_event(mode: DragMode, dx: f32, dy: f32) -> Option<AppEven
     }
 }
 
-fn f64_delta_to_f32(delta: f64) -> f32 {
+const fn f64_delta_to_f32(delta: f64) -> f32 {
     if !delta.is_finite() {
         return 0.0;
     }
-    format!("{:.3}", delta.clamp(-2000.0, 2000.0))
-        .parse::<f32>()
-        .unwrap_or(0.0)
+    vstrem_tokens::f64_to_f32(delta.clamp(-2000.0, 2000.0))
 }
 
 #[cfg(test)]

@@ -156,9 +156,7 @@ fn parse_vmc_blendshape(name: &str) -> Option<ArkitBlendshape> {
         "ou" | "u" | "mouthfunnel" => Some(ArkitBlendshape::MouthFunnel),
         "ee" | "e" | "mouthstretchleft" => Some(ArkitBlendshape::MouthStretchLeft),
         "oh" | "o" | "mouthpucker" => Some(ArkitBlendshape::MouthPucker),
-        other => ArkitBlendshape::ALL
-            .into_iter()
-            .find(|shape| format!("{shape:?}").to_ascii_lowercase() == other),
+        other => ArkitBlendshape::from_name_ignore_ascii_case(other),
     }
 }
 

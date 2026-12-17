@@ -1,103 +1,199 @@
-//! Pure privacy-scrubbing sanitizer for exported telemetry logs (`screen-14`).
+//! Pure privacy-scrubbing and ANSI/control-character sanitizer for exported telemetry logs.
 
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-const SECRET_KEYS: &[&str] = &["token=", "secret=", "password=", "passwd=", "api_key="];
+use crate::scrub_ansi::strip_ansi_and_controls;
 
-/// Redacts `/home/<user>`, IPv4/IPv6 addresses, and secret credentials from log text.
+const SECRET_KEYS: &[&str] = &["token=", "secret=", "password=", "passwd=", "api_key="];
+const USER_PATH_PREFIXES: &[(&str, &str)] = &[
+    ("/home/", "/home/<user>"),
+    ("/Users/", "/Users/<user>"),
+    ("/run/user/", "/run/user/<uid>"),
+];
+
+struct UserPathMatch {
+    idx: usize,
+    prefix_len: usize,
+    replacement: &'static str,
+}
+
+/// Sanitizes ANSI/CSI/OSC escape sequences, control characters, user paths, IPs, and secrets.
 #[must_use]
 pub fn scrub_sensitive_log_text(input: &str) -> String {
-    let mut out = String::with_capacity(input.len());
-    for (idx, line) in input.split('\n').enumerate() {
-        if idx > 0 {
-            out.push('\n');
-        }
-        scrub_line(line, &mut out);
-    }
-    out
+    let clean = strip_ansi_and_controls(input);
+    let paths_scrubbed = scrub_user_paths(&clean);
+    let secrets_scrubbed = scrub_secrets(&paths_scrubbed);
+    scrub_ips(&secrets_scrubbed)
 }
 
-fn scrub_line(line: &str, out: &mut String) {
-    let mut tokens = line.split(' ').peekable();
-    let mut first = true;
-    let mut redact_next = false;
-    while let Some(tok) = tokens.next() {
-        if !first {
-            out.push(' ');
-        }
-        first = false;
-        if redact_next {
-            out.push_str("<redacted>");
-            redact_next = false;
-            continue;
-        }
-        if tok.eq_ignore_ascii_case("Bearer") && tokens.peek().is_some() {
-            out.push_str(tok);
-            redact_next = true;
-            continue;
-        }
-        out.push_str(&scrub_token(tok));
-    }
+const fn is_value_delimiter(c: char) -> bool {
+    matches!(
+        c,
+        ' ' | '\t' | '\n' | ',' | ';' | ')' | ']' | '}' | '"' | '\'' | '=' | '<' | '>'
+    )
 }
 
-fn scrub_token(tok: &str) -> String {
-    if let Some(redacted) = scrub_secret_kv(tok) {
-        return redacted;
-    }
-    let scrubbed_home = scrub_home_paths(tok);
-    scrub_ip_in_token(&scrubbed_home)
-}
-
-fn scrub_secret_kv(tok: &str) -> Option<String> {
-    let lower = tok.to_ascii_lowercase();
-    for key in SECRET_KEYS {
-        if let Some(pos) = lower.find(key) {
-            let prefix_end = pos + key.len();
-            return Some(format!("{}<redacted>", &tok[..prefix_end]));
-        }
-    }
-    None
-}
-
-fn scrub_home_paths(tok: &str) -> String {
-    let mut result = String::with_capacity(tok.len());
-    let mut rest = tok;
-    while let Some(idx) = rest.find("/home/") {
-        result.push_str(&rest[..idx]);
-        result.push_str("/home/<user>");
-        let after = &rest[idx + "/home/".len()..];
-        let user_len = after
-            .find(['/', ':', ',', ')', ']', '"', '\''])
+fn scrub_user_paths(input: &str) -> String {
+    let mut result = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some(found) = find_next_user_path(rest) {
+        result.push_str(&rest[..found.idx]);
+        result.push_str(found.replacement);
+        let after = &rest[found.idx + found.prefix_len..];
+        let seg_len = after
+            .find(|c: char| c == '/' || c == ':' || is_value_delimiter(c))
             .unwrap_or(after.len());
-        rest = &after[user_len..];
+        rest = &after[seg_len..];
     }
     result.push_str(rest);
     result
 }
 
-fn scrub_ip_in_token(tok: &str) -> String {
-    let trimmed_end = tok.trim_end_matches([',', ';', ')', '"', '\'']);
-    let suffix = &tok[trimmed_end.len()..];
-    let core = trimmed_end;
-    if let Some(replaced) = try_scrub_bracketed_ipv6(core) {
-        return format!("{replaced}{suffix}");
+fn find_next_user_path(s: &str) -> Option<UserPathMatch> {
+    USER_PATH_PREFIXES
+        .iter()
+        .filter_map(|&(prefix, replacement)| {
+            s.find(prefix).map(|idx| UserPathMatch {
+                idx,
+                prefix_len: prefix.len(),
+                replacement,
+            })
+        })
+        .min_by_key(|m| m.idx)
+}
+
+fn scrub_secrets(input: &str) -> String {
+    let after_kv = scrub_secret_kvs(input);
+    scrub_bearer_tokens(&after_kv)
+}
+
+fn scrub_secret_kvs(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some((idx, key_len)) = find_next_secret_kv(rest) {
+        let prefix_end = idx + key_len;
+        out.push_str(&rest[..prefix_end]);
+        let after = &rest[prefix_end..];
+        let after_quote = if after.starts_with('"') || after.starts_with('\'') {
+            out.push_str(&after[..1]);
+            &after[1..]
+        } else {
+            after
+        };
+        out.push_str("<redacted>");
+        let val_len = after_quote
+            .find(is_value_delimiter)
+            .unwrap_or(after_quote.len());
+        rest = &after_quote[val_len..];
     }
-    if core.parse::<Ipv6Addr>().is_ok() {
-        return format!("<ipv6>{suffix}");
+    out.push_str(rest);
+    out
+}
+
+fn find_next_secret_kv(s: &str) -> Option<(usize, usize)> {
+    let lower = s.to_ascii_lowercase();
+    SECRET_KEYS
+        .iter()
+        .filter_map(|key| lower.find(key).map(|idx| (idx, key.len())))
+        .min_by_key(|&(idx, _)| idx)
+}
+
+fn scrub_bearer_tokens(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some(idx) = find_bearer_prefix(rest) {
+        let after_bearer = &rest[idx + "bearer".len()..];
+        let ws_len = after_bearer
+            .find(|c: char| c != ' ' && c != '\t')
+            .unwrap_or(after_bearer.len());
+        let token_start = &after_bearer[ws_len..];
+        let tok_len = token_start
+            .find(is_value_delimiter)
+            .unwrap_or(token_start.len());
+        if ws_len == 0 || tok_len == 0 {
+            out.push_str(&rest[..idx + "bearer".len() + ws_len]);
+            rest = token_start;
+            continue;
+        }
+        out.push_str(&rest[..idx + "bearer".len() + ws_len]);
+        out.push_str("<redacted>");
+        rest = &token_start[tok_len..];
     }
+    out.push_str(rest);
+    out
+}
+
+fn find_bearer_prefix(s: &str) -> Option<usize> {
+    let lower = s.to_ascii_lowercase();
+    let mut offset = 0;
+    while let Some(pos) = lower[offset..].find("bearer") {
+        let abs = offset + pos;
+        let prev_ok = abs == 0
+            || !s[..abs]
+                .chars()
+                .next_back()
+                .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_');
+        if prev_ok {
+            return Some(abs);
+        }
+        offset = abs + "bearer".len();
+    }
+    None
+}
+
+const fn is_ip_delimiter(c: char) -> bool {
+    matches!(
+        c,
+        ' ' | '\t' | '\n' | ',' | ';' | '(' | ')' | '{' | '}' | '"' | '\'' | '=' | '<' | '>'
+    )
+}
+
+fn scrub_ips(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut start = 0;
+    for (idx, ch) in input.char_indices() {
+        if is_ip_delimiter(ch) {
+            if idx > start {
+                scrub_ip_span(&input[start..idx], &mut out);
+            }
+            out.push(ch);
+            start = idx + ch.len_utf8();
+        }
+    }
+    if start < input.len() {
+        scrub_ip_span(&input[start..], &mut out);
+    }
+    out
+}
+
+fn scrub_ip_span(span: &str, out: &mut String) {
+    if let Some(replaced) = try_scrub_bracketed_ipv6(span) {
+        out.push_str(&replaced);
+        return;
+    }
+    if span.parse::<Ipv6Addr>().is_ok() {
+        out.push_str("<ipv6>");
+        return;
+    }
+    let (core, trailing_colon) = span.strip_suffix(':').map_or((span, ""), |s| (s, ":"));
     if let Some((host, port)) = split_host_port(core)
         && host.parse::<Ipv4Addr>().is_ok()
     {
-        return format!("<ip>:{port}{suffix}");
+        out.push_str("<ip>:");
+        out.push_str(port);
+        out.push_str(trailing_colon);
+        return;
     }
     if core.parse::<Ipv4Addr>().is_ok() {
-        return format!("<ip>{suffix}");
+        out.push_str("<ip>");
+        out.push_str(trailing_colon);
+        return;
     }
-    tok.to_owned()
+    out.push_str(span);
 }
 
-fn try_scrub_bracketed_ipv6(core: &str) -> Option<String> {
-    let rest = core.strip_prefix('[')?;
+fn try_scrub_bracketed_ipv6(span: &str) -> Option<String> {
+    let rest = span.strip_prefix('[')?;
     let close = rest.find(']')?;
     let inner = &rest[..close];
     if inner.parse::<Ipv6Addr>().is_ok() {
@@ -121,37 +217,31 @@ mod tests {
     use super::scrub_sensitive_log_text;
 
     #[test]
-    fn scrubs_home_paths_ipv4_ipv6_and_secrets() {
-        let raw = "2026-12-17 INFO loading /home/alice/models/avatar.vrm from 192.168.1.42:9000 and [::1]:7842\n\
-                   WARN peer fe80::1ff:fe23:4567:890a sent token=supersecret123 Bearer abc.def.ghi";
+    fn scrubs_ansi_paths_ips_json_and_secrets() {
+        let raw = "\x1b]52;c;YWJj\x07\x1b[31m2026-12-17\x1b[0m INFO \
+                   loading /home/alice/models/avatar.vrm /Users/bob/a /run/user/1000/sock \
+                   peer=\"192.168.1.42:9000\" {\"ip\":\"fe80::1\"} [::1]:7842\n\
+                   WARN token=\"supersecret123\" Bearer abc.def.ghi\x00\x7f";
         let scrubbed = scrub_sensitive_log_text(raw);
+        assert!(!scrubbed.contains('\x1b'));
+        assert!(!scrubbed.contains("52;c;YWJj"));
         assert!(scrubbed.contains("/home/<user>/models/avatar.vrm"));
-        assert!(!scrubbed.contains("alice"));
-        assert!(scrubbed.contains("<ip>:9000"));
-        assert!(!scrubbed.contains("192.168.1.42"));
+        assert!(scrubbed.contains("/Users/<user>/a"));
+        assert!(scrubbed.contains("/run/user/<uid>/sock"));
+        assert!(scrubbed.contains("peer=\"<ip>:9000\""));
+        assert!(scrubbed.contains("{\"ip\":\"<ipv6>\"}"));
         assert!(scrubbed.contains("[<ipv6>]:7842"));
-        assert!(scrubbed.contains("<ipv6>"));
-        assert!(!scrubbed.contains("fe80::1ff:fe23:4567:890a"));
-        assert!(scrubbed.contains("token=<redacted>"));
-        assert!(!scrubbed.contains("supersecret123"));
+        assert!(scrubbed.contains("token=\"<redacted>\""));
         assert!(scrubbed.contains("Bearer <redacted>"));
-        assert!(!scrubbed.contains("abc.def.ghi"));
     }
 
     #[test]
-    fn preserves_non_sensitive_versions_and_bare_home() {
-        let raw = "vstrem v0.1.0 osc=ok /home/bob";
-        let scrubbed = scrub_sensitive_log_text(raw);
-        assert_eq!(scrubbed, "vstrem v0.1.0 osc=ok /home/<user>");
-    }
-
-    #[test]
-    fn handles_trailing_punctuation_multiline_and_plain_ipv4() {
-        let raw = "line1 10.0.0.5,\nline2 api_key=xyz999;\nline3 192.168.1.1:";
+    fn preserves_non_sensitive_versions_and_punctuation() {
+        let raw = "vstrem v0.1.0 osc=ok\nline2 api_key=xyz999;\nline3 192.168.1.1:";
         let scrubbed = scrub_sensitive_log_text(raw);
         assert_eq!(
             scrubbed,
-            "line1 <ip>,\nline2 api_key=<redacted>\nline3 192.168.1.1:"
+            "vstrem v0.1.0 osc=ok\nline2 api_key=<redacted>;\nline3 <ip>:"
         );
     }
 }

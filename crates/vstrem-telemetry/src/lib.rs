@@ -10,6 +10,7 @@ mod metrics_ring;
 mod palette;
 mod pipeline;
 mod scrub;
+mod scrub_ansi;
 mod widget;
 
 pub use config::{OutputMode, TelemetryConfig};

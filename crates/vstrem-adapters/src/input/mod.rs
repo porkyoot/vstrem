@@ -11,7 +11,7 @@ pub mod webcam;
 
 pub use self::evdev_rig::{EvdevZoneAdapter, classify_key_code, classify_mouse_button};
 pub use self::gamepad::{GamepadAdapter, RawGamepadInput, build_gamepad_snapshot};
-pub use self::osc_udp::run_osc_udp_listener;
+pub use self::osc_udp::{run_osc_udp_listener, run_osc_udp_listener_on};
 pub use self::osc_vmc::{
     DEFAULT_OSC_PORT, decode_osc_packet, decode_vmc_bytes, decode_vmc_message, decode_vmc_packet,
     decode_vrcft_and_vmc_packet,

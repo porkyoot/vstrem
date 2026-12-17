@@ -2,6 +2,7 @@
 
 mod app;
 mod arkit;
+mod arkit_names;
 mod camera;
 mod environment;
 mod error;

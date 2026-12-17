@@ -5414,6 +5414,7 @@ dependencies = [
  "vstrem-core",
  "vstrem-domain",
  "vstrem-telemetry",
+ "vstrem-tokens",
  "zune-jpeg",
 ]
 
@@ -5460,6 +5461,7 @@ name = "vstrem-telemetry"
 version = "0.1.0"
 dependencies = [
  "crossterm",
+ "proptest",
  "ratatui",
  "thiserror 2.0.21",
  "tracing",

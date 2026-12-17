@@ -20,8 +20,8 @@ fn paint_checkerboard(painter: &egui::Painter, rect: Rect, frame: &PaintFrame<'_
     let clipped = painter.with_clip_rect(rect);
     let cols = (rect.width() / tile).ceil().max(1.0);
     let rows = (rect.height() / tile).ceil().max(1.0);
-    let max_c = format!("{cols:.0}").parse::<usize>().unwrap_or(16).min(32);
-    let max_r = format!("{rows:.0}").parse::<usize>().unwrap_or(12).min(24);
+    let max_c = vstrem_tokens::f32_to_usize_round_clamped(cols, 32).max(1);
+    let max_r = vstrem_tokens::f32_to_usize_round_clamped(rows, 24).max(1);
     for r in 0..max_r {
         for c in 0..max_c {
             if (r + c) % 2 == 1 {

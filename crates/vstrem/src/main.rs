@@ -38,6 +38,9 @@ struct VstremArgs {
     /// Override the Unix IPC socket path.
     #[arg(long)]
     socket: Option<PathBuf>,
+    /// IP address to bind for incoming OSC/VMC UDP packets.
+    #[arg(long, default_value = "127.0.0.1")]
+    osc_bind: std::net::IpAddr,
     /// UDP port for incoming OSC/VMC tracking packets.
     #[arg(long, default_value_t = DEFAULT_OSC_PORT)]
     osc_port: u16,
@@ -113,6 +116,7 @@ fn main() -> ExitCode {
     let runtime_cfg = RuntimeConfig {
         socket_path: args.socket.unwrap_or_else(default_socket_path),
         avatar_path: args.avatar,
+        osc_bind: args.osc_bind,
         osc_port: args.osc_port,
         width: args.width,
         height: args.height,

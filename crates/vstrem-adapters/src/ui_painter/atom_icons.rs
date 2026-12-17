@@ -83,9 +83,7 @@ pub fn draw_focus_halo(
 pub fn corner_radius_for(rect: Rect, style: &ResolvedWidgetStyle) -> CornerRadius {
     let max_r = (rect.height() * 0.5).min(255.0);
     let r = style.corner_radius_px.min(max_r);
-    let b = (0_u8..=255)
-        .find(|&v| f32::from(v) >= r - 0.5)
-        .unwrap_or(28);
+    let b = vstrem_tokens::f32_to_u8_round(r.max(0.0));
     CornerRadius::same(b)
 }
 

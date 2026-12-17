@@ -1,20 +1,22 @@
 //! Full Stage 1.4 imperative runtime combining IPC, OSC UDP, peripherals, `wgpu`, and `PipeWire`.
 
+use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use tokio::net::UnixListener;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{Semaphore, mpsc, watch};
 use vstrem_adapters::{
     EvdevZoneAdapter, GamepadAdapter, PipeWireConfig, PipeWireVideoSink, RenderConfig,
-    ScreenColorSampler, VrmRenderer, run_osc_udp_listener,
+    ScreenColorSampler, VrmRenderer, run_osc_udp_listener_on,
 };
 use vstrem_domain::{AppEvent, AvatarAssetPath};
 use vstrem_telemetry::TelemetryReloadHandle;
 
 use crate::actor::HeadlessActor;
-use crate::server::{cleanup_socket_path, handle_shared_ipc_stream, prepare_socket_path};
+use crate::server::{
+    MAX_CONCURRENT_IPC_CLIENTS, bind_unix_listener, cleanup_socket_path, spawn_ipc_connection,
+};
 
 const TICK_INTERVAL_MS: u64 = 16;
 const TICK_DT_S: f32 = 0.016;
@@ -26,6 +28,8 @@ pub struct RuntimeConfig {
     pub socket_path: PathBuf,
     /// Optional `.vrm` avatar path loaded immediately at startup.
     pub avatar_path: Option<PathBuf>,
+    /// IP address to bind for OSC/VMC UDP packets (default `127.0.0.1`).
+    pub osc_bind: IpAddr,
     /// UDP port for OSC/VMC tracking packets (default `39539`).
     pub osc_port: u16,
     /// Offscreen render width in pixels.
@@ -51,9 +55,9 @@ pub async fn run_runtime_loop(
     if let Some(avatar_path) = &config.avatar_path {
         preload_avatar(&actor, avatar_path);
     }
-    prepare_socket_path(&config.socket_path)?;
-    let listener = UnixListener::bind(&config.socket_path)?;
-    let mut osc_rx = spawn_osc_listener(config.osc_port, shutdown.clone());
+    let listener = bind_unix_listener(&config.socket_path)?;
+    let ipc_semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT_IPC_CLIENTS));
+    let mut osc_rx = spawn_osc_listener(config.osc_bind, config.osc_port, shutdown.clone());
     let mut headless_gpu = init_optional_gpu(&config, &actor).await;
     let mut inputs = InputAdapters::open();
     let mut ticker = tokio::time::interval(Duration::from_millis(TICK_INTERVAL_MS));
@@ -65,7 +69,7 @@ pub async fn run_runtime_loop(
             Some(ev) = external_rx.recv() => apply_to_actor(&actor, ev, false),
             accept_res = listener.accept() => {
                 if let Ok((stream, _)) = accept_res {
-                    handle_shared_ipc_stream(&actor, stream).await;
+                    spawn_ipc_connection(&actor, &ipc_semaphore, stream);
                 }
             }
             changed = shutdown.changed() => {
@@ -108,10 +112,14 @@ impl InputAdapters {
     }
 }
 
-fn spawn_osc_listener(port: u16, shutdown: watch::Receiver<bool>) -> mpsc::Receiver<AppEvent> {
+fn spawn_osc_listener(
+    bind_ip: IpAddr,
+    port: u16,
+    shutdown: watch::Receiver<bool>,
+) -> mpsc::Receiver<AppEvent> {
     let (osc_tx, osc_rx) = mpsc::channel::<AppEvent>(128);
     tokio::spawn(async move {
-        if let Err(err) = run_osc_udp_listener(port, osc_tx, shutdown).await {
+        if let Err(err) = run_osc_udp_listener_on(bind_ip, port, osc_tx, shutdown).await {
             tracing::warn!(error = %err, "osc_udp_listener_failed");
         }
     });

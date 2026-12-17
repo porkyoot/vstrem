@@ -82,7 +82,7 @@ pub fn format_frame_sparkline(ring: &FrameMetricsRing, max_bars: usize) -> Strin
         .iter()
         .map(|&ms| {
             let norm = (ms / 33.3).clamp(0.0, 1.0);
-            let idx = format!("{:.0}", norm * 7.0).parse::<usize>().unwrap_or(7);
+            let idx = vstrem_tokens::f32_to_usize_round_clamped(norm * 7.0, 7);
             SPARK_BARS.get(idx).copied().unwrap_or('█')
         })
         .collect()

@@ -91,12 +91,8 @@ fn arkit_weight(expression: &ExpressionState, shape: ArkitBlendshape) -> f32 {
 }
 
 fn lookup_arkit_by_name(expression: &ExpressionState, lower: &str) -> f32 {
-    for shape in ArkitBlendshape::ALL {
-        if format!("{shape:?}").to_ascii_lowercase() == lower {
-            return arkit_weight(expression, shape);
-        }
-    }
-    0.0
+    ArkitBlendshape::from_name_ignore_ascii_case(lower)
+        .map_or(0.0, |shape| arkit_weight(expression, shape))
 }
 
 pub(super) fn preset_override(

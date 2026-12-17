@@ -73,9 +73,7 @@ pub fn decode_vrcft_v2_message(addr: &str, msg: &OscMessage) -> Option<AppEvent>
     if let Some(param) = parse_vrcft_v2_param(param_name) {
         return Some(AppEvent::SetVrcftParam { param, value: raw });
     }
-    let shape = ArkitBlendshape::ALL
-        .into_iter()
-        .find(|s| format!("{s:?}") == param_name)?;
+    let shape = ArkitBlendshape::from_name_ignore_ascii_case(param_name)?;
     Some(AppEvent::SetBlendshape {
         shape,
         weight: UnitFloat::clamped(raw),

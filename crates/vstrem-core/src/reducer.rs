@@ -61,17 +61,7 @@ pub fn reduce(state: &AppState, event: AppEvent) -> (AppState, SmallVec<[AppEffe
 }
 
 fn seconds_to_ms_u32(seconds: f32) -> u32 {
-    let mut rem = (seconds.clamp(0.0, 60.0) * 1000.0).round();
-    let mut result: u32 = 0;
-    for shift in (0..16).rev() {
-        let bit = 1_u16 << shift;
-        let unit_ms = f32::from(bit);
-        if rem >= unit_ms {
-            rem -= unit_ms;
-            result += u32::from(bit);
-        }
-    }
-    result
+    vstrem_tokens::f32_to_u32_round_clamped(seconds.clamp(0.0, 60.0) * 1000.0, 60_000)
 }
 
 fn reduce_tick(state: &mut AppState, dt: DeltaTime) {

@@ -28,8 +28,10 @@ pub fn encode_vmc_frame(frame: &TrackedFaceFrame) -> Vec<OscPacket> {
         frame.right_eye_rotation,
     ));
     for shape in ArkitBlendshape::ALL {
-        let name = format!("{shape:?}");
-        packets.push(blend_val_packet(&name, frame.blendshape(shape).get()));
+        packets.push(blend_val_packet(
+            shape.as_arkit_name(),
+            frame.blendshape(shape).get(),
+        ));
     }
     packets.push(OscPacket::Message(OscMessage {
         addr: "/VMC/Ext/Blend/Apply".to_owned(),

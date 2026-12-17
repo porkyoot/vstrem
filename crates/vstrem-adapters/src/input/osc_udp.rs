@@ -1,6 +1,6 @@
-//! Asynchronous UDP OSC/VMC receiver binding `0.0.0.0:<port>` (default `39539`).
+//! Asynchronous UDP OSC/VMC receiver binding `127.0.0.1:<port>` by default (`39539`).
 
-use std::net::SocketAddr;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 use tokio::net::UdpSocket;
 use tokio::sync::{mpsc, watch};
@@ -9,8 +9,8 @@ use vstrem_domain::{AppEvent, OscStatus};
 use super::osc_vmc::decode_vmc_bytes;
 use crate::error::AdapterError;
 
-/// Runs a non-blocking UDP OSC/VMC receiver loop on `port`, forwarding decoded [`AppEvent`]s
-/// over `tx` until `shutdown` transitions to `true`.
+/// Runs a non-blocking UDP OSC/VMC receiver loop on `127.0.0.1:port`, forwarding decoded
+/// [`AppEvent`]s over `tx` until `shutdown` transitions to `true`.
 ///
 /// # Errors
 ///
@@ -18,9 +18,24 @@ use crate::error::AdapterError;
 pub async fn run_osc_udp_listener(
     port: u16,
     tx: mpsc::Sender<AppEvent>,
+    shutdown: watch::Receiver<bool>,
+) -> Result<(), AdapterError> {
+    run_osc_udp_listener_on(IpAddr::V4(Ipv4Addr::LOCALHOST), port, tx, shutdown).await
+}
+
+/// Runs a non-blocking UDP OSC/VMC receiver loop on `bind_ip:port`, forwarding decoded
+/// [`AppEvent`]s over `tx` until `shutdown` transitions to `true`.
+///
+/// # Errors
+///
+/// Returns [`AdapterError::Osc`] if the UDP socket cannot be bound.
+pub async fn run_osc_udp_listener_on(
+    bind_ip: IpAddr,
+    port: u16,
+    tx: mpsc::Sender<AppEvent>,
     mut shutdown: watch::Receiver<bool>,
 ) -> Result<(), AdapterError> {
-    let bind_addr = SocketAddr::from(([0, 0, 0, 0], port));
+    let bind_addr = SocketAddr::new(bind_ip, port);
     let socket = UdpSocket::bind(bind_addr)
         .await
         .map_err(|e| AdapterError::Osc(format!("bind {bind_addr}: {e}")))?;

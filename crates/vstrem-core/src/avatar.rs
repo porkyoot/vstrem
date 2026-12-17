@@ -15,11 +15,11 @@ pub const fn request_load(path: AvatarAssetPath) -> AppEffect {
 pub fn apply_loaded(state: &mut AppState, path: AvatarAssetPath, metadata: VrmMetadata) {
     state.expression.blendshapes.clear();
     for shape in ArkitBlendshape::ALL {
-        let canonical = format!("{shape:?}");
+        let canonical = shape.as_arkit_name();
         if metadata
             .available_morphs
             .iter()
-            .any(|morph| morph.eq_ignore_ascii_case(&canonical))
+            .any(|morph| morph.eq_ignore_ascii_case(canonical))
         {
             state.expression.blendshapes.insert(shape, UnitFloat::ZERO);
         }

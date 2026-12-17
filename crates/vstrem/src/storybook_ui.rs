@@ -17,10 +17,8 @@ fn c32(color: ThemeColor) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 
-fn f32_to_u32(val: f32) -> u32 {
-    format!("{:.0}", val.clamp(320.0, 4096.0))
-        .parse::<u32>()
-        .unwrap_or(900)
+const fn f32_to_u32(val: f32) -> u32 {
+    vstrem_tokens::f32_to_u32_round_clamped(val.clamp(320.0, 4096.0), 4096)
 }
 
 fn apply_solarized_visuals(ctx: &egui::Context, theme: &ResolvedTheme) {

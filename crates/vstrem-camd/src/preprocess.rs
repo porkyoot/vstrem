@@ -176,21 +176,8 @@ fn clamp_roi(roi: Option<FaceRoi>, src_w: u32, src_h: u32) -> FaceRoi {
     }
 }
 
-fn f32_to_u32_clamped(val: f32, max_val: u32) -> u32 {
-    if !val.is_finite() || val <= 0.0 {
-        return 0;
-    }
-    let mut rem = val.round();
-    let mut acc: u32 = 0;
-    for shift in (0..16).rev() {
-        let bit = 1_u16 << shift;
-        let step = f32::from(bit);
-        if rem >= step {
-            rem -= step;
-            acc = acc.saturating_add(u32::from(bit));
-        }
-    }
-    acc.min(max_val)
+const fn f32_to_u32_clamped(val: f32, max_val: u32) -> u32 {
+    vstrem_tokens::f32_to_u32_round_clamped(val, max_val)
 }
 
 #[cfg(test)]

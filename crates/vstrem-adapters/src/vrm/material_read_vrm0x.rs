@@ -22,7 +22,8 @@ pub(super) fn as_f32(val: &Value) -> Option<f32> {
     if !f.is_finite() {
         return None;
     }
-    format!("{f:.6}").parse::<f32>().ok()
+    let out = vstrem_tokens::f64_to_f32(f);
+    out.is_finite().then_some(out)
 }
 
 /// Applies legacy VRM 0.x `materialProperties` `MToon` settings onto `props`.

@@ -150,7 +150,7 @@ tasks:
   visual:stitch:
     desc: "Render cached 1600x1000 Playwright references + DOM landmarks for all Stitch sheets & screens"
     cmds:
-      - test -d tools/visual-diff/node_modules || npm --prefix tools/visual-diff install --no-audit --no-fund
+      - test -d tools/visual-diff/node_modules || pnpm --dir tools/visual-diff install --frozen-lockfile
       - node tools/visual-diff/render-stitch.mjs {{.CLI_ARGS}}
 
   visual:vstrem:
@@ -169,5 +169,5 @@ tasks:
     requires:
       vars: [SCREEN]
     cmds:
-      - test -d tools/visual-diff/node_modules || npm --prefix tools/visual-diff install --no-audit --no-fund
+      - test -d tools/visual-diff/node_modules || pnpm --dir tools/visual-diff install --frozen-lockfile
       - node tools/visual-diff/compare.mjs "{{.SCREEN}}"

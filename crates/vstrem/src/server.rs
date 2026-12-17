@@ -1,11 +1,12 @@
 //! Async Unix domain socket IPC server driving [`HeadlessActor`].
 
+use std::os::unix::fs::{FileTypeExt, PermissionsExt};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tokio::net::{UnixListener, UnixStream};
-use tokio::sync::watch;
+use tokio::sync::{Semaphore, watch};
 use vstrem_ipc::{IpcResponse, read_request_frame, write_response_frame};
 use vstrem_telemetry::TelemetryReloadHandle;
 
@@ -13,6 +14,8 @@ use super::actor::HeadlessActor;
 
 const TICK_INTERVAL_MS: u64 = 16;
 const TICK_DT_S: f32 = 0.016;
+pub(crate) const MAX_CONCURRENT_IPC_CLIENTS: usize = 32;
+const IPC_CLIENT_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Binds a Unix domain socket at `socket_path` and runs the headless `vstrem` actor loop
 /// until `shutdown` transitions to `true`.
@@ -25,30 +28,23 @@ pub async fn run_ipc_server(
     reload_handle: Option<TelemetryReloadHandle>,
     mut shutdown: watch::Receiver<bool>,
 ) -> std::io::Result<()> {
-    prepare_socket_path(socket_path)?;
-    let listener = UnixListener::bind(socket_path)?;
+    let listener = bind_unix_listener(socket_path)?;
     tracing::info!(socket = %socket_path.display(), "vstrem_ipc_listening");
 
-    let mut actor = HeadlessActor::new(reload_handle);
+    let actor = Arc::new(Mutex::new(HeadlessActor::new(reload_handle)));
+    let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT_IPC_CLIENTS));
     let mut ticker = tokio::time::interval(Duration::from_millis(TICK_INTERVAL_MS));
 
     loop {
         tokio::select! {
             _ = ticker.tick() => {
-                actor.tick(TICK_DT_S);
+                if let Ok(mut guard) = actor.lock() {
+                    guard.tick(TICK_DT_S);
+                }
             }
             accept_res = listener.accept() => {
-                if let Ok((mut stream, _addr)) = accept_res {
-                    let response = match read_request_frame(&mut stream).await {
-                        Ok(req) => actor.handle_request(req),
-                        Err(err) => IpcResponse::Error {
-                            code: "frame_error".to_owned(),
-                            message: err.to_string(),
-                        },
-                    };
-                    if let Err(err) = write_response_frame(&mut stream, &response).await {
-                        tracing::warn!(error = %err, "ipc_write_failed");
-                    }
+                if let Ok((stream, _addr)) = accept_res {
+                    spawn_ipc_connection(&actor, &semaphore, stream);
                 }
             }
             changed = shutdown.changed() => {
@@ -63,10 +59,35 @@ pub async fn run_ipc_server(
     Ok(())
 }
 
-pub(crate) async fn handle_shared_ipc_stream(
+pub(crate) fn spawn_ipc_connection(
     actor: &Arc<Mutex<HeadlessActor>>,
-    mut stream: UnixStream,
+    semaphore: &Arc<Semaphore>,
+    stream: UnixStream,
 ) {
+    let Ok(permit) = Arc::clone(semaphore).try_acquire_owned() else {
+        tracing::warn!("ipc_client_limit_reached");
+        return;
+    };
+    let actor = Arc::clone(actor);
+    tokio::spawn(async move {
+        let _permit = permit;
+        if tokio::time::timeout(IPC_CLIENT_TIMEOUT, handle_shared_ipc_stream(&actor, stream))
+            .await
+            .is_err()
+        {
+            tracing::warn!("ipc_client_timeout");
+        }
+    });
+}
+
+pub(crate) fn bind_unix_listener(socket_path: &Path) -> std::io::Result<UnixListener> {
+    prepare_socket_path(socket_path)?;
+    let listener = UnixListener::bind(socket_path)?;
+    std::fs::set_permissions(socket_path, std::fs::Permissions::from_mode(0o600))?;
+    Ok(listener)
+}
+
+async fn handle_shared_ipc_stream(actor: &Arc<Mutex<HeadlessActor>>, mut stream: UnixStream) {
     let response = match read_request_frame(&mut stream).await {
         Ok(req) => actor.lock().map_or_else(
             |_| IpcResponse::Error {
@@ -85,9 +106,22 @@ pub(crate) async fn handle_shared_ipc_stream(
     }
 }
 
-pub(crate) fn prepare_socket_path(socket_path: &Path) -> std::io::Result<()> {
-    if socket_path.exists() {
-        std::fs::remove_file(socket_path)?;
+fn prepare_socket_path(socket_path: &Path) -> std::io::Result<()> {
+    match std::fs::symlink_metadata(socket_path) {
+        Ok(meta) => {
+            if !meta.file_type().is_socket() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::AlreadyExists,
+                    format!(
+                        "refusing to remove non-socket path: {}",
+                        socket_path.display()
+                    ),
+                ));
+            }
+            std::fs::remove_file(socket_path)?;
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => return Err(err),
     }
     if let Some(parent) = socket_path.parent()
         && !parent.as_os_str().is_empty()
@@ -109,16 +143,28 @@ pub(crate) fn cleanup_socket_path(socket_path: &Path) {
 mod tests {
     use std::path::PathBuf;
 
-    use super::{cleanup_socket_path, prepare_socket_path};
+    use super::{bind_unix_listener, cleanup_socket_path, prepare_socket_path};
 
     #[test]
-    fn prepares_and_cleans_up_socket_path() -> std::io::Result<()> {
+    fn rejects_non_socket_file_and_sets_0600_on_socket() -> std::io::Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+
         let path = PathBuf::from(format!("/tmp/vstrem-prep-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&path);
         prepare_socket_path(&path)?;
-        std::fs::write(&path, b"")?;
-        assert!(path.exists());
+        std::fs::write(&path, b"not-a-socket")?;
+        let err = prepare_socket_path(&path);
+        assert!(matches!(err, Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists));
         cleanup_socket_path(&path);
         assert!(!path.exists());
+
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_io()
+            .build()?;
+        let _listener = rt.block_on(async { bind_unix_listener(&path) })?;
+        let mode = std::fs::symlink_metadata(&path)?.permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        cleanup_socket_path(&path);
         Ok(())
     }
 }

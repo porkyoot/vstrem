@@ -19,7 +19,7 @@ pub enum VramTextureCap {
 pub struct SystemRuntimeConfig {
     /// Target frame-rate cap (`60`, `90`, or `120` Hz).
     pub target_fps_cap: u16,
-    /// Incoming UDP OSC port (default `9000`).
+    /// Incoming UDP OSC port (default `39539`).
     pub osc_in_port: u16,
     /// Outgoing UDP OSC port (default `9001`).
     pub osc_out_port: u16,
@@ -37,7 +37,7 @@ impl Default for SystemRuntimeConfig {
     fn default() -> Self {
         Self {
             target_fps_cap: 90,
-            osc_in_port: 9000,
+            osc_in_port: 39539,
             osc_out_port: 9001,
             ipc_ws_port: 7842,
             vram_cap: VramTextureCap::Cap2K,
@@ -55,7 +55,7 @@ mod tests {
     fn default_system_runtime_config_matches_site_spec() {
         let cfg = SystemRuntimeConfig::default();
         assert_eq!(cfg.target_fps_cap, 90);
-        assert_eq!(cfg.osc_in_port, 9000);
+        assert_eq!(cfg.osc_in_port, 39539);
         assert_eq!(cfg.osc_out_port, 9001);
         assert_eq!(cfg.ipc_ws_port, 7842);
         assert_eq!(cfg.vram_cap, VramTextureCap::Cap2K);
