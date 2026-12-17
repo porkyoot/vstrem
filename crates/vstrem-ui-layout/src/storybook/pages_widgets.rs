@@ -2,7 +2,7 @@
 
 use vstrem_domain::{AvatarSubView, I18nKey, PageI18nKey, UnitFloat};
 
-use crate::atoms::{DecoratorButton, M3ChipKind, MaterialChip, UnambiguousSwitch};
+use crate::atoms::{DecoratorButton, M3ChipKind, MaterialChip, TelemetryBadge, UnambiguousSwitch};
 use crate::layout_box::BoxLayout;
 use crate::molecules::{
     NotchSpec, SegmentedGroupMolecule, SegmentedItem, SliderKind, SliderMolecule,
@@ -179,6 +179,17 @@ pub const fn filter_chip(
         kind: M3ChipKind::Filter,
         selected,
         state: InteractionState::Resting,
+    })
+}
+
+/// Builds a `TelemetryBadge` atom.
+#[must_use]
+pub const fn badge(id: u64, label: I18nKey, value_text: String, active: bool) -> LayoutNode {
+    LayoutNode::TelemetryBadge(TelemetryBadge {
+        id: WidgetId(id),
+        label,
+        value_text,
+        active,
     })
 }
 

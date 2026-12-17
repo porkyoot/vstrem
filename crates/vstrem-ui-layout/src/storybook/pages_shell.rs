@@ -64,17 +64,22 @@ fn build_workspace_column(
     fixture: &StoryFixtureState,
     state: InteractionState,
     spec: ShellPageSpec,
+    custom_workspace: Option<LayoutNode>,
 ) -> LayoutNode {
     let mut workspace_children = Vec::new();
     if let Some(tabs) = spec.top_tabs {
         workspace_children.push(tabs);
     }
-    workspace_children.push(LayoutNode::StageViewportSlot(StageViewportSlot {
-        id: WidgetId(5011),
-        label: I18nKey::Page(vstrem_domain::PageI18nKey::StageViewportRole),
-        aspect_ratio: aspect_ratio_from_notch(fixture.selected_notch),
-        overlay_mode: spec.stage_overlay,
-    }));
+    if let Some(pane) = custom_workspace {
+        workspace_children.push(pane);
+    } else if spec.route.shows_3d_stage() {
+        workspace_children.push(LayoutNode::StageViewportSlot(StageViewportSlot {
+            id: WidgetId(5011),
+            label: I18nKey::Page(vstrem_domain::PageI18nKey::StageViewportRole),
+            aspect_ratio: aspect_ratio_from_notch(fixture.selected_notch),
+            overlay_mode: spec.stage_overlay,
+        }));
+    }
     if !spec.stage_pods.is_empty() {
         workspace_children.push(LayoutNode::Box {
             id: WidgetId(5010),
@@ -101,12 +106,13 @@ fn build_workspace_column(
     }
 }
 
-/// Composes the global persistent M3E shell around a screen's [`ShellPageSpec`].
+/// Composes the global persistent M3E shell around a screen's [`ShellPageSpec`] and optional custom right pane.
 #[must_use]
-pub fn build_shell_layout(
+pub fn build_shell_layout_with_workspace(
     fixture: &StoryFixtureState,
     state: InteractionState,
     spec: ShellPageSpec,
+    custom_workspace: Option<LayoutNode>,
 ) -> LayoutNode {
     let mut shell = fixture.shell;
     shell.route = spec.route;
@@ -122,7 +128,12 @@ pub fn build_shell_layout(
             children: spec.inspector_children.clone(),
         }));
     }
-    root_children.push(build_workspace_column(fixture, state, spec));
+    root_children.push(build_workspace_column(
+        fixture,
+        state,
+        spec,
+        custom_workspace,
+    ));
     LayoutNode::Box {
         id: WidgetId(5000),
         direction: StackDirection::Row,
@@ -132,6 +143,16 @@ pub fn build_shell_layout(
             .with_gap(12.0),
         children: root_children,
     }
+}
+
+/// Composes the global persistent M3E shell around a screen's [`ShellPageSpec`].
+#[must_use]
+pub fn build_shell_layout(
+    fixture: &StoryFixtureState,
+    state: InteractionState,
+    spec: ShellPageSpec,
+) -> LayoutNode {
+    build_shell_layout_with_workspace(fixture, state, spec, None)
 }
 
 const fn aspect_ratio_from_notch(notch: usize) -> f32 {

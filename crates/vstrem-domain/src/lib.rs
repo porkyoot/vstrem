@@ -13,6 +13,8 @@ mod i18n_ambiance;
 mod i18n_face;
 mod i18n_keys;
 mod i18n_pages;
+mod i18n_props;
+mod i18n_system;
 mod motion;
 mod navigation;
 mod particles;
@@ -24,6 +26,7 @@ mod shader;
 mod shell;
 mod stage;
 mod studio;
+mod system;
 mod vrcft;
 mod vrm;
 
@@ -42,6 +45,8 @@ pub use {
     i18n_ambiance::AmbianceI18nKey,
     i18n_face::FaceI18nKey,
     i18n_pages::PageI18nKey,
+    i18n_props::PropsFxI18nKey,
+    i18n_system::SystemI18nKey,
     motion::{CalibrationOffset, MotionState, OscStatus},
     navigation::{
         AmbianceSubView, AvatarSubView, FaceSubView, NavDestination, PropsFxSubView, StudioRoute,
@@ -65,5 +70,6 @@ pub use {
         GhostThreshold, SphericalDirection, SpringBoneGroup, SymmetricBoneOffset,
         ThresholdComparator,
     },
+    system::{SystemRuntimeConfig, VramTextureCap},
     vrm::{AvatarAssetPath, HumanoidBone, SpringBoneChain, VrmMetadata, VrmVersion},
 };

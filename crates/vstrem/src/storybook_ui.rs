@@ -181,15 +181,17 @@ pub fn draw_storybook_ui(ui: &mut Ui, session: &mut StorybookSession) {
     let rail_bg = c32(theme.surfaces.level1_panel);
     let canvas_bg = c32(theme.surfaces.level0_canvas);
 
-    egui::Panel::left("storybook_chapters")
-        .exact_size(210.0)
-        .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(10.0))
-        .show(ui, |ui| draw_chapter_sidebar(ui, session, &theme));
+    if !session.app_sandbox {
+        egui::Panel::left("storybook_chapters")
+            .exact_size(210.0)
+            .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(10.0))
+            .show(ui, |ui| draw_chapter_sidebar(ui, session, &theme));
 
-    egui::Panel::right("storybook_knobs")
-        .exact_size(250.0)
-        .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(10.0))
-        .show(ui, |ui| draw_knobs_inspector(ui, session, &theme));
+        egui::Panel::right("storybook_knobs")
+            .exact_size(250.0)
+            .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(10.0))
+            .show(ui, |ui| draw_knobs_inspector(ui, session, &theme));
+    }
 
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(canvas_bg).inner_margin(16.0))

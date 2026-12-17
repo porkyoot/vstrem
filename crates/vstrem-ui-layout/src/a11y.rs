@@ -120,6 +120,9 @@ where
             s.id,
             make_labeled(Role::Region, resolve(s.label), InteractionState::Resting),
         )),
+        LayoutNode::KittyCompatibleTuiLogTerminal(t) => {
+            Some((t.id, make_labeled(Role::Log, resolve(t.label), t.state)))
+        }
         _ => None,
     }
 }

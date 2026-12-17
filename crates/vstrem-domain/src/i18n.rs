@@ -4,6 +4,8 @@ use super::i18n_ambiance::AmbianceI18nKey;
 use super::i18n_face::FaceI18nKey;
 pub use super::i18n_keys::I18nKey;
 use super::i18n_pages::PageI18nKey;
+use super::i18n_props::PropsFxI18nKey;
+use super::i18n_system::SystemI18nKey;
 
 impl I18nKey {
     /// Base key-to-Fluent-ID table for `locales/*.ftl` parity verification.
@@ -121,6 +123,16 @@ impl I18nKey {
                 .iter()
                 .map(|(k, id)| (Self::Ambiance(*k), *id)),
         );
+        all.extend(
+            PropsFxI18nKey::ENTRIES
+                .iter()
+                .map(|(k, id)| (Self::PropsFx(*k), *id)),
+        );
+        all.extend(
+            SystemI18nKey::ENTRIES
+                .iter()
+                .map(|(k, id)| (Self::System(*k), *id)),
+        );
         all
     }
 
@@ -131,6 +143,8 @@ impl I18nKey {
             Self::Page(p) => p.ftl_id(),
             Self::Face(f) => f.ftl_id(),
             Self::Ambiance(a) => a.ftl_id(),
+            Self::PropsFx(pf) => pf.ftl_id(),
+            Self::System(sys) => sys.ftl_id(),
             _ => Self::ENTRIES
                 .iter()
                 .find_map(|(key, id)| if *key == self { Some(*id) } else { None })

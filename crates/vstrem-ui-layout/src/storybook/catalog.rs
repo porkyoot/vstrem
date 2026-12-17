@@ -48,7 +48,7 @@ mod tests {
 
     #[test]
     fn registry_covers_all_five_chapters_and_filters_cleanly() {
-        assert_eq!(StoryRegistry::all().len(), 22);
+        assert_eq!(StoryRegistry::all().len(), 25);
         let expected_slugs = ["foundations", "atoms", "molecules", "organisms", "pages"];
         for (chapter, expected) in StoryChapter::ALL.into_iter().zip(expected_slugs) {
             assert_eq!(chapter.slug(), expected);
@@ -60,15 +60,16 @@ mod tests {
         assert_eq!(StoryRegistry::by_chapter(StoryChapter::Atoms).len(), 5);
         assert_eq!(
             StoryRegistry::by_chapter(StoryChapter::PagesSandbox).len(),
-            11
+            14
         );
         assert!(StoryRegistry::find("molecules/sliders").is_some());
         assert!(StoryRegistry::find("pages/screen-01-live-studio").is_some());
         assert!(StoryRegistry::find("pages/screen-06-face-camera-thresholds").is_some());
         assert!(StoryRegistry::find("pages/screen-11-ambiance-mtoon-shader").is_some());
+        assert!(StoryRegistry::find("pages/screen-14-system-telemetry-tui").is_some());
         assert!(StoryRegistry::find("nonexistent/story").is_none());
-        assert_eq!(StoryRegistry::filter(None).len(), 22);
-        assert_eq!(StoryRegistry::filter(Some("   ")).len(), 22);
+        assert_eq!(StoryRegistry::filter(None).len(), 25);
+        assert_eq!(StoryRegistry::filter(Some("   ")).len(), 25);
         assert_eq!(StoryRegistry::filter(Some("ATOMS")).len(), 5);
         assert_eq!(StoryRegistry::filter(Some("sliders")).len(), 1);
         assert!(StoryRegistry::filter(Some("does-not-exist")).is_empty());

@@ -205,6 +205,12 @@ pub fn style_organism(
         LayoutNode::StageViewportSlot(s) => {
             Some(card_org(s.id, InteractionState::Resting, pip_r, ctx))
         }
+        LayoutNode::KittyCompatibleTuiLogTerminal(t) => {
+            let mut st = resolve_surface_style(ctx.palette, ctx.dims, SurfaceRole::Canvas);
+            st.corner_radius_px = card_r;
+            st.border = Some(ThemeColor::from_lab(ctx.palette.outline_variant));
+            Some((t.id, st))
+        }
         _ => None,
     }
 }

@@ -6,6 +6,9 @@ use vstrem_ui_theme::ThemeColor;
 
 use super::box_painter::to_color32;
 use super::events::PaintFrame;
+use super::stage_guides_painter::{
+    GuideCtx, paint_ambiance_guides, paint_face_guides, paint_props_fx_guides,
+};
 
 fn paint_checkerboard(painter: &egui::Painter, rect: Rect, frame: &PaintFrame<'_>) {
     let p = &frame.styled.theme.palette;
@@ -83,62 +86,39 @@ fn paint_cyan_brackets(painter: &egui::Painter, crop: Rect, stroke: Stroke) {
     }
 }
 
-struct GuideCtx<'a> {
-    painter: &'a egui::Painter,
-    crop: Rect,
-    cyan: Stroke,
-    magenta: Stroke,
-}
-
-fn paint_face_guides(ctx: &GuideCtx<'_>, mode: StageOverlayMode) {
+fn paint_avatar_guides(ctx: &GuideCtx<'_>, mode: StageOverlayMode) {
     let c = ctx.crop.center();
     match mode {
-        StageOverlayMode::FaceCameraMesh => {
-            ctx.painter.circle_stroke(c, 32.0, ctx.cyan);
-            let h_line = [
-                Pos2::new(c.x - 16.0, c.y - 8.0),
-                Pos2::new(c.x + 16.0, c.y - 8.0),
-            ];
-            ctx.painter.line_segment(h_line, ctx.magenta);
-            let v_line = [Pos2::new(c.x, c.y - 26.0), Pos2::new(c.x, c.y + 26.0)];
-            ctx.painter.line_segment(v_line, ctx.cyan);
+        StageOverlayMode::DirectOnAir => {
+            ctx.painter.circle_stroke(c, 26.0, ctx.cyan);
         }
-        StageOverlayMode::FaceCloseUpGaze => {
+        StageOverlayMode::TurntablePedestal => {
             ctx.painter
-                .circle_stroke(Pos2::new(c.x - 20.0, c.y), 10.0, ctx.cyan);
+                .circle_stroke(Pos2::new(c.x, ctx.crop.max.y - 24.0), 42.0, ctx.cyan);
+        }
+        StageOverlayMode::XraySkeleton => {
+            ctx.painter.line_segment(
+                [Pos2::new(c.x, c.y - 36.0), Pos2::new(c.x, c.y + 36.0)],
+                ctx.cyan,
+            );
+            ctx.painter.line_segment(
+                [
+                    Pos2::new(c.x - 28.0, c.y - 10.0),
+                    Pos2::new(c.x + 28.0, c.y - 10.0),
+                ],
+                ctx.cyan,
+            );
+        }
+        StageOverlayMode::SphericalBoneGizmo => {
+            ctx.painter.circle_stroke(c, 34.0, ctx.cyan);
             ctx.painter
-                .circle_stroke(Pos2::new(c.x + 20.0, c.y), 10.0, ctx.cyan);
-            ctx.painter.circle_stroke(c, 6.0, ctx.magenta);
+                .circle_stroke(Pos2::new(c.x + 18.0, c.y), 10.0, ctx.magenta);
         }
-        StageOverlayMode::FaceTransitionPreview => {
-            ctx.painter.circle_stroke(c, 22.0, ctx.cyan);
-            ctx.painter.circle_stroke(c, 34.0, ctx.magenta);
-        }
-        _ => {}
-    }
-}
-
-fn paint_ambiance_guides(ctx: &GuideCtx<'_>, mode: StageOverlayMode) {
-    let c = ctx.crop.center();
-    match mode {
-        StageOverlayMode::WindStreamlines => {
-            for dy in [-18.0_f32, 0.0, 18.0] {
-                let seg = [
-                    Pos2::new(c.x - 42.0, c.y + dy),
-                    Pos2::new(c.x + 42.0, c.y + dy - 6.0),
-                ];
-                ctx.painter.line_segment(seg, ctx.cyan);
-            }
-        }
-        StageOverlayMode::CielabLightRay => {
+        StageOverlayMode::SpringBoneCapsules => {
             ctx.painter
-                .line_segment([Pos2::new(c.x - 36.0, c.y - 32.0), c], ctx.magenta);
-            ctx.painter.circle_stroke(c, 24.0, ctx.cyan);
-        }
-        StageOverlayMode::MToonRimPreview => {
-            ctx.painter.circle_stroke(c, 30.0, ctx.cyan);
+                .circle_stroke(Pos2::new(c.x - 18.0, c.y), 14.0, ctx.cyan);
             ctx.painter
-                .circle_stroke(Pos2::new(c.x + 4.0, c.y), 30.0, ctx.magenta);
+                .circle_stroke(Pos2::new(c.x + 18.0, c.y), 14.0, ctx.magenta);
         }
         _ => {}
     }
@@ -157,39 +137,21 @@ fn paint_overlay_guides(
         cyan: Stroke::new(2.0, to_color32(ThemeColor::from_lab(p.primary), 0.85)),
         magenta: Stroke::new(2.0, to_color32(ThemeColor::from_lab(p.tertiary), 0.9)),
     };
-    let c = crop.center();
     match mode {
-        StageOverlayMode::DirectOnAir => {
-            painter.circle_stroke(c, 26.0, ctx.cyan);
-        }
-        StageOverlayMode::TurntablePedestal => {
-            painter.circle_stroke(Pos2::new(c.x, crop.max.y - 24.0), 42.0, ctx.cyan);
-        }
-        StageOverlayMode::XraySkeleton => {
-            painter.line_segment(
-                [Pos2::new(c.x, c.y - 36.0), Pos2::new(c.x, c.y + 36.0)],
-                ctx.cyan,
-            );
-            let bar = [
-                Pos2::new(c.x - 28.0, c.y - 10.0),
-                Pos2::new(c.x + 28.0, c.y - 10.0),
-            ];
-            painter.line_segment(bar, ctx.cyan);
-        }
-        StageOverlayMode::SphericalBoneGizmo => {
-            painter.circle_stroke(c, 34.0, ctx.cyan);
-            painter.circle_stroke(Pos2::new(c.x + 18.0, c.y), 10.0, ctx.magenta);
-        }
-        StageOverlayMode::SpringBoneCapsules => {
-            painter.circle_stroke(Pos2::new(c.x - 18.0, c.y), 14.0, ctx.cyan);
-            painter.circle_stroke(Pos2::new(c.x + 18.0, c.y), 14.0, ctx.magenta);
-        }
+        StageOverlayMode::DirectOnAir
+        | StageOverlayMode::TurntablePedestal
+        | StageOverlayMode::XraySkeleton
+        | StageOverlayMode::SphericalBoneGizmo
+        | StageOverlayMode::SpringBoneCapsules => paint_avatar_guides(&ctx, mode),
         StageOverlayMode::FaceCameraMesh
         | StageOverlayMode::FaceCloseUpGaze
         | StageOverlayMode::FaceTransitionPreview => paint_face_guides(&ctx, mode),
         StageOverlayMode::WindStreamlines
         | StageOverlayMode::CielabLightRay
         | StageOverlayMode::MToonRimPreview => paint_ambiance_guides(&ctx, mode),
+        StageOverlayMode::PropBoneGizmo | StageOverlayMode::ParticleEmitterVolume => {
+            paint_props_fx_guides(&ctx, mode);
+        }
     }
 }
 

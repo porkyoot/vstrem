@@ -17,6 +17,7 @@ use super::organisms::{
     CielabRadialColorPicker, FloatingToolbar, LivePiPMonitorFrame, OrbitalDirectionSphere,
     SpringSpeedCurveEditor, StageViewportSlot, StudioNavRail,
 };
+use super::organisms_tui::KittyCompatibleTuiLogTerminal;
 use super::roles::{SurfaceRole, WidgetId};
 use super::shapes::ShapeCropDecorator;
 
@@ -133,4 +134,6 @@ pub enum LayoutNode {
     SpringSpeedCurveEditor(SpringSpeedCurveEditor),
     /// Center 3D stage viewport slot organism (alpha checkerboard + Cyan ratio brackets + 3D overlay).
     StageViewportSlot(StageViewportSlot),
+    /// Full-screen Kitty-compatible TUI & log terminal organism (`screen-14`, zero 3D viewport).
+    KittyCompatibleTuiLogTerminal(KittyCompatibleTuiLogTerminal),
 }

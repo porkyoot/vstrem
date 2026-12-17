@@ -9,6 +9,7 @@ use super::box_painter::to_color32;
 use super::events::PaintFrame;
 use super::nav_rail_painter::paint_nav_rail;
 use super::stage_viewport_painter::paint_stage_viewport_slot;
+use super::tui_terminal_painter::paint_kitty_tui_terminal;
 
 fn paint_floating_toolbar(
     painter: &egui::Painter,
@@ -115,6 +116,7 @@ fn find_organism(root: &LayoutNode, target: WidgetId) -> Option<&LayoutNode> {
         LayoutNode::FloatingToolbar(t) if t.id == target => Some(root),
         LayoutNode::LivePiPMonitorFrame(p) if p.id == target => Some(root),
         LayoutNode::StageViewportSlot(s) if s.id == target => Some(root),
+        LayoutNode::KittyCompatibleTuiLogTerminal(t) if t.id == target => Some(root),
         _ => None,
     }
 }
@@ -135,6 +137,9 @@ pub fn try_paint_organism(
         LayoutNode::LivePiPMonitorFrame(pip) => paint_live_pip(painter, rect, pip, frame),
         LayoutNode::StageViewportSlot(slot) => {
             paint_stage_viewport_slot(painter, rect, slot, frame);
+        }
+        LayoutNode::KittyCompatibleTuiLogTerminal(term) => {
+            paint_kitty_tui_terminal(painter, rect, term, frame);
         }
         _ => return false,
     }

@@ -2,7 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 use vstrem_domain::{
-    GhostThreshold, I18nKey, MToonShaderParams, RailShellState, SphericalDirection, UnitFloat,
+    GhostThreshold, I18nKey, MToonShaderParams, ParticleFxPreset, RailShellState,
+    SphericalDirection, SystemRuntimeConfig, UnitFloat,
 };
 use vstrem_tokens::{LabColor, SpringSpec};
 
@@ -87,6 +88,10 @@ pub struct StoryFixtureState {
     pub spring: SpringSpec,
     /// `MToon` shader parameters (`vstrem-domain::shader`) driving `screen-11`.
     pub mtoon: MToonShaderParams,
+    /// Particle FX preset (`vstrem-domain::particles`) driving `screen-13`.
+    pub particles: ParticleFxPreset,
+    /// System runtime & network port config (`vstrem-domain::system`) driving `screen-14`.
+    pub system: SystemRuntimeConfig,
 }
 
 impl StoryFixtureState {
@@ -120,6 +125,19 @@ impl StoryFixtureState {
     pub fn toggle_comparator(&mut self) {
         self.threshold_rule.comparator = self.threshold_rule.comparator.toggle();
         self.live_detected = self.threshold_rule.is_triggered(self.live_wave_value);
+    }
+
+    /// Builds a named `ParticleFxPreset` with `OverTime` CIELAB coloration.
+    #[must_use]
+    pub fn named_particle_preset(name: &str, start: LabColor, end: LabColor) -> ParticleFxPreset {
+        ParticleFxPreset {
+            name: name.to_owned(),
+            appearance: vstrem_domain::ParticleAppearanceModule {
+                color_mode: vstrem_domain::ParticleColorMode::OverTime { start, end },
+                ..vstrem_domain::ParticleAppearanceModule::default()
+            },
+            ..ParticleFxPreset::default()
+        }
     }
 }
 

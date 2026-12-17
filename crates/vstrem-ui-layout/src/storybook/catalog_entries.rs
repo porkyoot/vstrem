@@ -1,12 +1,15 @@
 //! Static Storybook story descriptor table across all 5 chapters.
 
-use vstrem_domain::{AmbianceI18nKey, FaceI18nKey, I18nKey, PageI18nKey};
+use vstrem_domain::{
+    AmbianceI18nKey, FaceI18nKey, I18nKey, PageI18nKey, PropsFxI18nKey, SystemI18nKey,
+};
 
 use super::catalog_chapters::{StoryChapter, StoryDescriptor};
 use super::{
     catalog_atoms, catalog_molecules, catalog_organisms, catalog_pages, catalog_shapes,
     pages_ambiance_env, pages_ambiance_lighting, pages_ambiance_shader, pages_avatar_physics,
     pages_avatar_rig, pages_face_eyes, pages_face_spring, pages_face_tracking, pages_live,
+    pages_props_anchors, pages_props_particles, pages_system_tui,
 };
 
 /// All registered Storybook stories across `00 Foundations` .. `04 Pages Sandbox`.
@@ -143,6 +146,24 @@ pub const STORIES: &[StoryDescriptor] = &[
         I18nKey::Ambiance(AmbianceI18nKey::TabMToonShader),
         pages_ambiance_shader::build_screen_11_ambiance_mtoon_shader,
     ),
+    StoryDescriptor::new(
+        "pages/screen-12-props-anchors",
+        StoryChapter::PagesSandbox,
+        I18nKey::PropsFx(PropsFxI18nKey::TabPropsAnchors),
+        pages_props_anchors::build_screen_12_props_anchors,
+    ),
+    StoryDescriptor::new(
+        "pages/screen-13-particle-fx-creator",
+        StoryChapter::PagesSandbox,
+        I18nKey::PropsFx(PropsFxI18nKey::TabParticleFx),
+        pages_props_particles::build_screen_13_particle_fx_creator,
+    ),
+    StoryDescriptor::new(
+        "pages/screen-14-system-telemetry-tui",
+        StoryChapter::PagesSandbox,
+        I18nKey::System(SystemI18nKey::InspectorTitle),
+        pages_system_tui::build_screen_14_system_telemetry_tui,
+    ),
 ];
 
 #[cfg(test)]
@@ -155,6 +176,6 @@ mod tests {
     fn story_ids_are_unique_and_complete() {
         let ids: BTreeSet<&str> = STORIES.iter().map(|s| s.id).collect();
         assert_eq!(ids.len(), STORIES.len());
-        assert_eq!(STORIES.len(), 22);
+        assert_eq!(STORIES.len(), 25);
     }
 }

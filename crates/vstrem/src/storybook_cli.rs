@@ -2,7 +2,6 @@
 
 use std::path::{Path, PathBuf};
 
-use clap::{Args, ValueEnum};
 use egui::Context;
 use vstrem_adapters::ui_painter::{
     FluentLocalizer, HeadlessUiRenderer, SnapshotConfig, UiLocale, configure_recursive_fonts,
@@ -16,79 +15,9 @@ use vstrem_ui_layout::storybook::{
 };
 use vstrem_ui_theme::{ResolvedTheme, StyledTree};
 
+pub use crate::storybook_args::StorybookArgs;
 use crate::storybook_session::StorybookSession;
 use crate::storybook_ui::draw_storybook_ui;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-enum StoryThemeArg {
-    /// Solarized Dark (`Base03`).
-    Dark,
-    /// Solarized Light (`Base3`).
-    Light,
-}
-
-impl From<StoryThemeArg> for ThemeMode {
-    fn from(value: StoryThemeArg) -> Self {
-        match value {
-            StoryThemeArg::Dark => Self::SolarizedDark,
-            StoryThemeArg::Light => Self::SolarizedLight,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-enum StoryLangArg {
-    /// French (`fr-FR`).
-    Fr,
-    /// English (`en-US`).
-    En,
-}
-
-impl From<StoryLangArg> for UiLocale {
-    fn from(value: StoryLangArg) -> Self {
-        match value {
-            StoryLangArg::Fr => Self::FrFr,
-            StoryLangArg::En => Self::EnUs,
-        }
-    }
-}
-
-/// Arguments for the `vstrem storybook` subcommand.
-#[derive(Debug, Clone, Args)]
-pub struct StorybookArgs {
-    /// Optional substring filter matching story ID or chapter slug.
-    #[arg(long)]
-    pub filter: Option<String>,
-    /// Initial Solarized theme (`dark` or `light`).
-    #[arg(long, value_enum, default_value_t = StoryThemeArg::Dark)]
-    theme: StoryThemeArg,
-    /// Initial Fluent interface language (`fr` or `en`).
-    #[arg(long, value_enum, default_value_t = StoryLangArg::Fr)]
-    lang: StoryLangArg,
-    /// Headless CI mode: verify `taffy` layout, collisions, and `>= 56px` targets across Dark/Light & FR/EN.
-    #[arg(long, default_value_t = false)]
-    pub check_all: bool,
-    /// Enable X-Ray `56px` layout overlay on startup or in exported PNG snapshots.
-    #[arg(long, default_value_t = false)]
-    pub xray: bool,
-    /// Render matching stories headlessly into PNG images inside this directory.
-    #[arg(long)]
-    pub snapshot_dir: Option<PathBuf>,
-}
-
-impl StorybookArgs {
-    /// Returns the resolved initial [`ThemeMode`].
-    #[must_use]
-    pub fn theme_mode(&self) -> ThemeMode {
-        self.theme.into()
-    }
-
-    /// Returns the resolved initial [`UiLocale`].
-    #[must_use]
-    pub fn ui_locale(&self) -> UiLocale {
-        self.lang.into()
-    }
-}
 
 struct CheckContext {
     palettes: PaletteTokens,
@@ -192,9 +121,10 @@ pub fn run_storybook_snapshots(
     let mut session = StorybookSession::new(
         args.theme.into(),
         args.lang.into(),
-        args.xray,
+        args.view.xray,
         args.filter.as_deref(),
     )?;
+    session.set_app_sandbox(args.app_sandbox);
     let ctx = Context::default();
     configure_recursive_fonts(
         &ctx,
@@ -223,7 +153,8 @@ pub fn run_storybook_snapshots(
 
 #[cfg(test)]
 mod tests {
-    use super::{StoryLangArg, StoryThemeArg, StorybookArgs, run_storybook_check_all};
+    use super::{StorybookArgs, run_storybook_check_all};
+    use crate::storybook_args::{StoryLangArg, StoryThemeArg, StorybookViewOpts};
 
     #[test]
     fn check_all_passes_for_full_catalog_and_rejects_unknown_filter() -> Result<(), String> {
@@ -232,8 +163,9 @@ mod tests {
             theme: StoryThemeArg::Dark,
             lang: StoryLangArg::Fr,
             check_all: true,
-            xray: false,
+            view: StorybookViewOpts { xray: false },
             snapshot_dir: None,
+            app_sandbox: false,
         };
         let summary = run_storybook_check_all(&ok_args)?;
         assert!(summary.contains("0 violations"));

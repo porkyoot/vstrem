@@ -201,6 +201,11 @@ pub fn spec_organism(node: &LayoutNode, dims: &M3eDimensions) -> Option<LeafSpec
             OrgBox::new(hit * 6.5, hit * 4.0, hit),
             s.label,
         )),
+        LayoutNode::KittyCompatibleTuiLogTerminal(t) => Some(org_spec(
+            t.id,
+            OrgBox::new(hit * 14.0, hit * 8.5, hit),
+            t.label,
+        )),
         _ => None,
     }
 }

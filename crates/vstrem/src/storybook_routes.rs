@@ -2,7 +2,7 @@
 
 use vstrem_domain::{
     AmbianceI18nKey, AmbianceSubView, AvatarSubView, FaceI18nKey, FaceSubView, I18nKey,
-    PageI18nKey, StudioRoute,
+    PageI18nKey, PropsFxI18nKey, PropsFxSubView, StudioRoute,
 };
 
 const STORY_ROUTE_TABLE: &[(&str, StudioRoute)] = &[
@@ -46,6 +46,18 @@ const STORY_ROUTE_TABLE: &[(&str, StudioRoute)] = &[
     (
         "pages/screen-11-ambiance-mtoon-shader",
         StudioRoute::Ambiance(AmbianceSubView::MToonShader),
+    ),
+    (
+        "pages/screen-12-props-anchors",
+        StudioRoute::PropsFx(PropsFxSubView::PropsAnchors),
+    ),
+    (
+        "pages/screen-13-particle-fx-creator",
+        StudioRoute::PropsFx(PropsFxSubView::ParticleFxCreator),
+    ),
+    (
+        "pages/screen-14-system-telemetry-tui",
+        StudioRoute::SystemTelemetryTui,
     ),
 ];
 
@@ -103,6 +115,19 @@ const KEY_ROUTE_TABLE: &[(I18nKey, StudioRoute)] = &[
         I18nKey::Ambiance(AmbianceI18nKey::TabMToonShader),
         StudioRoute::Ambiance(AmbianceSubView::MToonShader),
     ),
+    (
+        I18nKey::NavPropsFx,
+        StudioRoute::PropsFx(PropsFxSubView::PropsAnchors),
+    ),
+    (
+        I18nKey::PropsFx(PropsFxI18nKey::TabPropsAnchors),
+        StudioRoute::PropsFx(PropsFxSubView::PropsAnchors),
+    ),
+    (
+        I18nKey::PropsFx(PropsFxI18nKey::TabParticleFx),
+        StudioRoute::PropsFx(PropsFxSubView::ParticleFxCreator),
+    ),
+    (I18nKey::NavSystem, StudioRoute::SystemTelemetryTui),
 ];
 
 /// Maps a Pages Sandbox story ID to its initial [`StudioRoute`].
@@ -150,6 +175,11 @@ mod tests {
             next_route_for_key(I18nKey::Ambiance(AmbianceI18nKey::TabMToonShader)),
             Some(StudioRoute::Ambiance(AmbianceSubView::MToonShader))
         );
+        for route in StudioRoute::ALL {
+            let sid = story_for_route(route);
+            assert!(sid.is_some());
+            assert_eq!(sid.and_then(route_for_story), Some(route));
+        }
         assert_eq!(route_for_story("atoms/decorator-buttons"), None);
     }
 }

@@ -33,12 +33,13 @@ fn clamp_frame_dt(last: Instant) -> f32 {
 ///
 /// Returns an error string if embedded tokens, `winit`, or `wgpu` initialization fails.
 pub fn run_storybook_window(args: &StorybookArgs) -> Result<(), String> {
-    let session = StorybookSession::new(
+    let mut session = StorybookSession::new(
         args.theme_mode(),
         args.ui_locale(),
-        args.xray,
+        args.view.xray,
         args.filter.as_deref(),
     )?;
+    session.set_app_sandbox(args.app_sandbox);
     let event_loop = EventLoop::new().map_err(|e| format!("storybook event loop: {e}"))?;
     event_loop.set_control_flow(ControlFlow::Poll);
     let mut app = StorybookApp {

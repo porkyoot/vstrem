@@ -2,7 +2,7 @@
 
 use vstrem_adapters::ui_painter::{FluentLocalizer, UiLocale};
 use vstrem_core::BroadcastStore;
-use vstrem_domain::{AppState, ThemeMode};
+use vstrem_domain::{AppState, StudioRoute, ThemeMode};
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 use vstrem_ui_layout::InteractionState;
 use vstrem_ui_layout::storybook::{StoryDescriptor, StoryFixtureState, StoryPreset, StoryRegistry};
@@ -37,6 +37,8 @@ pub struct StorybookSession {
     pub localizer: FluentLocalizer,
     /// Deterministic phase angle (radians) for `OscCalibrationWave`.
     pub wave_phase: f32,
+    /// Whether full-screen 14-screen `--app-sandbox` mode is active (hides Storybook sidebars).
+    pub app_sandbox: bool,
     /// Recent UI interaction event log entries.
     pub event_log: Vec<String>,
 }
@@ -77,8 +79,19 @@ impl StorybookSession {
             locale,
             localizer: FluentLocalizer::load(locale),
             wave_phase: 0.65,
+            app_sandbox: false,
             event_log: Vec::new(),
         })
+    }
+
+    /// Enables or disables full-screen 14-screen `--app-sandbox` mode.
+    pub fn set_app_sandbox(&mut self, enabled: bool) {
+        self.app_sandbox = enabled;
+        if enabled && !self.selected_story_id.starts_with("pages/") {
+            self.selected_story_id = "pages/screen-01-live-studio";
+            self.store.navigate(StudioRoute::LiveStudio);
+            self.fixture.shell = *self.store.shell();
+        }
     }
 
     /// Advances the deterministic OSC calibration wave phase by `dt_s` seconds.

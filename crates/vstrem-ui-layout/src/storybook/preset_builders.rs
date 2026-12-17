@@ -1,9 +1,9 @@
 //! Preset constructors for [`StoryFixtureState`].
 
 use vstrem_domain::{
-    AmbianceSubView, FaceSubView, GhostThreshold, MToonShaderParams, PipAnchorCorner,
-    RailShellState, ShaderPipelineMode, SignedUnitFloat, SphericalDirection, StudioRoute,
-    ThemeMode, ThresholdComparator, UnitFloat,
+    AmbianceSubView, FaceSubView, GhostThreshold, MToonShaderParams, ParticleFxPreset,
+    PipAnchorCorner, RailShellState, ShaderPipelineMode, SignedUnitFloat, SphericalDirection,
+    StudioRoute, SystemRuntimeConfig, ThemeMode, ThresholdComparator, UnitFloat, VramTextureCap,
 };
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
@@ -42,6 +42,8 @@ fn build_clean_idle(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryFixt
         staged_color: dark.primary,
         spring: dims.springs.spatial_spring_default,
         mtoon: MToonShaderParams::default(),
+        particles: ParticleFxPreset::default(),
+        system: SystemRuntimeConfig::default(),
     }
 }
 
@@ -80,6 +82,11 @@ fn build_staged_drafts(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryF
             outline_width: UnitFloat::clamped(0.22),
             emissive_multiplier: 1.4,
         },
+        particles: ParticleFxPreset {
+            name: "Confetti".to_owned(),
+            ..ParticleFxPreset::default()
+        },
+        system: SystemRuntimeConfig::default(),
     }
 }
 
@@ -112,6 +119,14 @@ fn build_osc_wave(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryFixtur
             rim_intensity: UnitFloat::clamped(0.85),
             emissive_multiplier: 1.2,
             ..MToonShaderParams::default()
+        },
+        particles: ParticleFxPreset {
+            name: "Star Aura".to_owned(),
+            ..ParticleFxPreset::default()
+        },
+        system: SystemRuntimeConfig {
+            target_fps_cap: 120,
+            ..SystemRuntimeConfig::default()
         },
     }
 }
@@ -151,6 +166,16 @@ fn build_warning_overload(palettes: &PaletteTokens, dims: &M3eDimensions) -> Sto
             rim_lift: UnitFloat::clamped(0.45),
             outline_width: UnitFloat::clamped(0.40),
             emissive_multiplier: 2.4,
+        },
+        particles: StoryFixtureState::named_particle_preset(
+            "Soap Bubbles",
+            dark.primary,
+            dark.tertiary,
+        ),
+        system: SystemRuntimeConfig {
+            target_fps_cap: 60,
+            vram_cap: VramTextureCap::Cap4K,
+            ..SystemRuntimeConfig::default()
         },
     }
 }

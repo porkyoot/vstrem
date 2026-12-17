@@ -25,6 +25,7 @@ unic-langid.workspace = true
 vstrem-core.workspace = true
 vstrem-domain.workspace = true
 vstrem-ipc.workspace = true
+vstrem-telemetry.workspace = true
 vstrem-tokens.workspace = true
 vstrem-ui-layout.workspace = true
 vstrem-ui-theme.workspace = true

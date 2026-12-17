@@ -7,6 +7,7 @@ pub mod icons;
 mod layout_box;
 mod molecules;
 mod organisms;
+mod organisms_tui;
 mod roles;
 pub mod shapes;
 pub mod storybook;
@@ -35,6 +36,7 @@ pub use organisms::{
     CielabRadialColorPicker, FloatingToolbar, LivePiPMonitorFrame, OrbitalDirectionSphere,
     SpringSpeedCurveEditor, StageOverlayMode, StageViewportSlot, StudioNavRail,
 };
+pub use organisms_tui::{KittyCompatibleTuiLogTerminal, TuiLogEntry, TuiLogFilterLevel};
 pub use roles::{
     ControlBounds, DecoratorButtonVariant, IconGlyph, InteractionState, MediaAspect,
     SegmentedGroupKind, SegmentedSeparator, SurfaceRole, WidgetId,

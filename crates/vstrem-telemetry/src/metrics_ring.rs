@@ -45,6 +45,12 @@ impl FrameMetricsRing {
         self.samples_ms.is_empty()
     }
 
+    /// Returns the recorded frame-time samples slice in ring storage order.
+    #[must_use]
+    pub fn samples(&self) -> &[f32] {
+        &self.samples_ms
+    }
+
     /// Returns the rolling average frame duration in milliseconds (`0.0` when empty).
     #[must_use]
     pub fn average_frame_ms(&self) -> f32 {

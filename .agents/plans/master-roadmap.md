@@ -39,7 +39,7 @@ Deliver a working, ultra-lightweight, deterministic 3D VRM VTuber engine for Lin
 | **2.2** | [`202-interactive-storybook-cli.md`](../issues/202-interactive-storybook-cli.md) | Commande `vstrem storybook` / `task storybook` + fixtures déterministes + mode X-Ray VR `56px`. | `task check` vert + `storybook` 100% mutants | **DONE** |
 | **2.3** | [`203-pages-batch-a-live-and-avatar.md`](../issues/203-pages-batch-a-live-and-avatar.md) | Coque globale persistante + écrans 01 à 05 (`Live`, `Avatar`) en sandbox. | Composition pure + `100% cargo-mutants` | **DONE** |
 | **2.4** | [`204-pages-batch-b-face-and-ambiance.md`](../issues/204-pages-batch-b-face-and-ambiance.md) | Écrans 06 à 11 (`Face`, `Ambiance`) en sandbox. | Composition pure + `100% cargo-mutants` | **DONE** |
-| **2.5** | [`205-pages-batch-c-props-and-system-tui.md`](../issues/205-pages-batch-c-props-and-system-tui.md) | Écrans 12 à 14 (`PropsFx`, `System` Terminal Kitty TUI 1:1 avec `--tui`) en sandbox. | Composition pure + `100% cargo-mutants` | OPEN |
+| **2.5** | [`205-pages-batch-c-props-and-system-tui.md`](../issues/205-pages-batch-c-props-and-system-tui.md) | Écrans 12 à 14 (`PropsFx`, `System` Terminal Kitty TUI 1:1 avec `--tui`) en sandbox. | Composition pure + `100% cargo-mutants` | **DONE** |
 | **2.6** | [`206-backend-live-wiring-and-3d-gizmos.md`](../issues/206-backend-live-wiring-and-3d-gizmos.md) | Branchement sur `crates/vstrem/src/preview*.rs`, `actor.rs`, double passe `wgpu` Live/Staged et Gizmos 3D spatiaux. | `task check` + `100% cargo-mutants` | OPEN |
 
 ---

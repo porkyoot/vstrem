@@ -3,7 +3,8 @@
 use vstrem_adapters::ui_painter::UiInteractionEvent;
 use vstrem_core::BroadcastStore;
 use vstrem_domain::{
-    AmbianceI18nKey, AppState, I18nKey, ShaderPipelineMode, StagingAction, UnitFloat,
+    AmbianceI18nKey, AppState, I18nKey, ShaderPipelineMode, StagingAction, SystemI18nKey,
+    UnitFloat, VramTextureCap,
 };
 use vstrem_ui_layout::WidgetId;
 
@@ -17,6 +18,7 @@ fn sync_fixture_from_store(session: &mut StorybookSession) {
         let wind = session.store.staged().wind;
         session.fixture.switch_checked = wind.enabled;
         session.fixture.slider_value = wind.spring_stiffness_scale;
+        session.fixture.system = session.store.staged().system;
     }
 }
 
@@ -44,6 +46,34 @@ fn handle_shell_or_staging(store: &mut BroadcastStore<AppState>, key: I18nKey) -
     }
 }
 
+fn handle_system_key(session: &mut StorybookSession, sys: SystemI18nKey) -> bool {
+    let fx = match sys {
+        SystemI18nKey::Fps60 => session.store.apply_edit(|st| st.system.target_fps_cap = 60),
+        SystemI18nKey::Fps90 => session.store.apply_edit(|st| st.system.target_fps_cap = 90),
+        SystemI18nKey::Fps120 => session
+            .store
+            .apply_edit(|st| st.system.target_fps_cap = 120),
+        SystemI18nKey::VramNative => session
+            .store
+            .apply_edit(|st| st.system.vram_cap = VramTextureCap::Native),
+        SystemI18nKey::Vram2K => session
+            .store
+            .apply_edit(|st| st.system.vram_cap = VramTextureCap::Cap2K),
+        SystemI18nKey::Vram4K => session
+            .store
+            .apply_edit(|st| st.system.vram_cap = VramTextureCap::Cap4K),
+        SystemI18nKey::SafeguardAutoNormalizeTPose => session
+            .store
+            .apply_edit(|st| st.system.auto_normalize_tpose = !st.system.auto_normalize_tpose),
+        SystemI18nKey::SafeguardStrictVrm1License => session
+            .store
+            .apply_edit(|st| st.system.strict_vrm1_license = !st.system.strict_vrm1_license),
+        _ => return false,
+    };
+    tracing::trace!(effects = fx.len(), "storybook_system_staged_edit");
+    true
+}
+
 fn handle_widget_fallback(session: &mut StorybookSession, id: WidgetId, key: I18nKey) {
     if let I18nKey::Ambiance(a) = key {
         match a {
@@ -59,10 +89,15 @@ fn handle_widget_fallback(session: &mut StorybookSession, id: WidgetId, key: I18
             _ => {}
         }
     }
+    if let I18nKey::System(sys) = key
+        && handle_system_key(session, sys)
+    {
+        return;
+    }
     if session.selected_story_id.starts_with("pages/") {
-        let fx = session.store.apply_edit(|st| {
-            st.wind.enabled = !st.wind.enabled;
-        });
+        let fx = session
+            .store
+            .apply_edit(|st| st.wind.enabled = !st.wind.enabled);
         tracing::trace!(effects = fx.len(), "storybook_staged_toggle");
         return;
     }

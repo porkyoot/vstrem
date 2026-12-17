@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 use super::i18n_ambiance::AmbianceI18nKey;
 use super::i18n_face::FaceI18nKey;
 use super::i18n_pages::PageI18nKey;
+use super::i18n_props::PropsFxI18nKey;
+use super::i18n_system::SystemI18nKey;
 
 /// Strongly typed Fluent localization key resolved exclusively from `locales/*.ftl`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -145,4 +147,8 @@ pub enum I18nKey {
     Face(FaceI18nKey),
     /// Page-specific keys for Destination 4 (`Ambiance`, `screen-09`..`11`).
     Ambiance(AmbianceI18nKey),
+    /// Page-specific keys for Destination 5 (`Props & FX`, `screen-12`..`13`).
+    PropsFx(PropsFxI18nKey),
+    /// Page-specific keys for Destination 6 (`System`, `screen-14`).
+    System(SystemI18nKey),
 }

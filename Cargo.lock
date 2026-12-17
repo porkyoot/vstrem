@@ -5389,6 +5389,7 @@ dependencies = [
  "vstrem-core",
  "vstrem-domain",
  "vstrem-ipc",
+ "vstrem-telemetry",
  "vstrem-tokens",
  "vstrem-ui-layout",
  "vstrem-ui-theme",

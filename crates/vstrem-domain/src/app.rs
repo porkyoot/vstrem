@@ -11,6 +11,7 @@ use super::peripheral::PeripheralRigState;
 use super::pointer::PointerState;
 use super::rng::RngState;
 use super::stage::{AttachedPropState, StageFxState};
+use super::system::SystemRuntimeConfig;
 use super::vrm::{AvatarAssetPath, VrmMetadata};
 
 /// Complete deterministic application state owned by the Functional Core.
@@ -44,4 +45,6 @@ pub struct AppState {
     pub pointer: PointerState,
     /// Deterministic PRNG state for auto-blink, wind gusts, and particles.
     pub rng: RngState,
+    /// Staged system, Linux media, and OSC/IPC network configuration (`screen-14`).
+    pub system: SystemRuntimeConfig,
 }

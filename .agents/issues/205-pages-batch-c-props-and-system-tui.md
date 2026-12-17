@@ -2,7 +2,7 @@
 
 - **Milestone**: [`E2-gui-split-stage-mvp.md`](../milestones/E2-gui-split-stage-mvp.md)
 - **Stage / Phase**: Étape 2 — Phase 2.5
-- **Status**: `OPEN`
+- **Status**: `DONE`
 - **Skills**: `vstrem-4planes`, `tdd-mutants-100`, `wcag-audit-patterns`, `garde-fou`
 
 ## Goal
@@ -14,5 +14,5 @@ Assembler les écrans 12 à 14 en sandbox :
 
 ## Acceptance Criteria
 
-- [ ] Parité ANSI/Unicode 1:1 entre `vstrem --tui` et l'organisme Terminal Kitty de `screen-14`.
-- [ ] `mise exec -- task check` et `cargo mutants` 100% verts.
+- [x] Parité ANSI/Unicode 1:1 entre `vstrem --tui` et l'organisme Terminal Kitty de `screen-14`.
+- [x] `mise exec -- task check` et `cargo mutants` 100% verts.

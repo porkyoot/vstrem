@@ -2,7 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 use vstrem_domain::{
-    AmbianceI18nKey, FaceI18nKey, I18nKey, PipAnchorCorner, RailShellState, SphericalDirection,
+    AmbianceI18nKey, FaceI18nKey, I18nKey, PipAnchorCorner, PropsFxI18nKey, RailShellState,
+    SphericalDirection,
 };
 use vstrem_tokens::{LabColor, SpringSpec};
 
@@ -109,6 +110,10 @@ pub enum StageOverlayMode {
     CielabLightRay,
     /// Zoomed upper-body `MToon` shader rim tip & shadow preview (`screen-11`).
     MToonRimPreview,
+    /// Combined 3D Move + Scale Gizmo on highlighted Magenta bone socket (`screen-12`).
+    PropBoneGizmo,
+    /// Glowing wireframe emitter volume gizmo spawning live particles (`screen-13`).
+    ParticleEmitterVolume,
 }
 
 impl StageOverlayMode {
@@ -158,6 +163,14 @@ impl StageOverlayMode {
             Self::MToonRimPreview,
             I18nKey::Ambiance(AmbianceI18nKey::StageOverlayMToonRim),
         ),
+        (
+            Self::PropBoneGizmo,
+            I18nKey::PropsFx(PropsFxI18nKey::StageOverlayPropGizmo),
+        ),
+        (
+            Self::ParticleEmitterVolume,
+            I18nKey::PropsFx(PropsFxI18nKey::StageOverlayParticleEmitter),
+        ),
     ];
 
     /// Returns the localized Fluent label key describing this 3D overlay mode.
@@ -193,7 +206,7 @@ mod tests {
 
     #[test]
     fn stage_overlay_mode_maps_to_distinct_i18n_keys() {
-        assert_eq!(StageOverlayMode::LABEL_TABLE.len(), 11);
+        assert_eq!(StageOverlayMode::LABEL_TABLE.len(), 13);
         let mut seen = BTreeSet::new();
         for &(mode, expected) in StageOverlayMode::LABEL_TABLE {
             assert_eq!(mode.label(), expected);

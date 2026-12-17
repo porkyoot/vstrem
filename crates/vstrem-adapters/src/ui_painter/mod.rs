@@ -23,8 +23,11 @@ mod sdf_callback;
 mod sdf_shaders;
 mod segmented_painter;
 mod shape_crop;
+mod stage_guides_painter;
 mod stage_viewport_painter;
 mod telemetry_badge;
+mod tui_terminal_painter;
+mod tui_toolbar_painter;
 mod xray_overlay;
 
 pub use events::{PaintFrame, UiInteractionEvent};
