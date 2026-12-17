@@ -3,7 +3,8 @@
 use serde::Serialize;
 
 use super::error::IpcError;
-use super::protocol::{IpcRequest, IpcResponse, MAX_FRAME_BYTES, PROTOCOL_VERSION};
+use super::protocol::{IpcRequest, MAX_FRAME_BYTES, PROTOCOL_VERSION};
+use super::protocol_responses::IpcResponse;
 
 /// Encodes an [`IpcRequest`] as a single newline-terminated JSON frame.
 ///

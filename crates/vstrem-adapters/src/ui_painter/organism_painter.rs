@@ -77,6 +77,10 @@ fn paint_live_pip(
         to_color32(ThemeColor::from_lab(p.outline_variant), 1.0),
     );
     painter.rect(rect, CornerRadius::same(20), bg, border, StrokeKind::Inside);
+    if let Some(tex_id) = frame.viewport_textures.live_pip {
+        let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+        painter.image(tex_id, rect.shrink(2.0), uv, egui::Color32::WHITE);
+    }
     let grid = Stroke::new(
         1.0,
         to_color32(ThemeColor::from_lab(p.outline_variant), 0.35),

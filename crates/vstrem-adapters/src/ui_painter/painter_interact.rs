@@ -30,6 +30,19 @@ fn resolve_segmented_click(
             let item = g.items[idx];
             Some((item.id, item.label))
         }
+        layout::LayoutNode::FloatingToolbar(tb) if tb.id == target && !tb.items.is_empty() => {
+            let rel = if tb.horizontal {
+                ((pos.x - rect.min.x) / rect.width().max(1.0)).clamp(0.0, 0.999)
+            } else {
+                ((pos.y - rect.min.y) / rect.height().max(1.0)).clamp(0.0, 0.999)
+            };
+            let len_f = f32::from(u16::try_from(tb.items.len()).unwrap_or(1));
+            let idx = (0..tb.items.len())
+                .find(|&i| rel < f32::from(u16::try_from(i + 1).unwrap_or(1)) / len_f)
+                .unwrap_or(0);
+            let item = tb.items[idx];
+            Some((item.id, item.label))
+        }
         _ => None,
     }
 }
@@ -104,7 +117,11 @@ pub fn interact_standard_control(
         ));
     }
     if resp.hovered() && scroll_y.abs() > 0.1 {
-        return Some(UiInteractionEvent::Scrolled(ctrl.id, scroll_y * 0.002));
+        return Some(UiInteractionEvent::Scrolled(
+            ctrl.id,
+            ctrl.label,
+            scroll_y * 0.002,
+        ));
     }
     None
 }

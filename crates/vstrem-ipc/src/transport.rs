@@ -7,7 +7,43 @@ use tokio::net::UnixStream;
 
 use super::error::IpcError;
 use super::framing::{decode_request, decode_response, encode_request, encode_response};
-use super::protocol::{IpcRequest, IpcResponse, MAX_FRAME_BYTES};
+use super::protocol::{IpcRequest, MAX_FRAME_BYTES};
+use super::protocol_responses::IpcResponse;
+
+/// Persistent async Unix domain socket client reusing a single `UnixStream` across requests.
+pub struct IpcClient {
+    stream: UnixStream,
+}
+
+impl IpcClient {
+    /// Connects to the `vstrem` Unix domain socket at `socket_path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError::Io`] if the socket cannot be opened.
+    pub async fn connect(socket_path: &Path) -> Result<Self, IpcError> {
+        let stream = UnixStream::connect(socket_path).await?;
+        Ok(Self { stream })
+    }
+
+    /// Creates an [`IpcClient`] wrapping an already-connected [`UnixStream`].
+    #[must_use]
+    pub const fn from_stream(stream: UnixStream) -> Self {
+        Self { stream }
+    }
+
+    /// Sends an [`IpcRequest`] over the persistent connection and awaits its [`IpcResponse`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IpcError::Io`], [`IpcError::Codec`], or [`IpcError::PayloadTooLarge`].
+    pub async fn send(&mut self, request: &IpcRequest) -> Result<IpcResponse, IpcError> {
+        let wire = encode_request(request)?;
+        self.stream.write_all(&wire).await?;
+        self.stream.flush().await?;
+        read_response_frame(&mut self.stream).await
+    }
+}
 
 /// Sends a single [`IpcRequest`] over the Unix domain socket at `socket_path`
 /// and awaits the daemon's [`IpcResponse`].
@@ -19,11 +55,8 @@ pub async fn send_request(
     socket_path: &Path,
     request: &IpcRequest,
 ) -> Result<IpcResponse, IpcError> {
-    let mut stream = UnixStream::connect(socket_path).await?;
-    let wire = encode_request(request)?;
-    stream.write_all(&wire).await?;
-    stream.flush().await?;
-    read_response_frame(&mut stream).await
+    let mut client = IpcClient::connect(socket_path).await?;
+    client.send(request).await
 }
 
 /// Reads and decodes a single newline-delimited [`IpcRequest`] frame from `stream`.
@@ -84,7 +117,8 @@ mod tests {
     use super::{read_request_frame, write_response_frame};
     use crate::error::IpcError;
     use crate::framing::encode_request;
-    use crate::protocol::{IpcCommand, IpcRequest, IpcResponse};
+    use crate::protocol::{IpcCommand, IpcRequest};
+    use crate::protocol_responses::IpcResponse;
     use tokio::io::AsyncWriteExt;
 
     #[tokio::test]
@@ -101,6 +135,57 @@ mod tests {
             message: "ok".to_owned(),
         };
         write_response_frame(&mut server, &resp).await?;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn persistent_client_sends_multiple_requests_on_same_stream() -> Result<(), IpcError> {
+        let (client_stream, mut server) = UnixStream::pair()?;
+        let mut client = super::IpcClient::from_stream(client_stream);
+
+        let server_task = tokio::spawn(async move {
+            for seq in 1..=2_u64 {
+                let req = read_request_frame(&mut server).await?;
+                assert_eq!(
+                    req.command,
+                    IpcCommand::GetTelemetryFeed { since_seq: seq - 1 }
+                );
+                let resp = IpcResponse::Ack {
+                    applied_events: usize::try_from(seq).unwrap_or(0),
+                    message: "ok".to_owned(),
+                };
+                write_response_frame(&mut server, &resp).await?;
+            }
+            Ok::<(), IpcError>(())
+        });
+
+        let r1 = client
+            .send(&IpcRequest::new(IpcCommand::GetTelemetryFeed {
+                since_seq: 0,
+            }))
+            .await?;
+        let r2 = client
+            .send(&IpcRequest::new(IpcCommand::GetTelemetryFeed {
+                since_seq: 1,
+            }))
+            .await?;
+        assert!(matches!(
+            r1,
+            IpcResponse::Ack {
+                applied_events: 1,
+                ..
+            }
+        ));
+        assert!(matches!(
+            r2,
+            IpcResponse::Ack {
+                applied_events: 2,
+                ..
+            }
+        ));
+        server_task
+            .await
+            .map_err(|e| IpcError::Io(std::io::Error::other(e.to_string())))??;
         Ok(())
     }
 }

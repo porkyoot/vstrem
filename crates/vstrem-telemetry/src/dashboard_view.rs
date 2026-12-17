@@ -7,8 +7,8 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
 use tui_logger::{TuiLoggerSmartWidget, TuiWidgetState};
 
-use super::dashboard_state::TelemetrySnapshot;
 use super::palette::{TelemetryPalette, lab_to_tui};
+use super::snapshot::TelemetrySnapshot;
 
 /// Renders the complete Solarized `vstrem` telemetry cockpit:
 /// - Real-time status header (`.vrm`, FPS/frame-time, OSC & `PipeWire`, camera, emotion, wind, CIELAB swatch)
@@ -50,7 +50,10 @@ pub fn render_dashboard(
     frame.render_widget(smart_logger, chunks[1]);
 }
 
-fn header_line_status<'a>(palette: &TelemetryPalette, snapshot: &'a TelemetrySnapshot) -> Line<'a> {
+pub fn header_line_status<'a>(
+    palette: &TelemetryPalette,
+    snapshot: &'a TelemetrySnapshot,
+) -> Line<'a> {
     let (pw_text, pw_style) = if snapshot.pipewire_active {
         ("active", palette.info_style())
     } else {
@@ -71,7 +74,10 @@ fn header_line_status<'a>(palette: &TelemetryPalette, snapshot: &'a TelemetrySna
     ])
 }
 
-fn header_line_scene<'a>(palette: &TelemetryPalette, snapshot: &'a TelemetrySnapshot) -> Line<'a> {
+pub fn header_line_scene<'a>(
+    palette: &TelemetryPalette,
+    snapshot: &'a TelemetrySnapshot,
+) -> Line<'a> {
     Line::from(vec![
         Span::styled("Cam: ", palette.muted_style()),
         Span::styled(
@@ -95,7 +101,10 @@ fn header_line_scene<'a>(palette: &TelemetryPalette, snapshot: &'a TelemetrySnap
     ])
 }
 
-fn header_line_cielab<'a>(palette: &TelemetryPalette, snapshot: &'a TelemetrySnapshot) -> Line<'a> {
+pub fn header_line_cielab<'a>(
+    palette: &TelemetryPalette,
+    snapshot: &'a TelemetrySnapshot,
+) -> Line<'a> {
     let lab = snapshot.ambient_lab;
     let swatch_style = Style::default().fg(lab_to_tui(lab));
     Line::from(vec![

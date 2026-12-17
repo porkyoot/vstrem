@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{Semaphore, watch};
-use vstrem_ipc::{IpcResponse, read_request_frame, write_response_frame};
+use vstrem_ipc::{IpcError, IpcResponse, read_request_frame, write_response_frame};
 use vstrem_telemetry::TelemetryReloadHandle;
 
 use super::actor::HeadlessActor;
@@ -15,7 +15,7 @@ use super::actor::HeadlessActor;
 const TICK_INTERVAL_MS: u64 = 16;
 const TICK_DT_S: f32 = 0.016;
 pub(crate) const MAX_CONCURRENT_IPC_CLIENTS: usize = 32;
-const IPC_CLIENT_TIMEOUT: Duration = Duration::from_secs(2);
+const IPC_CLIENT_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Binds a Unix domain socket at `socket_path` and runs the headless `vstrem` actor loop
 /// until `shutdown` transitions to `true`.
@@ -71,12 +71,7 @@ pub(crate) fn spawn_ipc_connection(
     let actor = Arc::clone(actor);
     tokio::spawn(async move {
         let _permit = permit;
-        if tokio::time::timeout(IPC_CLIENT_TIMEOUT, handle_shared_ipc_stream(&actor, stream))
-            .await
-            .is_err()
-        {
-            tracing::warn!("ipc_client_timeout");
-        }
+        handle_shared_ipc_stream(&actor, stream).await;
     });
 }
 
@@ -88,21 +83,37 @@ pub(crate) fn bind_unix_listener(socket_path: &Path) -> std::io::Result<UnixList
 }
 
 async fn handle_shared_ipc_stream(actor: &Arc<Mutex<HeadlessActor>>, mut stream: UnixStream) {
-    let response = match read_request_frame(&mut stream).await {
-        Ok(req) => actor.lock().map_or_else(
-            |_| IpcResponse::Error {
-                code: "lock_poisoned".to_owned(),
-                message: "actor lock poisoned".to_owned(),
-            },
-            |mut guard| guard.handle_request(req),
-        ),
-        Err(err) => IpcResponse::Error {
-            code: "frame_error".to_owned(),
-            message: err.to_string(),
-        },
-    };
-    if let Err(err) = write_response_frame(&mut stream, &response).await {
-        tracing::warn!(error = %err, "ipc_write_failed");
+    loop {
+        let Ok(req_res) =
+            tokio::time::timeout(IPC_CLIENT_IDLE_TIMEOUT, read_request_frame(&mut stream)).await
+        else {
+            tracing::debug!("ipc_client_idle_timeout");
+            break;
+        };
+        let response = match req_res {
+            Ok(req) => actor.lock().map_or_else(
+                |_| IpcResponse::Error {
+                    code: "lock_poisoned".to_owned(),
+                    message: "actor lock poisoned".to_owned(),
+                },
+                |mut guard| guard.handle_request(req),
+            ),
+            Err(IpcError::Io(ref err)) if err.kind() == std::io::ErrorKind::UnexpectedEof => {
+                break;
+            }
+            Err(err) => {
+                let err_resp = IpcResponse::Error {
+                    code: "frame_error".to_owned(),
+                    message: err.to_string(),
+                };
+                let _ = write_response_frame(&mut stream, &err_resp).await;
+                break;
+            }
+        };
+        if let Err(err) = write_response_frame(&mut stream, &response).await {
+            tracing::warn!(error = %err, "ipc_write_failed");
+            break;
+        }
     }
 }
 

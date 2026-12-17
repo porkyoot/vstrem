@@ -174,6 +174,7 @@ fn draw_stage_panel(ui: &mut Ui, session: &mut StorybookSession, theme: &Resolve
         solved: &solved,
         styled: &styled,
         localizer: &session.localizer,
+        viewport_textures: vstrem_adapters::ui_painter::ViewportTextures::default(),
     };
     let events = paint_styled_region(ui, origin, &frame);
     crate::storybook_session_events::dispatch_storybook_events(session, &events);

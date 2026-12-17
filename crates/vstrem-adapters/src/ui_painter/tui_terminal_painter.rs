@@ -118,7 +118,6 @@ pub fn paint_kitty_tui_terminal(
 mod tests {
     use egui::{Context, Pos2, Rect, Vec2};
     use vstrem_domain::ThemeMode;
-    use vstrem_i18n::{FluentLocalizer, I18nKey, UiLocale};
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
     use vstrem_ui_layout::{
         InteractionState, KittyCompatibleTuiLogTerminal, LayoutNode, TuiLogEntry,
@@ -126,7 +125,7 @@ mod tests {
     };
     use vstrem_ui_theme::{ResolvedTheme, StyledTree};
 
-    use super::super::events::PaintFrame;
+    use super::super::events::{PaintFrame, ViewportTextures};
     use super::paint_kitty_tui_terminal;
 
     #[test]
@@ -134,7 +133,7 @@ mod tests {
         let (palettes, dims) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
         let term = KittyCompatibleTuiLogTerminal {
             id: WidgetId(1),
-            label: I18nKey::ViewSystemLogs,
+            label: vstrem_i18n::I18nKey::ViewSystemLogs,
             search_query: String::new(),
             filter_level: TuiLogFilterLevel::All,
             header_lines: vec!["╭───╮".to_owned()],
@@ -149,12 +148,13 @@ mod tests {
         let solved = solve_layout(&root, &dims, 900, 600)?;
         let theme = ResolvedTheme::resolve(ThemeMode::SolarizedDark, &palettes, &dims);
         let styled = StyledTree::from_layout(&root, theme, &dims);
-        let loc = FluentLocalizer::load(UiLocale::FrFr);
+        let loc = vstrem_i18n::FluentLocalizer::load(vstrem_i18n::UiLocale::FrFr);
         let frame = PaintFrame {
             root: &root,
             solved: &solved,
             styled: &styled,
             localizer: &loc,
+            viewport_textures: ViewportTextures::default(),
         };
         let ctx = Context::default();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {

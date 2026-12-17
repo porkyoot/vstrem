@@ -1,17 +1,16 @@
 //! Generic Safe-Stream Staging (`BroadcastStore<Config>`) separating on-air `live` from sandbox `staged`.
 
 use smallvec::{SmallVec, smallvec};
-use vstrem_domain::{AppEffect, AppEvent, AppState, RailShellState, StagingAction, StudioRoute};
+use vstrem_domain::{AppEffect, RailShellState, StagingAction, StudioRoute};
 
-use super::reducer::reduce;
 use super::stage_diff::StageDiff;
 
 /// Generic Safe-Stream Staging container separating on-air `live` state from sandbox `staged` edits.
 #[derive(Debug, Clone)]
 pub struct BroadcastStore<Config> {
-    live: Config,
-    staged: Config,
-    shell: RailShellState,
+    pub(crate) live: Config,
+    pub(crate) staged: Config,
+    pub(crate) shell: RailShellState,
 }
 
 impl<Config: PartialEq> PartialEq for BroadcastStore<Config> {
@@ -122,42 +121,14 @@ impl<Config> BroadcastStore<Config> {
     }
 }
 
-/// Dispatches an [`AppEvent`] through [`BroadcastStore<AppState>`]:
-/// - `Tick` advances both `live` (on-air) and `staged` (sandbox preview).
-/// - Non-tick events mutate `live` + sync `staged` in `LiveStudio`, or `staged` only elsewhere.
-#[must_use]
-pub fn dispatch_event(
-    store: &mut BroadcastStore<AppState>,
-    event: AppEvent,
-) -> SmallVec<[AppEffect; 8]> {
-    if matches!(event, AppEvent::Tick(_)) {
-        let (next_live, effects) = reduce(&store.live, event.clone());
-        let (next_staged, _) = reduce(&store.staged, event);
-        store.live = next_live;
-        store.staged = next_staged;
-        return effects;
-    }
-
-    if store.shell.route.is_direct_live() {
-        let (next_live, effects) = reduce(&store.live, event);
-        store.live = next_live.clone();
-        store.staged = next_live;
-        effects
-    } else {
-        let (next_staged, _) = reduce(&store.staged, event);
-        store.staged = next_staged;
-        SmallVec::new()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use vstrem_domain::{
-        AmbianceSubView, AppEffect, AppEvent, AppState, DeltaTime, DomainError, StagingAction,
-        StudioRoute, ThemeMode, UnitFloat, WindPhysicsState,
+        AmbianceSubView, AppEffect, StagingAction, StudioRoute, ThemeMode, UnitFloat,
+        WindPhysicsState,
     };
 
-    use super::{BroadcastStore, dispatch_event};
+    use super::BroadcastStore;
 
     #[test]
     fn live_edits_sync_and_staged_edits_isolate_until_commit_or_discard() {
@@ -211,30 +182,5 @@ mod tests {
         );
         assert!((store.live().speed.get() - 0.9).abs() < f32::EPSILON);
         assert_eq!(store.staged_diff_count(), 0);
-    }
-
-    #[test]
-    fn dispatch_event_handles_live_staged_and_tick() -> Result<(), DomainError> {
-        let mut store = BroadcastStore::new(AppState::default());
-        let fx_live = dispatch_event(&mut store, AppEvent::SetReducedMotion(true));
-        assert_eq!(fx_live.as_slice(), &[AppEffect::NotifyIpcStateChanged]);
-        assert!(store.live().reduced_motion);
-        assert!(store.staged().reduced_motion);
-
-        store.navigate(StudioRoute::SystemTelemetryTui);
-        let fx_staged = dispatch_event(&mut store, AppEvent::SetReducedMotion(false));
-        assert!(fx_staged.is_empty());
-        assert!(store.live().reduced_motion);
-        assert!(!store.staged().reduced_motion);
-        assert_eq!(store.staged_diff_count(), 1);
-
-        let tick_fx = dispatch_event(&mut store, AppEvent::Tick(DeltaTime::new(0.05)?));
-        assert_eq!(
-            tick_fx.as_slice(),
-            &[AppEffect::UploadGpuState, AppEffect::SubmitPipeWireFrame]
-        );
-        assert!(store.live().motion.breathing_phase_rad > 0.0);
-        assert!(store.staged().motion.breathing_phase_rad > 0.0);
-        Ok(())
     }
 }

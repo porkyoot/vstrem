@@ -1,7 +1,7 @@
 //! Pure Kitty-compatible TUI header formatter and zero-panic log search matcher (`screen-14`).
 
-use super::dashboard_state::TelemetrySnapshot;
 use super::metrics_ring::FrameMetricsRing;
+use super::snapshot::TelemetrySnapshot;
 
 const SPARK_BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 
@@ -123,8 +123,8 @@ pub fn render_kitty_tui_header(
 
 #[cfg(test)]
 mod tests {
-    use super::super::dashboard_state::{SnapshotMetrics, TelemetrySnapshot};
     use super::super::metrics_ring::FrameMetricsRing;
+    use super::super::snapshot::{SnapshotMetrics, TelemetrySnapshot};
     use super::{format_frame_sparkline, matches_log_query, render_kitty_tui_header};
     use vstrem_domain::AppState;
 

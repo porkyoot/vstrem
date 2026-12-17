@@ -6,9 +6,11 @@ mod mcp;
 mod mcp_decode;
 mod osc;
 mod protocol;
+mod protocol_responses;
 mod socket;
 mod translate;
 mod translate_parsers;
+mod translate_stage;
 mod translate_tracking;
 mod transport;
 
@@ -22,9 +24,8 @@ pub use osc::{
     decode_vrcft_v2_message, encode_osc_message, encode_vmc_frame, encode_vmc_frame_bytes,
     parse_vrcft_v2_param,
 };
-pub use protocol::{
-    IpcCommand, IpcRequest, IpcResponse, MAX_FRAME_BYTES, PROTOCOL_VERSION, RuntimeMetrics,
-};
+pub use protocol::{IpcCommand, IpcRequest, MAX_FRAME_BYTES, PROTOCOL_VERSION};
+pub use protocol_responses::{IpcResponse, RuntimeMetrics, TelemetryLogEntry};
 pub use socket::{SOCKET_FILENAME, default_socket_path, resolve_socket_path};
 pub use translate::{TranslatedCommand, translate_command};
 pub use translate_parsers::{
@@ -32,4 +33,4 @@ pub use translate_parsers::{
     parse_log_level, parse_rig_mode, parse_wink,
 };
 pub use translate_tracking::parse_tracking_profile;
-pub use transport::{read_request_frame, send_request, write_response_frame};
+pub use transport::{IpcClient, read_request_frame, send_request, write_response_frame};

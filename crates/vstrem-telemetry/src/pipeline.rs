@@ -3,6 +3,8 @@
 use super::config::{OutputMode, TelemetryConfig};
 use super::error::TelemetryError;
 use super::filter::{FilterSpec, LogLevel, TargetDirective};
+use super::log_layer::DaemonLogLayer;
+use super::log_ring::DaemonLogRing;
 use std::sync::{Arc, Mutex};
 use tracing::Dispatch;
 use tracing_subscriber::prelude::*;
@@ -16,9 +18,15 @@ pub struct TelemetryReloadHandle {
     spec: Arc<Mutex<FilterSpec>>,
     reload_fn: Arc<ReloadFn>,
     sync_tui: bool,
+    log_ring: DaemonLogRing,
 }
 
 impl TelemetryReloadHandle {
+    /// Returns the shared [`DaemonLogRing`] fed by the active `tracing` subscriber.
+    #[must_use]
+    pub const fn log_ring(&self) -> &DaemonLogRing {
+        &self.log_ring
+    }
     /// Updates the default verbosity level at runtime.
     ///
     /// # Errors
@@ -110,17 +118,46 @@ pub fn build_subscriber(
             .map_err(|err| TelemetryError::ReloadFailed(err.to_string()))
     });
 
-    let dispatch = match config.output_mode() {
+    let log_ring = DaemonLogRing::default();
+    let dispatch = build_dispatch(config, filter_layer, log_ring.clone());
+
+    let handle = TelemetryReloadHandle {
+        spec: Arc::new(Mutex::new(config.filter().clone())),
+        reload_fn,
+        sync_tui,
+        log_ring,
+    };
+
+    Ok((dispatch, handle))
+}
+
+fn build_dispatch(
+    config: &TelemetryConfig,
+    filter_layer: reload::Layer<EnvFilter, Registry>,
+    log_ring: DaemonLogRing,
+) -> Dispatch {
+    let ring_layer = DaemonLogLayer::new(log_ring);
+    match config.output_mode() {
         OutputMode::ConsoleOnly => {
             let fmt_layer = fmt::layer()
                 .with_ansi(config.ansi_console())
                 .with_target(true)
                 .with_writer(std::io::stderr);
-            Dispatch::new(Registry::default().with(filter_layer).with(fmt_layer))
+            Dispatch::new(
+                Registry::default()
+                    .with(filter_layer)
+                    .with(ring_layer)
+                    .with(fmt_layer),
+            )
         }
         OutputMode::TuiOnly => {
             let tui_layer = tui_logger::TuiTracingSubscriberLayer;
-            Dispatch::new(Registry::default().with(filter_layer).with(tui_layer))
+            Dispatch::new(
+                Registry::default()
+                    .with(filter_layer)
+                    .with(ring_layer)
+                    .with(tui_layer),
+            )
         }
         OutputMode::ConsoleAndTui => {
             let fmt_layer = fmt::layer()
@@ -131,19 +168,12 @@ pub fn build_subscriber(
             Dispatch::new(
                 Registry::default()
                     .with(filter_layer)
+                    .with(ring_layer)
                     .with(fmt_layer)
                     .with(tui_layer),
             )
         }
-    };
-
-    let handle = TelemetryReloadHandle {
-        spec: Arc::new(Mutex::new(config.filter().clone())),
-        reload_fn,
-        sync_tui,
-    };
-
-    Ok((dispatch, handle))
+    }
 }
 
 /// Installs the modular telemetry pipeline as the global `tracing` subscriber.

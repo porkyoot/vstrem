@@ -16,9 +16,13 @@ pub mod spring;
 pub mod stage_diff;
 pub mod stage_fx;
 pub mod staging;
+pub mod staging_dispatch;
 pub mod studio;
 pub mod tracking;
 
 pub use reducer::reduce;
 pub use stage_diff::StageDiff;
-pub use staging::{BroadcastStore, dispatch_event};
+pub use staging::BroadcastStore;
+pub use staging_dispatch::{
+    dispatch_event, dispatch_realtime_event, dispatch_to_live, is_realtime_tracking_event,
+};

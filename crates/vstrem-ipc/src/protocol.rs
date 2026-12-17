@@ -1,7 +1,7 @@
 //! Versioned Unix socket IPC request/response protocol types.
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::AppState;
+use vstrem_domain::StudioRoute;
 
 /// Wire protocol version enforced on every [`IpcRequest`].
 pub const PROTOCOL_VERSION: u32 = 1;
@@ -163,47 +163,19 @@ pub enum IpcCommand {
         /// Optional crate/module target filter.
         target: Option<String>,
     },
-}
-
-/// Live runtime telemetry metrics returned alongside [`AppState`].
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-pub struct RuntimeMetrics {
-    /// Current rolling frames per second.
-    pub fps: f32,
-    /// Current rolling frame duration in milliseconds.
-    pub frame_time_ms: f32,
-    /// Whether the `PipeWire` virtual camera stream is active.
-    pub pipewire_active: bool,
-    /// Total IPC commands processed since daemon startup.
-    pub ipc_commands_total: u64,
-    /// Total OSC packets processed since daemon startup.
-    pub osc_packets_total: u64,
-}
-
-/// Typed response returned by `vstrem` over the Unix IPC socket.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "status", rename_all = "snake_case")]
-pub enum IpcResponse {
-    /// Command succeeded and mutated runtime state.
-    Ack {
-        /// Number of `AppEvent`s applied to `vstrem-core`.
-        applied_events: usize,
-        /// Short machine-readable summary token.
-        message: String,
+    /// Commit staged Safe-Stream Staging draft changes to `live`.
+    StageCommit,
+    /// Discard staged Safe-Stream Staging draft changes and restore from `live`.
+    StageDiscard,
+    /// Navigate the active Studio route (`screen-01`..`14`).
+    StudioNavigate {
+        /// Target 2-level studio route.
+        route: StudioRoute,
     },
-    /// Full snapshot of deterministic [`AppState`] and [`RuntimeMetrics`].
-    Status {
-        /// Complete core state snapshot.
-        state: Box<AppState>,
-        /// Live runtime metrics.
-        metrics: RuntimeMetrics,
-    },
-    /// Command was rejected or failed cleanly without crashing the daemon.
-    Error {
-        /// Machine-readable error code.
-        code: String,
-        /// Diagnostic details.
-        message: String,
+    /// Fetch compact status snapshot plus daemon log entries with `seq > since_seq`.
+    GetTelemetryFeed {
+        /// Exclusive lower bound sequence number (`0` fetches all retained entries).
+        since_seq: u64,
     },
 }
 

@@ -12,9 +12,9 @@ use vstrem::runtime::{RuntimeConfig, create_shared_actor, run_runtime_loop};
 use vstrem::storybook_cli::{StorybookArgs, run_storybook_check_all, run_storybook_snapshots};
 use vstrem::storybook_export::run_storybook_export;
 use vstrem::storybook_window::run_storybook_window;
+use vstrem::studio_window::{StudioConfig, run_studio_window};
 use vstrem_domain::AppEvent;
-use vstrem_ipc::DEFAULT_OSC_PORT;
-use vstrem_ipc::default_socket_path;
+use vstrem_ipc::{DEFAULT_OSC_PORT, default_socket_path};
 use vstrem_telemetry::{LogLevel, OutputMode, TelemetryConfig, init_global_telemetry};
 
 #[derive(Debug, Subcommand)]
@@ -35,6 +35,9 @@ struct VstremArgs {
     /// Open a minimal raw `winit` preview window displaying the live `wgpu` VRM framebuffer.
     #[arg(long, default_value_t = false)]
     preview_window: bool,
+    /// Open the full 14-screen M3E Studio GUI with Safe-Stream Staging and `VrmRenderer`.
+    #[arg(long, default_value_t = false)]
+    studio: bool,
     /// Override the Unix IPC socket path.
     #[arg(long)]
     socket: Option<PathBuf>,
@@ -120,28 +123,38 @@ fn main() -> ExitCode {
         osc_port: args.osc_port,
         width: args.width,
         height: args.height,
-        external_preview: args.preview_window,
+        external_preview: args.preview_window || args.studio,
     };
     let actor = create_shared_actor(Some(reload_handle));
-    if args.preview_window {
-        run_with_preview(runtime_cfg, args.camera, actor)
+    if args.studio {
+        let cfg = StudioConfig {
+            width: runtime_cfg.width,
+            height: runtime_cfg.height,
+        };
+        run_with_window(runtime_cfg, actor, move |a, tx| {
+            run_studio_window(cfg, a, tx)
+        })
+    } else if args.preview_window {
+        let cfg = PreviewConfig {
+            width: runtime_cfg.width,
+            height: runtime_cfg.height,
+            camera_device: args.camera,
+        };
+        run_with_window(runtime_cfg, actor, move |a, tx| {
+            run_preview_window(cfg, a, tx)
+        })
     } else {
         run_headless_daemon(runtime_cfg, actor)
     }
 }
 
-fn run_with_preview(
+fn run_with_window(
     runtime_cfg: RuntimeConfig,
-    camera_device: Option<String>,
     actor: Arc<Mutex<HeadlessActor>>,
+    launch: impl FnOnce(Arc<Mutex<HeadlessActor>>, mpsc::Sender<AppEvent>) -> Result<(), String>,
 ) -> ExitCode {
     let (ext_tx, ext_rx) = mpsc::channel::<AppEvent>(64);
     let (shut_tx, shut_rx) = watch::channel(false);
-    let preview_cfg = PreviewConfig {
-        width: runtime_cfg.width,
-        height: runtime_cfg.height,
-        camera_device,
-    };
     let bg_actor = Arc::clone(&actor);
     std::thread::spawn(move || {
         if let Ok(rt) = tokio::runtime::Runtime::new()
@@ -150,12 +163,12 @@ fn run_with_preview(
             tracing::error!(error = %err, "background_runtime_failed");
         }
     });
-    let res = run_preview_window(preview_cfg, actor, ext_tx);
+    let res = launch(actor, ext_tx);
     if let Err(err) = shut_tx.send(true) {
         tracing::debug!(error = %err, "shutdown_channel_closed");
     }
     if let Err(err) = res {
-        tracing::error!(error = %err, "preview_window_failed");
+        tracing::error!(error = %err, "window_run_failed");
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

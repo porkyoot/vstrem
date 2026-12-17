@@ -1,9 +1,13 @@
-//! Helper operations for [`HeadlessActor`] (log level reload, prop toggle).
+//! Helper operations for [`super::actor::HeadlessActor`] (log level reload, prop toggle, telemetry feed, IPC).
+
+use std::path::Path;
 
 use glam::{Quat, Vec3};
-use vstrem_domain::{AppEvent, AppState, AttachedProp, PropSlot};
-use vstrem_ipc::IpcResponse;
-use vstrem_telemetry::{LogLevel, TelemetryReloadHandle};
+use vstrem_adapters::{LoadedVrmAsset, load_vrm_file};
+use vstrem_core::{BroadcastStore, dispatch_realtime_event, dispatch_to_live};
+use vstrem_domain::{AppEffect, AppEvent, AppState, AttachedProp, AvatarAssetPath, PropSlot};
+use vstrem_ipc::{IpcResponse, RuntimeMetrics, TelemetryLogEntry};
+use vstrem_telemetry::{DaemonLogRing, LogLevel, TelemetryReloadHandle};
 
 pub fn build_auto_toggle_prop(state: &AppState, id: String) -> AppEvent {
     if let Some(existing) = state.props.props.get(&id) {
@@ -19,6 +23,98 @@ pub fn build_auto_toggle_prop(state: &AppState, id: String) -> AppEvent {
             local_rotation: Quat::IDENTITY,
             visible: true,
         })
+    }
+}
+
+pub fn build_telemetry_feed(
+    log_ring: &DaemonLogRing,
+    live_state: &AppState,
+    metrics: RuntimeMetrics,
+    since_seq: u64,
+) -> IpcResponse {
+    let (raw_entries, latest_seq) = log_ring.since(since_seq);
+    let entries = raw_entries
+        .into_iter()
+        .map(|e| TelemetryLogEntry {
+            seq: e.seq,
+            timestamp: e.timestamp,
+            level: e.level.as_directive().to_owned(),
+            target: e.target,
+            message: e.message,
+        })
+        .collect();
+    IpcResponse::TelemetryFeed {
+        state: Box::new(live_state.clone()),
+        metrics,
+        entries,
+        latest_seq,
+    }
+}
+
+pub fn apply_live_events(
+    store: &mut BroadcastStore<AppState>,
+    events: Vec<AppEvent>,
+    execute: &mut impl FnMut(&mut BroadcastStore<AppState>, &[AppEffect]) -> Result<(), String>,
+) -> Result<usize, String> {
+    let mut applied = 0;
+    for event in events {
+        let effects = dispatch_to_live(store, event);
+        applied += 1;
+        execute(store, &effects)?;
+    }
+    Ok(applied)
+}
+
+pub fn execute_actor_effects(
+    store: &mut BroadcastStore<AppState>,
+    pending_vrm: &mut Option<LoadedVrmAsset>,
+    effects: &[AppEffect],
+) -> Result<(), String> {
+    let mut first_err: Option<String> = None;
+    for effect in effects {
+        match effect {
+            AppEffect::LoadVrmFromDisk(path) => {
+                if let Err(err) = handle_vrm_load(store, pending_vrm, path)
+                    && first_err.is_none()
+                {
+                    first_err = Some(err);
+                }
+            }
+            AppEffect::EmitTelemetry(event) => {
+                let key = vstrem_i18n::telemetry_key(*event);
+                tracing::info!(i18n_key = key.ftl_id(), "core_telemetry_event");
+            }
+            AppEffect::NotifyIpcStateChanged => tracing::debug!("ipc_state_changed"),
+            AppEffect::UploadGpuState | AppEffect::SubmitPipeWireFrame => {}
+        }
+    }
+    first_err.map_or(Ok(()), Err)
+}
+
+fn handle_vrm_load(
+    store: &mut BroadcastStore<AppState>,
+    pending_vrm: &mut Option<LoadedVrmAsset>,
+    path: &AvatarAssetPath,
+) -> Result<(), String> {
+    let fs_path = Path::new(path.as_str());
+    match load_vrm_file(fs_path) {
+        Ok(asset) => {
+            let metadata = asset.metadata.clone();
+            *pending_vrm = Some(asset);
+            let ev = AppEvent::AvatarLoaded {
+                path: path.clone(),
+                metadata,
+            };
+            drop(dispatch_realtime_event(store, ev));
+            tracing::info!(path = path.as_str(), "vrm_avatar_loaded");
+            Ok(())
+        }
+        Err(err) => {
+            let msg = err.to_string();
+            tracing::error!(path = path.as_str(), error = %msg, "vrm_avatar_load_failed");
+            drop(dispatch_realtime_event(store, AppEvent::AvatarLoadFailed));
+            Err(msg)
+        }
     }
 }
 

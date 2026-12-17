@@ -75,7 +75,7 @@ impl ApplicationHandler for StorybookApp {
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         if let Some(gpu) = &mut self.gpu {
-            let response = gpu.egui_winit.on_window_event(&gpu.window, &event);
+            let response = gpu.bundle.egui_winit.on_window_event(&gpu.window, &event);
             if response.repaint {
                 gpu.window.request_redraw();
             }
@@ -84,9 +84,11 @@ impl ApplicationHandler for StorybookApp {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 if let Some(gpu) = &mut self.gpu {
-                    gpu.config.width = size.width;
-                    gpu.config.height = size.height;
-                    gpu.surface.configure(&gpu.device, &gpu.config);
+                    gpu.bundle.config.width = size.width;
+                    gpu.bundle.config.height = size.height;
+                    gpu.bundle
+                        .surface
+                        .configure(&gpu.bundle.device, &gpu.bundle.config);
                 }
             }
             WindowEvent::RedrawRequested => {

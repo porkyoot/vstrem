@@ -2,6 +2,8 @@
 
 pub mod actor;
 mod actor_ops;
+mod egui_wgpu_init;
+mod egui_wgpu_present;
 pub mod preview;
 mod preview_cam;
 mod preview_gpu;
@@ -19,3 +21,11 @@ pub mod storybook_session_events;
 mod storybook_slugs;
 pub mod storybook_ui;
 pub mod storybook_window;
+pub mod studio_events;
+mod studio_events_ambiance;
+mod studio_events_face;
+mod studio_events_pages;
+mod studio_events_types;
+mod studio_gpu;
+pub mod studio_screen;
+pub mod studio_window;

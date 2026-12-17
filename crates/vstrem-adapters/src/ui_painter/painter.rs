@@ -128,7 +128,6 @@ mod tests {
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
     use super::{PaintFrame, layout, paint_styled_tree};
-    use vstrem_i18n::{FluentLocalizer, UiLocale};
 
     #[test]
     fn paints_styled_tree_headlessly_in_egui_context() -> Result<(), Box<dyn std::error::Error>> {
@@ -147,7 +146,7 @@ mod tests {
             &dims,
         );
         let styled = vstrem_ui_theme::StyledTree::from_layout(&node, theme, &dims);
-        let localizer = FluentLocalizer::load(UiLocale::FrFr);
+        let localizer = vstrem_i18n::FluentLocalizer::load(vstrem_i18n::UiLocale::FrFr);
 
         let ctx = egui::Context::default();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -156,6 +155,7 @@ mod tests {
                 solved: &solved,
                 styled: &styled,
                 localizer: &localizer,
+                viewport_textures: super::super::events::ViewportTextures::default(),
             };
             paint_styled_tree(ui, &frame);
         });

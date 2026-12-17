@@ -30,7 +30,7 @@ mod tui_terminal_painter;
 mod tui_toolbar_painter;
 mod xray_overlay;
 
-pub use events::{PaintFrame, UiInteractionEvent};
+pub use events::{PaintFrame, UiInteractionEvent, ViewportTextures};
 pub use fonts::{FONT_TELEMETRY_MONO, FONT_UI_CASUAL, configure_recursive_fonts};
 pub use foundations::paint_foundations_showcase;
 pub use material_icons::{

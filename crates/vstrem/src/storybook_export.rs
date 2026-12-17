@@ -114,6 +114,7 @@ fn export_single_story(
                     solved: &solved,
                     styled: &styled,
                     localizer: &env.localizer,
+                    viewport_textures: vstrem_adapters::ui_painter::ViewportTextures::default(),
                 };
                 let events = paint_styled_region(ui, Pos2::ZERO, &frame);
                 tracing::trace!(count = events.len(), "storybook_export_painted");

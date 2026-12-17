@@ -180,6 +180,7 @@ mod tests {
             solved: &solved,
             styled: &styled,
             localizer: &loc,
+            viewport_textures: super::super::events::ViewportTextures::default(),
         };
         let badge = layout::TelemetryBadge {
             id: WidgetId(2),
