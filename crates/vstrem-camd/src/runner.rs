@@ -37,7 +37,12 @@ pub async fn run_camd(args: &CamdArgs) -> Result<CamdRunStats, CamdError> {
         OneEuroParams::new(args.min_cutoff, args.beta, 1.0),
         BlendshapeCurve::default(),
     );
-    let socket = UdpSocket::bind("0.0.0.0:0")
+    let bind_addr = if args.osc_target.is_ipv6() {
+        "[::1]:0"
+    } else {
+        "127.0.0.1:0"
+    };
+    let socket = UdpSocket::bind(bind_addr)
         .await
         .map_err(|e| CamdError::Osc(format!("bind UDP socket: {e}")))?;
     let fps = args.fps.clamp(1, 120);
