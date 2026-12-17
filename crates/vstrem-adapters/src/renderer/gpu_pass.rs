@@ -4,7 +4,7 @@ use super::gpu_mesh::GpuMesh;
 use super::gpu_pipelines::{MeshPipelineKind, VrmPipelineSet};
 use super::gpu_readback::OffscreenTargets;
 use super::material_expr::{ResolvedMaterialState, resolve_material_overrides};
-use super::morph::{MorphTargetFilter, resolve_mesh_morph_weights};
+use super::morph::{MorphTargetFilter, resolve_facial_mesh_morph_weights};
 use super::pose::compute_skin_palette;
 use super::uniforms::{
     BonePaletteUniform, CameraUniformInput, MaterialUniformInput, MorphWeightsUniform,
@@ -149,7 +149,8 @@ fn upload_single_mesh(queue: &wgpu::Queue, mesh: &GpuMesh, frame: &MeshPaletteFr
     scene_u.morph_meta = [mesh.vertex_count, mesh.target_count, 0, 0];
     queue.write_buffer(&mesh.scene_buf, 0, bytemuck::bytes_of(&scene_u));
 
-    let morph_w = resolve_mesh_morph_weights(
+    let morph_w = resolve_facial_mesh_morph_weights(
+        &frame.state.facial,
         &frame.state.expression,
         &frame.asset.expression_bindings,
         MorphTargetFilter {

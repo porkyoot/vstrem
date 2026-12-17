@@ -95,6 +95,36 @@ const TOOL_DEFS: &[ToolSchemaDef] = &[
         required: &[],
     },
     ToolSchemaDef {
+        name: "recalibrate_tracking",
+        description: "Capture current live face/OSC tracking pose as the neutral reference offset",
+        props: &[],
+        required: &[],
+    },
+    ToolSchemaDef {
+        name: "tracking_profile",
+        description: "Select biological face-tracking dynamics profile (lifelike, raw, cinematic)",
+        props: &[("profile", "string")],
+        required: &["profile"],
+    },
+    ToolSchemaDef {
+        name: "tracking_saccades",
+        description: "Enable or disable deterministic physiological micro-saccades",
+        props: &[("enabled", "boolean")],
+        required: &["enabled"],
+    },
+    ToolSchemaDef {
+        name: "tracking_eyelid_coupling",
+        description: "Set eyelid-follows-gaze coupling strength (0..1)",
+        props: &[("weight", "number")],
+        required: &["weight"],
+    },
+    ToolSchemaDef {
+        name: "tracking_status",
+        description: "Query active face-tracking protocol, avatar rig capability, and channels",
+        props: &[],
+        required: &[],
+    },
+    ToolSchemaDef {
         name: "wind_set",
         description: "Configure directional wind and gust turbulence",
         props: &[
@@ -172,10 +202,10 @@ mod tests {
     use super::{MCP_STATE_RESOURCE_URI, mcp_tool_catalog};
 
     #[test]
-    fn catalog_contains_18_unique_tools_and_state_uri() {
+    fn catalog_contains_23_unique_tools_and_state_uri() {
         assert_eq!(MCP_STATE_RESOURCE_URI, "vstrem://state");
         let tools = mcp_tool_catalog();
-        assert_eq!(tools.len(), 18);
+        assert_eq!(tools.len(), 23);
         assert!(tools.iter().all(|t| t.input_schema["type"] == "object"));
     }
 }

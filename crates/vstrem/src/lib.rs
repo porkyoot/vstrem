@@ -3,6 +3,7 @@
 pub mod actor;
 mod actor_ops;
 pub mod preview;
+mod preview_cam;
 mod preview_gpu;
 mod preview_viewport;
 pub mod runtime;

@@ -111,7 +111,7 @@ fn vs_main(in: VertexIn) -> VertexOut {
 }
 
 @fragment
-fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
+fn fs_main(in: VertexOut, @builtin(front_facing) is_front: bool) -> @location(0) vec4<f32> {
     let su = in.uv.x * scene.uv_transform.x;
     let sv = in.uv.y * scene.uv_transform.y;
     let c = scene.uv_rot_alpha.x;
@@ -130,7 +130,8 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
         discard;
     }
 
-    let n = normalize(in.world_normal);
+    let raw_n = normalize(in.world_normal);
+    let n = select(-raw_n, raw_n, is_front);
     let l = normalize(scene.key_dir_intensity.xyz);
     let v = normalize(scene.camera_pos.xyz - in.world_pos);
 
@@ -146,9 +147,9 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
     let shade_rgb = scene.shade_color.rgb * shade_sample.rgb;
     let albedo = mix(shade_rgb, base_rgb, shading);
 
-    let ambient = scene.ambient_color.rgb * (scene.ambient_color.w * 0.65);
-    let key_rgb = scene.key_color.rgb * (scene.key_dir_intensity.w * 0.65);
-    let key_lit = mix(key_rgb * (0.40 + 0.60 * shading), key_rgb, gi_eq * 0.5);
+    let ambient = scene.ambient_color.rgb * (scene.ambient_color.w * 0.85);
+    let key_rgb = scene.key_color.rgb * (scene.key_dir_intensity.w * 0.85);
+    let key_lit = mix(key_rgb * (0.45 + 0.55 * shading), key_rgb, gi_eq * 0.65);
 
     let ndotv = max(dot(n, v), 0.0);
     let mtoon_fresnel = pow(clamp(1.0 - ndotv + scene.mtoon_rim_params.y, 0.0, 1.0), max(scene.mtoon_rim_params.x, 0.01));
@@ -156,7 +157,7 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
     let mtoon_rim = scene.mtoon_rim_color.rgb * mtoon_fresnel * rim_mix;
 
     let stage_fresnel = pow(clamp(1.0 - ndotv, 0.0, 1.0), 3.5);
-    let stage_rim = scene.rim_color.rgb * (scene.rim_dir_intensity.w * 0.35) * stage_fresnel;
+    let stage_rim = scene.rim_color.rgb * (scene.rim_dir_intensity.w * 0.25) * stage_fresnel;
 
     let matcap_uv = vec2<f32>(dot(n, scene.cam_right.xyz) * 0.5 + 0.5, 0.5 - dot(n, scene.cam_up.xyz) * 0.5);
     let matcap = textureSample(matcap_tex, base_sampler, matcap_uv).rgb * scene.matcap_factor.rgb;

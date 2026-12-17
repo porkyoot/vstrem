@@ -7,35 +7,56 @@ mod environment;
 mod error;
 mod events;
 mod expression;
+mod facial;
 mod i18n;
 mod motion;
+mod navigation;
+mod particles;
 mod peripheral;
 mod pointer;
 mod primitives;
 mod rng;
+mod shader;
+mod shell;
 mod stage;
+mod studio;
+mod vrcft;
 mod vrm;
 
-pub use app::AppState;
-pub use arkit::ArkitBlendshape;
-pub use camera::{
-    AspectRatioPreset, CameraPreset, CameraPresetSlot, CameraVelocity, StageCameraState,
+pub use {
+    app::AppState,
+    arkit::ArkitBlendshape,
+    camera::{AspectRatioPreset, CameraPreset, CameraPresetSlot, CameraVelocity, StageCameraState},
+    environment::{LightingState, ScreenColorSync, ThreePointLight, TimedFlash, WindPhysicsState},
+    error::DomainError,
+    events::{AppEffect, AppEvent},
+    expression::{AutoBlinkMode, EmotionPreset, ExpressionState, WinkState},
+    facial::{
+        FacialRigCapability, TrackingProfile, TrackingProtocol, UnifiedFacialState, VrcftParam,
+    },
+    i18n::I18nKey,
+    motion::{CalibrationOffset, MotionState, OscStatus},
+    navigation::{
+        AmbianceSubView, AvatarSubView, FaceSubView, NavDestination, PropsFxSubView, StudioRoute,
+    },
+    particles::{
+        ParticleAppearanceModule, ParticleColorMode, ParticleEmissionModule, ParticleEmitMode,
+        ParticleEmitterShape, ParticleFxPreset, ParticleMotionModule,
+    },
+    peripheral::{
+        GamepadSnapshot, HandIkTargets, KeyboardZone, MouseZone, PeripheralMode, PeripheralRigState,
+    },
+    pointer::{PointerDensityMode, PointerPressPhase, PointerState},
+    primitives::{DeltaTime, FovDegrees, SignedUnitFloat, UnitFloat},
+    rng::RngState,
+    shader::{MToonShaderParams, ShaderPipelineMode},
+    shell::{PipAnchorCorner, RailShellState, StagingAction, ThemeMode},
+    stage::{
+        AttachedProp, AttachedPropState, PropSlot, StageFxInstance, StageFxKind, StageFxState,
+    },
+    studio::{
+        GhostThreshold, SphericalDirection, SpringBoneGroup, SymmetricBoneOffset,
+        ThresholdComparator,
+    },
+    vrm::{AvatarAssetPath, HumanoidBone, SpringBoneChain, VrmMetadata, VrmVersion},
 };
-pub use environment::{
-    LightingState, ScreenColorSync, ThreePointLight, TimedFlash, WindPhysicsState,
-};
-pub use error::DomainError;
-pub use events::{AppEffect, AppEvent};
-pub use expression::{AutoBlinkMode, EmotionPreset, ExpressionState, WinkState};
-pub use i18n::I18nKey;
-pub use motion::{MotionState, OscStatus};
-pub use peripheral::{
-    GamepadSnapshot, HandIkTargets, KeyboardZone, MouseZone, PeripheralMode, PeripheralRigState,
-};
-pub use pointer::{PointerDensityMode, PointerPressPhase, PointerState};
-pub use primitives::{DeltaTime, FovDegrees, SignedUnitFloat, UnitFloat};
-pub use rng::RngState;
-pub use stage::{
-    AttachedProp, AttachedPropState, PropSlot, StageFxInstance, StageFxKind, StageFxState,
-};
-pub use vrm::{AvatarAssetPath, HumanoidBone, SpringBoneChain, VrmMetadata, VrmVersion};

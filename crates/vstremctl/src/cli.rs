@@ -4,6 +4,8 @@ use std::path::PathBuf;
 
 use clap::{ArgAction, Parser, Subcommand};
 
+pub use super::cli_tracking::{MotionCommand, TrackingCommand};
+
 /// `vstremctl` — CLI controller, Solarized TUI telemetry viewer, and MCP server for `vstrem`.
 #[derive(Debug, Parser)]
 #[command(name = "vstremctl", version, about = "Control and observe vstrem")]
@@ -48,6 +50,12 @@ pub enum RootCommand {
         /// Motion action.
         #[command(subcommand)]
         action: MotionCommand,
+    },
+    /// Control biological face-tracking dynamics, saccades, eyelid coupling, and status.
+    Tracking {
+        /// Tracking action.
+        #[command(subcommand)]
+        action: TrackingCommand,
     },
     /// Configure directional wind and `SpringBone` gust turbulence.
     Wind {
@@ -168,22 +176,6 @@ pub enum ExpressionCommand {
         /// State (`on` or `off`).
         state: String,
     },
-}
-
-/// Procedural motion subcommands.
-#[derive(Debug, Clone, Copy, Subcommand)]
-pub enum MotionCommand {
-    /// Configure breathing rate (BPM) and chest amplitude (`0..=1`).
-    Breathing {
-        /// Breaths per minute (`3..=120`).
-        #[arg(long)]
-        bpm: f32,
-        /// Chest expansion amplitude (`0..=1`).
-        #[arg(long)]
-        amp: f32,
-    },
-    /// Recalibrate 6DoF avatar pose to neutral identity.
-    Recalibrate,
 }
 
 /// CIELAB lighting subcommands.

@@ -217,10 +217,10 @@ fn translate_stage_and_log(cmd: IpcCommand) -> Result<TranslatedCommand, IpcErro
                 target: clean_target,
             })
         }
-        _ => Err(IpcError::Validation {
-            field: "command",
-            reason: "unhandled IPC command".to_owned(),
-        }),
+        other => Ok(super::translate_tracking::translate_tracking_event(other)?
+            .map_or(TranslatedCommand::QueryStatus, |ev| {
+                TranslatedCommand::Events(vec![ev])
+            })),
     }
 }
 

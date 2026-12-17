@@ -188,6 +188,6 @@ mod tests {
         let info = server.get_info();
         assert!(info.capabilities.tools.is_some());
         assert!(info.capabilities.resources.is_some());
-        assert_eq!(VstremMcpServer::build_tools().len(), 18);
+        assert_eq!(VstremMcpServer::build_tools().len(), 23);
     }
 }

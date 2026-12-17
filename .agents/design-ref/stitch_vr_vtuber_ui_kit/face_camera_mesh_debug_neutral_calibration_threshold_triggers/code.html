@@ -1,0 +1,630 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Face — Camera Mesh Debug, Neutral Calibration &amp; Threshold Triggers</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1600px] mx-auto p-gutter-md flex gap-gutter-md items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. FAR-LEFT M3 NAVIGATION RAIL (88px wide, Base02 #073642 rounded rail) -->
+    <nav aria-label="Primary Studio Navigation" class="w-[88px] shrink-0 bg-surface-container border border-outline rounded-card py-gutter-md px-gutter-sm flex flex-col items-center justify-between gap-gutter-md">
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button id="vcam-toggle" type="button" aria-pressed="true" aria-label="Virtual Camera Active" class="w-[64px] h-[56px] rounded-full bg-secondary text-on-secondary flex flex-col items-center justify-center gap-0.5 hover:brightness-110 active:rounded-squircle transition-colors duration-state-change">
+          <span class="material-symbols-rounded icon-filled text-2xl">videocam</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">VCam</span>
+        </button>
+
+        <button id="rail-drawer-toggle" type="button" aria-expanded="true" aria-label="Toggle Face Inspector Drawer" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+          <span class="material-symbols-rounded text-2xl">dock_to_left</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button type="button" data-dest="Live" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">live_tv</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live</span>
+        </button>
+
+        <button type="button" data-dest="Avatar" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">accessibility_new</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avatar</span>
+        </button>
+
+        <button type="button" data-dest="Face" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-rounded icon-filled text-2xl">face</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Face</span>
+        </button>
+
+        <button type="button" data-dest="Ambiance" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">wb_sunny</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ambiance</span>
+        </button>
+
+        <button type="button" data-dest="Props &amp; FX" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">auto_awesome</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Props &amp; FX</span>
+        </button>
+
+        <button type="button" data-dest="System" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">terminal</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">System</span>
+        </button>
+      </div>
+
+      <button id="theme-toggle" type="button" aria-label="Toggle Solarized Light or Dark Theme" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+        <span class="material-symbols-rounded text-2xl">dark_mode</span>
+      </button>
+    </nav>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <div class="flex-1 flex flex-col gap-gutter-md min-w-0">
+
+      <!-- 2. TOP SUB-NAVIGATION CONNECTED BUTTON GROUP (Centered at top, 56px height) -->
+      <header class="flex items-center justify-center">
+        <div role="tablist" aria-label="Face Tracking Sections" class="inline-flex items-stretch gap-gutter-xs">
+          <button type="button" role="tab" aria-selected="true" class="min-h-[56px] px-gutter-xl rounded-l-group rounded-r-inner bg-primary text-on-primary font-label text-label-lg inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-rounded icon-filled text-xl">videocam</span>
+            <span>1. Camera &amp; Triggers</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-inner bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">visibility</span>
+            <span>2. Eyes &amp; Blink Blendshapes</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-l-inner rounded-r-group bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">timeline</span>
+            <span>3. Dynamic Transitions</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN SPLIT: LEFT INSPECTOR (430px) + RIGHT CAMERA DEBUG STAGE -->
+      <div class="flex-1 flex gap-gutter-md items-stretch min-h-0">
+
+        <!-- 3. LEFT INSPECTOR PANE — CALIBRATION, EXPRESSION SELECTOR & GHOST THRESHOLDS (430px wide) -->
+        <aside id="face-inspector" aria-label="Calibration, Expression Selector and Ghost Thresholds" class="w-[430px] shrink-0 bg-surface-container border border-outline rounded-card p-gutter-md flex flex-col justify-between gap-gutter-sm">
+
+          <!-- Section A: Neutral Calibration & Input Gain (#0d404e rounded card) -->
+          <section aria-labelledby="calib-title" class="bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col gap-gutter-sm">
+            <h1 id="calib-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              Neutral Calibration &amp; Input Gain
+            </h1>
+
+            <div class="flex items-center gap-gutter-xs">
+              <button id="calib-neutral-btn" type="button" class="flex-1 min-h-[56px] px-gutter-lg rounded-full bg-secondary text-on-secondary font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs hover:brightness-110 active:rounded-squircle transition-colors duration-state-change">
+                <span class="material-symbols-rounded icon-filled text-xl">my_location</span>
+                <span>Calibrate Neutral Pose</span>
+              </button>
+              <button id="calib-reset-btn" type="button" aria-label="Reset Neutral Calibration" title="Reset Neutral Calibration" class="w-14 h-14 shrink-0 rounded-full bg-surface border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+                <span class="material-symbols-rounded text-xl">restart_alt</span>
+              </button>
+            </div>
+
+            <!-- VR Thick Slider: Global Tracking Sensitivity -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Global Tracking Sensitivity</span>
+                <span id="sens-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">1.15x</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-delta="-0.05" aria-label="Decrease Sensitivity" class="sens-step w-11 h-11 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-7 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="sens-fill" class="h-5 rounded-full bg-primary" style="width: 58%;"></div>
+                  <div class="w-1.5 h-8 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                </div>
+                <button type="button" data-delta="0.05" aria-label="Increase Sensitivity" class="sens-step w-11 h-11 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section B: Unified Expression Detection & Edit Selector (2x3 grid) -->
+          <section aria-labelledby="expr-grid-title" class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <h2 id="expr-grid-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+                Expression Triggers
+              </h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Tap to edit thresholds</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <!-- Joy: ACTIVE live green dot + mini live bar -->
+              <button type="button" data-expr="Joy" class="expr-tile min-h-[60px] rounded-squircle bg-surface border border-outline p-2 flex flex-col justify-between gap-1 text-left hover:border-primary transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Joy</span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" title="Active Live"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-secondary" style="width: 78%;"></div>
+                </div>
+              </button>
+
+              <!-- Surprised: Selected for Editing (thick 2px Cyan border + #0d404e fill + edit icon) -->
+              <button type="button" data-expr="Surprised" aria-pressed="true" class="expr-tile min-h-[60px] rounded-squircle bg-surface-container-high border-2 border-primary p-2 flex flex-col justify-between gap-1 text-left transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Surprised</span>
+                  <span class="inline-flex items-center gap-1 shrink-0">
+                    <span class="material-symbols-rounded icon-filled text-sm text-primary">edit</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+                  </span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-surface overflow-hidden">
+                  <div class="h-full rounded-full bg-primary" style="width: 42%;"></div>
+                </div>
+              </button>
+
+              <!-- Angry: Inactive -->
+              <button type="button" data-expr="Angry" class="expr-tile min-h-[60px] rounded-squircle bg-surface border border-outline p-2 flex flex-col justify-between gap-1 text-left hover:border-primary transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Angry</span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-outline shrink-0"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-outline" style="width: 12%;"></div>
+                </div>
+              </button>
+
+              <!-- Sad: Inactive -->
+              <button type="button" data-expr="Sad" class="expr-tile min-h-[60px] rounded-squircle bg-surface border border-outline p-2 flex flex-col justify-between gap-1 text-left hover:border-primary transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Sad</span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-outline shrink-0"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-outline" style="width: 8%;"></div>
+                </div>
+              </button>
+
+              <!-- Smirk: ACTIVE green dot -->
+              <button type="button" data-expr="Smirk" class="expr-tile min-h-[60px] rounded-squircle bg-surface border border-outline p-2 flex flex-col justify-between gap-1 text-left hover:border-primary transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Smirk</span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" title="Active Live"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-secondary" style="width: 64%;"></div>
+                </div>
+              </button>
+
+              <!-- Cheek Puff: Inactive -->
+              <button type="button" data-expr="Cheek Puff" class="expr-tile min-h-[60px] rounded-squircle bg-surface border border-outline p-2 flex flex-col justify-between gap-1 text-left hover:border-primary transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-1 w-full">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Cheek Puff</span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-outline shrink-0"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-outline" style="width: 5%;"></div>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <!-- Section C: Trigger Thresholds for Selected Expression ("Editing: Surprised") -->
+          <section aria-labelledby="thresh-title" class="bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <h2 id="thresh-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+                Editing: Surprised
+              </h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">2 Rules</span>
+            </div>
+
+            <!-- Ghost-Threshold Slider 1: Brow Inner Up (≥ 0.65, Ghost 0.42) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Brow Inner Up</span>
+                <div class="flex items-center gap-1">
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">Live: 0.42</span>
+                  <span id="brow-trig-badge" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container tabular-nums">Trigger ≥ 0.65</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-target="brow" data-op="gte" aria-label="Toggle Brow Inner Up Comparator" class="comp-toggle w-14 h-14 shrink-0 rounded-squircle bg-surface border border-primary text-primary mono-font font-mono text-headline-md inline-flex items-center justify-center hover:bg-primary-container transition-colors duration-state-change">
+                  ≥
+                </button>
+                <button type="button" data-target="brow" data-delta="-0.05" aria-label="Decrease Brow Threshold" class="thresh-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-tertiary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-7 rounded-full bg-surface border border-outline overflow-hidden flex items-center">
+                  <!-- Active trigger zone to the right of threshold handle -->
+                  <div id="brow-zone" class="absolute top-0 bottom-0 right-0 bg-tertiary/20" style="left: 65%;"></div>
+                  <!-- Non-editable translucent Primary Cyan Ghost Bar (Live: 0.42) -->
+                  <div class="relative h-5 mx-1 rounded-full bg-primary/35" style="width: 42%;"></div>
+                  <!-- Draggable Tertiary Magenta vertical pill threshold handle -->
+                  <div id="brow-handle" class="absolute top-0.5 bottom-0.5 w-2.5 -ml-1 rounded-full bg-tertiary ring-2 ring-surface" style="left: 65%;"></div>
+                </div>
+                <button type="button" data-target="brow" data-delta="0.05" aria-label="Increase Brow Threshold" class="thresh-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-tertiary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Ghost-Threshold Slider 2: Jaw Open (≥ 0.55, Ghost 0.18) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Jaw Open</span>
+                <div class="flex items-center gap-1">
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">Live: 0.18</span>
+                  <span id="jaw-trig-badge" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container tabular-nums">Trigger ≥ 0.55</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-target="jaw" data-op="gte" aria-label="Toggle Jaw Open Comparator" class="comp-toggle w-14 h-14 shrink-0 rounded-squircle bg-surface border border-primary text-primary mono-font font-mono text-headline-md inline-flex items-center justify-center hover:bg-primary-container transition-colors duration-state-change">
+                  ≥
+                </button>
+                <button type="button" data-target="jaw" data-delta="-0.05" aria-label="Decrease Jaw Threshold" class="thresh-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-tertiary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-7 rounded-full bg-surface border border-outline overflow-hidden flex items-center">
+                  <div id="jaw-zone" class="absolute top-0 bottom-0 right-0 bg-tertiary/20" style="left: 55%;"></div>
+                  <div class="relative h-5 mx-1 rounded-full bg-primary/35" style="width: 18%;"></div>
+                  <div id="jaw-handle" class="absolute top-0.5 bottom-0.5 w-2.5 -ml-1 rounded-full bg-tertiary ring-2 ring-surface" style="left: 55%;"></div>
+                </div>
+                <button type="button" data-target="jaw" data-delta="0.05" aria-label="Increase Jaw Threshold" class="thresh-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-tertiary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Unambiguous M3 Switch: Disable Blinking During This Expression -->
+            <div class="bg-surface border border-outline rounded-squircle px-3 py-2 flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Disable Blinking During This Expression</span>
+              <button id="blink-lock-switch" type="button" role="switch" aria-checked="true" aria-label="Disable Blinking During This Expression" class="w-[64px] h-10 shrink-0 rounded-full bg-primary-container border border-primary p-1 flex items-center justify-end transition-colors duration-state-change">
+                <span class="w-8 h-8 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded icon-filled text-base">check</span>
+                </span>
+              </button>
+            </div>
+          </section>
+        </aside>
+
+        <!-- 4. RIGHT FULL-SCREEN CAMERA DEBUG STAGE (Base03 #002b36) -->
+        <main class="relative flex-1 bg-surface border border-outline rounded-card overflow-hidden flex items-center justify-center p-gutter-xl">
+
+          <!-- Top-Left Floating Camera Source Toolbar -->
+          <div class="absolute top-gutter-md left-gutter-md bg-surface-container border border-outline rounded-full p-1.5 pl-gutter-md flex items-center gap-gutter-sm z-20">
+            <button type="button" class="min-h-[44px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center gap-gutter-xs hover:border-primary">
+              <span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0"></span>
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm">Source: IR FaceTracker Cam 01 • 1280x720 @ 120Hz</span>
+              <span class="material-symbols-rounded text-lg text-on-surface">expand_more</span>
+            </button>
+
+            <div role="group" aria-label="Mesh Visibility" class="inline-flex items-center gap-1">
+              <button type="button" data-mesh="video" class="mesh-vis-btn min-h-[44px] px-gutter-md rounded-l-full rounded-r-inner bg-primary text-on-primary font-label text-label-sm">
+                Video + Mesh
+              </button>
+              <button type="button" data-mesh="mesh-only" class="mesh-vis-btn min-h-[44px] px-gutter-md rounded-l-inner rounded-r-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+                Mesh Only
+              </button>
+            </div>
+          </div>
+
+          <!-- Centerpiece Camera Preview Frame (16:9 rounded 24px viewport) -->
+          <div class="relative w-full max-w-[880px] aspect-video rounded-card border border-outline overflow-hidden bg-surface">
+            <img id="cam-feed-img" src="https://lh3.googleusercontent.com/aida/ALJJyrDhSw2yj0AUK06FNtaxSVSB1p_vYBSUCEgwes9KNze6_kzuMZlvls1HQDIrooEtlshmAWPgjQKUraP480Jh9SOWHwWuKrM3Am-EnQYvO2yd2kfcrpSPutZeZG65wc4VfMZ_1ZmiU6qXayIrg2iDA2Zul9ganipjBcJuMd5TRnHBzLL2ARvKgtcyvl2ZtpyUHT15g6395DqB9ED0UtAQroFVidHKGDIZcyISqS5VUgve4oIK2NksBx1LdNFF" alt="IR FaceTracker Camera Preview Feed" class="w-full h-full object-cover opacity-80 transition-opacity duration-state-change">
+
+            <!-- Crisp Glowing Primary Cyan (#2aa198) 3D Triangulated Face Mesh + Green Pupil Vectors + Magenta Landmarks -->
+            <svg viewBox="0 0 800 450" class="absolute inset-0 w-full h-full pointer-events-none" aria-label="3D Triangulated Face Mesh Wireframe Overlay">
+              <!-- Outer Face Contour & Jawline (Cyan #2aa198) -->
+              <g stroke="#2aa198" stroke-width="1.35" stroke-opacity="0.85" fill="none">
+                <polygon points="400,72 325,95 286,158 292,248 326,326 400,368 474,326 508,248 514,158 475,95"></polygon>
+                <!-- Forehead & Brow Triangulation -->
+                <polyline points="325,95 362,126 400,72 438,126 475,95"></polyline>
+                <polyline points="286,158 328,154 362,126 400,148 438,126 472,154 514,158"></polyline>
+                <line x1="400" y1="72" x2="400" y2="255"></line>
+                <!-- Eye Sockets & Cheekbones -->
+                <polygon points="328,175 352,164 378,175 352,188"></polygon>
+                <polygon points="422,175 448,164 472,175 448,188"></polygon>
+                <polyline points="286,158 328,175 292,248 345,232 352,188"></polyline>
+                <polyline points="514,158 472,175 508,248 455,232 448,188"></polyline>
+                <polyline points="378,175 400,210 422,175"></polyline>
+                <!-- Nose Bridge & Alar Mesh -->
+                <polygon points="400,148 384,238 400,255 416,238"></polygon>
+                <polyline points="345,232 384,238 358,282 326,326"></polyline>
+                <polyline points="455,232 416,238 442,282 474,326"></polyline>
+                <!-- Mouth & Chin Triangulation -->
+                <polygon points="358,282 400,274 442,282 428,308 400,316 372,308"></polygon>
+                <line x1="358" y1="282" x2="442" y2="282"></line>
+                <polyline points="372,308 400,368 428,308"></polyline>
+                <polyline points="292,248 358,282 326,326"></polyline>
+                <polyline points="508,248 442,282 474,326"></polyline>
+              </g>
+
+              <!-- Secondary Green (#859900) Eye-Pupil Gaze Vectors -->
+              <g stroke="#859900" stroke-width="2" fill="none">
+                <circle cx="352" cy="175" r="7"></circle>
+                <line x1="352" y1="175" x2="364" y2="162" stroke-linecap="round"></line>
+                <circle cx="364" cy="162" r="2.5" fill="#859900"></circle>
+                <circle cx="448" cy="175" r="7"></circle>
+                <line x1="448" y1="175" x2="460" y2="162" stroke-linecap="round"></line>
+                <circle cx="460" cy="162" r="2.5" fill="#859900"></circle>
+              </g>
+
+              <!-- Tertiary Magenta (#d33682) Active Mouth & Brow Landmark Dots -->
+              <g fill="#d33682">
+                <!-- Brow Inner Up Landmarks -->
+                <circle cx="362" cy="126" r="4.5"></circle>
+                <circle cx="380" cy="144" r="4"></circle>
+                <circle cx="438" cy="126" r="4.5"></circle>
+                <circle cx="420" cy="144" r="4"></circle>
+                <!-- Jaw Open & Mouth Contour Landmarks -->
+                <circle cx="358" cy="282" r="4"></circle>
+                <circle cx="400" cy="274" r="4.5"></circle>
+                <circle cx="442" cy="282" r="4"></circle>
+                <circle cx="400" cy="316" r="4.5"></circle>
+                <circle cx="372" cy="308" r="3.5"></circle>
+                <circle cx="428" cy="308" r="3.5"></circle>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Bottom Bar: Staging Floating Bar + Live Stream PiP Monitor -->
+          <div class="absolute bottom-gutter-md left-gutter-md right-gutter-md flex items-end justify-between gap-gutter-sm z-20 pointer-events-none">
+            <div class="pointer-events-auto bg-surface-container border border-outline rounded-full pl-gutter-md pr-1.5 py-1.5 flex items-center gap-gutter-sm min-h-[64px]">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-3 h-3 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+                <span id="face-staged-banner" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">
+                  3 Face Trigger Changes Staged
+                </span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="face-discard-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm hover:border-error hover:text-error active:rounded-squircle">
+                  Discard
+                </button>
+                <button id="face-apply-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center gap-1 hover:brightness-110 active:rounded-squircle">
+                  <span class="material-symbols-rounded icon-filled text-lg">check_circle</span>
+                  <span>Apply to Live Stream</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bottom-Right Corner HUD: Live Stream Picture-in-Picture (PiP) Monitor -->
+            <aside aria-label="Live Stream Picture-in-Picture Monitor" class="pointer-events-auto shrink-0 w-[264px] h-[156px] rounded-media bg-surface-container border-2 border-outline p-2 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-on-tertiary"></span>
+                  LIVE STREAM
+                </span>
+                <div class="flex items-center gap-1">
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">60 FPS</span>
+                  <button type="button" aria-label="Pin Live PiP" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center hover:text-primary">
+                    <span class="material-symbols-rounded text-base">open_in_full</span>
+                  </button>
+                </div>
+              </div>
+              <div class="flex-1 rounded-squircle overflow-hidden border border-outline-variant bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="Active On-Air VRM Avatar Feed" class="w-full h-full object-cover">
+              </div>
+            </aside>
+          </div>
+
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global Tracking Sensitivity Slider
+    let sensVal = 1.15;
+    document.querySelectorAll('.sens-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const d = parseFloat(btn.dataset.delta);
+        sensVal = Math.max(0.50, Math.min(2.00, Number((sensVal + d).toFixed(2))));
+        document.getElementById('sens-val').textContent = `${sensVal.toFixed(2)}x`;
+        document.getElementById('sens-fill').style.width = `${Math.round(((sensVal - 0.5) / 1.5) * 100)}%`;
+      });
+    });
+
+    // Ghost-Threshold Sliders & Comparator Toggles
+    const threshState = {
+      brow: { v: 0.65, op: 'gte' },
+      jaw: { v: 0.55, op: 'gte' }
+    };
+    function updateThreshUI(target) {
+      const s = threshState[target];
+      const pct = Math.round(s.v * 100);
+      const sym = s.op === 'gte' ? '≥' : '≤';
+      document.getElementById(`${target}-trig-badge`).textContent = `Trigger ${sym} ${s.v.toFixed(2)}`;
+      document.getElementById(`${target}-handle`).style.left = `${pct}%`;
+      const zone = document.getElementById(`${target}-zone`);
+      if (s.op === 'gte') {
+        zone.style.left = `${pct}%`;
+        zone.style.right = '0';
+      } else {
+        zone.style.left = '0';
+        zone.style.right = `${100 - pct}%`;
+      }
+    }
+    document.querySelectorAll('.comp-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.target;
+        threshState[t].op = threshState[t].op === 'gte' ? 'lte' : 'gte';
+        btn.textContent = threshState[t].op === 'gte' ? '≥' : '≤';
+        updateThreshUI(t);
+      });
+    });
+    document.querySelectorAll('.thresh-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.target;
+        const d = parseFloat(btn.dataset.delta);
+        threshState[t].v = Math.max(0.05, Math.min(0.95, Number((threshState[t].v + d).toFixed(2))));
+        updateThreshUI(t);
+      });
+    });
+
+    // Disable Blinking Switch
+    const blinkSw = document.getElementById('blink-lock-switch');
+    blinkSw.addEventListener('click', () => {
+      const on = blinkSw.getAttribute('aria-checked') === 'true';
+      blinkSw.setAttribute('aria-checked', String(!on));
+      const thumb = blinkSw.querySelector('span');
+      const check = thumb.querySelector('.material-symbols-rounded');
+      if (!on) {
+        blinkSw.className = 'w-[64px] h-10 shrink-0 rounded-full bg-primary-container border border-primary p-1 flex items-center justify-end transition-colors duration-state-change';
+        thumb.className = 'w-8 h-8 rounded-full bg-primary text-on-primary inline-flex items-center justify-center';
+        check.classList.remove('hidden');
+      } else {
+        blinkSw.className = 'w-[64px] h-10 shrink-0 rounded-full bg-surface-container border-2 border-outline p-1 flex items-center justify-start transition-colors duration-state-change';
+        thumb.className = 'w-6 h-6 rounded-full bg-on-surface-variant text-surface inline-flex items-center justify-center';
+        check.classList.add('hidden');
+      }
+    });
+
+    // Mesh Visibility Toggle (Video + Mesh vs Mesh Only)
+    const camImg = document.getElementById('cam-feed-img');
+    document.querySelectorAll('.mesh-vis-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mesh;
+        camImg.style.opacity = mode === 'mesh-only' ? '0' : '0.8';
+        document.querySelectorAll('.mesh-vis-btn').forEach(b => {
+          const isVideo = b.dataset.mesh === 'video';
+          const radii = isVideo ? 'rounded-l-full rounded-r-inner' : 'rounded-l-inner rounded-r-full';
+          b.className = `mesh-vis-btn min-h-[44px] px-gutter-md ${radii} font-label text-label-sm ${
+            b === btn ? 'bg-primary text-on-primary' : 'bg-surface border border-outline text-on-surface hover:border-primary'
+          }`;
+        });
+      });
+    });
+
+    // Calibrate & Staging Bar Actions
+    const faceBanner = document.getElementById('face-staged-banner');
+    document.getElementById('calib-neutral-btn').addEventListener('click', () => {
+      faceBanner.textContent = 'Neutral Pose Calibrated — Ready to Apply';
+    });
+    document.getElementById('face-apply-btn').addEventListener('click', () => {
+      faceBanner.textContent = 'Face Triggers Live On Air';
+    });
+    document.getElementById('face-discard-btn').addEventListener('click', () => {
+      faceBanner.textContent = 'Staged Trigger Changes Discarded';
+    });
+  </script>
+
+
+</body></html>

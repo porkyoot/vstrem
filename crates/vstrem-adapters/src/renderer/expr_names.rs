@@ -99,6 +99,57 @@ fn lookup_arkit_by_name(expression: &ExpressionState, lower: &str) -> f32 {
     0.0
 }
 
+pub(super) fn preset_override(
+    presets: &vstrem_core::facial::ResolvedVrmPresets,
+    name: &str,
+    has_combined_blink: bool,
+) -> Option<f32> {
+    let lower = name.to_ascii_lowercase();
+    let table: &[(&str, f32)] = &[
+        ("aa", presets.aa),
+        ("a", presets.aa),
+        ("ih", presets.ih),
+        ("i", presets.ih),
+        ("ou", presets.ou),
+        ("u", presets.ou),
+        ("ee", presets.ee),
+        ("e", presets.ee),
+        ("oh", presets.oh),
+        ("o", presets.oh),
+        ("lookleft", presets.look_left),
+        ("lookright", presets.look_right),
+        ("lookup", presets.look_up),
+        ("lookdown", presets.look_down),
+    ];
+    if let Some(&(_, weight)) = table.iter().find(|&&(k, _)| k == lower) {
+        return Some(weight);
+    }
+    blink_preset_override(presets, &lower, has_combined_blink)
+}
+
+fn blink_preset_override(
+    presets: &vstrem_core::facial::ResolvedVrmPresets,
+    lower: &str,
+    has_combined_blink: bool,
+) -> Option<f32> {
+    let sym = (presets.blink_left - presets.blink_right).abs() < 1e-4 && presets.blink_left > 0.0;
+    let suppress_side = has_combined_blink && sym;
+    match lower {
+        "blink" => Some(if sym { presets.blink_left } else { 0.0 }),
+        "blinkleft" | "eyeblinkleft" => Some(if suppress_side {
+            0.0
+        } else {
+            presets.blink_left
+        }),
+        "blinkright" | "eyeblinkright" => Some(if suppress_side {
+            0.0
+        } else {
+            presets.blink_right
+        }),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use vstrem_domain::{ArkitBlendshape, ExpressionState, UnitFloat, WinkState};

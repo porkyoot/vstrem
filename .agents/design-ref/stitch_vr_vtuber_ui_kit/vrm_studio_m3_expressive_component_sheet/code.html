@@ -1,0 +1,726 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VRM Studio — Material Design 3 Expressive Component Sheet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto p-page-margin flex flex-col gap-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Studio Header -->
+    <header class="bg-surface-container border border-outline rounded-card px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-[56px] h-[56px] rounded-squircle bg-primary-container border border-primary flex items-center justify-center text-primary">
+          <span class="material-symbols-rounded icon-filled text-3xl">view_in_ar</span>
+        </div>
+        <div class="flex flex-col">
+          <h1 data-design-text-token="display-md" class="font-headline text-display-md text-on-surface leading-tight">
+            VRM Studio UI Component Sheet
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+            Material Design 3 Expressive · Solarized Dark · Desktop &amp; VR Laser-Pointer Ready (1440×1080)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-md py-gutter-sm rounded-full bg-surface-container-high border border-outline-variant text-on-surface inline-flex items-center gap-gutter-xs">
+          <span class="material-symbols-rounded icon-filled text-base text-primary">touch_app</span>
+          56px Min Target
+        </span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-md py-gutter-sm rounded-full bg-surface-container-high border border-outline-variant text-on-surface inline-flex items-center gap-gutter-xs">
+          <span class="material-symbols-rounded icon-filled text-base text-secondary">palette</span>
+          Solarized Dark
+        </span>
+        <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-gutter-md py-gutter-sm rounded-full bg-tertiary-container border border-tertiary text-on-tertiary-container inline-flex items-center gap-gutter-xs">
+          <span class="material-symbols-rounded icon-filled text-base text-tertiary">bolt</span>
+          90Hz OpenXR
+        </span>
+      </div>
+    </header>
+
+    <!-- 2-Column Bento Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+
+      <!-- SECTION 1: Quarks, Dynamic Icons & Alpha Surface Decorator -->
+      <section aria-labelledby="sec-1-title" class="bg-surface-container border border-outline rounded-card p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <header class="flex items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 id="sec-1-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              1. Quarks, Dynamic Icons &amp; Alpha Surface
+            </h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+              Material Symbols Rounded variable axis states, alpha transparency tiles, and VRM viewport media frames.
+            </p>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container shrink-0">
+            Atoms
+          </span>
+        </header>
+
+        <!-- Dynamic Icon States -->
+        <div class="bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              Material Symbols Rounded States
+            </span>
+            <div class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Default (400)</span>
+              <span class="text-on-surface">→</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary-container">VR Hovered / Active (600, Filled)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-gutter-sm">
+            <!-- Icon Pair 1 -->
+            <div class="bg-surface border border-outline-variant rounded-squircle p-gutter-sm flex flex-col items-center gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-rounded text-2xl text-on-surface-variant" title="Default">face</span>
+                <span class="material-symbols-rounded icon-filled text-2xl text-primary" title="Active Cyan">face</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Face</span>
+            </div>
+            <!-- Icon Pair 2 -->
+            <div class="bg-surface border border-outline-variant rounded-squircle p-gutter-sm flex flex-col items-center gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-rounded text-2xl text-on-surface-variant">accessibility_new</span>
+                <span class="material-symbols-rounded icon-filled text-2xl text-primary">accessibility_new</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Rig</span>
+            </div>
+            <!-- Icon Pair 3 -->
+            <div class="bg-surface border border-outline-variant rounded-squircle p-gutter-sm flex flex-col items-center gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-rounded text-2xl text-on-surface-variant">mic</span>
+                <span class="material-symbols-rounded icon-filled text-2xl text-tertiary">mic</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Audio</span>
+            </div>
+            <!-- Icon Pair 4 -->
+            <div class="bg-surface border border-outline-variant rounded-squircle p-gutter-sm flex flex-col items-center gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-rounded text-2xl text-on-surface-variant">videocam</span>
+                <span class="material-symbols-rounded icon-filled text-2xl text-tertiary">videocam</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Cam</span>
+            </div>
+            <!-- Icon Pair 5 -->
+            <div class="bg-surface border border-outline-variant rounded-squircle p-gutter-sm flex flex-col items-center gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-rounded text-2xl text-on-surface-variant">auto_awesome</span>
+                <span class="material-symbols-rounded icon-filled text-2xl text-tertiary">auto_awesome</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">VFX</span>
+            </div>
+            <!-- Icon Pair 6 -->
+            <div class="bg-surface border border-outline-variant rounded-squircle p-gutter-sm flex flex-col items-center gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-rounded text-2xl text-on-surface-variant">tune</span>
+                <span class="material-symbols-rounded icon-filled text-2xl text-primary">tune</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Blend</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alpha Checkerboard + 16:9 & 1:1 Media Thumbnails -->
+        <div class="grid grid-cols-12 gap-gutter-md items-stretch">
+          <!-- Alpha Surface Decorator Swatch -->
+          <div class="col-span-12 sm:col-span-4 bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Alpha Surface</span>
+              <span class="material-symbols-rounded icon-filled text-lg text-primary">grid_on</span>
+            </div>
+            <!-- Rounded Checkerboard Grid Tiles (#002b36 & #073642) -->
+            <div class="grid grid-cols-4 gap-1 p-1.5 rounded-squircle bg-surface border border-outline-variant" aria-label="Alpha transparency checkerboard swatch">
+              <div class="h-6 rounded-xs bg-surface"></div>
+              <div class="h-6 rounded-xs bg-surface-container"></div>
+              <div class="h-6 rounded-xs bg-surface"></div>
+              <div class="h-6 rounded-xs bg-surface-container"></div>
+              <div class="h-6 rounded-xs bg-surface-container"></div>
+              <div class="h-6 rounded-xs bg-surface"></div>
+              <div class="h-6 rounded-xs bg-surface-container"></div>
+              <div class="h-6 rounded-xs bg-surface"></div>
+              <div class="h-6 rounded-xs bg-surface"></div>
+              <div class="h-6 rounded-xs bg-surface-container"></div>
+              <div class="h-6 rounded-xs bg-surface"></div>
+              <div class="h-6 rounded-xs bg-surface-container"></div>
+            </div>
+            <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface">
+              Base03 / Base02 Tiles
+            </span>
+          </div>
+
+          <!-- 16:9 VRM Pose Preview Thumbnail (20px radius) -->
+          <div class="col-span-7 sm:col-span-5 relative rounded-media overflow-hidden border border-outline bg-surface flex flex-col">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="3D VRM VTuber character pose preview" class="w-full h-full object-cover aspect-video">
+            <div class="p-gutter-sm bg-surface-container border-t border-outline-variant flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">16:9 Pose Rig</span>
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">20px</span>
+            </div>
+          </div>
+
+          <!-- 1:1 VRM Texture Preview Thumbnail (20px radius) -->
+          <div class="col-span-5 sm:col-span-3 relative rounded-media overflow-hidden border border-outline bg-surface flex flex-col">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAWBNqTAF-gI7mGlOKHaUliILpnMOZK0ZCgyHXHJEzMmcYwZS6XZvYUvbnU6JC6Mvm9F-Hho4_neRVDG9_kwahSEiGA4KjJlE_wDNcJ7F7kLo0Mm5rikSnCLogUYQYl3_uBHkHYTvYncoUR81C_JpJixUWYjH342QmqgyhAJq3V4wdlaHgi5FZeEa3Z4ginbQEmhaUGpvqy3RGOZlBLy6xQw24jFBNfzIxlOFbf9IO98nTddhqomCNGQJzQYgCJ" alt="3D VRM shader material and texture preview" class="w-full h-full object-cover aspect-square">
+            <div class="p-gutter-sm bg-surface-container border-t border-outline-variant flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">1:1 Atlas</span>
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container">MToon</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: Friendly Decorator Buttons & Exclusive Connected Button Groups -->
+      <section aria-labelledby="sec-2-title" class="bg-surface-container border border-outline rounded-card p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <header class="flex items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 id="sec-2-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              2. Decorator Buttons &amp; Connected Groups
+            </h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+              56px pill buttons with squircle press morphing and mutually exclusive 28px/8px tracking mode groups.
+            </p>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container shrink-0">
+            Actions
+          </span>
+        </header>
+
+        <!-- Oversized 56px Pill Buttons + Pressed Squircle State -->
+        <div class="bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col gap-gutter-md">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+            56px Pill Buttons &amp; 14px Squircle Press State
+          </span>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <!-- Primary Filled Cyan -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="primary" type="button" class="min-h-[56px] px-gutter-lg rounded-full bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm transition-transform duration-state-change ease-state-change active:rounded-squircle hover:brightness-110">
+              <span class="material-symbols-rounded icon-filled text-xl" aria-hidden="true">videocam</span>
+              <span data-design-text-token="label-lg">Go Live</span>
+            </button>
+
+            <!-- Secondary Tonal Green -->
+            <button data-component-id="button-secondary-tonal" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[56px] px-gutter-lg rounded-full bg-secondary text-on-secondary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm transition-transform duration-state-change ease-state-change active:rounded-squircle hover:brightness-110">
+              <span class="material-symbols-rounded icon-filled text-xl" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-lg">Calibrate</span>
+            </button>
+
+            <!-- Tertiary Expressive Magenta -->
+            <button data-component-id="button-tertiary-expressive" data-component-type="button" data-component-variant="tertiary" type="button" class="min-h-[56px] px-gutter-lg rounded-full bg-tertiary text-on-tertiary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm transition-transform duration-state-change ease-state-change active:rounded-squircle hover:brightness-110">
+              <span class="material-symbols-rounded icon-filled text-xl" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-lg">Emote</span>
+            </button>
+
+            <!-- Outlined Base02 -->
+            <button data-component-id="button-outlined" data-component-type="button" data-component-variant="outlined" type="button" class="min-h-[56px] px-gutter-lg rounded-full bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm transition-transform duration-state-change ease-state-change active:rounded-squircle hover:border-primary">
+              <span class="material-symbols-rounded text-xl" aria-hidden="true">folder_open</span>
+              <span data-design-text-token="label-lg">Load VRM</span>
+            </button>
+
+            <!-- Pressed State 14px Squircle Showcase -->
+            <button data-component-id="button-primary-pressed" data-component-type="button" data-component-variant="primary" type="button" class="min-h-[56px] px-gutter-lg rounded-squircle bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm ring-2 ring-primary-container">
+              <span class="material-symbols-rounded icon-filled text-xl" aria-hidden="true">ads_click</span>
+              <span data-design-text-token="label-lg">Pressed State (14px)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- M3 Expressive Connected Button Group -->
+        <div class="bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              Connected Tracking Mode Group
+            </span>
+            <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface">
+              28px Outer · 8px Inner
+            </span>
+          </div>
+
+          <div id="tracking-mode-group" role="radiogroup" aria-label="Tracking Mode" class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-xs">
+            <button type="button" role="radio" aria-checked="true" data-mode="Full Body" class="tracking-btn min-h-[56px] px-gutter-md rounded-l-group rounded-r-inner bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm transition-colors duration-state-change">
+              <span class="material-symbols-rounded icon-filled text-xl">accessibility_new</span>
+              <span data-design-text-token="label-lg">Full Body</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-mode="Upper Body" class="tracking-btn min-h-[56px] px-gutter-md rounded-inner bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm hover:border-primary transition-colors duration-state-change">
+              <span class="material-symbols-rounded text-xl">person</span>
+              <span data-design-text-token="label-lg">Upper Body</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-mode="Face Only" class="tracking-btn min-h-[56px] px-gutter-md rounded-inner bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm hover:border-primary transition-colors duration-state-change">
+              <span class="material-symbols-rounded text-xl">face</span>
+              <span data-design-text-token="label-lg">Face Only</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-mode="Idle" class="tracking-btn min-h-[56px] px-gutter-md rounded-l-inner rounded-r-group bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm hover:border-primary transition-colors duration-state-change">
+              <span class="material-symbols-rounded text-xl">bedtime</span>
+              <span data-design-text-token="label-lg">Idle</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: Custom Segmented Chips & Unambiguous Switches -->
+      <section aria-labelledby="sec-3-title" class="bg-surface-container border border-outline rounded-card p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <header class="flex items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 id="sec-3-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              3. Segmented Chips &amp; Unambiguous Switches
+            </h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+              Three separator styles (hairline, dot, split-cut) and checkmark-thumb switches with external labels.
+            </p>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-md py-gutter-xs rounded-full bg-tertiary-container text-on-tertiary-container shrink-0">
+            Molecules
+          </span>
+        </header>
+
+        <!-- Three Segmented Chip Molecules -->
+        <div class="bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col gap-gutter-md">
+          <!-- (a) 1px Hairline Divider (#586e75) -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">(a) 1px Hairline Divider</span>
+            <div class="segmented-group inline-flex items-stretch rounded-full border border-outline bg-surface-container overflow-hidden min-h-[48px]" data-accent="secondary">
+              <button type="button" class="seg-btn px-gutter-md inline-flex items-center gap-gutter-xs bg-secondary text-on-secondary font-label text-label-lg border-r border-outline">
+                <span class="material-symbols-rounded icon-filled text-lg">palette</span>
+                <span>MToon</span>
+              </button>
+              <button type="button" class="seg-btn px-gutter-md inline-flex items-center gap-gutter-xs text-on-surface font-label text-label-lg border-r border-outline hover:bg-surface-container-high">
+                <span class="material-symbols-rounded text-lg">blur_on</span>
+                <span>PBR</span>
+              </button>
+              <button type="button" class="seg-btn px-gutter-md inline-flex items-center gap-gutter-xs text-on-surface font-label text-label-lg hover:bg-surface-container-high">
+                <span class="material-symbols-rounded text-lg">tonality</span>
+                <span>Unlit</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- (b) Centered Dot Separator -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">(b) Centered Dot Separator</span>
+            <div class="segmented-group inline-flex items-center rounded-full border border-outline bg-surface-container px-1.5 py-1 gap-gutter-xs min-h-[52px]" data-accent="tertiary">
+              <button type="button" class="seg-btn min-h-[44px] px-gutter-md rounded-full inline-flex items-center gap-gutter-xs text-on-surface font-label text-label-lg hover:bg-surface-container-high">
+                <span class="material-symbols-rounded text-lg">wb_sunny</span>
+                <span>Day</span>
+              </button>
+              <span class="w-1.5 h-1.5 rounded-full bg-outline shrink-0" aria-hidden="true"></span>
+              <button type="button" class="seg-btn min-h-[44px] px-gutter-md rounded-full inline-flex items-center gap-gutter-xs bg-tertiary text-on-tertiary font-label text-label-lg">
+                <span class="material-symbols-rounded icon-filled text-lg">flare</span>
+                <span>Studio</span>
+              </button>
+              <span class="w-1.5 h-1.5 rounded-full bg-outline shrink-0" aria-hidden="true"></span>
+              <button type="button" class="seg-btn min-h-[44px] px-gutter-md rounded-full inline-flex items-center gap-gutter-xs text-on-surface font-label text-label-lg hover:bg-surface-container-high">
+                <span class="material-symbols-rounded text-lg">nights_stay</span>
+                <span>Stage</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- (c) Split-Cut Gap with Soft 6px Inner Corners -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">(c) Split-Cut (6px Inner)</span>
+            <div class="segmented-group inline-flex items-stretch gap-gutter-xs min-h-[52px]" data-accent="secondary">
+              <button type="button" class="seg-btn px-gutter-md rounded-l-full rounded-r-xs bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-secondary">
+                <span class="material-symbols-rounded text-lg">visibility</span>
+                <span>1st Person</span>
+              </button>
+              <button type="button" class="seg-btn px-gutter-md rounded-xs bg-secondary text-on-secondary font-label text-label-lg inline-flex items-center gap-gutter-xs">
+                <span class="material-symbols-rounded icon-filled text-lg">360</span>
+                <span>Orbit</span>
+              </button>
+              <button type="button" class="seg-btn px-gutter-md rounded-l-xs rounded-r-full bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-secondary">
+                <span class="material-symbols-rounded text-lg">center_focus_strong</span>
+                <span>Lock</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Oversized M3 Switches (External Left-Aligned Labels + Inner Checkmark) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+          <!-- Switch 1: Cyan Active -->
+          <div class="min-h-[56px] px-gutter-md py-gutter-sm rounded-card bg-surface-container-high border border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Lip-Sync</span>
+            <button type="button" role="switch" aria-checked="true" aria-label="Lip-Sync" data-color="primary" class="m3-switch w-[64px] h-10 shrink-0 rounded-full bg-primary p-1 flex items-center justify-end transition-colors duration-state-change">
+              <span class="switch-thumb w-[28px] h-[28px] rounded-full bg-on-primary text-primary inline-flex items-center justify-center">
+                <span class="material-symbols-rounded icon-filled text-base">check</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- Switch 2: Green Active -->
+          <div class="min-h-[56px] px-gutter-md py-gutter-sm rounded-card bg-surface-container-high border border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Spring Hair</span>
+            <button type="button" role="switch" aria-checked="true" aria-label="Spring Hair" data-color="secondary" class="m3-switch w-[64px] h-10 shrink-0 rounded-full bg-secondary p-1 flex items-center justify-end transition-colors duration-state-change">
+              <span class="switch-thumb w-[28px] h-[28px] rounded-full bg-on-secondary text-secondary inline-flex items-center justify-center">
+                <span class="material-symbols-rounded icon-filled text-base">check</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- Switch 3: Off State -->
+          <div class="min-h-[56px] px-gutter-md py-gutter-sm rounded-card bg-surface-container-high border border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Eye Blink</span>
+            <button type="button" role="switch" aria-checked="false" aria-label="Eye Blink" data-color="primary" class="m3-switch w-[64px] h-10 shrink-0 rounded-full bg-surface-container border-2 border-outline p-1 flex items-center justify-start transition-colors duration-state-change">
+              <span class="switch-thumb w-[24px] h-[24px] rounded-full bg-on-surface-variant text-surface inline-flex items-center justify-center">
+                <span class="material-symbols-rounded icon-filled text-base hidden">check</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: VR-Ready Scrollable Thick Sliders (3 Variants) -->
+      <section aria-labelledby="sec-4-title" class="bg-surface-container border border-outline rounded-card p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <header class="flex items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 id="sec-4-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              4. VR-Ready Scrollable Thick Sliders
+            </h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+              28px thick tracks with stepper buttons, vertical gain control, and 5-step discrete physics notches.
+            </p>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container shrink-0">
+            Sliders
+          </span>
+        </header>
+
+        <div class="grid grid-cols-12 gap-gutter-md items-stretch">
+          <!-- Left Column: Horizontal Thick Slider + Discrete Notched Slider -->
+          <div class="col-span-12 sm:col-span-9 flex flex-col gap-gutter-md justify-between">
+            <!-- Variant A: Horizontal M3 Expressive Thick Slider (28px, Primary Cyan) -->
+            <div class="bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+                  Head Tilt Smoothing
+                </span>
+                <span id="h-slider-readout" data-design-text-token="mono-md" class="mono-font font-mono text-mono-md px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container tabular-nums">
+                  68%
+                </span>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <button id="h-minus" type="button" aria-label="Decrease Head Tilt Smoothing" class="w-[56px] h-[56px] shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+                  <span class="material-symbols-rounded text-2xl">remove</span>
+                </button>
+                <div id="h-slider-track" class="relative flex-1 h-[28px] rounded-full bg-surface-container border border-outline flex items-center px-1 cursor-pointer select-none">
+                  <div id="h-slider-fill" class="h-[20px] rounded-full bg-primary" style="width: 68%;"></div>
+                  <div class="w-2 h-10 mx-1 rounded-full bg-on-surface ring-4 ring-surface-container-high shrink-0"></div>
+                </div>
+                <button id="h-plus" type="button" aria-label="Increase Head Tilt Smoothing" class="w-[56px] h-[56px] shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+                  <span class="material-symbols-rounded text-2xl">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Variant C: Discrete Notched Slider (5 Steps, Tertiary Magenta) -->
+            <div class="bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+                  Physics Wind Preset
+                </span>
+                <span id="wind-readout" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-gutter-md py-gutter-xs rounded-full bg-tertiary-container text-on-tertiary-container">
+                  Step 3 · Gust
+                </span>
+              </div>
+
+              <!-- 5-Detent Thick Rounded Track -->
+              <div class="relative h-[28px] rounded-full bg-surface-container border border-outline flex items-center justify-between px-3">
+                <div id="wind-fill" class="absolute left-1 top-1 bottom-1 rounded-full bg-tertiary-container transition-all duration-state-change" style="width: 50%;"></div>
+                <button type="button" data-step="0" data-name="Calm" class="wind-node relative z-10 w-4 h-4 rounded-full bg-tertiary" aria-label="Calm"></button>
+                <button type="button" data-step="1" data-name="Breeze" class="wind-node relative z-10 w-4 h-4 rounded-full bg-tertiary" aria-label="Breeze"></button>
+                <button type="button" data-step="2" data-name="Gust" class="wind-node relative z-10 w-6 h-6 rounded-full bg-tertiary ring-4 ring-surface-container-high" aria-label="Gust"></button>
+                <button type="button" data-step="3" data-name="Storm" class="wind-node relative z-10 w-3.5 h-3.5 rounded-full bg-outline" aria-label="Storm"></button>
+                <button type="button" data-step="4" data-name="Zero-G" class="wind-node relative z-10 w-3.5 h-3.5 rounded-full bg-outline" aria-label="Zero-G"></button>
+              </div>
+
+              <!-- Icons & Friendly Labels Underneath -->
+              <div class="grid grid-cols-5 gap-1 pt-1 text-center">
+                <button type="button" data-step="0" data-name="Calm" class="wind-label flex flex-col items-center gap-0.5 text-on-surface hover:text-on-primary-container">
+                  <span class="material-symbols-rounded text-lg">spa</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Calm</span>
+                </button>
+                <button type="button" data-step="1" data-name="Breeze" class="wind-label flex flex-col items-center gap-0.5 text-on-surface hover:text-on-primary-container">
+                  <span class="material-symbols-rounded text-lg">air</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Breeze</span>
+                </button>
+                <button type="button" data-step="2" data-name="Gust" class="wind-label flex flex-col items-center gap-0.5 text-on-tertiary-container">
+                  <span class="material-symbols-rounded icon-filled text-lg">cyclone</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Gust</span>
+                </button>
+                <button type="button" data-step="3" data-name="Storm" class="wind-label flex flex-col items-center gap-0.5 text-on-surface hover:text-on-primary-container">
+                  <span class="material-symbols-rounded text-lg">thunderstorm</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Storm</span>
+                </button>
+                <button type="button" data-step="4" data-name="Zero-G" class="wind-label flex flex-col items-center gap-0.5 text-on-surface hover:text-on-primary-container">
+                  <span class="material-symbols-rounded text-lg">rocket_launch</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Zero-G</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Vertical Thick Slider (Secondary Green #859900) -->
+          <div class="col-span-12 sm:col-span-3 bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface text-center">Mic Gain</span>
+            <button id="v-plus" type="button" aria-label="Increase Mic Gain" class="w-[56px] h-[56px] shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary hover:text-secondary active:rounded-squircle">
+              <span class="material-symbols-rounded text-2xl">add</span>
+            </button>
+
+            <div class="relative w-[28px] h-[140px] rounded-full bg-surface-container border border-outline flex flex-col justify-end items-center py-1">
+              <div class="w-10 h-2 my-1 rounded-full bg-on-surface ring-4 ring-surface-container-high shrink-0"></div>
+              <div id="v-slider-fill" class="w-[20px] rounded-full bg-secondary" style="height: 62%;"></div>
+            </div>
+
+            <button id="v-minus" type="button" aria-label="Decrease Mic Gain" class="w-[56px] h-[56px] shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary hover:text-secondary active:rounded-squircle">
+              <span class="material-symbols-rounded text-2xl">remove</span>
+            </button>
+            <span id="v-slider-readout" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-secondary-container text-on-secondary-container tabular-nums">
+              +4.2 dB
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // Connected Tracking Mode Group
+    const trackingBtns = document.querySelectorAll('#tracking-mode-group .tracking-btn');
+    trackingBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        trackingBtns.forEach(b => {
+          b.setAttribute('aria-checked', 'false');
+          b.classList.remove('bg-primary', 'text-on-primary');
+          b.classList.add('bg-surface-container', 'border', 'border-outline', 'text-on-surface');
+          const icon = b.querySelector('.material-symbols-rounded');
+          if (icon) icon.classList.remove('icon-filled');
+        });
+        btn.setAttribute('aria-checked', 'true');
+        btn.classList.remove('bg-surface-container', 'border', 'border-outline', 'text-on-surface');
+        btn.classList.add('bg-primary', 'text-on-primary');
+        const activeIcon = btn.querySelector('.material-symbols-rounded');
+        if (activeIcon) activeIcon.classList.add('icon-filled');
+      });
+    });
+
+    // Segmented Chips Interactive Toggle
+    document.querySelectorAll('.segmented-group').forEach(group => {
+      const accent = group.dataset.accent || 'secondary';
+      const activeBg = accent === 'tertiary' ? 'bg-tertiary' : 'bg-secondary';
+      const activeText = accent === 'tertiary' ? 'text-on-tertiary' : 'text-on-secondary';
+      const btns = group.querySelectorAll('.seg-btn');
+      btns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          btns.forEach(b => {
+            b.classList.remove(activeBg, activeText);
+            b.classList.add('text-on-surface');
+            const icon = b.querySelector('.material-symbols-rounded');
+            if (icon) icon.classList.remove('icon-filled');
+          });
+          btn.classList.remove('text-on-surface');
+          btn.classList.add(activeBg, activeText);
+          const icon = btn.querySelector('.material-symbols-rounded');
+          if (icon) icon.classList.add('icon-filled');
+        });
+      });
+    });
+
+    // M3 Switches
+    document.querySelectorAll('.m3-switch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        const checked = sw.getAttribute('aria-checked') === 'true';
+        const next = !checked;
+        sw.setAttribute('aria-checked', String(next));
+        const color = sw.dataset.color === 'secondary' ? 'bg-secondary' : 'bg-primary';
+        const thumbText = sw.dataset.color === 'secondary' ? 'text-secondary' : 'text-primary';
+        const thumbBg = sw.dataset.color === 'secondary' ? 'bg-on-secondary' : 'bg-on-primary';
+        const thumb = sw.querySelector('.switch-thumb');
+        const check = thumb.querySelector('.material-symbols-rounded');
+
+        if (next) {
+          sw.classList.remove('bg-surface-container', 'border-2', 'border-outline', 'justify-start');
+          sw.classList.add(color, 'justify-end');
+          thumb.className = `switch-thumb w-[28px] h-[28px] rounded-full ${thumbBg} ${thumbText} inline-flex items-center justify-center`;
+          check.classList.remove('hidden');
+        } else {
+          sw.classList.remove(color, 'justify-end');
+          sw.classList.add('bg-surface-container', 'border-2', 'border-outline', 'justify-start');
+          thumb.className = 'switch-thumb w-[24px] h-[24px] rounded-full bg-on-surface-variant text-surface inline-flex items-center justify-center';
+          check.classList.add('hidden');
+        }
+      });
+    });
+
+    // Horizontal Thick Slider
+    let hVal = 68;
+    const hFill = document.getElementById('h-slider-fill');
+    const hReadout = document.getElementById('h-slider-readout');
+    function updateHSlider(v) {
+      hVal = Math.max(5, Math.min(95, v));
+      hFill.style.width = hVal + '%';
+      hReadout.textContent = hVal + '%';
+    }
+    document.getElementById('h-minus').addEventListener('click', () => updateHSlider(hVal - 5));
+    document.getElementById('h-plus').addEventListener('click', () => updateHSlider(hVal + 5));
+
+    // Vertical Thick Slider
+    let vVal = 62;
+    const vFill = document.getElementById('v-slider-fill');
+    const vReadout = document.getElementById('v-slider-readout');
+    function updateVSlider(v) {
+      vVal = Math.max(10, Math.min(90, v));
+      vFill.style.height = vVal + '%';
+      const db = ((vVal - 50) * 0.35).toFixed(1);
+      vReadout.textContent = (db >= 0 ? '+' : '') + db + ' dB';
+    }
+    document.getElementById('v-minus').addEventListener('click', () => updateVSlider(vVal - 8));
+    document.getElementById('v-plus').addEventListener('click', () => updateVSlider(vVal + 8));
+
+    // Discrete Notched Wind Slider
+    const windNodes = document.querySelectorAll('.wind-node');
+    const windLabels = document.querySelectorAll('.wind-label');
+    const windFill = document.getElementById('wind-fill');
+    const windReadout = document.getElementById('wind-readout');
+    function setWindStep(step, name) {
+      const pct = [4, 27, 50, 74, 96][step];
+      windFill.style.width = pct + '%';
+      windReadout.textContent = `Step ${step + 1} · ${name}`;
+      windNodes.forEach((n, idx) => {
+        n.className = 'wind-node relative z-10 rounded-full ' + (
+          idx === step ? 'w-6 h-6 bg-tertiary ring-4 ring-surface-container-high' :
+          idx < step ? 'w-4 h-4 bg-tertiary' : 'w-3.5 h-3.5 bg-outline'
+        );
+      });
+      windLabels.forEach((l, idx) => {
+        const icon = l.querySelector('.material-symbols-rounded');
+        if (idx === step) {
+          l.classList.remove('text-on-surface-variant');
+          l.classList.add('text-tertiary');
+          if (icon) icon.classList.add('icon-filled');
+        } else {
+          l.classList.remove('text-tertiary');
+          l.classList.add('text-on-surface-variant');
+          if (icon) icon.classList.remove('icon-filled');
+        }
+      });
+    }
+    windNodes.forEach(n => n.addEventListener('click', () => setWindStep(Number(n.dataset.step), n.dataset.name)));
+    windLabels.forEach(l => l.addEventListener('click', () => setWindStep(Number(l.dataset.step), l.dataset.name)));
+  </script>
+
+
+</body></html>

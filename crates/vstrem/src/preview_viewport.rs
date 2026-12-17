@@ -48,6 +48,23 @@ pub fn compute_aspect_viewport(
     }
 }
 
+/// Computes a bottom-right `16:9` Picture-in-Picture viewport for the face-tracking camera preview.
+#[must_use]
+pub fn compute_pip_viewport(surface_w: u32, surface_h: u32) -> ViewportRect {
+    let sw = f32::from(u16::try_from(surface_w.max(1)).unwrap_or(u16::MAX));
+    let sh = f32::from(u16::try_from(surface_h.max(1)).unwrap_or(u16::MAX));
+    let margin = 16.0_f32.min(sw * 0.05).min(sh * 0.05);
+    let max_w = margin.mul_add(-2.0, sw).max(1.0);
+    let width = (sw * 0.24).clamp(160.0, 360.0).min(max_w);
+    let height = (width * 9.0 / 16.0).min(margin.mul_add(-2.0, sh).max(1.0));
+    ViewportRect {
+        x: (sw - width - margin).max(0.0),
+        y: (sh - height - margin).max(0.0),
+        width,
+        height,
+    }
+}
+
 /// Returns the Solarized Dark CIELAB-derived stage background clear color for `wgpu`.
 #[must_use]
 pub fn solarized_stage_clear_color() -> wgpu::Color {
@@ -64,7 +81,7 @@ pub fn solarized_stage_clear_color() -> wgpu::Color {
 
 #[cfg(test)]
 mod tests {
-    use super::{compute_aspect_viewport, solarized_stage_clear_color};
+    use super::{compute_aspect_viewport, compute_pip_viewport, solarized_stage_clear_color};
 
     #[test]
     fn preserves_aspect_ratio_for_portrait_and_ultrawide_windows() {
@@ -77,6 +94,10 @@ mod tests {
         assert!(wide.y.abs() < 1e-3);
         assert!(wide.x > 300.0);
         assert!(((wide.width / wide.height) - (16.0 / 9.0)).abs() < 1e-3);
+
+        let pip = compute_pip_viewport(1280, 720);
+        assert!(pip.x > 900.0 && pip.y > 500.0);
+        assert!(((pip.width / pip.height) - (16.0 / 9.0)).abs() < 1e-3);
 
         let clear = solarized_stage_clear_color();
         assert!((clear.a - 1.0).abs() < f64::EPSILON);

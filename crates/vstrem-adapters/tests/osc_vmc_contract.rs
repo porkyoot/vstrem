@@ -4,7 +4,7 @@ use glam::{Quat, Vec3};
 use proptest::prelude::*;
 use rosc::{OscBundle, OscMessage, OscPacket, OscTime, OscType};
 use vstrem_adapters::{decode_vmc_bytes, decode_vmc_message, decode_vmc_packet};
-use vstrem_domain::{AppEvent, ArkitBlendshape, CameraPresetSlot, EmotionPreset};
+use vstrem_domain::{AppEvent, ArkitBlendshape, CameraPresetSlot, EmotionPreset, VrcftParam};
 
 fn bone_msg(name: &str, pos: [f32; 3], quat: [f32; 4]) -> OscMessage {
     OscMessage {
@@ -140,17 +140,21 @@ fn decodes_vmc_blend_emotions_visemes_and_arkit_shapes() {
 #[test]
 fn decodes_vrchat_ft_v2_params() {
     let ft_cases = [
-        ("EyeClosedLeft", ArkitBlendshape::EyeBlinkLeft),
-        ("EyeClosedRight", ArkitBlendshape::EyeBlinkRight),
-        ("EyeWideLeft", ArkitBlendshape::EyeWideLeft),
-        ("EyeWideRight", ArkitBlendshape::EyeWideRight),
-        ("JawOpen", ArkitBlendshape::JawOpen),
-        ("MouthSmileLeft", ArkitBlendshape::MouthSmileLeft),
-        ("MouthSmileRight", ArkitBlendshape::MouthSmileRight),
-        ("MouthFrownLeft", ArkitBlendshape::MouthFrownLeft),
-        ("MouthFrownRight", ArkitBlendshape::MouthFrownRight),
-        ("BrowInnerUp", ArkitBlendshape::BrowInnerUp),
-        ("CheekPuff", ArkitBlendshape::CheekPuff),
+        ("EyeLidLeft", VrcftParam::EyeLidLeft),
+        ("EyeClosedLeft", VrcftParam::EyeClosedLeft),
+        ("EyeClosedRight", VrcftParam::EyeClosedRight),
+        ("EyeWideLeft", VrcftParam::EyeWideLeft),
+        ("EyeWideRight", VrcftParam::EyeWideRight),
+        ("JawOpen", VrcftParam::JawOpen),
+        ("JawX", VrcftParam::JawX),
+        ("MouthClosed", VrcftParam::MouthClosed),
+        ("MouthSmileLeft", VrcftParam::MouthSmileLeft),
+        ("MouthSmileRight", VrcftParam::MouthSmileRight),
+        ("MouthFrownLeft", VrcftParam::MouthFrownLeft),
+        ("MouthFrownRight", VrcftParam::MouthFrownRight),
+        ("BrowInnerUp", VrcftParam::BrowInnerUpLeft),
+        ("CheekPuff", VrcftParam::CheekPuffLeft),
+        ("TongueRoll", VrcftParam::TongueRoll),
     ];
     for (param, expected) in ft_cases {
         let msg = OscMessage {
@@ -159,7 +163,7 @@ fn decodes_vrchat_ft_v2_params() {
         };
         assert!(matches!(
             decode_vmc_message(&msg),
-            Some(AppEvent::SetBlendshape { shape, weight }) if shape == expected && (weight.get() - 0.45).abs() < 1e-5
+            Some(AppEvent::SetVrcftParam { param, value }) if param == expected && (value - 0.45).abs() < 1e-5
         ));
     }
     let unknown_ft = OscMessage {

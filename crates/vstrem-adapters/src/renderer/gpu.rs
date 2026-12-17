@@ -21,6 +21,7 @@ use super::gpu_types::{
     RenderConfig, RenderedFrame, create_blit_bind_group, create_init_buf, create_linear_sampler,
     create_particle_bind_group,
 };
+use super::pipeline_set::PreviewBlitResources;
 use super::pose::{compute_camera_matrices, compute_posed_world_transforms};
 use super::spring::SpringBoneSolver;
 use super::uniforms::{CameraUniformInput, build_particle_instances};
@@ -37,7 +38,6 @@ pub struct VrmRenderer {
     particle_pipeline: wgpu::RenderPipeline,
     particle_bg: wgpu::BindGroup,
     uniforms: OwnedUniformBuffers,
-    sampler: wgpu::Sampler,
     mesh_sampler: wgpu::Sampler,
     asset: Option<LoadedVrmAsset>,
     gpu_meshes: Vec<GpuMesh>,
@@ -73,11 +73,6 @@ impl VrmRenderer {
         let (particle_bgl, particle_pipeline) = create_particle_pipeline(&device);
         let uniforms = create_uniform_buffers(&device);
         let particle_bg = create_particle_bind_group(&device, &particle_bgl, &uniforms.scene);
-        let sampler = create_linear_sampler(
-            &device,
-            "vstrem_blit_sampler",
-            wgpu::AddressMode::ClampToEdge,
-        );
         let mesh_sampler = create_linear_sampler(
             &device,
             "vstrem_vrm_mesh_sampler",
@@ -92,7 +87,6 @@ impl VrmRenderer {
             particle_pipeline,
             particle_bg,
             uniforms,
-            sampler,
             mesh_sampler,
             asset: None,
             gpu_meshes: Vec::new(),
@@ -135,20 +129,23 @@ impl VrmRenderer {
         (self.targets.width, self.targets.height)
     }
 
-    /// Creates a blit pipeline + bind group targeting `surface_format` for `--preview-window`.
+    /// Creates blit pipeline & bind group resources targeting `surface_format` for `--preview-window`.
     #[must_use]
-    pub fn create_preview_blit(
-        &self,
-        surface_format: wgpu::TextureFormat,
-    ) -> (wgpu::RenderPipeline, wgpu::BindGroup) {
+    pub fn create_preview_blit(&self, surface_format: wgpu::TextureFormat) -> PreviewBlitResources {
         let (layout, pipeline) = create_blit_pipeline(&self.device, surface_format);
-        let bg = create_blit_bind_group(
+        let sampler = create_linear_sampler(
             &self.device,
-            &layout,
-            &self.targets.color_view,
-            &self.sampler,
+            "vstrem_preview_blit_sampler",
+            wgpu::AddressMode::ClampToEdge,
         );
-        (pipeline, bg)
+        let bind_group =
+            create_blit_bind_group(&self.device, &layout, &self.targets.color_view, &sampler);
+        PreviewBlitResources {
+            layout,
+            pipeline,
+            bind_group,
+            sampler,
+        }
     }
 
     /// Renders one frame of the active VRM avatar + `StageFx` particles to the transparent

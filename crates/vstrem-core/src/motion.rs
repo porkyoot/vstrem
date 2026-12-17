@@ -3,7 +3,7 @@
 use core::f32::consts::TAU;
 
 use glam::{EulerRot, Quat, Vec3};
-use vstrem_domain::{MotionState, OscStatus, UnitFloat};
+use vstrem_domain::{AppEvent, CalibrationOffset, MotionState, OscStatus, UnitFloat};
 
 const ROOT_POS_LIMIT_M: f32 = 10.0;
 const IDLE_SWAY_RATE_HZ: f32 = 0.12;
@@ -19,43 +19,63 @@ fn sanitize_quat(q: Quat) -> Quat {
     }
 }
 
-/// Applies an incoming OSC head orientation quaternion and resets the OSC timeout timer.
-pub fn set_head_rotation(motion: &mut MotionState, rotation: Quat) {
-    motion.osc_head_target = sanitize_quat(rotation);
+/// Applies a motion-domain [`AppEvent`] to [`MotionState`], returning `Some(event)` if unhandled.
+pub(crate) fn apply_event(motion: &mut MotionState, event: AppEvent) -> Option<AppEvent> {
+    match event {
+        AppEvent::SetHeadRotation(rot) => set_head_rotation(motion, rot),
+        AppEvent::SetNeckRotation(rot) => {
+            motion.osc_neck_target = sanitize_quat(rot);
+            motion.osc_silence_s = 0.0;
+        }
+        AppEvent::SetLeftEyeRotation(rot) => motion.left_eye_rotation = sanitize_quat(rot),
+        AppEvent::SetRightEyeRotation(rot) => motion.right_eye_rotation = sanitize_quat(rot),
+        AppEvent::SetRootPose { position, rotation } => set_root_pose(motion, position, rotation),
+        AppEvent::SetOscStatus(status) => motion.osc_status = status,
+        AppEvent::SetBreathing { rate_hz, amplitude } => set_breathing(motion, rate_hz, amplitude),
+        AppEvent::RecalibratePose => recalibrate(motion),
+        other => return Some(other),
+    }
+    None
+}
+
+fn set_head_rotation(motion: &mut MotionState, rotation: Quat) {
+    let raw = sanitize_quat(rotation);
+    motion.raw_head_rotation = raw;
+    motion.osc_head_target = motion.calibration.apply_rotation(raw);
     motion.osc_silence_s = 0.0;
 }
 
-/// Applies an incoming 6DoF OSC root pose and resets the OSC timeout timer.
-pub fn set_root_pose(motion: &mut MotionState, position: Vec3, rotation: Quat) {
+fn set_root_pose(motion: &mut MotionState, position: Vec3, rotation: Quat) {
     if position.is_finite() {
-        motion.osc_root_target = position.clamp(
+        let clamped = position.clamp(
             Vec3::splat(-ROOT_POS_LIMIT_M),
             Vec3::splat(ROOT_POS_LIMIT_M),
         );
+        motion.raw_root_position = clamped;
+        motion.osc_root_target = motion.calibration.apply_position(clamped);
     }
     motion.osc_root_rotation_target = sanitize_quat(rotation);
     motion.osc_silence_s = 0.0;
 }
 
-/// Updates the OSC receiver link status.
-pub const fn set_osc_status(motion: &mut MotionState, status: OscStatus) {
-    motion.osc_status = status;
-}
-
-/// Configures procedural breathing cadence (clamped to `[0.05, 2.0]` Hz) and amplitude.
-pub const fn set_breathing(motion: &mut MotionState, rate_hz: f32, amplitude: UnitFloat) {
+const fn set_breathing(motion: &mut MotionState, rate_hz: f32, amplitude: UnitFloat) {
     if rate_hz.is_finite() {
         motion.breathing_rate_hz = rate_hz.clamp(0.05, 2.0);
     }
     motion.breathing_amplitude = amplitude;
 }
 
-/// Resets 6DoF pose targets, orientations, and OSC silence timer to neutral identity.
-pub const fn recalibrate(motion: &mut MotionState) {
+fn recalibrate(motion: &mut MotionState) {
+    motion.calibration =
+        CalibrationOffset::capture(motion.raw_head_rotation, motion.raw_root_position);
     motion.root_position = Vec3::ZERO;
     motion.root_rotation = Quat::IDENTITY;
     motion.head_rotation = Quat::IDENTITY;
+    motion.neck_rotation = Quat::IDENTITY;
+    motion.left_eye_rotation = Quat::IDENTITY;
+    motion.right_eye_rotation = Quat::IDENTITY;
     motion.osc_head_target = Quat::IDENTITY;
+    motion.osc_neck_target = Quat::IDENTITY;
     motion.osc_root_target = Vec3::ZERO;
     motion.osc_root_rotation_target = Quat::IDENTITY;
     motion.osc_silence_s = 0.0;
@@ -112,6 +132,9 @@ pub fn tick(motion: &mut MotionState, dt_s: f32, reduced_motion: bool) {
     };
 
     motion.head_rotation = motion.head_rotation.slerp(target_head, alpha);
+    motion.neck_rotation = motion
+        .neck_rotation
+        .slerp(sanitize_quat(motion.osc_neck_target), alpha);
     motion.root_position = motion.root_position.lerp(target_root_pos, alpha);
     motion.root_rotation = motion.root_rotation.slerp(target_root_rot, alpha);
 }
@@ -126,6 +149,7 @@ fn apply_osc_timeout(motion: &mut MotionState, dt_s: f32) {
     }
     let decay = (1.0 - (-dt_s * OSC_DECAY_RATE).exp()).clamp(0.0, 1.0);
     motion.osc_head_target = motion.osc_head_target.slerp(Quat::IDENTITY, decay);
+    motion.osc_neck_target = motion.osc_neck_target.slerp(Quat::IDENTITY, decay);
     motion.osc_root_target = motion.osc_root_target.lerp(Vec3::ZERO, decay);
     motion.osc_root_rotation_target = motion.osc_root_rotation_target.slerp(Quat::IDENTITY, decay);
 }
@@ -137,8 +161,8 @@ mod tests {
     use vstrem_domain::{MotionState, OscStatus, UnitFloat};
 
     use super::{
-        IDLE_SWAY_RATE_HZ, OSC_DECAY_RATE, POSE_SMOOTH_RATE, ROOT_POS_LIMIT_M, breathing_wave,
-        recalibrate, sanitize_quat, set_breathing, set_head_rotation, set_osc_status,
+        IDLE_SWAY_RATE_HZ, OSC_DECAY_RATE, POSE_SMOOTH_RATE, ROOT_POS_LIMIT_M, apply_event,
+        breathing_wave, recalibrate, sanitize_quat, set_breathing, set_head_rotation,
         set_root_pose, tick,
     };
 
@@ -180,7 +204,13 @@ mod tests {
     #[test]
     fn osc_root_pose_clamps_and_timeout_decays_exact_boundary() {
         let mut state = MotionState::default();
-        set_osc_status(&mut state, OscStatus::Receiving { port: 9000 });
+        assert!(
+            apply_event(
+                &mut state,
+                vstrem_domain::AppEvent::SetOscStatus(OscStatus::Receiving { port: 9000 })
+            )
+            .is_none()
+        );
         let target_rot = Quat::from_rotation_y(0.8);
         set_head_rotation(&mut state, target_rot);
         assert!((state.osc_head_target - target_rot).length() < 1e-5);

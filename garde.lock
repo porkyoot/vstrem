@@ -2,4 +2,4 @@
 schema = 1
 config = "garde-fou.toml"
 blake3 = "e726ed0fb14550a7e42a0ad34b6dc52b17e97ec475e1c798104667a6d5d5192e"
-skills_blake3 = "2d1fa824da4355ade6c1eed722327d7f938d7db2cb91c69848465d44dcdef6ca"
+skills_blake3 = "316ae895184bd20c6b38149441577af08d7ed9235d751d98f5bd44cadc3333cc"

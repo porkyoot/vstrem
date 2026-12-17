@@ -7,13 +7,13 @@ use super::avatar;
 use super::camera;
 use super::environment;
 use super::expression;
+use super::facial;
 use super::lighting;
 use super::motion;
 use super::peripheral;
 use super::pointer;
 use super::props;
-use super::stage_fx;
-use super::stage_fx::StageFxSpawn;
+use super::stage_fx::{self, StageFxSpawn};
 
 /// Pure Haskell-style state transition for the `vstrem` Functional Core.
 ///
@@ -32,6 +32,7 @@ pub fn reduce(state: &AppState, event: AppEvent) -> (AppState, SmallVec<[AppEffe
         }
         AppEvent::LoadAvatarRequested(path) => (next, smallvec![avatar::request_load(path)]),
         AppEvent::AvatarLoaded { path, metadata } => {
+            next.facial.capability = facial::classify_rig_capability(&metadata.available_morphs);
             avatar::apply_loaded(&mut next, path, metadata);
             (
                 next,
@@ -86,6 +87,7 @@ fn reduce_tick(state: &mut AppState, dt: DeltaTime) {
         seconds,
         state.reduced_motion,
     );
+    facial::tick_ocular_dynamics(state, elapsed_ms);
     environment::tick(&mut state.wind, &mut state.rng, seconds);
     lighting::tick(&mut state.lighting, elapsed_ms, state.reduced_motion);
     stage_fx::tick(&mut state.stage_fx, seconds, elapsed_ms);
@@ -97,10 +99,13 @@ fn apply_subsystem_event(state: &mut AppState, event: AppEvent) {
     let Some(event) = route_camera_event(state, event) else {
         return;
     };
-    let Some(event) = route_motion_event(state, event) else {
+    let Some(event) = motion::apply_event(&mut state.motion, event) else {
         return;
     };
     let Some(event) = route_expression_event(state, event) else {
+        return;
+    };
+    let Some(event) = facial::apply_event(state, event) else {
         return;
     };
     let Some(event) = route_ambiance_event(state, event) else {
@@ -125,22 +130,6 @@ fn route_camera_event(state: &mut AppState, event: AppEvent) -> Option<AppEvent>
         }
         AppEvent::SaveCameraPreset(slot) => camera::save_preset(&mut state.camera, slot),
         AppEvent::SetAspectRatio(ratio) => camera::set_aspect_ratio(&mut state.camera, ratio),
-        other => return Some(other),
-    }
-    None
-}
-
-fn route_motion_event(state: &mut AppState, event: AppEvent) -> Option<AppEvent> {
-    match event {
-        AppEvent::SetHeadRotation(rot) => motion::set_head_rotation(&mut state.motion, rot),
-        AppEvent::SetRootPose { position, rotation } => {
-            motion::set_root_pose(&mut state.motion, position, rotation);
-        }
-        AppEvent::SetOscStatus(status) => motion::set_osc_status(&mut state.motion, status),
-        AppEvent::SetBreathing { rate_hz, amplitude } => {
-            motion::set_breathing(&mut state.motion, rate_hz, amplitude);
-        }
-        AppEvent::RecalibratePose => motion::recalibrate(&mut state.motion),
         other => return Some(other),
     }
     None

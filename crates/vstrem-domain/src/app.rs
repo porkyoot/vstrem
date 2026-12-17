@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::camera::StageCameraState;
 use super::environment::{LightingState, WindPhysicsState};
 use super::expression::ExpressionState;
+use super::facial::UnifiedFacialState;
 use super::motion::MotionState;
 use super::peripheral::PeripheralRigState;
 use super::pointer::PointerState;
@@ -27,6 +28,8 @@ pub struct AppState {
     pub motion: MotionState,
     /// 52 `ARKit` blendshapes, emotions, auto-blink, and winks.
     pub expression: ExpressionState,
+    /// Canonical `VRCFaceTracking` v2 Unified Expressions & biological ocular state.
+    pub facial: UnifiedFacialState,
     /// Directional wind and `SpringBone` physics configuration.
     pub wind: WindPhysicsState,
     /// CIELAB ambient, 3-point rig, screen-color sync, and timed flashes.

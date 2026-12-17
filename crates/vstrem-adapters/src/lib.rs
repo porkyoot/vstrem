@@ -8,13 +8,17 @@ pub mod vrm;
 
 pub use self::error::AdapterError;
 pub use self::input::{
-    DEFAULT_OSC_PORT, EvdevZoneAdapter, GamepadAdapter, RawGamepadInput, ScreenColorSampler,
-    average_rgba_to_lab, decode_vmc_bytes, decode_vmc_message, decode_vmc_packet,
-    run_osc_udp_listener,
+    CameraDeviceInfo, DEFAULT_OSC_PORT, EvdevZoneAdapter, GamepadAdapter, RawGamepadInput,
+    ScreenColorSampler, WebcamCapture, WebcamFrame, average_rgba_to_lab, decode_osc_packet,
+    decode_vmc_bytes, decode_vmc_message, decode_vmc_packet, decode_vrcft_and_vmc_packet,
+    decode_vrcft_v2_message, encode_vmc_frame, encode_vmc_frame_bytes, list_capture_cameras,
+    parse_vrcft_v2_param, run_osc_udp_listener,
 };
 pub use self::pipewire_out::{
     PipeWireConfig, PipeWireProbe, PipeWireTransportMode, PipeWireVideoSink,
     negotiate_transport_mode,
 };
-pub use self::renderer::{RenderConfig, RenderedFrame, VrmRenderer, request_best_adapter};
+pub use self::renderer::{
+    PreviewBlitResources, RenderConfig, RenderedFrame, VrmRenderer, request_best_adapter,
+};
 pub use self::vrm::{LoadedVrmAsset, build_synthetic_vrm_glb, load_vrm_bytes, load_vrm_file};

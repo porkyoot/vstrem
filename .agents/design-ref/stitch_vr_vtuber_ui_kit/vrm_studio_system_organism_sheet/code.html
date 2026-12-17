@@ -1,0 +1,510 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VRM Studio — System Organism Sheet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    .alpha-checkerboard {
+      background-color: #002b36;
+      background-image:
+        linear-gradient(45deg, #073642 25%, transparent 25%),
+        linear-gradient(-45deg, #073642 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #073642 75%),
+        linear-gradient(-45deg, transparent 75%, #073642 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto p-page-margin flex gap-gutter-lg items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1A. LEFT M3 NAVIGATION RAIL (88px wide, 24px rounded Base02) -->
+    <nav aria-label="Studio Navigation Rail" class="w-[88px] shrink-0 bg-surface-container border border-outline rounded-card py-gutter-md px-gutter-sm flex flex-col items-center justify-between gap-gutter-md">
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <div class="w-[56px] h-[56px] rounded-squircle bg-primary-container border border-primary flex items-center justify-center text-primary mb-gutter-sm">
+          <span class="material-symbols-rounded icon-filled text-3xl">view_in_ar</span>
+        </div>
+
+        <button type="button" data-nav="Stage" class="nav-rail-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-rounded icon-filled text-2xl">live_tv</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Stage</span>
+        </button>
+
+        <button type="button" data-nav="Avatar" class="nav-rail-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">accessibility_new</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avatar</span>
+        </button>
+
+        <button type="button" data-nav="Physics" class="nav-rail-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">air</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Physics</span>
+        </button>
+
+        <button type="button" data-nav="Lighting" class="nav-rail-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">light_mode</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Lighting</span>
+        </button>
+
+        <button type="button" data-nav="Logs" class="nav-rail-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">terminal</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Logs</span>
+        </button>
+      </div>
+
+      <button type="button" aria-label="Studio Settings" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface flex items-center justify-center hover:border-primary hover:text-primary">
+        <span class="material-symbols-rounded text-2xl">settings</span>
+      </button>
+    </nav>
+
+    <!-- MAIN RIGHT WORKSPACE COLUMN -->
+    <div class="flex-1 flex flex-col gap-gutter-lg min-w-0">
+
+      <!-- 1B. TOP STRIP: TWO M3 EXPRESSIVE FLOATING TOOLBARS (64px height, full pill) -->
+      <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <!-- (a) Viewport Tool Pill -->
+        <div class="min-h-[64px] px-gutter-md py-1 rounded-full bg-surface-container border border-outline flex items-center gap-gutter-sm">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface px-gutter-sm">
+            Viewport Tools
+          </span>
+          <button type="button" aria-label="Camera Orbit" class="w-[56px] h-[56px] rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+            <span class="material-symbols-rounded icon-filled text-2xl">videocam</span>
+          </button>
+          <button type="button" aria-label="Gizmo Mode" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+            <span class="material-symbols-rounded text-2xl">deployed_code</span>
+          </button>
+          <button type="button" aria-label="Alpha Checkerboard Toggle" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+            <span class="material-symbols-rounded text-2xl">grid_on</span>
+          </button>
+        </div>
+
+        <!-- (b) Safe-Stream Staging Commit Bar -->
+        <div class="min-h-[64px] pl-gutter-lg pr-1.5 py-1 rounded-full bg-surface-container border border-outline flex flex-wrap items-center gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-3 h-3 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+            <span id="draft-status" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">
+              3 Unapplied Draft Changes
+            </span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="discard-btn" type="button" class="min-h-[56px] px-gutter-lg rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-lg hover:border-error hover:text-error active:rounded-squircle">
+              <span data-design-text-token="label-lg">Discard</span>
+            </button>
+            <button id="apply-live-btn" type="button" class="min-h-[56px] px-gutter-xl rounded-full bg-secondary text-on-secondary font-label text-label-lg inline-flex items-center gap-gutter-xs hover:brightness-110 active:rounded-squircle">
+              <span class="material-symbols-rounded icon-filled text-xl">check_circle</span>
+              <span data-design-text-token="label-lg">Apply to Live Stream</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- MIDDLE ROW: CENTER-LEFT (Crop Viewport + Live PiP) & CENTER-RIGHT (Spring Speed Curve Editor) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+        <!-- 2. FREE-RATIO VRM CROP VIEWPORT & DRAGGABLE LIVE PIP MONITOR (7 cols) -->
+        <section aria-labelledby="sys-2-title" class="lg:col-span-7 bg-surface-container border border-outline rounded-card p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <h2 id="sys-2-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                2. VRM Crop Viewport &amp; Live PiP Monitor
+              </h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+                Off-air draft staging with VR corner handles and uninterrupted broadcast PiP.
+              </p>
+            </div>
+
+            <!-- Aspect Ratio Segmented Chip -->
+            <div id="aspect-chip-group" class="inline-flex items-stretch gap-gutter-xs p-1 rounded-full bg-surface-container-high border border-outline min-h-[48px]">
+              <button type="button" data-ratio="16:9" class="aspect-btn px-gutter-md rounded-full text-on-surface font-label text-label-sm hover:text-on-primary-container">16:9</button>
+              <button type="button" data-ratio="9:16" class="aspect-btn px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-sm">9:16</button>
+              <button type="button" data-ratio="1:1" class="aspect-btn px-gutter-md rounded-full text-on-surface font-label text-label-sm hover:text-on-primary-container">1:1</button>
+              <button type="button" data-ratio="Free" class="aspect-btn px-gutter-md rounded-full text-on-surface font-label text-label-sm hover:text-on-primary-container">Free</button>
+            </div>
+          </header>
+
+          <!-- Alpha Checkerboard Stage with 9:16 Crop Frame & Floating PiP -->
+          <div class="relative alpha-checkerboard border border-outline-variant rounded-media p-gutter-md min-h-[340px] flex items-center justify-center overflow-hidden">
+            <!-- Custom 9:16 Vertical Crop Frame with Thick Primary Cyan VR Corner Handles -->
+            <div id="crop-frame" class="relative w-44 h-72 rounded-squircle border-2 border-primary bg-surface/40 overflow-visible flex items-center justify-center transition-all duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDLfFMKjVxTwlicpdZ39ain9pDP0oSXlo0ZcnvCfcuAVRRNHJGk3tVBJz-rusAY-z2Nsoj1jnQW7LmmnL5QNhdvR3hCkZMOKCk6D4f7IMBcWKuvneaHTB1u0jynEPUyBQsYK4hDCA13FTmv9McF29TIF07hUtCL-9BIDRZa_0pNLWCV3U-C2KXKnQ-6Hr_sWRYpHJ65DzVMpc7_XDOfWgJl60R2_PtMyZo6NTTVyz3auI5v0l8g97TB26eJI5Lvwg" alt="VRM avatar inside draft crop frame" class="w-full h-full object-cover rounded-squircle">
+              <!-- VR-Grabbable Corner Handles -->
+              <span class="absolute -top-2 -left-2 w-5 h-5 rounded-full bg-primary border-2 border-surface"></span>
+              <span class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-primary border-2 border-surface"></span>
+              <span class="absolute -bottom-2 -left-2 w-5 h-5 rounded-full bg-primary border-2 border-surface"></span>
+              <span class="absolute -bottom-2 -right-2 w-5 h-5 rounded-full bg-primary border-2 border-surface"></span>
+              <span id="crop-ratio-pill" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-surface-container border border-primary text-on-surface">
+                9:16 Draft
+              </span>
+            </div>
+
+            <!-- Floating Picture-in-Picture (PiP) Live Monitor -->
+            <aside aria-label="Live Broadcast PiP Monitor" class="absolute right-gutter-md bottom-gutter-md w-56 rounded-media bg-surface-container border-2 border-outline p-gutter-sm flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-on-tertiary"></span>
+                  LIVE OUTPUT
+                </span>
+                <div class="flex items-center gap-1">
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">60 FPS</span>
+                  <button type="button" aria-label="Pin PiP" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center hover:text-primary">
+                    <span class="material-symbols-rounded text-base">push_pin</span>
+                  </button>
+                </div>
+              </div>
+              <div class="rounded-squircle overflow-hidden border border-outline-variant aspect-video bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="Uninterrupted Live Broadcast Output" class="w-full h-full object-cover">
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 3. M3 SPRING & UNITY-STYLE SPEED CURVE EDITOR (5 cols) -->
+        <section aria-labelledby="sys-3-title" class="lg:col-span-5 bg-surface-container border border-outline rounded-card p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <h2 id="sys-3-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                3. Spring Speed Curve Editor
+              </h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+                Hair &amp; cloth physics damping trajectory with VR Bezier handles.
+              </p>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container shrink-0">
+              Spring
+            </span>
+          </header>
+
+          <!-- Preset Chips Above -->
+          <div id="curve-presets" class="flex flex-wrap items-center gap-gutter-xs">
+            <button type="button" data-preset="bouncy" data-stiff="380" data-damp="0.72" class="curve-preset-btn min-h-[40px] px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-sm">
+              Bouncy Spring
+            </button>
+            <button type="button" data-preset="smooth" data-stiff="240" data-damp="1.00" class="curve-preset-btn min-h-[40px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+              Smooth Critically Damped
+            </button>
+            <button type="button" data-preset="snap" data-stiff="520" data-damp="0.88" class="curve-preset-btn min-h-[40px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+              Snap
+            </button>
+          </div>
+
+          <!-- Base03 Coordinate Grid & Spring Overshoot Curve -->
+          <div class="bg-surface border border-outline-variant rounded-media p-gutter-sm flex-1 flex items-center justify-center">
+            <svg viewBox="0 0 360 190" class="w-full h-44" aria-label="Spring damping curve graph">
+              <defs>
+                <linearGradient id="curveFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#2aa198" stop-opacity="0.32"></stop>
+                  <stop offset="100%" stop-color="#2aa198" stop-opacity="0.0"></stop>
+                </linearGradient>
+              </defs>
+              <!-- Grid Lines (#586e75) -->
+              <line x1="24" y1="35" x2="340" y2="35" stroke="#586e75" stroke-width="1" stroke-opacity="0.45" stroke-dasharray="4 4"></line>
+              <line x1="24" y1="75" x2="340" y2="75" stroke="#586e75" stroke-width="1" stroke-opacity="0.45"></line>
+              <line x1="24" y1="115" x2="340" y2="115" stroke="#586e75" stroke-width="1" stroke-opacity="0.45" stroke-dasharray="4 4"></line>
+              <line x1="24" y1="155" x2="340" y2="155" stroke="#586e75" stroke-width="1.5"></line>
+              <line x1="24" y1="20" x2="24" y2="165" stroke="#586e75" stroke-width="1.5"></line>
+              <line x1="128" y1="20" x2="128" y2="165" stroke="#586e75" stroke-width="1" stroke-opacity="0.35"></line>
+              <line x1="234" y1="20" x2="234" y2="165" stroke="#586e75" stroke-width="1" stroke-opacity="0.35"></line>
+
+              <!-- Translucent Fill & Thick Primary Cyan Curve -->
+              <path id="curve-area" d="M 24 155 C 72 155, 86 24, 146 42 C 194 56, 220 82, 340 75 L 340 155 Z" fill="url(#curveFill)"></path>
+              <path id="curve-path" d="M 24 155 C 72 155, 86 24, 146 42 C 194 56, 220 82, 340 75" fill="none" stroke="#2aa198" stroke-width="5" stroke-linecap="round"></path>
+
+              <!-- Tangent Lines & Oversized Circular Bezier Handles in Tertiary Magenta (#d33682) -->
+              <line x1="24" y1="155" x2="72" y2="155" stroke="#d33682" stroke-width="2" stroke-dasharray="3 3"></line>
+              <line x1="146" y1="42" x2="86" y2="24" stroke="#d33682" stroke-width="2" stroke-dasharray="3 3"></line>
+              <circle cx="86" cy="24" r="10" fill="#d33682" stroke="#002b36" stroke-width="3"></circle>
+              <circle cx="146" cy="42" r="9" fill="#d33682" stroke="#002b36" stroke-width="3"></circle>
+            </svg>
+          </div>
+
+          <!-- Recursive Mono Parameter Pills -->
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span id="stiffness-pill" data-design-text-token="mono-md" class="mono-font font-mono text-mono-md px-gutter-md py-gutter-xs rounded-full bg-surface-container-high border border-outline text-on-surface tabular-nums">
+              Stiffness: 380
+            </span>
+            <span id="damping-pill" data-design-text-token="mono-md" class="mono-font font-mono text-mono-md px-gutter-md py-gutter-xs rounded-full bg-tertiary-container border border-tertiary text-on-tertiary-container tabular-nums">
+              Damping: 0.72
+            </span>
+          </div>
+        </section>
+      </div>
+
+      <!-- 4. KITTY-COMPATIBLE CLI LOG & TUI EMBED TERMINAL (Bottom Full-Width Card) -->
+      <section aria-labelledby="sys-4-title" class="bg-surface-container border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Top Bar: Search Input + Segmented Filter Chips + Pause/Copy -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <h2 id="sys-4-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              4. Kitty TUI Telemetry &amp; Log Terminal
+            </h2>
+            <div class="relative min-w-[240px]">
+              <span class="material-symbols-rounded text-lg text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+              <input id="log-search" type="text" placeholder="Filter logs or regex..." aria-label="Filter logs or regex" class="w-full min-h-[48px] pl-10 pr-gutter-md rounded-full bg-surface border border-outline text-on-surface placeholder:text-on-surface-variant font-mono text-mono-sm focus:border-primary focus:ring-0">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <!-- Segmented Filter Chips -->
+            <div id="log-filters" class="inline-flex items-center gap-gutter-xs p-1 rounded-full bg-surface-container-high border border-outline min-h-[48px]">
+              <button type="button" data-filter="all" class="log-filter-btn px-gutter-md py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm">All</button>
+              <button type="button" data-filter="vrm" class="log-filter-btn px-gutter-md py-1.5 rounded-full text-on-surface font-label text-label-sm hover:text-on-primary-container">VRM</button>
+              <button type="button" data-filter="osc" class="log-filter-btn px-gutter-md py-1.5 rounded-full text-on-surface font-label text-label-sm hover:text-on-primary-container">OSC</button>
+              <button type="button" data-filter="warn" class="log-filter-btn px-gutter-md py-1.5 rounded-full text-on-surface font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-surface">
+                <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>Warn
+              </button>
+              <button type="button" data-filter="err" class="log-filter-btn px-gutter-md py-1.5 rounded-full text-on-surface font-label text-label-sm inline-flex items-center gap-1.5 hover:bg-surface">
+                <span class="w-2 h-2 rounded-full bg-error" aria-hidden="true"></span>Error
+              </button>
+            </div>
+
+            <button type="button" aria-label="Pause Log Stream" class="w-12 h-12 rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-xl">pause</span>
+            </button>
+            <button type="button" aria-label="Copy Logs" class="w-12 h-12 rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-xl">content_copy</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminal Body (Base03 #002b36, Recursive Mono) -->
+        <div class="bg-surface border border-outline-variant rounded-media p-gutter-md mono-font font-mono text-mono-sm leading-relaxed overflow-x-auto">
+          <div class="text-primary mb-2">
+            ╭─── VRM Physics Telemetry (Kitty Graphics / OpenXR 90Hz) ───────────────────────────────────────────╮
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-lg text-on-surface mb-2 px-2">
+            <span>Spring Solver: <span class="text-primary">▰▰▰▰▱▱ 68%</span></span>
+            <span>OSC /vrchat: <span class="text-secondary">CONNECTED :9000</span></span>
+            <span>VRM Frame: <span class="text-on-primary-container">11.1ms</span></span>
+          </div>
+          <div class="text-primary mb-3">
+            ╰───────────────────────────────────────────────────────────────────────────────────────────────────╯
+          </div>
+
+          <div id="log-lines" class="flex flex-col gap-1">
+            <div class="log-line" data-level="osc"><span class="text-on-surface-variant">[03:28:14]</span> <span class="text-secondary font-bold">INFO </span> <span class="text-primary">osc::vrchat</span>  Tracking connected :9000 (6DoF + ARKit 52 blendshapes)</div>
+            <div class="log-line" data-level="vrm"><span class="text-on-surface-variant">[03:28:19]</span> <span class="bg-tertiary text-on-tertiary px-1 rounded-xs font-bold">STAGE</span> <span class="text-primary">spring::hair</span>  Draft stiffness=380 damping=0.72 queued for Live</div>
+            <div class="log-line" data-level="warn"><span class="text-on-surface-variant">[03:28:22]</span> <span class="text-warning font-bold">WARN </span> <span class="text-primary">vrm::collider</span>  Left sleeve capsule near chest bone threshold (0.04m)</div>
+            <div class="log-line" data-level="err"><span class="text-on-surface-variant">[03:28:25]</span> <span class="text-error font-bold">ERR  </span> <span class="text-primary">gpu::mtoon</span>    Fallback shadow pass skipped on unlit hair strand #12</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // Left Navigation Rail Selection
+    const navBtns = document.querySelectorAll('.nav-rail-btn');
+    navBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        navBtns.forEach(b => {
+          const pill = b.querySelector('.nav-pill');
+          const icon = b.querySelector('.material-symbols-rounded');
+          const label = b.querySelector('span:last-child');
+          pill.className = 'nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change';
+          icon.classList.remove('icon-filled');
+          label.classList.remove('text-on-surface');
+          label.classList.add('text-on-surface-variant');
+        });
+        const pill = btn.querySelector('.nav-pill');
+        const icon = btn.querySelector('.material-symbols-rounded');
+        const label = btn.querySelector('span:last-child');
+        pill.className = 'nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change';
+        icon.classList.add('icon-filled');
+        label.classList.remove('text-on-surface-variant');
+        label.classList.add('text-on-surface');
+      });
+    });
+
+    // Safe-Stream Staging Commit Bar
+    const draftStatus = document.getElementById('draft-status');
+    document.getElementById('apply-live-btn').addEventListener('click', () => {
+      draftStatus.textContent = 'Live Stream Synced';
+    });
+    document.getElementById('discard-btn').addEventListener('click', () => {
+      draftStatus.textContent = 'Draft Changes Discarded';
+    });
+
+    // Aspect Ratio Crop Frame
+    const aspectBtns = document.querySelectorAll('#aspect-chip-group .aspect-btn');
+    const cropFrame = document.getElementById('crop-frame');
+    const cropPill = document.getElementById('crop-ratio-pill');
+    const ratioClasses = {
+      '16:9': 'w-80 h-44',
+      '9:16': 'w-44 h-72',
+      '1:1': 'w-60 h-60',
+      'Free': 'w-64 h-72'
+    };
+    aspectBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        aspectBtns.forEach(b => {
+          b.className = 'aspect-btn px-gutter-md rounded-full text-on-surface font-label text-label-sm hover:text-on-primary-container';
+        });
+        btn.className = 'aspect-btn px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-sm';
+        const r = btn.dataset.ratio;
+        cropFrame.className = `relative ${ratioClasses[r]} rounded-squircle border-2 border-primary bg-surface/40 overflow-visible flex items-center justify-center transition-all duration-state-change`;
+        cropPill.textContent = `${r} Draft`;
+      });
+    });
+
+    // Spring Curve Presets
+    const presetBtns = document.querySelectorAll('.curve-preset-btn');
+    const curvePath = document.getElementById('curve-path');
+    const curveArea = document.getElementById('curve-area');
+    const stiffPill = document.getElementById('stiffness-pill');
+    const dampPill = document.getElementById('damping-pill');
+    const curves = {
+      bouncy: 'M 24 155 C 72 155, 86 24, 146 42 C 194 56, 220 82, 340 75',
+      smooth: 'M 24 155 C 90 155, 130 75, 220 75 C 280 75, 310 75, 340 75',
+      snap: 'M 24 155 C 40 155, 56 62, 110 72 C 180 76, 250 75, 340 75'
+    };
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        presetBtns.forEach(b => {
+          b.className = 'curve-preset-btn min-h-[40px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm hover:border-primary';
+        });
+        btn.className = 'curve-preset-btn min-h-[40px] px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-sm';
+        const d = curves[btn.dataset.preset];
+        curvePath.setAttribute('d', d);
+        curveArea.setAttribute('d', `${d} L 340 155 Z`);
+        stiffPill.textContent = `Stiffness: ${btn.dataset.stiff}`;
+        dampPill.textContent = `Damping: ${btn.dataset.damp}`;
+      });
+    });
+
+    // Kitty Log Filter Chips
+    const filterBtns = document.querySelectorAll('.log-filter-btn');
+    const logLines = document.querySelectorAll('.log-line');
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const f = btn.dataset.filter;
+        logLines.forEach(line => {
+          line.hidden = f !== 'all' && line.dataset.level !== f;
+        });
+      });
+    });
+  </script>
+
+
+</body></html>

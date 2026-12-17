@@ -4,13 +4,15 @@ use serde::{Deserialize, Serialize};
 
 use super::error::TokenError;
 
-/// Critically damped (or under/over-damped) spring-damper physics specification.
+/// Spring-damper physics specification supporting expressive overshoot or critical damping.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SpringSpec {
     /// Spring stiffness `k > 0`.
     pub stiffness: f32,
-    /// Damping ratio `zeta > 0` (`1.0` = critically damped).
+    /// Damping ratio `zeta > 0` (`< 1.0` allows overshoot, `>= 1.0` critically/over-damped).
     pub damping_ratio: f32,
+    /// Whether this spring is permitted to overshoot (`false` requires `damping_ratio >= 1.0`).
+    pub allow_overshoot: bool,
 }
 
 impl SpringSpec {
@@ -21,19 +23,30 @@ impl SpringSpec {
         if !self.damping_ratio.is_finite() || self.damping_ratio <= 0.0 {
             return Err(TokenError::InvalidDimension("damping_ratio"));
         }
+        if !self.allow_overshoot && self.damping_ratio < 1.0 {
+            return Err(TokenError::InvalidDimension("allow_overshoot"));
+        }
         Ok(())
     }
 }
 
-/// M3E expressive motion spring presets.
+/// M3E expressive motion spring presets aligned with `DESIGN.md`.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SpringTokens {
-    /// Fast spatial transition spring.
-    pub spatial_fast: SpringSpec,
-    /// Default spatial layout spring.
-    pub spatial_default: SpringSpec,
-    /// Color/opacity/shape-morphing effect spring.
-    pub effects: SpringSpec,
+    /// Fast spatial transition spring (`420`, `0.76`, overshoot).
+    pub spatial_spring_fast: SpringSpec,
+    /// Default spatial layout spring (`320`, `0.80`, overshoot).
+    pub spatial_spring_default: SpringSpec,
+    /// Critically damped color/opacity/shape effect spring (`500`, `1.0`, no overshoot).
+    pub effects_spring_critically_damped: SpringSpec,
+}
+
+impl SpringTokens {
+    pub(crate) fn validate(self) -> Result<(), TokenError> {
+        self.spatial_spring_fast.validate()?;
+        self.spatial_spring_default.validate()?;
+        self.effects_spring_critically_damped.validate()
+    }
 }
 
 /// Camera framing aspect ratio expressed as positive integer `width:height`.
@@ -60,51 +73,86 @@ impl AspectRatioSpec {
     }
 }
 
-/// Canonical camera framing aspect ratio presets.
+/// Canonical 5-stop camera framing aspect ratio presets (`21:9` .. `9:16`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AspectRatioTokens {
+    /// Ultrawide `21:9` cinema framing.
+    pub ultrawide_21_9: AspectRatioSpec,
     /// Standard `16:9` widescreen broadcast framing.
     pub widescreen_16_9: AspectRatioSpec,
-    /// Vertical `9:16` Shorts/TikTok framing.
-    pub vertical_9_16: AspectRatioSpec,
-    /// Square `1:1` avatar framing.
-    pub square_1_1: AspectRatioSpec,
     /// Classic `4:3` framing.
     pub classic_4_3: AspectRatioSpec,
+    /// Square `1:1` avatar framing.
+    pub square_1_1: AspectRatioSpec,
+    /// Vertical `9:16` Shorts/TikTok framing.
+    pub vertical_9_16: AspectRatioSpec,
+}
+
+impl AspectRatioTokens {
+    pub(crate) fn validate(self) -> Result<(), TokenError> {
+        self.ultrawide_21_9.validate()?;
+        self.widescreen_16_9.validate()?;
+        self.classic_4_3.validate()?;
+        self.square_1_1.validate()?;
+        self.vertical_9_16.validate()
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{AspectRatioSpec, SpringSpec};
+    use super::{AspectRatioSpec, AspectRatioTokens, SpringSpec};
     use crate::error::TokenError;
 
     #[test]
-    fn validates_spring_and_aspect_ratio_invariants() -> Result<(), TokenError> {
+    fn validates_spring_spec_invariants() -> Result<(), TokenError> {
         SpringSpec {
-            stiffness: 700.0,
+            stiffness: 420.0,
+            damping_ratio: 0.76,
+            allow_overshoot: true,
+        }
+        .validate()?;
+        SpringSpec {
+            stiffness: 500.0,
             damping_ratio: 1.0,
+            allow_overshoot: false,
         }
         .validate()?;
         assert_eq!(
             SpringSpec {
                 stiffness: 0.0,
                 damping_ratio: 1.0,
+                allow_overshoot: false,
             }
             .validate(),
             Err(TokenError::InvalidDimension("stiffness"))
         );
         assert_eq!(
             SpringSpec {
-                stiffness: 700.0,
+                stiffness: 500.0,
                 damping_ratio: 0.0,
+                allow_overshoot: true,
             }
             .validate(),
             Err(TokenError::InvalidDimension("damping_ratio"))
         );
         assert_eq!(
+            SpringSpec {
+                stiffness: 500.0,
+                damping_ratio: 0.8,
+                allow_overshoot: false,
+            }
+            .validate(),
+            Err(TokenError::InvalidDimension("allow_overshoot"))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn validates_aspect_ratio_invariants() {
+        assert_eq!(
             AspectRatioSpec {
                 width: 0,
-                height: 9
+                height: 9,
             }
             .validate(),
             Err(TokenError::InvalidDimension("aspect_ratio"))
@@ -112,11 +160,29 @@ mod tests {
         assert_eq!(
             AspectRatioSpec {
                 width: 16,
-                height: 0
+                height: 0,
             }
             .validate(),
             Err(TokenError::InvalidDimension("aspect_ratio"))
         );
-        Ok(())
+
+        let valid = AspectRatioSpec {
+            width: 16,
+            height: 9,
+        };
+        let bad_tokens = AspectRatioTokens {
+            ultrawide_21_9: AspectRatioSpec {
+                width: 0,
+                height: 9,
+            },
+            widescreen_16_9: valid,
+            classic_4_3: valid,
+            square_1_1: valid,
+            vertical_9_16: valid,
+        };
+        assert_eq!(
+            bad_tokens.validate(),
+            Err(TokenError::InvalidDimension("aspect_ratio"))
+        );
     }
 }

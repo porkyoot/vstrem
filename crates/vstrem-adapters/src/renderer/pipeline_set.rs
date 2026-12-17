@@ -1,6 +1,27 @@
 //! Rasterization and depth-write pipeline variant set for VRM `MToon` meshes.
 
+use super::gpu_types::create_blit_bind_group;
 use crate::vrm::{MToonMaterialParams, MaterialAlphaMode};
+
+/// Blit pipeline, bind group layout, and primary offscreen bind group for `--preview-window`.
+pub struct PreviewBlitResources {
+    /// Blit bind group layout (reusable for secondary `PiP` overlays).
+    pub layout: wgpu::BindGroupLayout,
+    /// Fullscreen blit render pipeline targeting the window surface format.
+    pub pipeline: wgpu::RenderPipeline,
+    /// Primary bind group sampling the offscreen avatar color target.
+    pub bind_group: wgpu::BindGroup,
+    /// Linear clamp-to-edge sampler for preview blitting.
+    pub sampler: wgpu::Sampler,
+}
+
+impl PreviewBlitResources {
+    /// Creates a blit bind group sampling an arbitrary 2D texture view (e.g. face-cam `PiP`).
+    #[must_use]
+    pub fn bind_texture(&self, device: &wgpu::Device, view: &wgpu::TextureView) -> wgpu::BindGroup {
+        create_blit_bind_group(device, &self.layout, view, &self.sampler)
+    }
+}
 
 /// Render pipeline rasterization/depth variant for a VRM `MToon` mesh.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

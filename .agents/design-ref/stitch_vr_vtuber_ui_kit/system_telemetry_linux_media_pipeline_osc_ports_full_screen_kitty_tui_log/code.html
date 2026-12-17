@@ -1,0 +1,507 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System &amp; Telemetry — Linux Media Pipeline, OSC Ports &amp; Full-Screen Kitty TUI Log Terminal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1600px] mx-auto p-gutter-md flex gap-gutter-md items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. FAR-LEFT M3 NAVIGATION RAIL (88px wide, Base02 #073642 rounded rail) -->
+    <nav aria-label="Primary Studio Navigation" class="w-[88px] shrink-0 bg-surface-container border border-outline rounded-card py-gutter-md px-gutter-sm flex flex-col items-center justify-between gap-gutter-md">
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button id="vcam-toggle" type="button" aria-pressed="true" aria-label="Virtual Camera Active" class="w-[64px] h-[56px] rounded-full bg-secondary text-on-secondary flex flex-col items-center justify-center gap-0.5 hover:brightness-110 active:rounded-squircle transition-colors duration-state-change">
+          <span class="material-symbols-rounded icon-filled text-2xl">videocam</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">VCam</span>
+        </button>
+
+        <button id="rail-drawer-toggle" type="button" aria-expanded="true" aria-label="Toggle System Inspector Drawer" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+          <span class="material-symbols-rounded text-2xl">dock_to_left</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button type="button" data-dest="Live" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">live_tv</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live</span>
+        </button>
+
+        <button type="button" data-dest="Avatar" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">accessibility_new</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avatar</span>
+        </button>
+
+        <button type="button" data-dest="Face" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">face</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Face</span>
+        </button>
+
+        <button type="button" data-dest="Ambiance" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">wb_sunny</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ambiance</span>
+        </button>
+
+        <button type="button" data-dest="Props &amp; FX" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">auto_awesome</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Props &amp; FX</span>
+        </button>
+
+        <button type="button" data-dest="System" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-rounded icon-filled text-2xl">terminal</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">System</span>
+        </button>
+      </div>
+
+      <button id="theme-toggle" type="button" aria-label="Toggle Solarized Light or Dark Theme" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+        <span class="material-symbols-rounded text-2xl">dark_mode</span>
+      </button>
+    </nav>
+
+    <!-- 2. LEFT INSPECTOR PANE — TELEMETRY, PIPEWIRE/DMA-BUF, PORTS & RUNTIME SAFEGUARDS (440px wide) -->
+    <aside id="system-inspector" aria-label="Telemetry, Ports and Runtime Safeguards" class="w-[440px] shrink-0 bg-surface-container border border-outline rounded-card p-3 flex flex-col justify-between gap-2">
+
+      <!-- Section A: Frame Time & Linux Media / IPC Telemetry (#0d404e card) -->
+      <section aria-labelledby="tel-title" class="bg-surface-container-high border border-outline-variant rounded-media p-2.5 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-1">
+          <h1 id="tel-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+            Linux Media &amp; IPC Telemetry
+          </h1>
+          <div role="radiogroup" aria-label="Target FPS Cap" class="inline-flex items-center gap-0.5">
+            <button type="button" role="radio" aria-checked="false" class="px-2 py-1 rounded-l-full rounded-r-inner bg-surface border border-outline text-on-surface mono-font font-mono text-mono-sm">60Hz</button>
+            <button type="button" role="radio" aria-checked="false" class="px-2 py-1 rounded-inner bg-surface border border-outline text-on-surface mono-font font-mono text-mono-sm">90Hz</button>
+            <button type="button" role="radio" aria-checked="true" class="px-2 py-1 rounded-l-inner rounded-r-full bg-primary text-on-primary mono-font font-mono text-mono-sm">120Hz</button>
+          </div>
+        </div>
+
+        <!-- Frame Time Readout & Sparkline -->
+        <div class="bg-surface border border-outline rounded-squircle p-2 flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-1">
+            <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface tabular-nums">Frame Time: 3.42 ms</span>
+            <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-primary tabular-nums">CPU 1.1ms • GPU 2.3ms</span>
+          </div>
+          <svg viewBox="0 0 360 28" class="w-full h-7" aria-label="Live Frame Time Sparkline">
+            <polyline points="2,18 28,16 54,19 80,14 106,15 132,12 158,17 184,13 210,15 236,11 262,14 288,16 314,12 340,14 358,13" fill="none" stroke="#2aa198" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          </svg>
+        </div>
+
+        <!-- Low-Level Pipeline Status Grid -->
+        <div class="flex flex-col gap-1">
+          <div class="bg-surface border border-outline rounded-squircle px-2.5 py-1.5 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0"></span>
+            <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface">PipeWire: Node #68 Active (256/48kHz)</span>
+          </div>
+          <div class="bg-surface border border-outline rounded-squircle px-2.5 py-1.5 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0"></span>
+            <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface">DMA-BUF: Zero-Copy DRM AB24 (Shared FD)</span>
+          </div>
+          <div class="bg-surface border border-outline rounded-squircle px-2.5 py-1.5 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0"></span>
+            <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface">IPC Bus: /run/vtuber.sock (0.12 ms)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section B: Editable Network Ports & OSC Telemetry (#0d404e card) -->
+      <section aria-labelledby="ports-title" class="bg-surface-container-high border border-outline-variant rounded-media p-2.5 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-1">
+          <h2 id="ports-title" class="sr-only">Editable Network Ports and OSC Telemetry</h2>
+          <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2.5 py-1 rounded-full bg-tertiary-container border border-tertiary text-on-tertiary-container tabular-nums">
+            Transmitted OSC Params: 68 / 256 active
+          </span>
+          <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-1 rounded-full bg-surface border border-outline text-on-surface tabular-nums">
+            90 Hz
+          </span>
+        </div>
+
+        <!-- 3 VR-friendly 56px Outlined Editable Port Input Fields -->
+        <div class="flex flex-col gap-1.5">
+          <div class="min-h-[56px] rounded-squircle bg-surface border border-outline px-3 flex items-center justify-between gap-2">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">OSC Tracking In (UDP)</span>
+            <div class="flex items-center gap-1.5">
+              <span data-design-text-token="mono-md" class="mono-font font-mono text-mono-md text-primary tabular-nums">9000</span>
+              <button type="button" aria-label="Edit OSC In Port" class="w-9 h-9 rounded-full bg-surface-container text-on-surface inline-flex items-center justify-center hover:text-primary">
+                <span class="material-symbols-rounded text-base">edit</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="min-h-[56px] rounded-squircle bg-surface border-2 border-tertiary px-3 flex items-center justify-between gap-2">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">OSC Broadcast Out (UDP)</span>
+            <div class="flex items-center gap-1.5">
+              <span data-design-text-token="mono-md" class="mono-font font-mono text-mono-md px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container tabular-nums">9001</span>
+              <button type="button" aria-label="Reset OSC Out Port" class="w-9 h-9 rounded-full bg-surface-container text-on-surface inline-flex items-center justify-center hover:text-primary">
+                <span class="material-symbols-rounded text-base">restart_alt</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="min-h-[56px] rounded-squircle bg-surface border border-outline px-3 flex items-center justify-between gap-2">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">IPC / WebSocket Control</span>
+            <div class="flex items-center gap-1.5">
+              <span data-design-text-token="mono-md" class="mono-font font-mono text-mono-md text-primary tabular-nums">7842</span>
+              <button type="button" aria-label="Edit IPC Port" class="w-9 h-9 rounded-full bg-surface-container text-on-surface inline-flex items-center justify-center hover:text-primary">
+                <span class="material-symbols-rounded text-base">edit</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section C: Global VRM Runtime Safeguards (#0d404e card) -->
+      <section aria-labelledby="vrm-safe-title" class="bg-surface-container-high border border-outline-variant rounded-media p-2.5 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-1">
+          <h2 id="vrm-safe-title" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Texture &amp; VRAM Cap</h2>
+          <div role="radiogroup" aria-label="Texture and VRAM Cap" class="inline-flex items-center gap-0.5">
+            <button type="button" role="radio" aria-checked="false" class="px-2 py-1 rounded-l-full rounded-r-inner bg-surface border border-outline text-on-surface font-label text-label-sm">Native</button>
+            <button type="button" role="radio" aria-checked="true" class="px-2 py-1 rounded-inner bg-primary text-on-primary font-label text-label-sm">2K Cap</button>
+            <button type="button" role="radio" aria-checked="false" class="px-2 py-1 rounded-l-inner rounded-r-full bg-surface border border-outline text-on-surface font-label text-label-sm">4K Max</button>
+          </div>
+        </div>
+
+        <div class="bg-surface border border-outline rounded-squircle px-3 py-1.5 flex items-center justify-between gap-2">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Auto-Normalize VRM T-Pose on Import</span>
+          <button type="button" role="switch" aria-checked="true" aria-label="Auto-Normalize VRM T-Pose" class="w-[60px] h-8 shrink-0 rounded-full bg-primary-container border border-primary p-1 flex items-center justify-end">
+            <span class="w-6 h-6 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-rounded icon-filled text-sm">check</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="bg-surface border border-outline rounded-squircle px-3 py-1.5 flex items-center justify-between gap-2">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Strict VRM 1.0 License Enforcement</span>
+          <button type="button" role="switch" aria-checked="true" aria-label="Strict VRM 1.0 License Enforcement" class="w-[60px] h-8 shrink-0 rounded-full bg-secondary p-1 flex items-center justify-end">
+            <span class="w-6 h-6 rounded-full bg-on-secondary text-secondary inline-flex items-center justify-center">
+              <span class="material-symbols-rounded icon-filled text-sm">check</span>
+            </span>
+          </button>
+        </div>
+
+        <button id="purge-cache-btn" type="button" class="min-h-10 px-3 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+          Purge Shader Cache
+        </button>
+      </section>
+    </aside>
+
+    <!-- 3. RIGHT FULL-SCREEN WORKSPACE — KITTY-COMPATIBLE CLI & TUI LOG TERMINAL (NO 3D VIEWPORT) -->
+    <main aria-label="Kitty-Compatible CLI and TUI Log Terminal" class="relative flex-1 bg-surface border border-outline rounded-card overflow-hidden flex flex-col min-w-0">
+
+      <!-- Terminal Top Control Bar (Base02 #073642 header strip) -->
+      <header class="bg-surface-container border-b border-outline px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <!-- Search Bar -->
+          <div class="min-h-[44px] px-3 rounded-full bg-surface border border-outline flex items-center gap-1.5">
+            <span class="material-symbols-rounded text-base text-on-surface-variant">search</span>
+            <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface-variant">Search logs or /regex/...</span>
+          </div>
+
+          <!-- Log Level Segmented Filter Chips -->
+          <div role="group" aria-label="Log Level Filters" class="inline-flex items-center gap-1">
+            <button type="button" class="min-h-10 px-2.5 rounded-full bg-primary text-on-primary mono-font font-mono text-mono-sm">ALL</button>
+            <button type="button" class="min-h-10 px-2 rounded-full bg-surface border border-outline text-on-surface mono-font font-mono text-mono-sm hover:border-primary">TRACE</button>
+            <button type="button" class="min-h-10 px-2 rounded-full bg-surface border border-outline text-on-surface mono-font font-mono text-mono-sm inline-flex items-center gap-1 hover:border-primary">
+              <span class="w-2 h-2 rounded-full bg-primary"></span>DEBUG
+            </button>
+            <button type="button" class="min-h-10 px-2 rounded-full bg-surface border border-outline text-on-surface mono-font font-mono text-mono-sm inline-flex items-center gap-1 hover:border-secondary">
+              <span class="w-2 h-2 rounded-full bg-secondary"></span>INFO
+            </button>
+            <button type="button" class="min-h-10 px-2 rounded-full bg-surface border border-outline text-on-surface mono-font font-mono text-mono-sm inline-flex items-center gap-1 hover:border-warning">
+              <span class="w-2 h-2 rounded-full bg-warning"></span>WARN
+            </button>
+            <button type="button" class="min-h-10 px-2 rounded-full bg-surface border border-outline text-on-surface mono-font font-mono text-mono-sm inline-flex items-center gap-1 hover:border-error">
+              <span class="w-2 h-2 rounded-full bg-error"></span>ERROR
+            </button>
+          </div>
+        </div>
+
+        <!-- Clipboard & Share Actions -->
+        <div class="flex items-center gap-1.5">
+          <button id="copy-sel-btn" type="button" class="min-h-[48px] px-3 rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm inline-flex items-center gap-1 hover:border-primary">
+            <span class="material-symbols-rounded text-base">content_copy</span>
+            <span>Copy Selected (2)</span>
+          </button>
+          <button id="copy-all-btn" type="button" class="min-h-[48px] px-3 rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm inline-flex items-center gap-1 hover:border-primary">
+            <span class="material-symbols-rounded text-base">select_all</span>
+            <span>Copy All</span>
+          </button>
+          <button id="pastebin-btn" type="button" class="min-h-[48px] px-3 rounded-full bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center gap-1.5 hover:brightness-110">
+            <span class="material-symbols-rounded icon-filled text-base">shield_lock</span>
+            <span>Export to Pastebin</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container mono-font font-mono text-mono-sm">Scrub IPs</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Full-Screen Monospace TUI & Trace Body (Pure Base03 #002b36 background) -->
+      <div class="flex-1 bg-surface p-3 mono-font font-mono text-mono-sm flex flex-col gap-2 overflow-hidden">
+
+        <!-- Pinned Kitty TUI Box-Drawing Header -->
+        <div class="rounded-squircle border border-outline p-2.5 bg-surface text-on-surface leading-relaxed">
+          <div class="text-primary">╭─── Live Daemon TUI • Vulkan + PipeWire DMA-BUF ─────────────────────────────────╮</div>
+          <div class="flex flex-wrap items-center gap-4 px-2 py-1">
+            <span>VRAM <span class="text-primary">▰▰▰▰▱▱▱▱</span> 3.1/16GB</span>
+            <span>OSC TX <span class="text-on-tertiary-container">▰▰▰▰▰▰▱▱</span> 68 params</span>
+            <span class="text-on-secondary-container">DMA-BUF fd=41 zero-copy OK</span>
+          </div>
+          <div class="text-primary">╰───────────────────────────────────────────────────────────────────────────╯</div>
+        </div>
+
+        <!-- Scrollable Color-Coded ANSI Trace Stream -->
+        <div class="flex-1 flex flex-col gap-1 overflow-hidden">
+          <div class="px-2 py-1 rounded-xs flex items-center gap-2 text-on-surface">
+            <span class="text-on-surface-variant w-6">01</span>
+            <span class="text-on-surface-variant">[04:36:10.114]</span>
+            <span class="text-secondary w-12">INFO</span>
+            <span class="text-primary w-36 shrink-0">pipewire::stream</span>
+            <span>DMA-BUF modifier 0x0100000000000001 negotiated with compositor</span>
+          </div>
+
+          <!-- Highlighted Line 1 (Primary Cyan 18% opacity) -->
+          <div class="px-2 py-1 rounded-xs bg-primary/20 border-l-2 border-primary flex items-center justify-between gap-2 text-on-surface">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-on-primary-container w-6">02</span>
+              <span class="text-on-surface">[04:36:10.402]</span>
+              <span class="text-on-primary-container w-12">DEBUG</span>
+              <span class="text-on-primary-container w-36 shrink-0">osc::dispatcher</span>
+              <span class="truncate">Bundled 68 VRM blendshape &amp; bone params → 127.0.0.1:9001</span>
+            </div>
+            <button type="button" class="px-2 py-0.5 rounded-full bg-surface border border-primary text-on-surface font-label text-label-sm shrink-0">Copy 2 lines</button>
+          </div>
+
+          <!-- Highlighted Line 2 (Primary Cyan 18% opacity) -->
+          <div class="px-2 py-1 rounded-xs bg-primary/20 border-l-2 border-primary flex items-center gap-2 text-on-surface">
+            <span class="text-on-primary-container w-6">03</span>
+            <span class="text-on-surface">[04:36:10.819]</span>
+            <span class="text-on-primary-container w-12">DEBUG</span>
+            <span class="text-on-primary-container w-36 shrink-0">ipc::wayland</span>
+            <span>Shared FD 41 synced to OBS PipeWire node #68 (0.12 ms)</span>
+          </div>
+
+          <div class="px-2 py-1 rounded-xs flex items-center gap-2 text-on-surface-variant">
+            <span class="w-6">04</span>
+            <span>[04:36:11.008]</span>
+            <span class="w-12">TRACE</span>
+            <span class="text-primary w-36 shrink-0">vrm::springbone</span>
+            <span>Solved 28 dynamic bones in 0.24ms</span>
+          </div>
+
+          <div class="px-2 py-1 rounded-xs flex items-center gap-2 text-on-surface">
+            <span class="text-on-surface-variant w-6">05</span>
+            <span class="text-on-surface-variant">[04:36:11.540]</span>
+            <span class="text-secondary w-12">INFO</span>
+            <span class="text-primary w-36 shrink-0">mtoon::renderer</span>
+            <span>Compiled shader variant MToon_RimTip_v1 (cache hit)</span>
+          </div>
+
+          <div class="px-2 py-1 rounded-xs flex items-center gap-2 text-on-surface">
+            <span class="text-on-surface-variant w-6">06</span>
+            <span class="text-on-surface-variant">[04:36:12.890]</span>
+            <span class="text-warning w-12">WARN</span>
+            <span class="text-primary w-36 shrink-0">net::udp</span>
+            <span class="text-warning">Port 9001 staged for rebind (pending Apply)</span>
+          </div>
+
+          <div class="px-2 py-1 rounded-xs flex items-center gap-2 text-on-surface">
+            <span class="text-on-surface-variant w-6">07</span>
+            <span class="text-on-surface-variant">[04:36:13.215]</span>
+            <span class="text-secondary w-12">INFO</span>
+            <span class="text-primary w-36 shrink-0">kalman::filter</span>
+            <span>60Hz tracker locked; jitter variance 0.004 rad</span>
+          </div>
+
+          <div class="px-2 py-1 rounded-xs flex items-center gap-2 text-on-surface-variant">
+            <span class="w-6">08</span>
+            <span>[04:36:14.002]</span>
+            <span class="w-12">TRACE</span>
+            <span class="text-primary w-36 shrink-0">vulkan::swapchain</span>
+            <span>Presented frame #48920 in 3.42ms (CPU 1.1ms / GPU 2.3ms)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. BOTTOM OVERLAYS ON TERMINAL BOTTOM EDGE -->
+      <div class="px-3 pb-3 pt-1 flex items-end justify-between gap-gutter-sm bg-surface">
+        <!-- Bottom-Center Floating Staging Commit Bar -->
+        <div class="bg-surface-container border border-outline rounded-full pl-gutter-md pr-1.5 py-1.5 flex items-center gap-gutter-sm min-h-[64px]">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="w-3 h-3 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+            <span id="sys-staged-banner" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">
+              Staged Config: OSC Out Port 9001 (Pending Rebind)
+            </span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="sys-discard-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm hover:border-error hover:text-error active:rounded-squircle">
+              Discard
+            </button>
+            <button id="sys-apply-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center gap-1 hover:brightness-110 active:rounded-squircle">
+              <span class="material-symbols-rounded icon-filled text-lg">check_circle</span>
+              <span>Apply System Changes</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom-Right Corner Floating Picture-in-Picture (PiP) Monitor (260x148px) -->
+        <aside aria-label="Live Stream Picture-in-Picture Monitor" class="shrink-0 w-[260px] h-[148px] rounded-media bg-surface-container border-2 border-outline p-2 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-on-tertiary"></span>
+              LIVE STREAM
+            </span>
+            <div class="flex items-center gap-1">
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">120 FPS</span>
+              <button type="button" aria-label="Pin Live PiP" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center hover:text-primary">
+                <span class="material-symbols-rounded text-base">open_in_full</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex-1 rounded-squircle overflow-hidden border border-outline-variant bg-surface">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="Active On-Air VRM Avatar Feed" class="w-full h-full object-cover">
+          </div>
+        </aside>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    const sysBanner = document.getElementById('sys-staged-banner');
+    document.getElementById('sys-apply-btn').addEventListener('click', () => {
+      sysBanner.textContent = 'System Config Applied — OSC Port 9001 Bound';
+    });
+    document.getElementById('sys-discard-btn').addEventListener('click', () => {
+      sysBanner.textContent = 'Staged Port Changes Discarded';
+    });
+    document.getElementById('pastebin-btn').addEventListener('click', () => {
+      sysBanner.textContent = 'Pastebin URL Copied (IPs Scrubbed)';
+    });
+    document.getElementById('purge-cache-btn').addEventListener('click', () => {
+      sysBanner.textContent = 'MToon & Vulkan Shader Cache Purged';
+    });
+  </script>
+
+
+</body></html>

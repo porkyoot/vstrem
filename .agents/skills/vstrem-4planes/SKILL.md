@@ -7,6 +7,13 @@ description: Enforce strict 4-plane architectural separation in vstrem across Fo
 
 Every module in `vstrem` belongs to **one and only one** architectural plane. Crossing plane boundaries is a structural defect and must be rejected at review and static-analysis time (`garde check`).
 
+## 0. Loi d'Anti-Overfit Stitch & Principe de Parcimonie (Rasoir d'Ockham)
+
+- **Hiérarchie de vérité stricte** :
+  `DESIGN.md` (`.agents/design-ref/design_system_specification_design_md.md`) > `SITE.md` (`.agents/design-ref/application_architecture_rust_map_site_md.md`) > `tokens/*.toml` > `stitch_vr_vtuber_ui_kit/*.html`.
+- **Interdiction d'overfit Stitch** : Le HTML généré par Google Stitch contient du bruit, des redondances et de petites incohérences visuelles ; il sert **uniquement** d'inspiration d'esprit et de composition générale. Il est **formellement interdit** de copier ses valeurs en pixels arbitraires, ses duplications DOM ou ses styles inline.
+- **Principe de Parcimonie (Rasoir d'Ockham)** : Le code UI doit maximiser la réutilisation par composition algébrique. Un écran ne contient jamais de logique de rendu ni de géométrie ad-hoc : ce n'est qu'une description déclarative pure assemblant un jeu minimal et fini d'Atomes, Molécules et Organismes paramétriques.
+
 ## 1. Plane 1 — Fond (Content & i18n)
 
 - **Location**: `locales/*.ftl` (Project Fluent syntax, e.g., `locales/en-US.ftl`, `locales/fr-FR.ftl`).
@@ -21,12 +28,13 @@ Every module in `vstrem` belongs to **one and only one** architectural plane. Cr
 
 - **Location**: `crates/vstrem-ui-layout`.
 - **Responsibilities**:
-  - Pure declarative layout tree describing the Material Design 3 Expressive (M3E) shell:
-    - Vertical **`NavRail`** anchored on the left serving the **7 avatar/control menus** (Pose & Respiration, Expressions & Auto-Blink, Vent & SpringBones, Lumière CIELAB, Props attachés, Stage FX d'alertes, Rig Périphériques).
+  - Pure declarative layout tree describing the Material Design 3 Expressive (M3E) shell (`DESIGN.md` & `SITE.md`):
+    - Persistent left **`NavRail` (`88px`)** serving the **6 destinations / 14 logical views** (`Live`, `Avatar`, `Face`, `Ambiance`, `Props & FX`, `System`), plus top Virtual Camera / Inspector Collapse and bottom Solarized Dark/Light toggle.
+    - Collapsible **`SupportingInspector`** (`320px` compact / `430px` standard), **Safe-Stream Staging Commit Bar**, and draggable **Live Stream PiP Monitor** on all staged views.
     - Semantic regions, navigation landmarks, focus order, keyboard shortcuts, and responsive breakpoints.
   - **WCAG 2.2 AA/AAA semantics via `accesskit`**:
     - Every node carries an explicit `accesskit::Role`, `I18nKey` accessible name/description, live-region politeness where dynamic, and state flags (selected, expanded, disabled, range min/max/value).
-    - Minimum target size >= 48dp (referenced via semantic token, never raw pixels).
+    - Minimum VR hit-target height >= `56px` (`64px` floating toolbars), referenced exclusively via semantic tokens from `vstrem-tokens`, never raw pixels.
 - **Invariants**:
   - **Zero colors** (no RGB, no hex, no Lab values — only semantic role identifiers like `SurfaceRole::NavRail`).
   - **Zero raw pixel numbers** (all spacing, radii, and elevation reference semantic size/density tokens from `vstrem-tokens`).

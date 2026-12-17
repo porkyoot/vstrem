@@ -7,6 +7,7 @@ use vstrem_ipc::{IpcRequest, IpcResponse, default_socket_path, send_request};
 use vstrem_telemetry::{LogLevel, OutputMode, TelemetryConfig, init_global_telemetry};
 use vstremctl::cli::{Cli, RootCommand};
 use vstremctl::cli_map::to_ipc_command;
+use vstremctl::cli_tracking::TrackingCommand;
 use vstremctl::format::format_response;
 use vstremctl::mcp_server::run_mcp_stdio;
 use vstremctl::tui_app::run_tui;
@@ -51,7 +52,13 @@ async fn run_cli(
             Ok(None)
         }
         other => {
-            let as_json = matches!(&other, RootCommand::Status { json: true });
+            let as_json = matches!(
+                &other,
+                RootCommand::Status { json: true }
+                    | RootCommand::Tracking {
+                        action: TrackingCommand::Status { json: true },
+                    }
+            );
             let Some(ipc_cmd) = to_ipc_command(other)? else {
                 return Ok(None);
             };

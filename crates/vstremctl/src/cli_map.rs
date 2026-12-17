@@ -6,6 +6,7 @@ use super::cli::{
     AvatarCommand, CameraCommand, ExpressionCommand, FxCommand, LightCommand, LogCommand,
     MotionCommand, PropCommand, RootCommand,
 };
+use super::cli_tracking::TrackingCommand;
 
 /// Converts a one-shot CLI [`RootCommand`] into an [`IpcCommand`], returning `None` for `Tui`/`Mcp`.
 ///
@@ -22,6 +23,7 @@ pub fn to_ipc_command(cmd: RootCommand) -> Result<Option<IpcCommand>, String> {
         RootCommand::Camera { action } => Ok(Some(map_camera(action))),
         RootCommand::Expression { action } => map_expression(action).map(Some),
         RootCommand::Motion { action } => Ok(Some(map_motion(action))),
+        RootCommand::Tracking { action } => map_tracking(action).map(Some),
         RootCommand::Wind {
             on,
             angle,
@@ -70,6 +72,19 @@ const fn map_motion(action: MotionCommand) -> IpcCommand {
             amplitude: amp,
         },
         MotionCommand::Recalibrate => IpcCommand::MotionRecalibrate,
+    }
+}
+
+fn map_tracking(action: TrackingCommand) -> Result<IpcCommand, String> {
+    match action {
+        TrackingCommand::Profile { profile } => Ok(IpcCommand::TrackingProfile { profile }),
+        TrackingCommand::Saccades { state } => Ok(IpcCommand::TrackingSaccades {
+            enabled: parse_on_off(&state)?,
+        }),
+        TrackingCommand::EyelidCoupling { weight } => {
+            Ok(IpcCommand::TrackingEyelidCoupling { weight })
+        }
+        TrackingCommand::Status { .. } => Ok(IpcCommand::TrackingStatus),
     }
 }
 

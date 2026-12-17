@@ -1,0 +1,628 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avatar — OSC Tracking, Kalman Smoothing &amp; X-Ray Skeleton Debug</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    .stage-checkerboard {
+      background-color: #002b36;
+      background-image:
+        linear-gradient(45deg, #04313d 25%, transparent 25%),
+        linear-gradient(-45deg, #04313d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #04313d 75%),
+        linear-gradient(-45deg, transparent 75%, #04313d 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1600px] mx-auto p-gutter-md flex gap-gutter-md items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. FAR-LEFT M3 NAVIGATION RAIL (88px wide, Base02 #073642 rounded rail) -->
+    <nav aria-label="Primary Studio Navigation" class="w-[88px] shrink-0 bg-surface-container border border-outline rounded-card py-gutter-md px-gutter-sm flex flex-col items-center justify-between gap-gutter-md">
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button id="vcam-toggle" type="button" aria-pressed="true" aria-label="Virtual Camera Active" class="w-[64px] h-[56px] rounded-full bg-secondary text-on-secondary flex flex-col items-center justify-center gap-0.5 hover:brightness-110 active:rounded-squircle transition-colors duration-state-change">
+          <span class="material-symbols-rounded icon-filled text-2xl">videocam</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">VCam</span>
+        </button>
+
+        <button id="rail-drawer-toggle" type="button" aria-expanded="true" aria-label="Toggle OSC Inspector Drawer" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+          <span class="material-symbols-rounded text-2xl">dock_to_left</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button type="button" data-dest="Live" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">live_tv</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live</span>
+        </button>
+
+        <button type="button" data-dest="Avatar" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-rounded icon-filled text-2xl">accessibility_new</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Avatar</span>
+        </button>
+
+        <button type="button" data-dest="Face" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">face</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Face</span>
+        </button>
+
+        <button type="button" data-dest="Ambiance" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">wb_sunny</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ambiance</span>
+        </button>
+
+        <button type="button" data-dest="Props &amp; FX" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">auto_awesome</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Props &amp; FX</span>
+        </button>
+
+        <button type="button" data-dest="System" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">terminal</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">System</span>
+        </button>
+      </div>
+
+      <button id="theme-toggle" type="button" aria-label="Toggle Solarized Light or Dark Theme" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+        <span class="material-symbols-rounded text-2xl">dark_mode</span>
+      </button>
+    </nav>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <div class="flex-1 flex flex-col gap-gutter-md min-w-0">
+
+      <!-- 2. TOP SUB-NAVIGATION CONNECTED BUTTON GROUP -->
+      <header class="flex items-center justify-center">
+        <div role="tablist" aria-label="Avatar Studio Sections" class="inline-flex items-stretch gap-gutter-xs">
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-l-group rounded-r-inner bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">view_in_ar</span>
+            <span>1. VRM Models</span>
+          </button>
+          <button type="button" role="tab" aria-selected="true" class="min-h-[56px] px-gutter-xl rounded-inner bg-primary text-on-primary font-label text-label-lg inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-rounded icon-filled text-xl">sensors</span>
+            <span>2. OSC &amp; Kalman</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-inner bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">straighten</span>
+            <span>3. Bone Offsets</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-l-inner rounded-r-group bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">air</span>
+            <span>4. Spring Bones</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN SPLIT: LEFT INSPECTOR (400px) + RIGHT 3D X-RAY DEBUG STAGE -->
+      <div class="flex-1 flex gap-gutter-md items-stretch min-h-0">
+
+        <!-- 3. LEFT INSPECTOR PANE — OSC TELEMETRY & KALMAN FILTERS (400px wide) -->
+        <aside id="osc-inspector" aria-label="OSC Telemetry and Kalman Filters" class="w-[400px] shrink-0 bg-surface-container border border-outline rounded-card p-gutter-lg flex flex-col justify-between gap-gutter-md">
+
+          <!-- Section A: OSC Status & Throughput Card (#0d404e tonal container) -->
+          <section aria-labelledby="osc-status-title" class="bg-surface-container-high border border-outline-variant rounded-media p-gutter-md flex flex-col gap-gutter-sm">
+            <h1 id="osc-status-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              OSC Telemetry &amp; Throughput
+            </h1>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2.5 py-1 rounded-full bg-secondary text-on-secondary inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-on-secondary"></span>
+                LISTENING :9000
+              </span>
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2.5 py-1 rounded-full bg-surface border border-outline text-on-surface tabular-nums">
+                142 pkt/s
+              </span>
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2.5 py-1 rounded-full bg-surface border border-outline text-on-primary-container tabular-nums">
+                38.4 kbps
+              </span>
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2.5 py-1 rounded-full bg-surface border border-outline text-on-secondary-container tabular-nums">
+                1.8 ms jitter
+              </span>
+            </div>
+          </section>
+
+          <!-- Section B: Connected Tracking Sources -->
+          <section aria-labelledby="sources-title" class="flex flex-col gap-gutter-xs">
+            <h2 id="sources-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              Connected Tracking Sources
+            </h2>
+            <div class="flex flex-col gap-1.5">
+              <div class="min-h-[48px] px-gutter-md rounded-squircle bg-secondary-container border border-secondary text-on-secondary-container flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-rounded icon-filled text-lg">face</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Project Babble (Face)</span>
+                </div>
+                <span class="material-symbols-rounded icon-filled text-lg">signal_cellular_alt</span>
+              </div>
+
+              <div class="min-h-[48px] px-gutter-md rounded-squircle bg-secondary-container border border-secondary text-on-secondary-container flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-rounded icon-filled text-lg">accessibility_new</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">SteamVR / Monado Trackers</span>
+                </div>
+                <span class="material-symbols-rounded icon-filled text-lg">signal_cellular_alt</span>
+              </div>
+
+              <div class="min-h-[48px] px-gutter-md rounded-squircle bg-surface border border-outline text-on-surface-variant flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-rounded text-lg">back_hand</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">MediaPipe Hands (UDP)</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm">Standby</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section C: Tracked Channels Toggles (3 Oversized M3 Switches) -->
+          <section aria-labelledby="channels-title" class="flex flex-col gap-gutter-xs">
+            <h2 id="channels-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              Tracked Channels
+            </h2>
+            <div class="flex flex-col gap-1.5">
+              <div class="min-h-[52px] px-gutter-md rounded-squircle bg-surface-container-high border border-outline-variant flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-rounded icon-filled text-lg text-primary">accessibility</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Body &amp; Spine IK</span>
+                </div>
+                <button type="button" role="switch" aria-checked="true" aria-label="Body and Spine IK" class="ch-switch w-[60px] h-9 shrink-0 rounded-full bg-primary p-1 flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-7 h-7 rounded-full bg-on-primary text-primary inline-flex items-center justify-center">
+                    <span class="material-symbols-rounded icon-filled text-base">check</span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="min-h-[52px] px-gutter-md rounded-squircle bg-surface-container-high border border-outline-variant flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-rounded icon-filled text-lg text-primary">front_hand</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Hands &amp; Fingers (24 joints)</span>
+                </div>
+                <button type="button" role="switch" aria-checked="true" aria-label="Hands and Fingers" class="ch-switch w-[60px] h-9 shrink-0 rounded-full bg-primary p-1 flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-7 h-7 rounded-full bg-on-primary text-primary inline-flex items-center justify-center">
+                    <span class="material-symbols-rounded icon-filled text-base">check</span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="min-h-[52px] px-gutter-md rounded-squircle bg-surface-container-high border border-outline-variant flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-rounded icon-filled text-lg text-primary">face_retouching_natural</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Face &amp; Eye Gaze (52 ARKit)</span>
+                </div>
+                <button type="button" role="switch" aria-checked="true" aria-label="Face and Eye Gaze" class="ch-switch w-[60px] h-9 shrink-0 rounded-full bg-primary p-1 flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-7 h-7 rounded-full bg-on-primary text-primary inline-flex items-center justify-center">
+                    <span class="material-symbols-rounded icon-filled text-base">check</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section D: Kalman Smoothing Sliders (VR-Ready Thick Sliders with [-]/[+] Steppers) -->
+          <section aria-labelledby="kalman-title" class="flex flex-col gap-gutter-sm">
+            <h2 id="kalman-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              Kalman Smoothing Filters
+            </h2>
+
+            <!-- Slider 1: Body Kalman Smoothing (0.35) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Body Kalman Smoothing</span>
+                <span id="k-body-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">0.35</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-target="body" data-delta="-0.05" aria-label="Decrease Body Kalman" class="k-step w-10 h-10 shrink-0 rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-6 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="k-body-fill" class="h-4 rounded-full bg-primary" style="width: 35%;"></div>
+                  <div class="w-1.5 h-7 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container"></div>
+                </div>
+                <button type="button" data-target="body" data-delta="0.05" aria-label="Increase Body Kalman" class="k-step w-10 h-10 shrink-0 rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Slider 2: Hands Micro-Jitter Filter (0.60) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Hands Micro-Jitter Filter</span>
+                <span id="k-hands-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">0.60</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-target="hands" data-delta="-0.05" aria-label="Decrease Hands Filter" class="k-step w-10 h-10 shrink-0 rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-6 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="k-hands-fill" class="h-4 rounded-full bg-primary" style="width: 60%;"></div>
+                  <div class="w-1.5 h-7 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container"></div>
+                </div>
+                <button type="button" data-target="hands" data-delta="0.05" aria-label="Increase Hands Filter" class="k-step w-10 h-10 shrink-0 rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Slider 3: Facial Expression Responsiveness (0.15) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Facial Expression Responsiveness</span>
+                <span id="k-face-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">0.15</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-target="face" data-delta="-0.05" aria-label="Decrease Face Smoothing" class="k-step w-10 h-10 shrink-0 rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-6 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="k-face-fill" class="h-4 rounded-full bg-primary" style="width: 15%;"></div>
+                  <div class="w-1.5 h-7 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container"></div>
+                </div>
+                <button type="button" data-target="face" data-delta="0.05" aria-label="Increase Face Smoothing" class="k-step w-10 h-10 shrink-0 rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+        </aside>
+
+        <!-- 4. RIGHT FULL-SCREEN 3D X-RAY DEBUG STAGE -->
+        <main class="relative flex-1 stage-checkerboard border border-outline rounded-card overflow-hidden flex items-center justify-center">
+
+          <!-- Top-Left Stage Overlay Filter Chip: [Mesh 40%] | [Armature ON] | [Expressions ON] -->
+          <div class="absolute top-gutter-md left-gutter-md inline-flex items-stretch gap-gutter-xs p-1 rounded-full bg-surface-container/95 border border-outline z-20 min-h-[48px]">
+            <button id="toggle-mesh" type="button" aria-pressed="true" class="px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm">
+              Mesh 40%
+            </button>
+            <button id="toggle-armature" type="button" aria-pressed="true" class="px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-sm">
+              Armature ON
+            </button>
+            <button id="toggle-expr" type="button" aria-pressed="true" class="px-gutter-md rounded-full bg-tertiary text-on-tertiary font-label text-label-sm">
+              Expressions ON
+            </button>
+          </div>
+
+          <!-- Zoomed Upper-Body & Head 3D Ghosted VRM View + X-Ray Skeleton & Expression Vectors -->
+          <div class="relative w-[520px] h-[640px] flex items-center justify-center">
+            <!-- Ghosted Semi-Translucent VRM Mesh -->
+            <img id="xray-mesh-img" src="https://lh3.googleusercontent.com/aida/ALJJyrDLfFMKjVxTwlicpdZ39ain9pDP0oSXlo0ZcnvCfcuAVRRNHJGk3tVBJz-rusAY-z2Nsoj1jnQW7LmmnL5QNhdvR3hCkZMOKCk6D4f7IMBcWKuvneaHTB1u0jynEPUyBQsYK4hDCA13FTmv9McF29TIF07hUtCL-9BIDRZa_0pNLWCV3U-C2KXKnQ-6Hr_sWRYpHJ65DzVMpc7_XDOfWgJl60R2_PtMyZo6NTTVyz3auI5v0l8g97TB26eJI5Lvwg" alt="Ghosted 3D VRM Avatar X-Ray View" class="w-full h-full object-cover object-top rounded-card opacity-40 border border-outline-variant transition-opacity duration-state-change">
+
+            <!-- Glowing Primary Cyan (#2aa198) VRM Armature Skeleton Overlay + Tertiary Magenta (#d33682) Joint Nodes -->
+            <svg id="xray-armature-svg" viewBox="0 0 520 640" class="absolute inset-0 w-full h-full pointer-events-none" aria-label="Internal VRM Armature Skeleton Overlay">
+              <!-- Spine & Chest Octahedral Chain -->
+              <line x1="260" y1="560" x2="260" y2="430" stroke="#2aa198" stroke-width="5" stroke-linecap="round"></line>
+              <line x1="260" y1="430" x2="260" y2="300" stroke="#2aa198" stroke-width="5" stroke-linecap="round"></line>
+              <!-- Neck & Head & Jaw -->
+              <line x1="260" y1="300" x2="260" y2="230" stroke="#2aa198" stroke-width="4" stroke-linecap="round"></line>
+              <line x1="260" y1="230" x2="260" y2="135" stroke="#2aa198" stroke-width="4" stroke-linecap="round"></line>
+              <line x1="260" y1="185" x2="260" y2="215" stroke="#d33682" stroke-width="3" stroke-linecap="round"></line>
+              <!-- Left & Right Clavicles -> Shoulders -> Elbows -> Wrists -->
+              <line x1="260" y1="300" x2="185" y2="310" stroke="#2aa198" stroke-width="4" stroke-linecap="round"></line>
+              <line x1="185" y1="310" x2="128" y2="425" stroke="#2aa198" stroke-width="4" stroke-linecap="round"></line>
+              <line x1="128" y1="425" x2="108" y2="535" stroke="#2aa198" stroke-width="3.5" stroke-linecap="round"></line>
+
+              <line x1="260" y1="300" x2="335" y2="310" stroke="#2aa198" stroke-width="4" stroke-linecap="round"></line>
+              <line x1="335" y1="310" x2="392" y2="425" stroke="#2aa198" stroke-width="4" stroke-linecap="round"></line>
+              <line x1="392" y1="425" x2="412" y2="535" stroke="#2aa198" stroke-width="3.5" stroke-linecap="round"></line>
+
+              <!-- Finger Phalanges Rays -->
+              <line x1="108" y1="535" x2="94" y2="565" stroke="#2aa198" stroke-width="2"></line>
+              <line x1="108" y1="535" x2="108" y2="572" stroke="#2aa198" stroke-width="2"></line>
+              <line x1="108" y1="535" x2="122" y2="565" stroke="#2aa198" stroke-width="2"></line>
+              <line x1="412" y1="535" x2="398" y2="565" stroke="#2aa198" stroke-width="2"></line>
+              <line x1="412" y1="535" x2="412" y2="572" stroke="#2aa198" stroke-width="2"></line>
+              <line x1="412" y1="535" x2="426" y2="565" stroke="#2aa198" stroke-width="2"></line>
+
+              <!-- Eye Gaze Ray Vectors (Tertiary Magenta) -->
+              <line x1="238" y1="158" x2="178" y2="142" stroke="#d33682" stroke-width="2.5" stroke-dasharray="5 4"></line>
+              <line x1="282" y1="158" x2="222" y2="142" stroke="#d33682" stroke-width="2.5" stroke-dasharray="5 4"></line>
+
+              <!-- Spherical Joint Nodes (Tertiary Magenta #d33682) -->
+              <circle cx="260" cy="560" r="8" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="260" cy="430" r="8" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="260" cy="300" r="9" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="260" cy="230" r="7" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="260" cy="135" r="7" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="185" cy="310" r="8" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="128" cy="425" r="8" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="108" cy="535" r="7" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="335" cy="310" r="8" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="392" cy="425" r="8" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+              <circle cx="412" cy="535" r="7" fill="#d33682" stroke="#002b36" stroke-width="2"></circle>
+            </svg>
+
+            <!-- Live Expression Blendshape Micro-Bars Next to Face -->
+            <div id="xray-expr-overlay" class="absolute top-24 right-2 w-44 bg-surface-container/90 border border-tertiary rounded-squircle p-2.5 flex flex-col gap-1.5 z-10">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-tertiary-container">Live Blendshapes</span>
+              <div class="flex flex-col gap-0.5">
+                <div class="flex justify-between mono-font font-mono text-mono-sm text-on-surface">
+                  <span>Joy</span><span>0.82</span>
+                </div>
+                <div class="h-2 rounded-full bg-surface overflow-hidden">
+                  <div class="h-full bg-tertiary rounded-full" style="width: 82%;"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <div class="flex justify-between mono-font font-mono text-mono-sm text-on-surface">
+                  <span>Blink_L</span><span>0.04</span>
+                </div>
+                <div class="h-2 rounded-full bg-surface overflow-hidden">
+                  <div class="h-full bg-primary rounded-full" style="width: 4%;"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <div class="flex justify-between mono-font font-mono text-mono-sm text-on-surface">
+                  <span>Aa</span><span>0.45</span>
+                </div>
+                <div class="h-2 rounded-full bg-surface overflow-hidden">
+                  <div class="h-full bg-secondary rounded-full" style="width: 45%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom-Left Staging Floating Bar -->
+          <div class="absolute bottom-gutter-md left-gutter-md bg-surface-container/95 border border-outline rounded-full pl-gutter-lg pr-1.5 py-1.5 flex items-center gap-gutter-md z-20 min-h-[64px]">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-3 h-3 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+              <span id="osc-staged-banner" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">
+                Staged Kalman: 3 Draft Filter Changes
+              </span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button id="osc-reset-btn" type="button" class="min-h-[56px] px-gutter-lg rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-lg hover:border-primary active:rounded-squircle">
+                Reset
+              </button>
+              <button id="osc-apply-btn" type="button" class="min-h-[56px] px-gutter-xl rounded-full bg-secondary text-on-secondary font-label text-label-lg inline-flex items-center gap-gutter-xs hover:brightness-110 active:rounded-squircle">
+                <span class="material-symbols-rounded icon-filled text-xl">check_circle</span>
+                <span>Apply to Live Stream</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right-Edge Upper-Middle HUD: Vertical Camera Floating Toolbar -->
+          <aside aria-label="Camera Navigation HUD" class="absolute right-gutter-md top-gutter-md bg-surface-container/95 border border-outline rounded-full p-2 flex flex-col items-center gap-gutter-sm z-20">
+            <button id="proj-toggle" type="button" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface flex flex-col items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-xl">view_in_ar</span>
+              <span id="proj-label" data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Persp</span>
+            </button>
+
+            <svg viewBox="0 0 64 64" class="w-14 h-14 cursor-pointer" aria-label="Camera Orbit Sphere">
+              <circle cx="32" cy="32" r="26" fill="#002b36" stroke="#586e75" stroke-width="1.5"></circle>
+              <ellipse cx="32" cy="32" rx="26" ry="9" fill="none" stroke="#2aa198" stroke-width="1.5"></ellipse>
+              <ellipse cx="32" cy="32" rx="9" ry="26" fill="none" stroke="#859900" stroke-width="1.5"></ellipse>
+              <circle cx="42" cy="24" r="5" fill="#2aa198"></circle>
+            </svg>
+
+            <button id="zoom-plus" type="button" aria-label="Zoom In" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">add</span>
+            </button>
+            <div class="relative w-[24px] h-[96px] rounded-full bg-surface border border-outline flex flex-col justify-end items-center py-1">
+              <div class="w-8 h-2 my-1 rounded-full bg-on-surface ring-2 ring-surface-container"></div>
+              <div id="zoom-fill" class="w-[16px] rounded-full bg-primary" style="height: 60%;"></div>
+            </div>
+            <button id="zoom-minus" type="button" aria-label="Zoom Out" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">remove</span>
+            </button>
+          </aside>
+
+          <!-- Bottom-Right Corner HUD: Live Stream Picture-in-Picture Monitor (Clean Stream without Debug Lines) -->
+          <aside aria-label="Live Stream Picture-in-Picture Monitor" class="absolute right-gutter-md bottom-gutter-md w-[280px] h-[160px] rounded-media bg-surface-container border-2 border-outline p-2 flex flex-col gap-1.5 z-20">
+            <div class="flex items-center justify-between gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary inline-flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-on-tertiary"></span>
+                LIVE STREAM
+              </span>
+              <div class="flex items-center gap-1">
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">60 FPS</span>
+                <button type="button" aria-label="Pin Live PiP" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center hover:text-primary">
+                  <span class="material-symbols-rounded text-base">open_in_full</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex-1 rounded-squircle overflow-hidden border border-outline-variant bg-surface">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="Clean Final Live Stream Output" class="w-full h-full object-cover">
+            </div>
+          </aside>
+
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tracked Channels Switches
+    document.querySelectorAll('.ch-switch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        const checked = sw.getAttribute('aria-checked') === 'true';
+        sw.setAttribute('aria-checked', String(!checked));
+        const thumb = sw.querySelector('span');
+        const check = thumb.querySelector('.material-symbols-rounded');
+        if (!checked) {
+          sw.className = 'ch-switch w-[60px] h-9 shrink-0 rounded-full bg-primary p-1 flex items-center justify-end transition-colors duration-state-change';
+          thumb.className = 'w-7 h-7 rounded-full bg-on-primary text-primary inline-flex items-center justify-center';
+          check.classList.remove('hidden');
+        } else {
+          sw.className = 'ch-switch w-[60px] h-9 shrink-0 rounded-full bg-surface border-2 border-outline p-1 flex items-center justify-start transition-colors duration-state-change';
+          thumb.className = 'w-6 h-6 rounded-full bg-on-surface-variant text-surface inline-flex items-center justify-center';
+          check.classList.add('hidden');
+        }
+      });
+    });
+
+    // Kalman Sliders Steppers
+    const kalmanState = { body: 0.35, hands: 0.60, face: 0.15 };
+    document.querySelectorAll('.k-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.target;
+        const delta = parseFloat(btn.dataset.delta);
+        kalmanState[t] = Math.max(0.05, Math.min(0.95, Number((kalmanState[t] + delta).toFixed(2))));
+        document.getElementById(`k-${t}-val`).textContent = kalmanState[t].toFixed(2);
+        document.getElementById(`k-${t}-fill`).style.width = `${Math.round(kalmanState[t] * 100)}%`;
+      });
+    });
+
+    // X-Ray Stage Overlay Toggles
+    const meshBtn = document.getElementById('toggle-mesh');
+    const meshImg = document.getElementById('xray-mesh-img');
+    meshBtn.addEventListener('click', () => {
+      const on = meshBtn.getAttribute('aria-pressed') === 'true';
+      meshBtn.setAttribute('aria-pressed', String(!on));
+      meshImg.style.opacity = on ? '0.1' : '0.4';
+      meshBtn.textContent = on ? 'Mesh 10%' : 'Mesh 40%';
+    });
+
+    const armBtn = document.getElementById('toggle-armature');
+    const armSvg = document.getElementById('xray-armature-svg');
+    armBtn.addEventListener('click', () => {
+      const on = armBtn.getAttribute('aria-pressed') === 'true';
+      armBtn.setAttribute('aria-pressed', String(!on));
+      armSvg.style.display = on ? 'none' : 'block';
+      armBtn.textContent = on ? 'Armature OFF' : 'Armature ON';
+    });
+
+    const exprBtn = document.getElementById('toggle-expr');
+    const exprBox = document.getElementById('xray-expr-overlay');
+    exprBtn.addEventListener('click', () => {
+      const on = exprBtn.getAttribute('aria-pressed') === 'true';
+      exprBtn.setAttribute('aria-pressed', String(!on));
+      exprBox.hidden = on;
+      exprBtn.textContent = on ? 'Expressions OFF' : 'Expressions ON';
+    });
+
+    // Apply / Reset Staging Toolbar
+    const oscBanner = document.getElementById('osc-staged-banner');
+    document.getElementById('osc-apply-btn').addEventListener('click', () => {
+      oscBanner.textContent = 'Live Kalman & OSC: Synced On Air';
+    });
+    document.getElementById('osc-reset-btn').addEventListener('click', () => {
+      oscBanner.textContent = 'Staged Kalman: 3 Draft Filter Changes';
+    });
+  </script>
+
+
+</body></html>

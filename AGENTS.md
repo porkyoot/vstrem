@@ -152,4 +152,5 @@
 | `tdd-mutants-100` | `.agents/skills/tdd-mutants-100/SKILL.md` | Enforce strict Red-Green-Refactor TDD, property-based testing with proptest, and 100% mutation score via cargo-mutants o... |
 | `vstrem-4planes` | `.agents/skills/vstrem-4planes/SKILL.md` | Enforce strict 4-plane architectural separation in vstrem across Fond (Fluent i18n), Mise en page (M3E Nav-Rail layout +... |
 | `wcag-audit-patterns` | `.agents/skills/wcag-audit-patterns/SKILL.md` | Conduct WCAG 2.2 accessibility audits with automated testing, manual verification, and remediation guidance. Use when au... |
+| `web-design-guidelines` | `.agents/skills/web-design-guidelines/SKILL.md` | Review UI code for Web Interface Guidelines compliance. Use when asked to "review my UI", "check accessibility", "audit ... |
 <!-- <<< garde-fou managed <<< -->

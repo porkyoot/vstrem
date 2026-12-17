@@ -112,17 +112,21 @@ fn apply_humanoid_motion(
         local_pos[hips] += motion.root_position;
         apply_node_char_rot(ctx, local_rot, hips, motion.root_rotation);
     }
+    let neck_rot = if motion.neck_rotation.dot(Quat::IDENTITY).abs() < 0.999_99 {
+        motion.neck_rotation
+    } else {
+        Quat::IDENTITY.slerp(motion.head_rotation, 0.35)
+    };
     for (bone, delta) in [
         (HumanoidBone::Spine, Quat::from_rotation_z(sway)),
         (HumanoidBone::Chest, Quat::from_rotation_x(breath * 0.06)),
-        (
-            HumanoidBone::Neck,
-            Quat::IDENTITY.slerp(motion.head_rotation, 0.35),
-        ),
+        (HumanoidBone::Neck, neck_rot),
         (
             HumanoidBone::Head,
             Quat::IDENTITY.slerp(motion.head_rotation, 0.65),
         ),
+        (HumanoidBone::LeftEye, motion.left_eye_rotation),
+        (HumanoidBone::RightEye, motion.right_eye_rotation),
     ] {
         apply_bone_char_rot(ctx, local_rot, bone, delta);
     }

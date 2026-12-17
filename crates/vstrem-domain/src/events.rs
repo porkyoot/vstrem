@@ -8,6 +8,7 @@ use super::arkit::ArkitBlendshape;
 use super::camera::{AspectRatioPreset, CameraPresetSlot};
 use super::environment::{ScreenColorSync, TimedFlash, WindPhysicsState};
 use super::expression::{AutoBlinkMode, EmotionPreset, WinkState};
+use super::facial::{FacialRigCapability, TrackingProfile, VrcftParam};
 use super::i18n::I18nKey;
 use super::motion::OscStatus;
 use super::peripheral::{PeripheralMode, PeripheralRigState};
@@ -60,6 +61,12 @@ pub enum AppEvent {
     SetAspectRatio(AspectRatioPreset),
     /// Update the avatar's head orientation quaternion (e.g., from OSC tracking).
     SetHeadRotation(Quat),
+    /// Update the avatar's neck orientation quaternion (e.g., from OSC VMC tracking).
+    SetNeckRotation(Quat),
+    /// Update the avatar's left eye gaze rotation quaternion.
+    SetLeftEyeRotation(Quat),
+    /// Update the avatar's right eye gaze rotation quaternion.
+    SetRightEyeRotation(Quat),
     /// Update the avatar's 6DoF root position and rotation from OSC tracking.
     SetRootPose {
         /// World-space root translation in meters.
@@ -96,6 +103,21 @@ pub enum AppEvent {
     SetWink(WinkState),
     /// Enable or disable deterministic auto-blink.
     SetAutoBlink(AutoBlinkMode),
+    /// Ingest a `VRCFaceTracking` v2 Unified Expressions parameter value.
+    SetVrcftParam {
+        /// Target VRCFT v2 parameter identifier.
+        param: VrcftParam,
+        /// Raw incoming float value (sanitized and clamped by the core).
+        value: f32,
+    },
+    /// Select the biological face-tracking dynamics profile (`lifelike`, `raw`, `cinematic`).
+    SetTrackingProfile(TrackingProfile),
+    /// Enable or disable deterministic physiological micro-saccades.
+    SetTrackingSaccades(bool),
+    /// Set eyelid-follows-gaze coupling strength in `[0.0, 1.0]`.
+    SetEyelidCoupling(UnitFloat),
+    /// Explicitly update the active avatar's detected facial rig capability tier.
+    SetFacialRigCapability(FacialRigCapability),
     /// Replace the active wind and `SpringBone` physics configuration.
     SetWind(WindPhysicsState),
     /// Update the CIELAB ambient light color manually.

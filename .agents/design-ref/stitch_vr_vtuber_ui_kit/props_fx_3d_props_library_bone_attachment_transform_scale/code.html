@@ -1,0 +1,494 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Props &amp; FX — 3D Props Library, Bone Attachment &amp; Transform/Scale</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    .stage-checkerboard {
+      background-color: #002b36;
+      background-image:
+        linear-gradient(45deg, #04313d 25%, transparent 25%),
+        linear-gradient(-45deg, #04313d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #04313d 75%),
+        linear-gradient(-45deg, transparent 75%, #04313d 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1600px] mx-auto p-gutter-md flex gap-gutter-md items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. FAR-LEFT M3 NAVIGATION RAIL (88px wide, Base02 #073642 rounded rail) -->
+    <nav aria-label="Primary Studio Navigation" class="w-[88px] shrink-0 bg-surface-container border border-outline rounded-card py-gutter-md px-gutter-sm flex flex-col items-center justify-between gap-gutter-md">
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button id="vcam-toggle" type="button" aria-pressed="true" aria-label="Virtual Camera Active" class="w-[64px] h-[56px] rounded-full bg-secondary text-on-secondary flex flex-col items-center justify-center gap-0.5 hover:brightness-110 active:rounded-squircle transition-colors duration-state-change">
+          <span class="material-symbols-rounded icon-filled text-2xl">videocam</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">VCam</span>
+        </button>
+
+        <button id="rail-drawer-toggle" type="button" aria-expanded="true" aria-label="Toggle Props Inspector Drawer" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+          <span class="material-symbols-rounded text-2xl">dock_to_left</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button type="button" data-dest="Live" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">live_tv</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live</span>
+        </button>
+
+        <button type="button" data-dest="Avatar" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">accessibility_new</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avatar</span>
+        </button>
+
+        <button type="button" data-dest="Face" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">face</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Face</span>
+        </button>
+
+        <button type="button" data-dest="Ambiance" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">wb_sunny</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ambiance</span>
+        </button>
+
+        <button type="button" data-dest="Props &amp; FX" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-rounded icon-filled text-2xl">auto_awesome</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Props &amp; FX</span>
+        </button>
+
+        <button type="button" data-dest="System" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">terminal</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">System</span>
+        </button>
+      </div>
+
+      <button id="theme-toggle" type="button" aria-label="Toggle Solarized Light or Dark Theme" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+        <span class="material-symbols-rounded text-2xl">dark_mode</span>
+      </button>
+    </nav>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <div class="flex-1 flex flex-col gap-gutter-md min-w-0">
+
+      <!-- 2. TOP SUB-NAVIGATION CONNECTED BUTTON GROUP (Centered at top, 56px height) -->
+      <header class="flex items-center justify-center">
+        <div role="tablist" aria-label="Props and FX Sections" class="inline-flex items-stretch gap-gutter-xs">
+          <button type="button" role="tab" aria-selected="true" class="min-h-[56px] px-gutter-xl rounded-l-group rounded-r-inner bg-primary text-on-primary font-label text-label-lg inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-rounded icon-filled text-xl">deployed_code</span>
+            <span>1. 3D Props &amp; Anchors</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-l-inner rounded-r-group bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">auto_awesome</span>
+            <span>2. Particle FX Creator</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN SPLIT: LEFT INSPECTOR (430px) + RIGHT 3D PROP MANIPULATION STAGE -->
+      <div class="flex-1 flex gap-gutter-md items-stretch min-h-0">
+
+        <!-- 3. LEFT INSPECTOR PANE — PROP SELECTOR, BONE SOCKET & SCALE/TRANSFORM (430px wide) -->
+        <aside id="props-inspector" aria-label="Prop Selector, Bone Socket and Scale/Transform" class="w-[430px] shrink-0 bg-surface-container border border-outline rounded-card p-3 flex flex-col justify-between gap-2">
+
+          <!-- Section A: Prop Library & Import -->
+          <section aria-labelledby="prop-lib-title" class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <h1 id="prop-lib-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                3D Props
+              </h1>
+              <button type="button" class="min-h-[52px] px-gutter-md rounded-full bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center gap-1 hover:brightness-110 active:rounded-squircle">
+                <span class="material-symbols-rounded icon-filled text-lg">add</span>
+                <span>Import .GLB / Prop</span>
+              </button>
+            </div>
+
+            <!-- 2x2 Compact Rounded Thumbnail Grid -->
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" aria-pressed="true" class="prop-card rounded-media bg-surface border-2 border-primary p-1.5 flex items-center gap-2 text-left transition-colors duration-state-change">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAyHgqmXiKFgAzzcVsOmNGDFNvHx2c-pne4vUSzQj58DhKiyUW5bkkGezE4NDm0Nmxc3brnEMfWZosuEhXrD3ofwx0VaP7KKy3Bgjc6GcRbyGpjjReHOrdbm231cU-VN2p43NJQszCH6H9i5xuN5rIBMq9msgXT18LsSHjRMgUC6z0Rj3YAVUS5ZfxYhseclTj0lZ15B9ubLqFaWwBOqBUbNL4_OZ7NCCW1Wbj2gICjPkhatUVzz0Ovmg" alt="Retro Studio Mic" class="w-12 h-12 rounded-squircle object-cover shrink-0">
+                <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                  <div class="flex items-center justify-between gap-1">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">Retro Studio Mic</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0"></span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-primary">Hand_R</span>
+                </div>
+              </button>
+
+              <button type="button" class="prop-card rounded-media bg-surface border border-outline p-1.5 flex items-center gap-2 text-left hover:border-primary transition-colors duration-state-change">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrARIDFwxCOhrOdghkHbR5KhpVV201DXz3rrAKO5-kipfvu-4cNCGnFwNpQNtfqELb9_V0CGiP-Q0uxX-9XfULiStb3GdIBH_AYvLr9GU6FKP8wuJadgIWaSlTvYPnTZvZI2HfbpgYq-BsiH5jN-hlqaHZYyqd4V8R_uWbjQtpCCw-Gx3JMdBX5gW8CD9Vsg1reSE7nrhIb8EYkS2uHSuGwpDLFqOwX0nWqyMkxr6bthbeL3zAnmKg" alt="Tea Cup" class="w-12 h-12 rounded-squircle object-cover shrink-0">
+                <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">Tea Cup</span>
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface-variant">Desk Root</span>
+                </div>
+              </button>
+
+              <button type="button" class="prop-card rounded-media bg-surface border border-outline p-1.5 flex items-center gap-2 text-left hover:border-primary transition-colors duration-state-change">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAqO5F_RWuR_ahZA6jP-ccxbvzGgWM1dD92pyanGGPOR_336biZLCcRSRab3RRC1j_j0a1FbnnZ1Tq__yA6jJhml0ZVa7iZS9zFQXJ801wbhjjkkmaL6ke1OVmXDkf9z5tGh6sU226n7Zr7HSynLxiR0ZTF4IBGyFRCfxB1Tx1IGMjfg8tBPAT5J0QhDYYINiWCGJzjgM66nb_IS8oko5dXw8-5j-PCyH7QqQf6Znb9G95G4PWrOtKl7zmu" alt="Star Glasses" class="w-12 h-12 rounded-squircle object-cover shrink-0">
+                <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">Star Glasses</span>
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface-variant">Head</span>
+                </div>
+              </button>
+
+              <button type="button" class="prop-card rounded-media bg-surface border border-outline p-1.5 flex items-center gap-2 text-left hover:border-primary transition-colors duration-state-change">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrB25GNz5tjGqpZ3ZAQujsDikU-oBosaS5JhrvDk4f-gpug3j9JOFT26LcY5PhTedDqEEEr5YSHIyITmIpoAW-ApWdkh2cCTcacQ_M-8jqWcy6Fjzet9hhHF-8g98YpcXyhYJfnKmsJ2gIlOXSiQViAd6McGG1OKCNfD0WIl6aHCh8DTjrbf4ZA2a0KNfoUWADAXWZwPDijUMmJCLjjpoQdrL5Ga2OF-J46rtphOUzQMgUkGdQSLc1xbOdMiHA" alt="Pixel Gamepad" class="w-12 h-12 rounded-squircle object-cover shrink-0">
+                <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">Pixel Gamepad</span>
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface-variant">Hand_L</span>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <!-- Section B: VRM Bone Attachment (#0d404e card) -->
+          <section aria-labelledby="bone-attach-title" class="bg-surface-container-high border border-outline-variant rounded-media p-2.5 flex flex-col gap-2">
+            <h2 id="bone-attach-title" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">
+              Attach to Parent Bone / Space
+            </h2>
+
+            <div role="radiogroup" aria-label="Attachment Space" class="grid grid-cols-2 gap-1">
+              <button type="button" role="radio" aria-checked="true" class="min-h-10 px-2 rounded-l-full rounded-r-inner bg-primary text-on-primary font-label text-label-sm">
+                Attach to Bone
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="min-h-10 px-2 rounded-l-inner rounded-r-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+                World Space Fixed
+              </button>
+            </div>
+
+            <!-- Active Humanoid Target + Quick Bone Chips -->
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" class="min-h-10 px-3 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm inline-flex items-center gap-1">
+                <span class="material-symbols-rounded icon-filled text-base">accessibility_new</span>
+                <span>RightHand (Hand_R)</span>
+              </button>
+              <button type="button" class="min-h-10 px-2.5 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">Head</button>
+              <button type="button" class="min-h-10 px-2.5 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">LeftHand</button>
+              <button type="button" class="min-h-10 px-2.5 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">Chest</button>
+              <button type="button" class="min-h-10 px-2.5 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">Desk Root</button>
+            </div>
+
+            <!-- Follow Bone Physics Lag Switch (ON) -->
+            <div class="bg-surface border border-outline rounded-squircle px-3 py-1.5 flex items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Follow Bone Physics Lag</span>
+              <button id="lag-switch" type="button" role="switch" aria-checked="true" aria-label="Follow Bone Physics Lag" class="w-[64px] h-9 shrink-0 rounded-full bg-secondary p-1 flex items-center justify-end transition-colors duration-state-change">
+                <span class="w-7 h-7 rounded-full bg-on-secondary text-secondary inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded icon-filled text-base">check</span>
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Section C: Transform & VR Scale Controls (#0d404e card) -->
+          <section aria-labelledby="transform-title" class="bg-surface-container-high border border-outline-variant rounded-media p-2.5 flex flex-col gap-2">
+            <h2 id="transform-title" class="sr-only">Transform and VR Scale Controls</h2>
+
+            <!-- Gizmo Mode Connected Button Group (52px) -->
+            <div role="radiogroup" aria-label="Gizmo Mode" class="grid grid-cols-3 gap-1">
+              <button type="button" role="radio" aria-checked="true" class="min-h-[52px] px-2 rounded-l-full rounded-r-inner bg-primary text-on-primary font-label text-label-sm">
+                Move + Scale
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="min-h-[52px] px-2 rounded-inner bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+                Rotate
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="min-h-[52px] px-2 rounded-l-inner rounded-r-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+                Snap Reset
+              </button>
+            </div>
+
+            <!-- Uniform Prop Scale Slider (1.25x) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Uniform Prop Scale</span>
+                <span id="prop-scale-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">1.25x</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-delta="-0.05" aria-label="Decrease Uniform Scale" class="scale-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-7 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="scale-fill" class="h-5 rounded-full bg-primary" style="width: 50%;"></div>
+                  <div class="w-1.5 h-8 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                </div>
+                <button type="button" data-delta="0.05" aria-label="Increase Uniform Scale" class="scale-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Compact XYZ Offset Readout Pills + Reset Transform -->
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2.5 py-1 rounded-full bg-surface border border-outline text-on-surface tabular-nums">
+                Pos: +0.08, +0.14, +0.04 m
+              </span>
+              <button id="reset-transform-btn" type="button" class="min-h-10 px-3 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+                Reset Transform
+              </button>
+            </div>
+          </section>
+        </aside>
+
+        <!-- 4. RIGHT FULL-SCREEN STAGED 3D PROP MANIPULATION STAGE (Alpha Checkerboard #002b36 / #04313d) -->
+        <main class="relative flex-1 stage-checkerboard border border-outline rounded-card overflow-hidden flex items-center justify-center p-gutter-xl">
+
+          <!-- Centerpiece: 3D VRM Avatar Holding Retro Studio Mic + Interactive 3D Move & Scale Gizmo -->
+          <div class="relative w-[500px] h-[640px] flex items-center justify-center">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1EvJNHKrWYjZekVp8r1JBsMA-AiINFUvz2iwZBG4deVh9bcKvDSN9CiM6qrpA1tRzLLoti2_0X_6U9CfIDnFDSApa_yEgvc2ofxM37sJc-DukCfb0veVJbH6GoPWBqqXNjX88AxkwJVy84ycrYr_dJ98mL7k7Wx36g8uHg_15gtty8jcnK4QK_PGX8qmgSMJ-YPo7f-8m15rAOoDKcAzyvO9E36OcZUmQtnC7gzjXPfaxAjHnXaEdQZ5TcZ8" alt="3D VRM Avatar Holding Retro Studio Mic on RightHand Bone" class="w-full h-full object-cover object-top rounded-card opacity-90 border border-outline-variant">
+
+            <!-- Interactive 3D Move & Scale Gizmo Overlay on Microphone Prop -->
+            <svg viewBox="0 0 500 640" class="absolute inset-0 w-full h-full pointer-events-none" aria-label="3D Move and Scale Gizmo">
+              <!-- Glowing Tertiary Magenta (#d33682) RightHand Bone Socket Node -->
+              <circle cx="292" cy="366" r="14" fill="#d33682" fill-opacity="0.28" stroke="#d33682" stroke-width="2"></circle>
+              <circle cx="292" cy="366" r="6" fill="#d33682"></circle>
+
+              <!-- Central Translucent Primary Cyan (#2aa198) Uniform-Scale Sphere Ring -->
+              <circle cx="268" cy="292" r="46" fill="#2aa198" fill-opacity="0.14" stroke="#2aa198" stroke-width="2.5"></circle>
+
+              <!-- Y-Axis (#859900) Vertical Translation Arrow + Scale Cube -->
+              <line x1="268" y1="292" x2="268" y2="188" stroke="#859900" stroke-width="4" stroke-linecap="round"></line>
+              <polygon points="268,176 259,194 277,194" fill="#859900"></polygon>
+              <rect x="276" y="218" width="12" height="12" rx="2" fill="#859900" stroke="#002b36" stroke-width="1.5"></rect>
+
+              <!-- X-Axis (#dc322f) Horizontal Translation Arrow + Scale Cube -->
+              <line x1="268" y1="292" x2="368" y2="292" stroke="#dc322f" stroke-width="4" stroke-linecap="round"></line>
+              <polygon points="382,292 364,283 364,301" fill="#dc322f"></polygon>
+              <rect x="330" y="274" width="12" height="12" rx="2" fill="#dc322f" stroke="#002b36" stroke-width="1.5"></rect>
+
+              <!-- Z-Axis (#268bd2) Forward Translation Arrow + Scale Cube -->
+              <line x1="268" y1="292" x2="196" y2="344" stroke="#268bd2" stroke-width="4" stroke-linecap="round"></line>
+              <polygon points="186,352 204,348 195,335" fill="#268bd2"></polygon>
+              <rect x="206" y="316" width="12" height="12" rx="2" fill="#268bd2" stroke="#002b36" stroke-width="1.5"></rect>
+            </svg>
+
+            <!-- Floating Scale Badge on Uniform-Scale Sphere Ring -->
+            <div class="absolute top-[224px] left-[168px] px-2.5 py-1 rounded-full bg-surface-container border border-primary text-on-surface mono-font font-mono text-mono-sm pointer-events-none">
+              Scale: <span id="stage-scale-badge">1.25x</span>
+            </div>
+          </div>
+
+          <!-- Right-Edge Upper-Middle HUD: Vertical Camera Floating Toolbar -->
+          <aside aria-label="Camera Navigation HUD" class="absolute right-gutter-md top-gutter-md bg-surface-container border border-outline rounded-full p-2 flex flex-col items-center gap-gutter-sm z-20">
+            <button id="proj-toggle" type="button" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface flex flex-col items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-xl">view_in_ar</span>
+              <span id="proj-label" data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Persp</span>
+            </button>
+
+            <svg viewBox="0 0 64 64" class="w-14 h-14 cursor-pointer" aria-label="Camera Orbit Sphere">
+              <circle cx="32" cy="32" r="26" fill="#002b36" stroke="#586e75" stroke-width="1.5"></circle>
+              <ellipse cx="32" cy="32" rx="26" ry="9" fill="none" stroke="#2aa198" stroke-width="1.5"></ellipse>
+              <ellipse cx="32" cy="32" rx="9" ry="26" fill="none" stroke="#859900" stroke-width="1.5"></ellipse>
+              <circle cx="42" cy="24" r="5" fill="#2aa198"></circle>
+            </svg>
+
+            <button id="zoom-plus" type="button" aria-label="Zoom In" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">add</span>
+            </button>
+            <div class="relative w-[24px] h-[96px] rounded-full bg-surface border border-outline flex flex-col justify-end items-center py-1">
+              <div class="w-8 h-2 my-1 rounded-full bg-on-surface ring-2 ring-surface-container"></div>
+              <div id="zoom-fill" class="w-[16px] rounded-full bg-primary" style="height: 62%;"></div>
+            </div>
+            <button id="zoom-minus" type="button" aria-label="Zoom Out" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">remove</span>
+            </button>
+          </aside>
+
+          <!-- Bottom Bar: Staging Floating Bar + Live Stream PiP Monitor -->
+          <div class="absolute bottom-gutter-md left-gutter-md right-gutter-md flex items-end justify-between gap-gutter-sm z-20 pointer-events-none">
+            <div class="pointer-events-auto bg-surface-container border border-outline rounded-full pl-gutter-md pr-1.5 py-1.5 flex items-center gap-gutter-sm min-h-[64px]">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-3 h-3 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+                <span id="prop-staged-banner" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">
+                  Prop ‘Retro Studio Mic’ Transform Staged
+                </span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="prop-discard-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm hover:border-error hover:text-error active:rounded-squircle">
+                  Discard
+                </button>
+                <button id="prop-apply-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center gap-1 hover:brightness-110 active:rounded-squircle">
+                  <span class="material-symbols-rounded icon-filled text-lg">check_circle</span>
+                  <span>Apply to Live Stream</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bottom-Right Corner HUD: Live Stream Picture-in-Picture (PiP) Monitor -->
+            <aside aria-label="Live Stream Picture-in-Picture Monitor" class="pointer-events-auto shrink-0 w-[264px] h-[156px] rounded-media bg-surface-container border-2 border-outline p-2 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-on-tertiary"></span>
+                  LIVE STREAM
+                </span>
+                <div class="flex items-center gap-1">
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">60 FPS</span>
+                  <button type="button" aria-label="Pin Live PiP" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center hover:text-primary">
+                    <span class="material-symbols-rounded text-base">open_in_full</span>
+                  </button>
+                </div>
+              </div>
+              <div class="flex-1 rounded-squircle overflow-hidden border border-outline-variant bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="Active On-Air VRM Avatar Feed" class="w-full h-full object-cover">
+              </div>
+            </aside>
+          </div>
+
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let propScale = 1.25;
+    document.querySelectorAll('.scale-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const d = parseFloat(btn.dataset.delta);
+        propScale = Math.max(0.50, Math.min(2.50, Number((propScale + d).toFixed(2))));
+        document.getElementById('prop-scale-val').textContent = `${propScale.toFixed(2)}x`;
+        document.getElementById('stage-scale-badge').textContent = `${propScale.toFixed(2)}x`;
+        document.getElementById('scale-fill').style.width = `${Math.round(((propScale - 0.5) / 2.0) * 100)}%`;
+      });
+    });
+
+    document.getElementById('reset-transform-btn').addEventListener('click', () => {
+      propScale = 1.00;
+      document.getElementById('prop-scale-val').textContent = '1.00x';
+      document.getElementById('stage-scale-badge').textContent = '1.00x';
+      document.getElementById('scale-fill').style.width = '25%';
+    });
+
+    const propBanner = document.getElementById('prop-staged-banner');
+    document.getElementById('prop-apply-btn').addEventListener('click', () => {
+      propBanner.textContent = "Prop 'Retro Studio Mic' Live On Air";
+    });
+    document.getElementById('prop-discard-btn').addEventListener('click', () => {
+      propBanner.textContent = 'Staged Prop Transform Discarded';
+    });
+  </script>
+
+
+</body></html>

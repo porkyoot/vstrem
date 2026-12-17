@@ -9,8 +9,12 @@ use vstrem_domain::{
 const BLINK_DURATION_S: f32 = 0.16;
 const MIN_BLINK_INTERVAL_S: f32 = 2.0;
 const BLINK_INTERVAL_SPAN_S: f32 = 4.0;
-const OSC_EYE_OVERRIDE_DURATION_S: f32 = 1.0;
 const EMOTION_SMOOTH_RATE: f32 = 10.0;
+
+fn tracking_timeout_s(timeout_ms: u32) -> f32 {
+    let clamped = u16::try_from(timeout_ms.min(60_000)).unwrap_or(60_000);
+    f32::from(clamped) * 0.001
+}
 
 /// Sets the target VRM emotion preset and blend weight.
 pub const fn set_emotion(expr: &mut ExpressionState, preset: EmotionPreset, weight: UnitFloat) {
@@ -25,7 +29,7 @@ pub fn set_blendshape(expr: &mut ExpressionState, shape: ArkitBlendshape, weight
         shape,
         ArkitBlendshape::EyeBlinkLeft | ArkitBlendshape::EyeBlinkRight
     ) {
-        expr.osc_eye_override_s = OSC_EYE_OVERRIDE_DURATION_S;
+        expr.osc_eye_override_s = tracking_timeout_s(expr.tracking_timeout_ms);
     }
 }
 

@@ -1,0 +1,571 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Props &amp; FX — Expressive Particle FX Creator</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    .stage-checkerboard {
+      background-color: #002b36;
+      background-image:
+        linear-gradient(45deg, #04313d 25%, transparent 25%),
+        linear-gradient(-45deg, #04313d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #04313d 75%),
+        linear-gradient(-45deg, transparent 75%, #04313d 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+    .fx-gradient-bar {
+      background: linear-gradient(90deg, #2aa198 0%, rgba(211, 54, 130, 0.7) 65%, rgba(211, 54, 130, 0.05) 100%);
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1600px] mx-auto p-gutter-md flex gap-gutter-md items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. FAR-LEFT M3 NAVIGATION RAIL (88px wide, Base02 #073642 rounded rail) -->
+    <nav aria-label="Primary Studio Navigation" class="w-[88px] shrink-0 bg-surface-container border border-outline rounded-card py-gutter-md px-gutter-sm flex flex-col items-center justify-between gap-gutter-md">
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button id="vcam-toggle" type="button" aria-pressed="true" aria-label="Virtual Camera Active" class="w-[64px] h-[56px] rounded-full bg-secondary text-on-secondary flex flex-col items-center justify-center gap-0.5 hover:brightness-110 active:rounded-squircle transition-colors duration-state-change">
+          <span class="material-symbols-rounded icon-filled text-2xl">videocam</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">VCam</span>
+        </button>
+
+        <button id="rail-drawer-toggle" type="button" aria-expanded="true" aria-label="Toggle Particle FX Drawer" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+          <span class="material-symbols-rounded text-2xl">dock_to_left</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button type="button" data-dest="Live" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">live_tv</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live</span>
+        </button>
+
+        <button type="button" data-dest="Avatar" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">accessibility_new</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avatar</span>
+        </button>
+
+        <button type="button" data-dest="Face" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">face</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Face</span>
+        </button>
+
+        <button type="button" data-dest="Ambiance" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">wb_sunny</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ambiance</span>
+        </button>
+
+        <button type="button" data-dest="Props &amp; FX" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-rounded icon-filled text-2xl">auto_awesome</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Props &amp; FX</span>
+        </button>
+
+        <button type="button" data-dest="System" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">terminal</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">System</span>
+        </button>
+      </div>
+
+      <button id="theme-toggle" type="button" aria-label="Toggle Solarized Light or Dark Theme" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+        <span class="material-symbols-rounded text-2xl">dark_mode</span>
+      </button>
+    </nav>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <div class="flex-1 flex flex-col gap-gutter-md min-w-0">
+
+      <!-- TOP 2-TAB CONNECTED BUTTON GROUP ([2. Particle FX Creator] ACTIVE in Primary Cyan) -->
+      <header class="flex items-center justify-center">
+        <div role="tablist" aria-label="Props and FX Sections" class="inline-flex items-stretch gap-gutter-xs">
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-l-group rounded-r-inner bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">deployed_code</span>
+            <span>1. 3D Props &amp; Anchors</span>
+          </button>
+          <button type="button" role="tab" aria-selected="true" class="min-h-[56px] px-gutter-xl rounded-l-inner rounded-r-group bg-primary text-on-primary font-label text-label-lg inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-rounded icon-filled text-xl">auto_awesome</span>
+            <span>2. Particle FX Creator</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN SPLIT: LEFT INSPECTOR (450px) + RIGHT 3D PARTICLE VIEWPORT -->
+      <div class="flex-1 flex gap-gutter-md items-stretch min-h-0">
+
+        <!-- 2. LEFT INSPECTOR PANE — COMPACT HIGH-POWER PARTICLE SYNTHESIZER (450px wide) -->
+        <aside id="fx-inspector" aria-label="Particle Synthesizer" class="w-[450px] shrink-0 bg-surface-container border border-outline rounded-card p-3 flex flex-col justify-between gap-2">
+
+          <!-- Preset & Sprite Strip (Top) -->
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" aria-pressed="true" class="min-h-10 px-2.5 rounded-full bg-surface-container-high border-2 border-primary text-on-surface font-label text-label-sm inline-flex items-center gap-1">
+              <span class="material-symbols-rounded icon-filled text-base text-primary">bubble_chart</span>
+              <span>Soap Bubbles</span>
+            </button>
+            <button type="button" class="min-h-10 px-2.5 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm inline-flex items-center gap-1 hover:border-primary">
+              <span class="material-symbols-rounded text-base text-tertiary">celebration</span>
+              <span>Confetti Burst</span>
+            </button>
+            <button type="button" class="min-h-10 px-2.5 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm inline-flex items-center gap-1 hover:border-primary">
+              <span class="material-symbols-rounded text-base text-warning">auto_awesome</span>
+              <span>Star Aura</span>
+            </button>
+            <button type="button" class="min-h-10 px-2.5 rounded-full bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center gap-0.5 hover:brightness-110">
+              <span class="material-symbols-rounded icon-filled text-base">add</span>
+              <span>New</span>
+            </button>
+            <button type="button" class="min-h-10 px-2.5 rounded-full bg-surface border border-outline text-on-surface mono-font font-mono text-mono-sm inline-flex items-center gap-1 hover:border-primary">
+              <span>Anchor: Head / World</span>
+            </button>
+          </div>
+
+          <!-- Module 1: Emission & Lifetime (#0d404e rounded card) -->
+          <section aria-labelledby="mod-emit-title" class="bg-surface-container-high border border-outline-variant rounded-media p-2.5 flex flex-col gap-1.5">
+            <h1 id="mod-emit-title" class="sr-only">Emission and Lifetime</h1>
+
+            <!-- Top Row: Mode Segmented Chip + Emitter Shape Icons -->
+            <div class="flex items-center justify-between gap-1.5">
+              <div role="radiogroup" aria-label="Emission Mode" class="flex-1 grid grid-cols-2 gap-1">
+                <button type="button" role="radio" aria-checked="true" class="min-h-10 px-2 rounded-l-full rounded-r-inner bg-secondary text-on-secondary font-label text-label-sm">
+                  Continuous Loop
+                </button>
+                <button type="button" role="radio" aria-checked="false" class="min-h-10 px-2 rounded-l-inner rounded-r-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-tertiary">
+                  One-Shot Burst
+                </button>
+              </div>
+              <div role="radiogroup" aria-label="Emitter Shape" class="flex items-center gap-1 shrink-0">
+                <button type="button" role="radio" aria-checked="true" aria-label="Cone Emitter" title="Cone" class="w-10 h-10 rounded-squircle bg-primary text-on-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded icon-filled text-lg">change_history</span>
+                </button>
+                <button type="button" role="radio" aria-checked="false" aria-label="Sphere Emitter" title="Sphere" class="w-10 h-10 rounded-squircle bg-surface border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">circle</span>
+                </button>
+                <button type="button" role="radio" aria-checked="false" aria-label="Box Emitter" title="Box" class="w-10 h-10 rounded-squircle bg-surface border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">check_box_outline_blank</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- VR Thick Slider 1: Emission Rate & Density -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Emission Rate &amp; Density</span>
+                <span id="fx-rate-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">45 part/s • Max 250</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-prop="rate" data-delta="-5" aria-label="Decrease Emission Rate" class="fx-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-base">remove</span>
+                </button>
+                <div class="relative flex-1 h-6 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="rate-fill" class="h-4 rounded-full bg-primary" style="width: 45%;"></div>
+                  <div class="w-1.5 h-7 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                </div>
+                <button type="button" data-prop="rate" data-delta="5" aria-label="Increase Emission Rate" class="fx-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-base">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- VR Thick Slider 2: Particle Lifetime -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Particle Lifetime</span>
+                  <span class="material-symbols-rounded icon-filled text-base text-primary" title="Random jitter active">shuffle</span>
+                </div>
+                <span id="fx-life-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">3.2 s ±20%</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-prop="life" data-delta="-0.2" aria-label="Decrease Particle Lifetime" class="fx-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-base">remove</span>
+                </button>
+                <div class="relative flex-1 h-6 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="life-fill" class="h-4 rounded-full bg-primary" style="width: 53%;"></div>
+                  <div class="w-1.5 h-7 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                </div>
+                <button type="button" data-prop="life" data-delta="0.2" aria-label="Increase Particle Lifetime" class="fx-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-base">add</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Module 2: Velocity, Gravity & Force Over Time (#0d404e rounded card) -->
+          <section aria-labelledby="mod-vel-title" class="bg-surface-container-high border border-outline-variant rounded-media p-2.5 grid grid-cols-12 gap-2 items-center">
+            <h2 id="mod-vel-title" class="sr-only">Velocity, Gravity and Force Over Time</h2>
+
+            <!-- Left Column (7 cols): 2 Compact Sliders -->
+            <div class="col-span-7 flex flex-col gap-1.5">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Base Start Speed</span>
+                  <span id="fx-spd-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-primary-container tabular-nums">1.8 m/s</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-prop="spd" data-delta="-0.2" aria-label="Decrease Start Speed" class="fx-step w-9 h-9 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                    <span class="material-symbols-rounded text-base">remove</span>
+                  </button>
+                  <div class="relative flex-1 h-5 rounded-full bg-surface border border-outline flex items-center px-0.5">
+                    <div id="spd-fill" class="h-3.5 rounded-full bg-primary" style="width: 45%;"></div>
+                  </div>
+                  <button type="button" data-prop="spd" data-delta="0.2" aria-label="Increase Start Speed" class="fx-step w-9 h-9 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                    <span class="material-symbols-rounded text-base">add</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Gravity &amp; Buoyancy</span>
+                  <span id="fx-grav-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-secondary-container tabular-nums">-0.25 g</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-prop="grav" data-delta="-0.05" aria-label="Decrease Gravity" class="fx-step w-9 h-9 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary">
+                    <span class="material-symbols-rounded text-base">remove</span>
+                  </button>
+                  <div class="relative flex-1 h-5 rounded-full bg-surface border border-outline flex items-center px-0.5">
+                    <div id="grav-fill" class="h-3.5 rounded-full bg-secondary" style="width: 38%;"></div>
+                  </div>
+                  <button type="button" data-prop="grav" data-delta="0.05" aria-label="Increase Gravity" class="fx-step w-9 h-9 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary">
+                    <span class="material-symbols-rounded text-base">add</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column (5 cols): Force Over Time Mini-Pod -->
+            <div class="col-span-5 bg-surface border border-outline rounded-squircle p-2 flex flex-col items-center gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Force Over Time</span>
+              <svg viewBox="0 0 64 64" class="w-12 h-12" aria-label="Drift Force Orbital Sphere">
+                <circle cx="32" cy="32" r="26" fill="#002b36" stroke="#586e75" stroke-width="1.5"></circle>
+                <ellipse cx="32" cy="32" rx="26" ry="9" fill="none" stroke="#274c57" stroke-width="1"></ellipse>
+                <line x1="32" y1="32" x2="46" y2="16" stroke="#2aa198" stroke-width="2.5" stroke-linecap="round"></line>
+                <polygon points="49,13 40,16 46,22" fill="#2aa198"></polygon>
+                <circle cx="32" cy="32" r="3" fill="#eee8d5"></circle>
+              </svg>
+              <div class="flex items-center gap-1">
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-1.5 py-0.5 rounded-full bg-primary-container text-on-primary-container">Drag 0.30</span>
+                <button type="button" class="px-1.5 py-0.5 rounded-full bg-secondary text-on-secondary font-label text-label-sm">Wind</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Module 3: Color & Size Over Time (#0d404e rounded card) -->
+          <section aria-labelledby="mod-color-title" class="bg-surface-container-high border border-outline-variant rounded-media p-2.5 flex flex-col gap-1.5">
+            <h2 id="mod-color-title" class="sr-only">Color and Size Over Time</h2>
+
+            <!-- Color Mode Connected Button Group -->
+            <div role="radiogroup" aria-label="Color Over Time Mode" class="grid grid-cols-3 gap-1">
+              <button type="button" role="radio" aria-checked="false" class="min-h-10 px-2 rounded-l-full rounded-r-inner bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+                Fixed
+              </button>
+              <button type="button" role="radio" aria-checked="true" class="min-h-10 px-2 rounded-inner bg-tertiary text-on-tertiary font-label text-label-sm">
+                Over Time A→B
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="min-h-10 px-2 rounded-l-inner rounded-r-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+                Random Range
+              </button>
+            </div>
+
+            <!-- Color Bar & Clickable CIELAB Swatches -->
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="px-2 py-1 rounded-full bg-primary text-on-primary mono-font font-mono text-mono-sm shrink-0">Birth</button>
+              <div class="flex-1 h-5 rounded-full fx-gradient-bar border border-outline"></div>
+              <button type="button" class="px-2 py-1 rounded-full bg-tertiary text-on-tertiary mono-font font-mono text-mono-sm shrink-0">0%</button>
+            </div>
+
+            <!-- Compact Size Over Time Mini Curve Strip (0.0 -> 1.2x -> Pop) -->
+            <div class="bg-surface border border-outline rounded-squircle px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Size Over Time</span>
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-primary">0.0 → 1.2x → Pop</span>
+              </div>
+              <svg viewBox="0 0 150 38" class="w-36 h-9" aria-label="Size Over Time Curve">
+                <line x1="4" y1="32" x2="146" y2="32" stroke="#274c57" stroke-width="1"></line>
+                <path d="M 6 32 C 36 32, 62 8, 96 10 C 122 12, 134 26, 144 32" fill="none" stroke="#2aa198" stroke-width="2.5" stroke-linecap="round"></path>
+                <circle cx="96" cy="10" r="5" fill="#d33682" stroke="#002b36" stroke-width="1.5"></circle>
+                <circle cx="144" cy="32" r="5" fill="#d33682" stroke="#002b36" stroke-width="1.5"></circle>
+              </svg>
+            </div>
+          </section>
+        </aside>
+
+        <!-- 3. RIGHT FULL-SCREEN STAGED 3D PARTICLE VIEWPORT (Alpha Checkerboard #002b36 / #04313d) -->
+        <main class="relative flex-1 stage-checkerboard border border-outline rounded-card overflow-hidden flex items-center justify-center p-gutter-xl">
+
+          <!-- Top-Left Stage Floating Toolbar: Test Burst / Replay + Active Particles Counter -->
+          <div class="absolute top-gutter-md left-gutter-md bg-surface-container border border-outline rounded-full p-1.5 pr-gutter-md flex items-center gap-gutter-sm z-20">
+            <button id="test-burst-btn" type="button" class="min-h-[48px] px-gutter-lg rounded-full bg-tertiary text-on-tertiary font-label text-label-sm inline-flex items-center gap-1.5 hover:brightness-110 active:rounded-squircle">
+              <span class="material-symbols-rounded icon-filled text-lg">play_arrow</span>
+              <span>Test Burst / Replay</span>
+            </button>
+            <span id="particle-count-pill" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface tabular-nums">
+              Active Particles: 118 / 250
+            </span>
+          </div>
+
+          <!-- Centerpiece: 3D VRM Avatar + Wireframe Cone Emitter + 3D Move/Scale Gizmo -->
+          <div class="relative w-[500px] h-[640px] flex items-center justify-center">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD_2Dc1ctHofxlEmhqQAFE4AwZHdAFtU9JIW4AcdgGk-mpVjLBFK-YtzXDkalAtDS5yVN6by2ZLESRpd_U_sP7suZzs7N-q1UrPxIhJSYcoNib4nJW61UNWg0WOGtbRAnjAgFb5axowTi2Eh1TJANrI4ZrnK9JhhlFqE5rW29kfg2PGgh4SBqsYblcoGRAPSvEHfh4hPtyRuh80BFCLSnM8JF7slensXiAHaFWFoGI7suLVqDYF2Jax1g4_Uw" alt="3D VRM Avatar Surrounded by Soap Bubbles Particle FX" class="w-full h-full object-cover object-top rounded-card opacity-90 border border-outline-variant">
+
+            <!-- Wireframe Cone Emitter + 3D Move/Scale Gizmo Overlay -->
+            <svg viewBox="0 0 500 640" class="absolute inset-0 w-full h-full pointer-events-none" aria-label="3D Wireframe Cone Emitter and Transform Gizmo">
+              <!-- Glowing Translucent Primary Cyan (#2aa198) Wireframe Cone Emitter -->
+              <polygon points="150,515 72,330 228,330" fill="#2aa198" fill-opacity="0.12" stroke="#2aa198" stroke-width="2" stroke-dasharray="6 4"></polygon>
+              <ellipse cx="150" cy="330" rx="78" ry="18" fill="none" stroke="#2aa198" stroke-width="1.75"></ellipse>
+              <ellipse cx="150" cy="515" rx="22" ry="7" fill="none" stroke="#2aa198" stroke-width="1.75"></ellipse>
+
+              <!-- 3D Move & Scale Gizmo at Emitter Origin (150, 515) -->
+              <circle cx="150" cy="515" r="32" fill="#2aa198" fill-opacity="0.12" stroke="#2aa198" stroke-width="2"></circle>
+              <!-- Y-Axis (#859900) -->
+              <line x1="150" y1="515" x2="150" y2="442" stroke="#859900" stroke-width="3.5" stroke-linecap="round"></line>
+              <polygon points="150,432 143,446 157,446" fill="#859900"></polygon>
+              <!-- X-Axis (#dc322f) -->
+              <line x1="150" y1="515" x2="222" y2="515" stroke="#dc322f" stroke-width="3.5" stroke-linecap="round"></line>
+              <polygon points="232,515 218,508 218,522" fill="#dc322f"></polygon>
+              <!-- Z-Axis (#268bd2) -->
+              <line x1="150" y1="515" x2="98" y2="552" stroke="#268bd2" stroke-width="3.5" stroke-linecap="round"></line>
+              <polygon points="90,558 105,555 97,544" fill="#268bd2"></polygon>
+
+              <!-- Stylized Bubble Highlights -->
+              <circle cx="132" cy="252" r="14" fill="#2aa198" fill-opacity="0.18" stroke="#2aa198" stroke-width="1.5"></circle>
+              <circle cx="188" cy="212" r="18" fill="#d33682" fill-opacity="0.15" stroke="#d33682" stroke-width="1.5"></circle>
+              <circle cx="108" cy="178" r="10" fill="#2aa198" fill-opacity="0.2" stroke="#eee8d5" stroke-width="1.25"></circle>
+            </svg>
+          </div>
+
+          <!-- Right-Edge Upper-Middle HUD: Vertical Camera Floating Toolbar -->
+          <aside aria-label="Camera Navigation HUD" class="absolute right-gutter-md top-gutter-md bg-surface-container border border-outline rounded-full p-2 flex flex-col items-center gap-gutter-sm z-20">
+            <button id="proj-toggle" type="button" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface flex flex-col items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-xl">view_in_ar</span>
+              <span id="proj-label" data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Persp</span>
+            </button>
+
+            <svg viewBox="0 0 64 64" class="w-14 h-14 cursor-pointer" aria-label="Camera Orbit Sphere">
+              <circle cx="32" cy="32" r="26" fill="#002b36" stroke="#586e75" stroke-width="1.5"></circle>
+              <ellipse cx="32" cy="32" rx="26" ry="9" fill="none" stroke="#2aa198" stroke-width="1.5"></ellipse>
+              <ellipse cx="32" cy="32" rx="9" ry="26" fill="none" stroke="#859900" stroke-width="1.5"></ellipse>
+              <circle cx="42" cy="24" r="5" fill="#2aa198"></circle>
+            </svg>
+
+            <button id="zoom-plus" type="button" aria-label="Zoom In" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">add</span>
+            </button>
+            <div class="relative w-[24px] h-[96px] rounded-full bg-surface border border-outline flex flex-col justify-end items-center py-1">
+              <div class="w-8 h-2 my-1 rounded-full bg-on-surface ring-2 ring-surface-container"></div>
+              <div id="zoom-fill" class="w-[16px] rounded-full bg-primary" style="height: 62%;"></div>
+            </div>
+            <button id="zoom-minus" type="button" aria-label="Zoom Out" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">remove</span>
+            </button>
+          </aside>
+
+          <!-- Bottom Bar: Staging Floating Bar + Live Stream PiP Monitor -->
+          <div class="absolute bottom-gutter-md left-gutter-md right-gutter-md flex items-end justify-between gap-gutter-sm z-20 pointer-events-none">
+            <div class="pointer-events-auto bg-surface-container border border-outline rounded-full pl-gutter-md pr-1.5 py-1.5 flex items-center gap-gutter-sm min-h-[64px]">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-3 h-3 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+                <span id="fx-staged-banner" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">
+                  Particle FX ‘Soap Bubbles’ Staged
+                </span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="fx-discard-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm hover:border-error hover:text-error active:rounded-squircle">
+                  Discard
+                </button>
+                <button id="fx-apply-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center gap-1 hover:brightness-110 active:rounded-squircle">
+                  <span class="material-symbols-rounded icon-filled text-lg">check_circle</span>
+                  <span>Apply to Live Stream</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bottom-Right Corner HUD: Live Stream Picture-in-Picture (PiP) Monitor -->
+            <aside aria-label="Live Stream Picture-in-Picture Monitor" class="pointer-events-auto shrink-0 w-[264px] h-[156px] rounded-media bg-surface-container border-2 border-outline p-2 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-on-tertiary"></span>
+                  LIVE STREAM
+                </span>
+                <div class="flex items-center gap-1">
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">60 FPS</span>
+                  <button type="button" aria-label="Pin Live PiP" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center hover:text-primary">
+                    <span class="material-symbols-rounded text-base">open_in_full</span>
+                  </button>
+                </div>
+              </div>
+              <div class="flex-1 rounded-squircle overflow-hidden border border-outline-variant bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="Active On-Air VRM Avatar Feed" class="w-full h-full object-cover">
+              </div>
+            </aside>
+          </div>
+
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fxState = {
+      rate: { v: 45, min: 5, max: 100 },
+      life: { v: 3.2, min: 0.5, max: 6.0 },
+      spd: { v: 1.8, min: 0.0, max: 4.0 },
+      grav: { v: -0.25, min: -1.0, max: 1.0 }
+    };
+    document.querySelectorAll('.fx-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.prop;
+        const d = parseFloat(btn.dataset.delta);
+        const s = fxState[p];
+        s.v = Math.max(s.min, Math.min(s.max, Number((s.v + d).toFixed(2))));
+        const pct = Math.round(((s.v - s.min) / (s.max - s.min)) * 100);
+        if (p === 'rate') {
+          document.getElementById('fx-rate-val').textContent = `${Math.round(s.v)} part/s • Max 250`;
+        } else if (p === 'life') {
+          document.getElementById('fx-life-val').textContent = `${s.v.toFixed(1)} s ±20%`;
+        } else if (p === 'spd') {
+          document.getElementById('fx-spd-val').textContent = `${s.v.toFixed(1)} m/s`;
+        } else if (p === 'grav') {
+          document.getElementById('fx-grav-val').textContent = `${s.v.toFixed(2)} g`;
+        }
+        document.getElementById(`${p}-fill`).style.width = `${pct}%`;
+      });
+    });
+
+    const fxBanner = document.getElementById('fx-staged-banner');
+    document.getElementById('test-burst-btn').addEventListener('click', () => {
+      document.getElementById('particle-count-pill').textContent = 'Active Particles: 242 / 250';
+      fxBanner.textContent = "Burst Replay Triggered ('Soap Bubbles')";
+    });
+    document.getElementById('fx-apply-btn').addEventListener('click', () => {
+      fxBanner.textContent = "Particle FX 'Soap Bubbles' Live On Air";
+    });
+    document.getElementById('fx-discard-btn').addEventListener('click', () => {
+      fxBanner.textContent = 'Staged Particle FX Discarded';
+    });
+  </script>
+
+
+</body></html>

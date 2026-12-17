@@ -9,6 +9,7 @@ mod protocol;
 mod socket;
 mod translate;
 mod translate_parsers;
+mod translate_tracking;
 mod transport;
 
 pub use error::IpcError;
@@ -25,4 +26,5 @@ pub use translate_parsers::{
     parse_aspect_ratio, parse_camera_slot, parse_emotion, parse_fx_kind, parse_light_effect,
     parse_log_level, parse_rig_mode, parse_wink,
 };
+pub use translate_tracking::parse_tracking_profile;
 pub use transport::{read_request_frame, send_request, write_response_frame};

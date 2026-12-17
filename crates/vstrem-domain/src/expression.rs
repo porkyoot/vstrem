@@ -66,6 +66,8 @@ pub struct ExpressionState {
     pub blink_phase_s: f32,
     /// Remaining seconds during which OSC eye tracking suppresses auto-blink.
     pub osc_eye_override_s: f32,
+    /// Timeout in milliseconds before procedural auto-blink resumes after live OSC silence.
+    pub tracking_timeout_ms: u32,
     /// Active manual left/right wink override.
     pub wink: WinkState,
 }
@@ -81,6 +83,7 @@ impl Default for ExpressionState {
             blink_timer_s: 3.0,
             blink_phase_s: 0.0,
             osc_eye_override_s: 0.0,
+            tracking_timeout_ms: 1_000,
             wink: WinkState::None,
         }
     }

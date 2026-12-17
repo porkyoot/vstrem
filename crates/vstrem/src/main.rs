@@ -35,6 +35,9 @@ struct VstremArgs {
     /// Output frame height in pixels.
     #[arg(long, default_value_t = 720)]
     height: u32,
+    /// Optional `V4L2` camera device path (e.g. `/dev/video10`) for face-tracking preview.
+    #[arg(long)]
+    camera: Option<String>,
 }
 
 fn main() -> ExitCode {
@@ -54,18 +57,23 @@ fn main() -> ExitCode {
     };
     let actor = create_shared_actor(Some(reload_handle));
     if args.preview_window {
-        run_with_preview(runtime_cfg, actor)
+        run_with_preview(runtime_cfg, args.camera, actor)
     } else {
         run_headless_daemon(runtime_cfg, actor)
     }
 }
 
-fn run_with_preview(runtime_cfg: RuntimeConfig, actor: Arc<Mutex<HeadlessActor>>) -> ExitCode {
+fn run_with_preview(
+    runtime_cfg: RuntimeConfig,
+    camera_device: Option<String>,
+    actor: Arc<Mutex<HeadlessActor>>,
+) -> ExitCode {
     let (ext_tx, ext_rx) = mpsc::channel::<AppEvent>(64);
     let (shut_tx, shut_rx) = watch::channel(false);
     let preview_cfg = PreviewConfig {
         width: runtime_cfg.width,
         height: runtime_cfg.height,
+        camera_device,
     };
     let bg_actor = Arc::clone(&actor);
     std::thread::spawn(move || {

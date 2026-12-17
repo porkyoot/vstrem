@@ -1,0 +1,504 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avatar — VRM Library &amp; Pedestal Preview</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    .stage-checkerboard {
+      background-color: #002b36;
+      background-image:
+        linear-gradient(45deg, #04313d 25%, transparent 25%),
+        linear-gradient(-45deg, #04313d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #04313d 75%),
+        linear-gradient(-45deg, transparent 75%, #04313d 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1600px] mx-auto p-gutter-md flex gap-gutter-md items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. FAR-LEFT M3 NAVIGATION RAIL (88px wide, Base02 #073642 rounded rail) -->
+    <nav aria-label="Primary Studio Navigation" class="w-[88px] shrink-0 bg-surface-container border border-outline rounded-card py-gutter-md px-gutter-sm flex flex-col items-center justify-between gap-gutter-md">
+      <!-- Top Cluster: Virtual Camera Pill Toggle + Inspector Collapse Toggle -->
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button id="vcam-toggle" type="button" aria-pressed="true" aria-label="Virtual Camera Active" class="w-[64px] h-[56px] rounded-full bg-secondary text-on-secondary flex flex-col items-center justify-center gap-0.5 hover:brightness-110 active:rounded-squircle transition-colors duration-state-change">
+          <span class="material-symbols-rounded icon-filled text-2xl">videocam</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">VCam</span>
+        </button>
+
+        <button id="rail-drawer-toggle" type="button" aria-expanded="true" aria-label="Toggle VRM Library Drawer" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+          <span class="material-symbols-rounded text-2xl">dock_to_left</span>
+        </button>
+      </div>
+
+      <!-- Center Navigation Stack (6 Destinations, "Avatar" ACTIVE in Primary Cyan) -->
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button type="button" data-dest="Live" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">live_tv</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live</span>
+        </button>
+
+        <button type="button" data-dest="Avatar" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-rounded icon-filled text-2xl">accessibility_new</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Avatar</span>
+        </button>
+
+        <button type="button" data-dest="Face" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">face</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Face</span>
+        </button>
+
+        <button type="button" data-dest="Ambiance" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">wb_sunny</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ambiance</span>
+        </button>
+
+        <button type="button" data-dest="Props &amp; FX" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">auto_awesome</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Props &amp; FX</span>
+        </button>
+
+        <button type="button" data-dest="System" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">terminal</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">System</span>
+        </button>
+      </div>
+
+      <!-- Bottom Anchor: Light / Dark Solarized Theme Toggle -->
+      <button id="theme-toggle" type="button" aria-label="Toggle Solarized Light or Dark Theme" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+        <span class="material-symbols-rounded text-2xl">dark_mode</span>
+      </button>
+    </nav>
+
+    <!-- RIGHT WORKSPACE COLUMN (Top Sub-Nav + Inspector + Pedestal Stage) -->
+    <div class="flex-1 flex flex-col gap-gutter-md min-w-0">
+
+      <!-- MAIN SPLIT: LEFT INSPECTOR (380px) + RIGHT 3D PEDESTAL STAGE -->
+      <div class="flex-1 flex gap-gutter-md items-stretch min-h-0">
+
+        <!-- 3. LEFT INSPECTOR PANE — VRM MODEL SELECTOR (380px wide, Base02 #073642 rounded 24px panel) -->
+        <aside id="vrm-library-pane" aria-label="VRM Model Selector" class="w-[380px] shrink-0 bg-surface-container border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-md">
+          <!-- Sub-Navigation Connected Button Group (Inside Side Panel) -->
+          <div id="avatar-subnav" role="tablist" aria-label="Avatar Studio Sections" class="grid grid-cols-2 gap-gutter-xs">
+            <button type="button" role="tab" aria-selected="true" class="subnav-tab min-h-[48px] px-gutter-sm rounded-tl-group rounded-tr-inner rounded-bl-inner rounded-br-inner bg-primary text-on-primary font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs">
+              <span class="material-symbols-rounded icon-filled text-lg">view_in_ar</span>
+              <span>1. VRM Models</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="subnav-tab min-h-[48px] px-gutter-sm rounded-tl-inner rounded-tr-group rounded-bl-inner rounded-br-inner bg-surface-container-high border border-outline text-on-surface font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs hover:border-primary">
+              <span class="material-symbols-rounded text-lg">sensors</span>
+              <span>2. OSC &amp; Kalman</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="subnav-tab min-h-[48px] px-gutter-sm rounded-tl-inner rounded-tr-inner rounded-bl-group rounded-br-inner bg-surface-container-high border border-outline text-on-surface font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs hover:border-primary">
+              <span class="material-symbols-rounded text-lg">straighten</span>
+              <span>3. Bone Offsets</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="subnav-tab min-h-[48px] px-gutter-sm rounded-tl-inner rounded-tr-inner rounded-bl-inner rounded-br-group bg-surface-container-high border border-outline text-on-surface font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs hover:border-primary">
+              <span class="material-symbols-rounded text-lg">air</span>
+              <span>4. Spring Bones</span>
+            </button>
+          </div>
+
+          <!-- Top Header & Import CTA -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                VRM Library
+              </h1>
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-surface-container-high border border-outline-variant text-on-surface">
+                4 Models
+              </span>
+            </div>
+            <button type="button" class="w-full min-h-[56px] px-gutter-lg rounded-full bg-secondary text-on-secondary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm hover:brightness-110 active:rounded-squircle transition-transform duration-state-change">
+              <span class="material-symbols-rounded icon-filled text-xl">upload_file</span>
+              <span data-design-text-token="label-lg">Import .VRM Model</span>
+            </button>
+          </div>
+
+          <!-- Search & Filter Strip -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="relative">
+              <span class="material-symbols-rounded text-lg text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2">search</span>
+              <input id="vrm-search" type="text" placeholder="Search VRM models..." aria-label="Search VRM models" class="w-full min-h-[48px] pl-10 pr-gutter-md rounded-full bg-surface border border-outline text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:ring-0">
+            </div>
+
+            <div id="vrm-filter-chips" class="inline-flex items-stretch gap-gutter-xs p-1 rounded-full bg-surface-container-high border border-outline min-h-[48px]">
+              <button type="button" data-filter="all" class="vrm-filter-btn flex-1 rounded-full bg-primary text-on-primary font-label text-label-sm">All</button>
+              <button type="button" data-filter="1.0" class="vrm-filter-btn flex-1 rounded-full text-on-surface font-label text-label-sm hover:text-on-primary-container">VRM 1.0</button>
+              <button type="button" data-filter="0.x" class="vrm-filter-btn flex-1 rounded-full text-on-surface font-label text-label-sm hover:text-on-primary-container">VRM 0.x</button>
+            </div>
+          </div>
+
+          <!-- Avatar Thumbnail Grid (2-column grid of rounded 20px cards) -->
+          <div id="vrm-grid" class="grid grid-cols-2 gap-gutter-sm flex-1 content-start">
+            <!-- Card 1: Etoile_Stream (Selected) -->
+            <button type="button" data-name="Etoile_Stream" data-ver="1.0" data-img="../../images/vrm_turntable_avatar.jpg" class="vrm-card text-left bg-surface-container-high border-2 border-primary rounded-media p-2 flex flex-col gap-2 transition-colors duration-state-change">
+              <div class="relative w-full aspect-square rounded-squircle overflow-hidden bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDLfFMKjVxTwlicpdZ39ain9pDP0oSXlo0ZcnvCfcuAVRRNHJGk3tVBJz-rusAY-z2Nsoj1jnQW7LmmnL5QNhdvR3hCkZMOKCk6D4f7IMBcWKuvneaHTB1u0jynEPUyBQsYK4hDCA13FTmv9McF29TIF07hUtCL-9BIDRZa_0pNLWCV3U-C2KXKnQ-6Hr_sWRYpHJ65DzVMpc7_XDOfWgJl60R2_PtMyZo6NTTVyz3auI5v0l8g97TB26eJI5Lvwg" alt="Etoile_Stream VRM portrait" class="w-full h-full object-cover">
+                <span data-design-text-token="label-sm" class="staged-tag font-label text-label-sm absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-primary text-on-primary">
+                  Staged Preview
+                </span>
+              </div>
+              <div class="flex flex-col gap-1 px-1">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface truncate">Etoile_Stream</span>
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm self-start px-2 py-0.5 rounded-full bg-secondary text-on-secondary">VRM 1.0</span>
+              </div>
+            </button>
+
+            <!-- Card 2: Kiro_Winter -->
+            <button type="button" data-name="Kiro_Winter" data-ver="1.0" data-img="../../images/vrm_avatar_kiro.jpg" class="vrm-card text-left bg-surface-container-high border border-outline rounded-media p-2 flex flex-col gap-2 hover:border-primary transition-colors duration-state-change">
+              <div class="relative w-full aspect-square rounded-squircle overflow-hidden bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDtzp60ELy5c2Qln4v-am9ZTpM4wliohzl1hjEjNlLaB931Yv6q7lUzrI6ScNXUs22ZgPyLrKI4t-E6odifc0VSyLEqdFujavXK2KCijvsOAUaYmg5CoNFplKyxRuxP2hlJC0MXsqZ8UN66ORQm0wA7I6JyLc88QnbMSrJHK3h6bsQuUCkvHbHHq0pOm0U6mJ7FT9iJcPKVp_wUO0DbwZbNyMF_kgP9etMxteAzYXt2NSZ3xqqpukDqBQ" alt="Kiro_Winter VRM portrait" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-1 px-1">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface truncate">Kiro_Winter</span>
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm self-start px-2 py-0.5 rounded-full bg-secondary text-on-secondary">VRM 1.0</span>
+              </div>
+            </button>
+
+            <!-- Card 3: Cyber_Neko -->
+            <button type="button" data-name="Cyber_Neko" data-ver="0.x" data-img="../../images/vrm_avatar_neko.jpg" class="vrm-card text-left bg-surface-container-high border border-outline rounded-media p-2 flex flex-col gap-2 hover:border-primary transition-colors duration-state-change">
+              <div class="relative w-full aspect-square rounded-squircle overflow-hidden bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCrkki6kYx708GMElacwFlOSBgtTKLoV7SBuyTVGAVBIpnueAdmAZ58D1z3qzmmmz6Va1wMMaQuRFV-5h80M-njzfh2IOxWtEwR8naQwl_3XI15fttGCsUWax3vZHK4N8Ys7IK9sE1A1VqkX-UcP4VX3A25Cmp4D_OoZ6wXtaJcQ3zKl8nk9EcV9QAekvOEH49wZ3Gb3kf9dfvb8rP8HhqcoiTFunaLI0U3YgpgNxNQyJPHWN8XVnFGQ-M" alt="Cyber_Neko VRM portrait" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-1 px-1">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface truncate">Cyber_Neko</span>
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm self-start px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary">VRM 0.0</span>
+              </div>
+            </button>
+
+            <!-- Card 4: Chibi_Idle -->
+            <button type="button" data-name="Chibi_Idle" data-ver="0.x" data-img="../../images/vrm_avatar_chibi.jpg" class="vrm-card text-left bg-surface-container-high border border-outline rounded-media p-2 flex flex-col gap-2 hover:border-primary transition-colors duration-state-change">
+              <div class="relative w-full aspect-square rounded-squircle overflow-hidden bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBg474AOLb1L9N9t_ONCGjKKPU5KBIXa9hFy-zalPT7HzDiUwjB9AhMFGa-tkFkVo6Ux6oiE39i6w86P6tHde5tZvHTemCmMBdJVD0zxm4rLXXkmC09w_wyHiLv_U04tyK-Nh4CzCbnSd8a7F8hQ_a4-8VWIGP_R8Bu_CD3fuOVnzez16IszdrKMj0Z-zsh7FEg1Am22w2MY_aUK-waH47qmI7zNmfMffJOWBFlJ6sDv-bxoiLAGFPPX0zg" alt="Chibi_Idle VRM portrait" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-1 px-1">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface truncate">Chibi_Idle</span>
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm self-start px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary">VRM 0.0</span>
+              </div>
+            </button>
+          </div>
+        </aside>
+
+        <!-- 4. RIGHT FULL-SCREEN 3D PEDESTAL STAGE (Alpha Transparency Checkerboard #002b36 / #04313d) -->
+        <main class="relative flex-1 stage-checkerboard border border-outline rounded-card overflow-hidden flex flex-col items-center justify-center p-gutter-lg">
+
+          <!-- Centerpiece: Full-Body 3D VRM Avatar on Graduated Turntable Pedestal -->
+          <div class="flex flex-col items-center justify-center -mt-12">
+            <div class="w-72 h-72 rounded-card overflow-hidden border border-outline-variant bg-surface/40 relative z-10">
+              <img id="stage-avatar-img" src="https://lh3.googleusercontent.com/aida/ALJJyrDLfFMKjVxTwlicpdZ39ain9pDP0oSXlo0ZcnvCfcuAVRRNHJGk3tVBJz-rusAY-z2Nsoj1jnQW7LmmnL5QNhdvR3hCkZMOKCk6D4f7IMBcWKuvneaHTB1u0jynEPUyBQsYK4hDCA13FTmv9McF29TIF07hUtCL-9BIDRZa_0pNLWCV3U-C2KXKnQ-6Hr_sWRYpHJ65DzVMpc7_XDOfWgJl60R2_PtMyZo6NTTVyz3auI5v0l8g97TB26eJI5Lvwg" alt="Staged 3D VRM Avatar on Turntable" class="w-full h-full object-cover">
+            </div>
+
+            <!-- Illuminated Circular Graduated Turntable Pedestal (#0d404e ring + Cyan #2aa198 front marker) -->
+            <svg viewBox="0 0 320 72" class="w-80 h-18 -mt-5 relative z-0" aria-label="Graduated 3D Turntable Pedestal">
+              <ellipse cx="160" cy="38" rx="146" ry="26" fill="#0d404e" stroke="#586e75" stroke-width="2"></ellipse>
+              <ellipse cx="160" cy="33" rx="122" ry="18" fill="#073642" stroke="#2aa198" stroke-width="1.5" stroke-dasharray="6 6"></ellipse>
+              <line x1="160" y1="56" x2="160" y2="66" stroke="#2aa198" stroke-width="4" stroke-linecap="round"></line>
+              <line x1="72" y1="50" x2="64" y2="57" stroke="#93a1a1" stroke-width="2" stroke-linecap="round"></line>
+              <line x1="248" y1="50" x2="256" y2="57" stroke="#93a1a1" stroke-width="2" stroke-linecap="round"></line>
+              <polygon points="160,70 152,60 168,60" fill="#2aa198"></polygon>
+            </svg>
+
+            <!-- Floating Turntable Pill Below (Play/Pause + 0.5x Speed Badge) -->
+            <div class="mt-gutter-sm min-h-[56px] px-gutter-sm py-1 rounded-full bg-surface-container/95 border border-outline inline-flex items-center gap-gutter-sm">
+              <button id="turntable-play" type="button" aria-label="Toggle Turntable Rotation" class="w-12 h-12 rounded-full bg-primary text-on-primary inline-flex items-center justify-center hover:brightness-110 active:rounded-squircle">
+                <span id="turntable-icon" class="material-symbols-rounded icon-filled text-2xl">pause</span>
+              </button>
+              <button id="speed-badge" type="button" data-design-text-token="mono-md" class="mono-font font-mono text-mono-md min-h-[44px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface hover:border-primary tabular-nums">
+                0.5x
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom-Center Staging Floating Bar -->
+          <div class="absolute bottom-gutter-md left-gutter-md bg-surface-container/95 border border-outline rounded-full pl-gutter-lg pr-1.5 py-1.5 flex items-center gap-gutter-md z-20 min-h-[64px]">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-3 h-3 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+              <span id="staged-banner" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">
+                Staged Avatar: Etoile_Stream (Not on air yet)
+              </span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button id="reset-stage-btn" type="button" class="min-h-[56px] px-gutter-lg rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-lg hover:border-primary active:rounded-squircle">
+                Reset
+              </button>
+              <button id="apply-avatar-btn" type="button" class="min-h-[56px] px-gutter-xl rounded-full bg-secondary text-on-secondary font-label text-label-lg inline-flex items-center gap-gutter-xs hover:brightness-110 active:rounded-squircle">
+                <span class="material-symbols-rounded icon-filled text-xl">check_circle</span>
+                <span>Apply to Live Stream</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right-Edge Upper-Middle HUD: Vertical Camera Floating Toolbar -->
+          <aside aria-label="Camera Navigation HUD" class="absolute right-gutter-md top-gutter-md bg-surface-container/95 border border-outline rounded-full p-2 flex flex-col items-center gap-gutter-sm z-20">
+            <button id="proj-toggle" type="button" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface flex flex-col items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-xl">view_in_ar</span>
+              <span id="proj-label" data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Persp</span>
+            </button>
+
+            <svg viewBox="0 0 64 64" class="w-14 h-14 cursor-pointer" aria-label="Camera Orbit Sphere">
+              <circle cx="32" cy="32" r="26" fill="#002b36" stroke="#586e75" stroke-width="1.5"></circle>
+              <ellipse cx="32" cy="32" rx="26" ry="9" fill="none" stroke="#2aa198" stroke-width="1.5"></ellipse>
+              <ellipse cx="32" cy="32" rx="9" ry="26" fill="none" stroke="#859900" stroke-width="1.5"></ellipse>
+              <circle cx="42" cy="24" r="5" fill="#2aa198"></circle>
+            </svg>
+
+            <button id="zoom-plus" type="button" aria-label="Zoom In" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">add</span>
+            </button>
+            <div class="relative w-[24px] h-[96px] rounded-full bg-surface border border-outline flex flex-col justify-end items-center py-1">
+              <div class="w-8 h-2 my-1 rounded-full bg-on-surface ring-2 ring-surface-container"></div>
+              <div id="zoom-fill" class="w-[16px] rounded-full bg-primary" style="height: 60%;"></div>
+            </div>
+            <button id="zoom-minus" type="button" aria-label="Zoom Out" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">remove</span>
+            </button>
+          </aside>
+
+          <!-- Bottom-Right Corner HUD: Live Stream Picture-in-Picture Monitor (280x160px, 20px rounded) -->
+          <aside aria-label="Live Stream Picture-in-Picture Monitor" class="absolute right-gutter-md bottom-gutter-md w-[280px] h-[160px] rounded-media bg-surface-container border-2 border-outline p-2 flex flex-col gap-1.5 z-20">
+            <div class="flex items-center justify-between gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary inline-flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-on-tertiary"></span>
+                LIVE STREAM
+              </span>
+              <div class="flex items-center gap-1">
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">60 FPS</span>
+                <button type="button" aria-label="Pin Live PiP" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center hover:text-primary">
+                  <span class="material-symbols-rounded text-base">open_in_full</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex-1 rounded-squircle overflow-hidden border border-outline-variant bg-surface">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="Active On-Air Avatar Feed" class="w-full h-full object-cover">
+            </div>
+          </aside>
+
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Collapsible VRM Library Pane
+    const libraryPane = document.getElementById('vrm-library-pane');
+    const railToggle = document.getElementById('rail-drawer-toggle');
+    railToggle.addEventListener('click', () => {
+      const hidden = libraryPane.hasAttribute('hidden');
+      if (hidden) {
+        libraryPane.removeAttribute('hidden');
+        railToggle.setAttribute('aria-expanded', 'true');
+      } else {
+        libraryPane.setAttribute('hidden', '');
+        railToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Avatar Card Selection
+    const vrmCards = document.querySelectorAll('.vrm-card');
+    const stageImg = document.getElementById('stage-avatar-img');
+    const stagedBanner = document.getElementById('staged-banner');
+    let selectedAvatar = 'Etoile_Stream';
+
+    vrmCards.forEach(card => {
+      card.addEventListener('click', () => {
+        vrmCards.forEach(c => {
+          c.classList.remove('border-2', 'border-primary');
+          c.classList.add('border', 'border-outline');
+          const tag = c.querySelector('.staged-tag');
+          if (tag) tag.remove();
+        });
+        card.classList.remove('border', 'border-outline');
+        card.classList.add('border-2', 'border-primary');
+        const imgWrap = card.querySelector('div');
+        const tag = document.createElement('span');
+        tag.className = 'staged-tag font-label text-label-sm absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-primary text-on-primary';
+        tag.textContent = 'Staged Preview';
+        imgWrap.appendChild(tag);
+
+        selectedAvatar = card.dataset.name;
+        stageImg.src = card.dataset.img;
+        stagedBanner.textContent = `Staged Avatar: ${selectedAvatar} (Not on air yet)`;
+      });
+    });
+
+    // VRM Version Filter Chips
+    const filterBtns = document.querySelectorAll('.vrm-filter-btn');
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => {
+          b.className = 'vrm-filter-btn flex-1 rounded-full text-on-surface font-label text-label-sm hover:text-on-primary-container';
+        });
+        btn.className = 'vrm-filter-btn flex-1 rounded-full bg-primary text-on-primary font-label text-label-sm';
+        const f = btn.dataset.filter;
+        vrmCards.forEach(c => {
+          c.hidden = f !== 'all' && c.dataset.ver !== f;
+        });
+      });
+    });
+
+    // Apply to Live Stream / Reset
+    document.getElementById('apply-avatar-btn').addEventListener('click', () => {
+      stagedBanner.textContent = `Live Avatar: ${selectedAvatar} (On Air)`;
+    });
+    document.getElementById('reset-stage-btn').addEventListener('click', () => {
+      stagedBanner.textContent = `Staged Avatar: ${selectedAvatar} (Not on air yet)`;
+    });
+
+    // Turntable Play/Pause & Speed
+    const playBtn = document.getElementById('turntable-play');
+    const playIcon = document.getElementById('turntable-icon');
+    const speedBadge = document.getElementById('speed-badge');
+    const speeds = ['0.25x', '0.5x', '1.0x', '2.0x'];
+    let sIdx = 1;
+    playBtn.addEventListener('click', () => {
+      playIcon.textContent = playIcon.textContent.trim() === 'pause' ? 'play_arrow' : 'pause';
+    });
+    speedBadge.addEventListener('click', () => {
+      sIdx = (sIdx + 1) % speeds.length;
+      speedBadge.textContent = speeds[sIdx];
+    });
+
+    // Persp / Ortho & Vertical Zoom
+    const projLabel = document.getElementById('proj-label');
+    document.getElementById('proj-toggle').addEventListener('click', () => {
+      projLabel.textContent = projLabel.textContent === 'Persp' ? 'Ortho' : 'Persp';
+    });
+    let zoomPct = 60;
+    const zoomFill = document.getElementById('zoom-fill');
+    document.getElementById('zoom-plus').addEventListener('click', () => {
+      zoomPct = Math.min(90, zoomPct + 10);
+      zoomFill.style.height = zoomPct + '%';
+    });
+    document.getElementById('zoom-minus').addEventListener('click', () => {
+      zoomPct = Math.max(15, zoomPct - 10);
+      zoomFill.style.height = zoomPct + '%';
+    });
+  </script>
+
+
+</body></html>

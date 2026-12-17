@@ -26,6 +26,9 @@ pub fn mcp_tool_to_ipc(name: &str, args: &Value) -> Result<IpcCommand, IpcError>
             ));
         }
     };
+    if name == "recalibrate_tracking" {
+        return Ok(IpcCommand::MotionRecalibrate);
+    }
     if name == "camera_orbit" && !obj.contains_key("dist_delta_m") {
         obj.insert("dist_delta_m".to_owned(), Value::from(0.0));
     }

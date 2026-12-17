@@ -12,7 +12,7 @@ struct McpCase {
 fn assert_mcp_cases(cases: &[McpCase]) -> Result<(), IpcError> {
     let catalog = mcp_tool_catalog();
     assert_eq!(MCP_STATE_RESOURCE_URI, "vstrem://state");
-    assert_eq!(catalog.len(), 18);
+    assert_eq!(catalog.len(), 23);
     for case in cases {
         assert!(catalog.iter().any(|spec| spec.name == case.name));
         assert_eq!(mcp_tool_to_ipc(case.name, &case.args)?, case.expected);

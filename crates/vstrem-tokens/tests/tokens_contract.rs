@@ -77,10 +77,22 @@ fn embedded_palette_toml_loads_and_passes_wcag_aa() -> Result<(), TokenError> {
     validate_theme_wcag(&palettes.solarized_dark)?;
     validate_theme_wcag(&palettes.solarized_light)?;
 
-    assert!(palettes.solarized_dark.surface.l() < palettes.solarized_light.surface.l());
-    assert!(palettes.solarized_dark.on_surface.l() > palettes.solarized_light.on_surface.l());
+    let dark = palettes.solarized_dark;
+    let light = palettes.solarized_light;
+    assert!(dark.surface_dim.l() < dark.surface.l());
+    assert!(dark.surface.l() < dark.surface_container_lowest.l());
+    assert!(dark.surface_container_lowest.l() < dark.surface_container.l());
+    assert!(dark.surface_container.l() < dark.surface_container_high.l());
+    assert!(dark.surface_container_high.l() < dark.surface_container_highest.l());
+    assert!(dark.surface.l() < light.surface.l());
+    assert!(dark.on_surface.l() > light.on_surface.l());
+    assert_ne!(dark.surface_alpha_checker_a, dark.surface_alpha_checker_b);
+    assert_ne!(dark.gizmo_x.to_srgb8(), dark.gizmo_y.to_srgb8());
+    assert_ne!(dark.gizmo_y.to_srgb8(), dark.gizmo_z.to_srgb8());
+    assert_ne!(dark.primary.to_srgb8(), dark.secondary.to_srgb8());
+    assert_ne!(dark.secondary.to_srgb8(), dark.tertiary.to_srgb8());
 
-    let mut broken = palettes.solarized_dark;
+    let mut broken = dark;
     broken.on_surface = broken.surface;
     assert!(matches!(
         validate_theme_wcag(&broken),
@@ -90,18 +102,53 @@ fn embedded_palette_toml_loads_and_passes_wcag_aa() -> Result<(), TokenError> {
 }
 
 #[test]
-fn embedded_m3e_dimensions_toml_loads_with_valid_constraints() -> Result<(), TokenError> {
+fn embedded_m3e_dimensions_toml_loads_with_design_md_constraints() -> Result<(), TokenError> {
     let dims = M3eDimensions::embedded()?;
-    assert!((dims.density.desktop.min_target_dp - 48.0).abs() < f32::EPSILON);
-    assert!((dims.density.vr_comfort.min_target_dp - 64.0).abs() < f32::EPSILON);
-    assert!((dims.density.vr_comfort.pointer_hysteresis_dp - 8.0).abs() < f32::EPSILON);
-    assert!((dims.springs.spatial_fast.damping_ratio - 1.0).abs() < f32::EPSILON);
-    assert!((dims.springs.spatial_default.damping_ratio - 1.0).abs() < f32::EPSILON);
-    assert!((dims.springs.effects.damping_ratio - 1.0).abs() < f32::EPSILON);
+    assert!((dims.spacing.grid_unit - 8.0).abs() < f32::EPSILON);
+    assert!((dims.spacing.split_chip_gap - 3.0).abs() < f32::EPSILON);
+    assert!((dims.spacing.friend_tight - 8.0).abs() < f32::EPSILON);
+    assert!((dims.spacing.friend_group - 16.0).abs() < f32::EPSILON);
+    assert!((dims.spacing.section_gap - 24.0).abs() < f32::EPSILON);
+    assert!((dims.split_stage.vr_min_hit_target - 56.0).abs() < f32::EPSILON);
+    assert!((dims.split_stage.floating_toolbar_height - 64.0).abs() < f32::EPSILON);
+    assert!((dims.split_stage.nav_rail_width - 88.0).abs() < f32::EPSILON);
+    assert!((dims.split_stage.inspector_width_compact - 320.0).abs() < f32::EPSILON);
+    assert!((dims.split_stage.inspector_width_standard - 430.0).abs() < f32::EPSILON);
+    assert!((dims.radii.corner_none).abs() < f32::EPSILON);
+    assert!((dims.radii.corner_inner_split - 6.0).abs() < f32::EPSILON);
+    assert!((dims.radii.corner_pressed_morph - 14.0).abs() < f32::EPSILON);
+    assert!((dims.radii.corner_thumbnail - 18.0).abs() < f32::EPSILON);
+    assert!((dims.radii.corner_pip - 20.0).abs() < f32::EPSILON);
+    assert!((dims.radii.corner_card - 24.0).abs() < f32::EPSILON);
+    assert!((dims.radii.corner_pill - 9999.0).abs() < f32::EPSILON);
+    assert_eq!(dims.typography.font_family_primary, "Recursive");
+    assert!((dims.typography.ui_casual.mono).abs() < f32::EPSILON);
+    assert!((dims.typography.ui_casual.casl - 1.0).abs() < f32::EPSILON);
+    assert!((dims.typography.telemetry_mono.mono - 1.0).abs() < f32::EPSILON);
+    assert!((dims.typography.telemetry_mono.casl - 0.5).abs() < f32::EPSILON);
+    assert!((dims.typography.scale.headline_medium.size_px - 24.0).abs() < f32::EPSILON);
+    assert!((dims.typography.scale.mono_metric.size_px - 14.0).abs() < f32::EPSILON);
+    assert!((dims.springs.spatial_spring_fast.stiffness - 420.0).abs() < f32::EPSILON);
+    assert!((dims.springs.spatial_spring_fast.damping_ratio - 0.76).abs() < f32::EPSILON);
+    assert!(dims.springs.spatial_spring_fast.allow_overshoot);
+    assert!((dims.springs.spatial_spring_default.stiffness - 320.0).abs() < f32::EPSILON);
+    assert!((dims.springs.spatial_spring_default.damping_ratio - 0.80).abs() < f32::EPSILON);
+    assert!(dims.springs.spatial_spring_default.allow_overshoot);
+    assert!((dims.springs.effects_spring_critically_damped.stiffness - 500.0).abs() < f32::EPSILON);
+    assert!(
+        (dims.springs.effects_spring_critically_damped.damping_ratio - 1.0).abs() < f32::EPSILON
+    );
+    assert!(
+        !dims
+            .springs
+            .effects_spring_critically_damped
+            .allow_overshoot
+    );
+    assert!((dims.aspect_ratios.ultrawide_21_9.ratio() - (21.0 / 9.0)).abs() < 1e-5);
     assert!((dims.aspect_ratios.widescreen_16_9.ratio() - (16.0 / 9.0)).abs() < 1e-5);
-    assert!((dims.aspect_ratios.vertical_9_16.ratio() - (9.0 / 16.0)).abs() < 1e-5);
-    assert!((dims.aspect_ratios.square_1_1.ratio() - 1.0).abs() < 1e-5);
     assert!((dims.aspect_ratios.classic_4_3.ratio() - (4.0 / 3.0)).abs() < 1e-5);
+    assert!((dims.aspect_ratios.square_1_1.ratio() - 1.0).abs() < 1e-5);
+    assert!((dims.aspect_ratios.vertical_9_16.ratio() - (9.0 / 16.0)).abs() < 1e-5);
     Ok(())
 }
 

@@ -95,6 +95,23 @@ pub enum IpcCommand {
     },
     /// Recalibrate 6DoF avatar pose targets to neutral identity.
     MotionRecalibrate,
+    /// Select biological face-tracking profile (`lifelike`, `raw`, `cinematic`).
+    TrackingProfile {
+        /// Profile name (`lifelike`, `raw`, `cinematic`).
+        profile: String,
+    },
+    /// Enable or disable deterministic physiological micro-saccades.
+    TrackingSaccades {
+        /// Whether micro-saccades are active when eye gaze is untracked.
+        enabled: bool,
+    },
+    /// Configure palpebral fissure eyelid-follows-gaze coupling strength (`0..=1`).
+    TrackingEyelidCoupling {
+        /// Coupling strength in `[0.0, 1.0]`.
+        weight: f32,
+    },
+    /// Query live face-tracking protocol, avatar rig capability tier, and channel status.
+    TrackingStatus,
     /// Configure directional wind and gust turbulence.
     WindSet {
         /// Whether directional wind is enabled.

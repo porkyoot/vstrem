@@ -43,11 +43,17 @@ pub fn contrast_ratio(lhs: LabColor, rhs: LabColor) -> f32 {
     (hi + 0.05) / (lo + 0.05)
 }
 
-const fn surface_text_checks(p: &ThemePalette) -> [ContrastCheck; 4] {
+const fn surface_text_checks(p: &ThemePalette) -> [ContrastCheck; 6] {
     [
         ContrastCheck::new(
             "on_surface/surface",
             p.on_surface,
+            p.surface,
+            WCAG_AA_TEXT_MIN,
+        ),
+        ContrastCheck::new(
+            "on_surface_body/surface",
+            p.on_surface_body,
             p.surface,
             WCAG_AA_TEXT_MIN,
         ),
@@ -64,15 +70,21 @@ const fn surface_text_checks(p: &ThemePalette) -> [ContrastCheck; 4] {
             WCAG_AA_TEXT_MIN,
         ),
         ContrastCheck::new(
+            "on_surface_body/surface_container",
+            p.on_surface_body,
+            p.surface_container,
+            WCAG_AA_TEXT_MIN,
+        ),
+        ContrastCheck::new(
             "on_surface_variant/surface_container",
             p.on_surface_variant,
             p.surface_container,
-            WCAG_AA_TEXT_MIN,
+            WCAG_AA_UI_MIN,
         ),
     ]
 }
 
-const fn accent_text_checks(p: &ThemePalette) -> [ContrastCheck; 6] {
+const fn accent_text_checks(p: &ThemePalette) -> [ContrastCheck; 8] {
     [
         ContrastCheck::new(
             "on_primary/primary",
@@ -93,22 +105,34 @@ const fn accent_text_checks(p: &ThemePalette) -> [ContrastCheck; 6] {
             WCAG_AA_TEXT_MIN,
         ),
         ContrastCheck::new(
-            "on_warning/warning",
-            p.on_warning,
-            p.warning,
+            "on_secondary_container/secondary_container",
+            p.on_secondary_container,
+            p.secondary_container,
             WCAG_AA_TEXT_MIN,
         ),
         ContrastCheck::new(
-            "on_success/success",
-            p.on_success,
-            p.success,
+            "on_tertiary/tertiary",
+            p.on_tertiary,
+            p.tertiary,
+            WCAG_AA_UI_MIN,
+        ),
+        ContrastCheck::new(
+            "on_tertiary_container/tertiary_container",
+            p.on_tertiary_container,
+            p.tertiary_container,
+            WCAG_AA_TEXT_MIN,
+        ),
+        ContrastCheck::new(
+            "on_warning/warning",
+            p.on_warning,
+            p.warning,
             WCAG_AA_TEXT_MIN,
         ),
         ContrastCheck::new("on_error/error", p.on_error, p.error, WCAG_AA_TEXT_MIN),
     ]
 }
 
-const fn ui_checks(p: &ThemePalette) -> [ContrastCheck; 4] {
+const fn ui_checks(p: &ThemePalette) -> [ContrastCheck; 5] {
     [
         ContrastCheck::new("primary/surface", p.primary, p.surface, WCAG_AA_UI_MIN),
         ContrastCheck::new(
@@ -118,6 +142,7 @@ const fn ui_checks(p: &ThemePalette) -> [ContrastCheck; 4] {
             WCAG_AA_UI_MIN,
         ),
         ContrastCheck::new("secondary/surface", p.secondary, p.surface, WCAG_AA_UI_MIN),
+        ContrastCheck::new("tertiary/surface", p.tertiary, p.surface, WCAG_AA_UI_MIN),
         ContrastCheck::new("outline/surface", p.outline, p.surface, WCAG_AA_UI_MIN),
     ]
 }

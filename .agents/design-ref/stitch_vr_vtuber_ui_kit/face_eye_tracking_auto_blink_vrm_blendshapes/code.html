@@ -1,0 +1,597 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Face — Eye Tracking, Auto-Blink &amp; VRM Blendshapes</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    .stage-checkerboard {
+      background-color: #002b36;
+      background-image:
+        linear-gradient(45deg, #04313d 25%, transparent 25%),
+        linear-gradient(-45deg, #04313d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #04313d 75%),
+        linear-gradient(-45deg, transparent 75%, #04313d 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1600px] mx-auto p-gutter-md flex gap-gutter-md items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. FAR-LEFT M3 NAVIGATION RAIL (88px wide, Base02 #073642 rounded rail) -->
+    <nav aria-label="Primary Studio Navigation" class="w-[88px] shrink-0 bg-surface-container border border-outline rounded-card py-gutter-md px-gutter-sm flex flex-col items-center justify-between gap-gutter-md">
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button id="vcam-toggle" type="button" aria-pressed="true" aria-label="Virtual Camera Active" class="w-[64px] h-[56px] rounded-full bg-secondary text-on-secondary flex flex-col items-center justify-center gap-0.5 hover:brightness-110 active:rounded-squircle transition-colors duration-state-change">
+          <span class="material-symbols-rounded icon-filled text-2xl">videocam</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">VCam</span>
+        </button>
+
+        <button id="rail-drawer-toggle" type="button" aria-expanded="true" aria-label="Toggle Eye Inspector Drawer" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+          <span class="material-symbols-rounded text-2xl">dock_to_left</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button type="button" data-dest="Live" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">live_tv</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live</span>
+        </button>
+
+        <button type="button" data-dest="Avatar" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">accessibility_new</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avatar</span>
+        </button>
+
+        <button type="button" data-dest="Face" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-rounded icon-filled text-2xl">face</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Face</span>
+        </button>
+
+        <button type="button" data-dest="Ambiance" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">wb_sunny</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ambiance</span>
+        </button>
+
+        <button type="button" data-dest="Props &amp; FX" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">auto_awesome</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Props &amp; FX</span>
+        </button>
+
+        <button type="button" data-dest="System" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">terminal</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">System</span>
+        </button>
+      </div>
+
+      <button id="theme-toggle" type="button" aria-label="Toggle Solarized Light or Dark Theme" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+        <span class="material-symbols-rounded text-2xl">dark_mode</span>
+      </button>
+    </nav>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <div class="flex-1 flex flex-col gap-gutter-md min-w-0">
+
+      <!-- TOP 3-TAB CONNECTED BUTTON GROUP ([2. Eyes & Blink Blendshapes] ACTIVE in Primary Cyan) -->
+      <header class="flex items-center justify-center">
+        <div role="tablist" aria-label="Face Tracking Sections" class="inline-flex items-stretch gap-gutter-xs">
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-l-group rounded-r-inner bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">videocam</span>
+            <span>1. Camera &amp; Triggers</span>
+          </button>
+          <button type="button" role="tab" aria-selected="true" class="min-h-[56px] px-gutter-xl rounded-inner bg-primary text-on-primary font-label text-label-lg inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-rounded icon-filled text-xl">visibility</span>
+            <span>2. Eyes &amp; Blink Blendshapes</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-l-inner rounded-r-group bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">timeline</span>
+            <span>3. Dynamic Transitions</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN SPLIT: LEFT INSPECTOR (430px) + RIGHT 3D PORTRAIT STAGE -->
+      <div class="flex-1 flex gap-gutter-md items-stretch min-h-0">
+
+        <!-- 2. LEFT INSPECTOR PANE — GAZE, AUTO-BLINK & BLENDSHAPE MAPPING (430px wide) -->
+        <aside id="eye-inspector" aria-label="Gaze, Auto-Blink and Blendshape Mapping" class="w-[430px] shrink-0 bg-surface-container border border-outline rounded-card p-3 flex flex-col justify-between gap-2">
+
+          <!-- Section A: Eye Gaze Tracking (#0d404e card) -->
+          <section aria-labelledby="gaze-title" class="bg-surface-container-high border border-outline-variant rounded-media p-3 flex flex-col gap-2">
+            <h1 id="gaze-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              Eye Gaze Tracking
+            </h1>
+
+            <!-- Segmented Chip Mode Selector -->
+            <div role="radiogroup" aria-label="Eye Gaze Mode" class="grid grid-cols-3 gap-1">
+              <button type="button" role="radio" aria-checked="true" data-gaze="camera" class="gaze-mode-btn min-h-[44px] px-2 rounded-l-full rounded-r-inner bg-primary text-on-primary font-label text-label-sm leading-tight text-center inline-flex items-center justify-center transition-colors duration-state-change">
+                Camera Gaze
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-gaze="cursor" class="gaze-mode-btn min-h-[44px] px-2 rounded-inner bg-surface border border-outline text-on-surface font-label text-label-sm leading-tight text-center inline-flex items-center justify-center hover:border-primary transition-colors duration-state-change">
+                Look At Cursor
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-gaze="saccades" class="gaze-mode-btn min-h-[44px] px-2 rounded-l-inner rounded-r-full bg-surface border border-outline text-on-surface font-label text-label-sm leading-tight text-center inline-flex items-center justify-center hover:border-primary transition-colors duration-state-change">
+                Auto Micro-Saccades
+              </button>
+            </div>
+
+            <!-- Pupil Range & Clamp Slider -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Pupil Range &amp; Clamp</span>
+                <span id="pupil-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">0.80</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-prop="pupil" data-delta="-0.05" aria-label="Decrease Pupil Range" class="eye-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-7 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="pupil-fill" class="h-5 rounded-full bg-primary" style="width: 80%;"></div>
+                  <div class="w-1.5 h-8 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                </div>
+                <button type="button" data-prop="pupil" data-delta="0.05" aria-label="Increase Pupil Range" class="eye-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Eyelid Follow Gaze Pitch Switch (ON) -->
+            <div class="bg-surface border border-outline rounded-squircle px-3 py-1.5 flex items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Eyelid Follow Gaze Pitch</span>
+              <button id="eyelid-follow-switch" type="button" role="switch" aria-checked="true" aria-label="Eyelid Follow Gaze Pitch" class="w-[64px] h-9 shrink-0 rounded-full bg-primary-container border border-primary p-1 flex items-center justify-end transition-colors duration-state-change">
+                <span class="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded icon-filled text-base">check</span>
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Section B: Automatic & Assisted Blinking (#0d404e card) -->
+          <section aria-labelledby="blink-title" class="bg-surface-container-high border border-outline-variant rounded-media p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="blink-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+                Automatic Natural Blink
+              </h2>
+              <button id="autoblink-switch" type="button" role="switch" aria-checked="true" aria-label="Automatic Natural Blink" class="w-[64px] h-9 shrink-0 rounded-full bg-secondary p-1 flex items-center justify-end transition-colors duration-state-change">
+                <span class="w-7 h-7 rounded-full bg-on-secondary text-secondary inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded icon-filled text-base">check</span>
+                </span>
+              </button>
+            </div>
+
+            <!-- Segmented Mode Pill: Override Camera | Assist Idle -->
+            <div role="radiogroup" aria-label="Auto-Blink Mode" class="grid grid-cols-2 gap-1">
+              <button type="button" role="radio" aria-checked="true" data-blinkmode="override" class="blink-mode-btn min-h-[40px] px-3 rounded-l-full rounded-r-inner bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center justify-center transition-colors duration-state-change">
+                Override Camera
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-blinkmode="assist" class="blink-mode-btn min-h-[40px] px-3 rounded-l-inner rounded-r-full bg-surface border border-outline text-on-surface font-label text-label-sm inline-flex items-center justify-center hover:border-secondary transition-colors duration-state-change">
+                Assist Idle
+              </button>
+            </div>
+
+            <!-- Blink Interval Slider (3.8 s ± random jitter) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Blink Interval</span>
+                <span id="interval-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container tabular-nums">3.8 s ± 1.2 s</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-prop="interval" data-delta="-0.2" aria-label="Decrease Blink Interval" class="eye-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-7 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="interval-fill" class="h-5 rounded-full bg-secondary" style="width: 48%;"></div>
+                  <div class="w-1.5 h-8 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                </div>
+                <button type="button" data-prop="interval" data-delta="0.2" aria-label="Increase Blink Interval" class="eye-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Closing / Opening Speed Slider (110 ms) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Closing / Opening Speed</span>
+                <span id="speed-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container tabular-nums">110 ms</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-prop="speed" data-delta="-10" aria-label="Decrease Blink Speed" class="eye-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-7 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="speed-fill" class="h-5 rounded-full bg-secondary" style="width: 37%;"></div>
+                  <div class="w-1.5 h-8 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                </div>
+                <button type="button" data-prop="speed" data-delta="10" aria-label="Increase Blink Speed" class="eye-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Compact M3 Switch: Synchronize Left & Right Wink Lock (OFF) -->
+            <div class="bg-surface border border-outline rounded-squircle px-3 py-1.5 flex items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Synchronize Left &amp; Right Wink Lock</span>
+              <button id="wink-sync-switch" type="button" role="switch" aria-checked="false" aria-label="Synchronize Left and Right Wink Lock" class="w-[64px] h-9 shrink-0 rounded-full bg-surface-container border-2 border-outline p-1 flex items-center justify-start transition-colors duration-state-change">
+                <span class="w-6 h-6 rounded-full bg-on-surface-variant text-surface inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded icon-filled text-sm hidden">check</span>
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Section C: VRM Blendshape Mapping & Clamping -->
+          <section aria-labelledby="blend-title" class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <h2 id="blend-title" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface sr-only">VRM Blendshape Mapping</h2>
+              <div role="tablist" aria-label="Blendshape Categories" class="grid grid-cols-3 gap-1 w-full">
+                <button type="button" role="tab" aria-selected="true" class="min-h-10 px-2 rounded-full bg-primary text-on-primary font-label text-label-sm">
+                  Blink &amp; Eyes
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="min-h-10 px-2 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+                  Mouth Vowels
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="min-h-10 px-2 rounded-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-primary">
+                  Expressions
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-surface-container-high border border-outline-variant rounded-media p-2.5 flex flex-col gap-2">
+              <!-- VRM::BlinkLeft -->
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-blink="left" class="w-11 h-11 shrink-0 rounded-squircle bg-surface border border-primary text-primary mono-font font-mono text-title-md inline-flex items-center justify-center hover:bg-primary-container" title="Snap close threshold">
+                  ≥
+                </button>
+                <div class="flex-1 flex flex-col gap-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1">
+                    <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface">VRM::BlinkLeft</span>
+                    <div class="flex items-center gap-1">
+                      <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-primary-container tabular-nums">0.08</span>
+                      <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-1.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container tabular-nums">0.75</span>
+                    </div>
+                  </div>
+                  <div class="relative h-5 rounded-full bg-surface border border-outline overflow-hidden flex items-center">
+                    <div class="absolute top-0 bottom-0 right-0 bg-tertiary/20" style="left: 75%;"></div>
+                    <div class="h-3.5 mx-0.5 rounded-full bg-primary/40" style="width: 12%;"></div>
+                    <div class="absolute top-0.5 bottom-0.5 w-2 -ml-1 rounded-full bg-tertiary" style="left: 75%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- VRM::BlinkRight -->
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-blink="right" class="w-11 h-11 shrink-0 rounded-squircle bg-surface border border-primary text-primary mono-font font-mono text-title-md inline-flex items-center justify-center hover:bg-primary-container" title="Snap close threshold">
+                  ≥
+                </button>
+                <div class="flex-1 flex flex-col gap-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1">
+                    <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface">VRM::BlinkRight</span>
+                    <div class="flex items-center gap-1">
+                      <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-primary-container tabular-nums">0.09</span>
+                      <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-1.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container tabular-nums">0.75</span>
+                    </div>
+                  </div>
+                  <div class="relative h-5 rounded-full bg-surface border border-outline overflow-hidden flex items-center">
+                    <div class="absolute top-0 bottom-0 right-0 bg-tertiary/20" style="left: 75%;"></div>
+                    <div class="h-3.5 mx-0.5 rounded-full bg-primary/40" style="width: 14%;"></div>
+                    <div class="absolute top-0.5 bottom-0.5 w-2 -ml-1 rounded-full bg-tertiary" style="left: 75%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- VRM::LookUp / LookDown -->
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm text-on-surface">VRM::LookUp / LookDown</span>
+                  <span id="look-gain-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">Gain 1.20x</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-prop="lookgain" data-delta="-0.05" aria-label="Decrease Look Gain" class="eye-step w-9 h-9 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                    <span class="material-symbols-rounded text-base">remove</span>
+                  </button>
+                  <div class="relative flex-1 h-5 rounded-full bg-surface border border-outline flex items-center px-1">
+                    <div id="lookgain-fill" class="h-3.5 rounded-full bg-primary" style="width: 60%;"></div>
+                    <div class="w-1.5 h-6 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                  </div>
+                  <button type="button" data-prop="lookgain" data-delta="0.05" aria-label="Increase Look Gain" class="eye-step w-9 h-9 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                    <span class="material-symbols-rounded text-base">add</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </aside>
+
+        <!-- 3. RIGHT FULL-SCREEN STAGED 3D AVATAR PREVIEW (Alpha Checkerboard #002b36 / #04313d) -->
+        <main class="relative flex-1 stage-checkerboard border border-outline rounded-card overflow-hidden flex items-center justify-center p-gutter-xl">
+
+          <!-- Top-Left Staged Preview Pill -->
+          <div class="absolute top-gutter-md left-gutter-md bg-surface-container border border-outline rounded-full px-gutter-md min-h-[48px] flex items-center gap-gutter-sm z-20">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary shrink-0"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Staged Close-Up Eye Preview</span>
+            <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">Drag Gaze Reticle</span>
+          </div>
+
+          <!-- Centerpiece: Close-Up 3D Portrait Preview + Interactive Cyan 3D Gaze Target Reticle -->
+          <div id="gaze-stage" class="relative w-full max-w-[660px] aspect-[4/3] rounded-card border border-outline overflow-hidden bg-surface cursor-crosshair">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSRKgOVM4IawWtjC7unz6QeiyGCeG9aGsIF6w043g2Hp3QI-pZzR1fayixuMhuHgc-xXkJEJECX1LEowQ92zmhbAOq0FZcqnRaggul6dM35y1eWn1yuHUxFLMHNeIGwa_pJG3XSgIgRM_5CJWAVg8JT9TK0KGqli_XYCu02Fdy-E1xVhr4CULu8sbZlgHBJcxmtp5aoCwpWY8EJ3pILI32UT7ExSItrPGOiUSoPmln9BCde0TE5S8iqqw" alt="Close-up 3D VRM Avatar Portrait for Eye &amp; Blink Testing" class="w-full h-full object-cover opacity-90 select-none pointer-events-none">
+
+            <!-- Eye Convergence Vectors + Floating Primary Cyan (#2aa198) 3D Gaze Target Reticle -->
+            <svg id="gaze-svg" viewBox="0 0 660 495" class="absolute inset-0 w-full h-full pointer-events-none" aria-label="3D Gaze Target Reticle and Eye Convergence Vectors">
+              <!-- Subtle Eyelid Pitch Guides (Tertiary Magenta) -->
+              <path d="M 218 205 Q 252 186, 286 205" fill="none" stroke="#d33682" stroke-width="2" stroke-dasharray="5 4"></path>
+              <path d="M 374 205 Q 408 186, 442 205" fill="none" stroke="#d33682" stroke-width="2" stroke-dasharray="5 4"></path>
+
+              <!-- Convergence Rays from Left & Right Pupils to Reticle -->
+              <line id="ray-left" x1="252" y1="218" x2="368" y2="232" stroke="#2aa198" stroke-width="1.75" stroke-dasharray="6 4" stroke-opacity="0.85"></line>
+              <line id="ray-right" x1="408" y1="218" x2="368" y2="232" stroke="#2aa198" stroke-width="1.75" stroke-dasharray="6 4" stroke-opacity="0.85"></line>
+              <circle cx="252" cy="218" r="5" fill="#859900"></circle>
+              <circle cx="408" cy="218" r="5" fill="#859900"></circle>
+
+              <!-- Floating 3D Gaze Target Reticle -->
+              <g id="gaze-reticle" transform="translate(368, 232)">
+                <circle cx="0" cy="0" r="26" fill="#2aa198" fill-opacity="0.12" stroke="#2aa198" stroke-width="2"></circle>
+                <circle cx="0" cy="0" r="14" fill="none" stroke="#2aa198" stroke-width="1.5" stroke-dasharray="4 3"></circle>
+                <line x1="-34" y1="0" x2="-18" y2="0" stroke="#2aa198" stroke-width="2" stroke-linecap="round"></line>
+                <line x1="18" y1="0" x2="34" y2="0" stroke="#2aa198" stroke-width="2" stroke-linecap="round"></line>
+                <line x1="0" y1="-34" x2="0" y2="-18" stroke="#2aa198" stroke-width="2" stroke-linecap="round"></line>
+                <line x1="0" y1="18" x2="0" y2="34" stroke="#2aa198" stroke-width="2" stroke-linecap="round"></line>
+                <circle cx="0" cy="0" r="4" fill="#2aa198"></circle>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Right-Edge Upper-Middle HUD: Vertical Camera Floating Toolbar -->
+          <aside aria-label="Camera Navigation HUD" class="absolute right-gutter-md top-gutter-md bg-surface-container border border-outline rounded-full p-2 flex flex-col items-center gap-gutter-sm z-20">
+            <button id="proj-toggle" type="button" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface flex flex-col items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-xl">view_in_ar</span>
+              <span id="proj-label" data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Persp</span>
+            </button>
+
+            <svg viewBox="0 0 64 64" class="w-14 h-14 cursor-pointer" aria-label="Camera Orbit Sphere">
+              <circle cx="32" cy="32" r="26" fill="#002b36" stroke="#586e75" stroke-width="1.5"></circle>
+              <ellipse cx="32" cy="32" rx="26" ry="9" fill="none" stroke="#2aa198" stroke-width="1.5"></ellipse>
+              <ellipse cx="32" cy="32" rx="9" ry="26" fill="none" stroke="#859900" stroke-width="1.5"></ellipse>
+              <circle cx="42" cy="24" r="5" fill="#2aa198"></circle>
+            </svg>
+
+            <button id="zoom-plus" type="button" aria-label="Zoom In" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">add</span>
+            </button>
+            <div class="relative w-[24px] h-[96px] rounded-full bg-surface border border-outline flex flex-col justify-end items-center py-1">
+              <div class="w-8 h-2 my-1 rounded-full bg-on-surface ring-2 ring-surface-container"></div>
+              <div id="zoom-fill" class="w-[16px] rounded-full bg-primary" style="height: 72%;"></div>
+            </div>
+            <button id="zoom-minus" type="button" aria-label="Zoom Out" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">remove</span>
+            </button>
+          </aside>
+
+          <!-- Bottom Bar: Staging Floating Bar + Live Stream PiP Monitor -->
+          <div class="absolute bottom-gutter-md left-gutter-md right-gutter-md flex items-end justify-between gap-gutter-sm z-20 pointer-events-none">
+            <div class="pointer-events-auto bg-surface-container border border-outline rounded-full pl-gutter-md pr-1.5 py-1.5 flex items-center gap-gutter-sm min-h-[64px]">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-3 h-3 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+                <span id="eye-staged-banner" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">
+                  Staged Eye &amp; Blink Settings Modified
+                </span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="eye-discard-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm hover:border-error hover:text-error active:rounded-squircle">
+                  Discard
+                </button>
+                <button id="eye-apply-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center gap-1 hover:brightness-110 active:rounded-squircle">
+                  <span class="material-symbols-rounded icon-filled text-lg">check_circle</span>
+                  <span>Apply to Live Stream</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bottom-Right Corner HUD: Live Stream Picture-in-Picture (PiP) Monitor -->
+            <aside aria-label="Live Stream Picture-in-Picture Monitor" class="pointer-events-auto shrink-0 w-[264px] h-[156px] rounded-media bg-surface-container border-2 border-outline p-2 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-on-tertiary"></span>
+                  LIVE STREAM
+                </span>
+                <div class="flex items-center gap-1">
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">60 FPS</span>
+                  <button type="button" aria-label="Pin Live PiP" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center hover:text-primary">
+                    <span class="material-symbols-rounded text-base">open_in_full</span>
+                  </button>
+                </div>
+              </div>
+              <div class="flex-1 rounded-squircle overflow-hidden border border-outline-variant bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="Active On-Air VRM Avatar Feed" class="w-full h-full object-cover">
+              </div>
+            </aside>
+          </div>
+
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Sliders state
+    const eyeState = {
+      pupil: { v: 0.80, min: 0.20, max: 1.00 },
+      interval: { v: 3.8, min: 1.0, max: 8.0 },
+      speed: { v: 110, min: 40, max: 300 },
+      lookgain: { v: 1.20, min: 0.50, max: 2.00 }
+    };
+    document.querySelectorAll('.eye-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.prop;
+        const d = parseFloat(btn.dataset.delta);
+        const s = eyeState[p];
+        s.v = Math.max(s.min, Math.min(s.max, Number((s.v + d).toFixed(2))));
+        const pct = Math.round(((s.v - s.min) / (s.max - s.min)) * 100);
+        if (p === 'pupil') {
+          document.getElementById('pupil-val').textContent = s.v.toFixed(2);
+          document.getElementById('pupil-fill').style.width = `${pct}%`;
+        } else if (p === 'interval') {
+          document.getElementById('interval-val').textContent = `${s.v.toFixed(1)} s ± 1.2 s`;
+          document.getElementById('interval-fill').style.width = `${pct}%`;
+        } else if (p === 'speed') {
+          document.getElementById('speed-val').textContent = `${Math.round(s.v)} ms`;
+          document.getElementById('speed-fill').style.width = `${pct}%`;
+        } else if (p === 'lookgain') {
+          document.getElementById('look-gain-val').textContent = `Gain ${s.v.toFixed(2)}x`;
+          document.getElementById('lookgain-fill').style.width = `${pct}%`;
+        }
+      });
+    });
+
+    // Interactive Gaze Target Reticle on Portrait Stage
+    const gazeStage = document.getElementById('gaze-stage');
+    const reticle = document.getElementById('gaze-reticle');
+    const rayL = document.getElementById('ray-left');
+    const rayR = document.getElementById('ray-right');
+    gazeStage.addEventListener('click', (e) => {
+      const rect = gazeStage.getBoundingClientRect();
+      const x = Math.round(((e.clientX - rect.left) / rect.width) * 660);
+      const y = Math.round(((e.clientY - rect.top) / rect.height) * 495);
+      reticle.setAttribute('transform', `translate(${x}, ${y})`);
+      rayL.setAttribute('x2', x);
+      rayL.setAttribute('y2', y);
+      rayR.setAttribute('x2', x);
+      rayR.setAttribute('y2', y);
+    });
+
+    // Staging Bar Actions
+    const eyeBanner = document.getElementById('eye-staged-banner');
+    document.getElementById('eye-apply-btn').addEventListener('click', () => {
+      eyeBanner.textContent = 'Eye & Blink Settings Live On Air';
+    });
+    document.getElementById('eye-discard-btn').addEventListener('click', () => {
+      eyeBanner.textContent = 'Staged Eye & Blink Discarded';
+    });
+  </script>
+
+
+</body></html>

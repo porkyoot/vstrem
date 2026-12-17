@@ -1,30 +1,20 @@
-//! M3E density, spacing, radii, and Split-Stage dimensional tokens.
+//! M3E density and root dimensional SSOT loader (`tokens/m3e.dimensions.toml`).
 
 use serde::{Deserialize, Serialize};
 
 use super::error::TokenError;
 use super::motion_framing::{AspectRatioTokens, SpringTokens};
+use super::scales::{
+    RadiiScale, SpacingScale, SplitStageProportions, validate_non_negative, validate_positive,
+};
+use super::typography::TypographyTokens;
 
 const EMBEDDED_DIMENSIONS_TOML: &str = include_str!("../../../tokens/m3e.dimensions.toml");
-
-fn validate_non_negative(value: f32, field: &'static str) -> Result<(), TokenError> {
-    if !value.is_finite() || value < 0.0 {
-        return Err(TokenError::InvalidDimension(field));
-    }
-    Ok(())
-}
-
-fn validate_positive(value: f32, field: &'static str) -> Result<(), TokenError> {
-    if !value.is_finite() || value <= 0.0 {
-        return Err(TokenError::InvalidDimension(field));
-    }
-    Ok(())
-}
 
 /// Interactive hit-target and pointer-stabilizer density metrics.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct DensityTokens {
-    /// Minimum interactive hit-target size in `dp` (`48dp` desktop, `64dp` VR).
+    /// Minimum interactive hit-target size in `dp` (`56dp` VR-safe minimum).
     pub min_target_dp: f32,
     /// Default control height in `dp`.
     pub control_height_dp: f32,
@@ -46,65 +36,26 @@ impl DensityTokens {
 /// Desktop and VR Comfort density presets.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct DensityScale {
-    /// Desktop ergonomics (`48dp` minimum target).
+    /// Desktop ergonomics.
     pub desktop: DensityTokens,
-    /// VR Comfort ergonomics (`64dp` minimum target + `8dp` pointer hysteresis).
+    /// VR Comfort ergonomics (`8dp` pointer hysteresis).
     pub vr_comfort: DensityTokens,
 }
 
-/// M3E spacing scale in `dp`.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct SpacingScale {
-    /// Extra-small spacing (`4dp`).
-    pub xs: f32,
-    /// Small spacing (`8dp`).
-    pub sm: f32,
-    /// Medium spacing (`12dp`).
-    pub md: f32,
-    /// Large spacing (`16dp`).
-    pub lg: f32,
-    /// Extra-large spacing (`24dp`).
-    pub xl: f32,
-    /// Double extra-large spacing (`32dp`).
-    pub xxl: f32,
-}
-
-/// M3E corner radii for shape morphing (`squircle` -> `pill`).
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct RadiiScale {
-    /// Small corner radius (`8dp`).
-    pub sm: f32,
-    /// Resting interactive squircle radius (`16dp`).
-    pub squircle: f32,
-    /// Inner card / floating dock radius (`24dp`).
-    pub card: f32,
-    /// Active full pill radius (`9999dp`).
-    pub pill: f32,
-}
-
-/// 3-column Split-Stage structural proportions in `dp`.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct SplitStageProportions {
-    /// Left M3E Navigation Rail width (`96dp`).
-    pub nav_rail_dp: f32,
-    /// Middle-left Contextual Inspector Drawer width (`440dp`).
-    pub inspector_dp: f32,
-    /// Minimum width reserved for the permanent 3D Preview Stage (`640dp`).
-    pub stage_min_dp: f32,
-}
-
-/// Complete M3E dimensional, spring, and aspect-ratio Single Source of Truth.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// Complete M3E dimensional, typography, spring, and aspect-ratio Single Source of Truth.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct M3eDimensions {
     /// Desktop and VR density tokens.
     pub density: DensityScale,
-    /// Spacing scale tokens.
+    /// `8px`-grid spacing scale tokens.
     pub spacing: SpacingScale,
-    /// Corner radius tokens.
+    /// Expressive corner radius tokens.
     pub radii: RadiiScale,
-    /// 3-column Split-Stage proportions.
+    /// Shell & Split-Stage proportions.
     pub split_stage: SplitStageProportions,
-    /// Critically damped M3E motion springs.
+    /// Single-font variable `Recursive` typography tokens.
+    pub typography: TypographyTokens,
+    /// Expressive M3E motion springs.
     pub springs: SpringTokens,
     /// Camera framing aspect ratios.
     pub aspect_ratios: AspectRatioTokens,
@@ -136,13 +87,12 @@ impl M3eDimensions {
     fn validate(&self) -> Result<(), TokenError> {
         self.density.desktop.validate()?;
         self.density.vr_comfort.validate()?;
-        self.springs.spatial_fast.validate()?;
-        self.springs.spatial_default.validate()?;
-        self.springs.effects.validate()?;
-        self.aspect_ratios.widescreen_16_9.validate()?;
-        self.aspect_ratios.vertical_9_16.validate()?;
-        self.aspect_ratios.square_1_1.validate()?;
-        self.aspect_ratios.classic_4_3.validate()
+        self.spacing.validate()?;
+        self.radii.validate()?;
+        self.split_stage.validate()?;
+        self.typography.validate()?;
+        self.springs.validate()?;
+        self.aspect_ratios.validate()
     }
 }
 
@@ -156,7 +106,7 @@ mod tests {
         let bad_target = DensityTokens {
             min_target_dp: 0.0,
             control_height_dp: 56.0,
-            gap_dp: 12.0,
+            gap_dp: 8.0,
             pointer_hysteresis_dp: 0.0,
         };
         assert_eq!(
@@ -165,9 +115,9 @@ mod tests {
         );
 
         let neg_hyst = DensityTokens {
-            min_target_dp: 48.0,
+            min_target_dp: 56.0,
             control_height_dp: 56.0,
-            gap_dp: 12.0,
+            gap_dp: 8.0,
             pointer_hysteresis_dp: -0.5,
         };
         assert_eq!(
@@ -180,7 +130,7 @@ mod tests {
             Err(TokenError::InvalidToml(_))
         ));
 
-        let invalid_spring = super::EMBEDDED_DIMENSIONS_TOML.replace("1400.0", "0.0");
+        let invalid_spring = super::EMBEDDED_DIMENSIONS_TOML.replace("420.0", "0.0");
         assert_eq!(
             M3eDimensions::from_toml(&invalid_spring),
             Err(TokenError::InvalidDimension("stiffness"))

@@ -213,6 +213,6 @@ fn formats_responses_maps_keys_and_builds_mcp_tools() -> Result<(), String> {
     assert_eq!(map_key_code(KeyCode::Char('x')), None);
 
     let tools = VstremMcpServer::build_tools();
-    assert_eq!(tools.len(), 18);
+    assert_eq!(tools.len(), 23);
     Ok(())
 }

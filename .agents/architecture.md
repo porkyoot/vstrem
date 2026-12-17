@@ -5,17 +5,21 @@
 `vstrem` is a deterministic, ultra-lightweight 3D VRM VTuber engine for Linux/Wayland. Its engineering strategy follows **Core-First, GUI-Second** delivery:
 
 1. **Stage 1 — Complete Headless Core & Runtime First**: Deliver 100% of the pure Haskell-style simulation core (`vstrem-tokens`, `vstrem-domain`, `vstrem-core`), full control & observability planes (`vstrem-ipc`, `vstremctl` CLI/MCP, `ratatui`/`tui-logger` Solarized TUI), real VRM loading, OSC/gamepad/screen-color adapters, `wgpu` rendering to a transparent PipeWire `DMA-BUF` stream, and a minimal raw `--preview-window` output for visual verification — before building any complex GUI menus.
-2. **Stage 2 — 4-Plane Split-Stage & VR MVP GUI**: Layer a strict 4-plane graphical studio (`Fond` Fluent i18n / `Mise en page` `taffy` + `accesskit` / `Forme` `vstrem-tokens` + `vstrem-ui-theme` / `Peintre` `egui-wgpu`) offering **5 consolidated MVP views** ergonomic on both Desktop (`48dp`) and VR (`64dp` + pointer stabilizer).
-3. **Stage 3 — Post-MVP Studio Extensions**: Add advanced graphical editors (Props/FX alert catalogs, shader tuning, 3D bone adjustment, facial mesh tracking, expression editor) on top of the already-proven core and MVP shell.
+2. **Stage 2 — 4-Plane Solarized M3 Expressive GUI & Safe-Stream Staging**: Layer a strict 4-plane graphical studio (`Fond` Fluent i18n / `Mise en page` `taffy` + `accesskit` / `Forme` `vstrem-tokens` + `vstrem-ui-theme` / `Peintre` `wgpu` SDF) governed by [`DESIGN.md`](./design-ref/design_system_specification_design_md.md) and [`SITE.md`](./design-ref/application_architecture_rust_map_site_md.md), offering **6 primary destinations / 14 logical views** with **Safe-Stream Staging** (`BroadcastStore<Config>` + Live PiP Monitor) and **Kitty-compatible TUI parity**, ergonomic on both Desktop and VR (`56px` min hit target + `64px` floating toolbars).
+3. **Stage 3 — Post-MVP Studio Extensions**: Advanced authoring plugins, OpenXR multi-overlay ergonomics, and extended community ecosystems on top of the proven core and 4-plane studio.
 
-Across all stages, two orthogonal architectural laws remain invariant:
+Across all stages, three orthogonal architectural laws remain invariant:
 
-- **Functional Core, Imperative Shell**: All simulation, UI topology, theming, and protocol codecs are 100% pure, deterministic, synchronous Rust crates with zero I/O, zero `async`, and zero system clock access. All OS, GPU, Wayland, PipeWire, OSC UDP, gamepad, and filesystem interactions live exclusively in outer adapter/binary crates.
+- **Functional Core, Imperative Shell**: All simulation, Safe-Stream Staging (`BroadcastStore<Config>`), UI topology, theming, and protocol codecs are 100% pure, deterministic, synchronous Rust crates with zero I/O, zero `async`, and zero system clock access. All OS, GPU, Wayland, PipeWire, OSC UDP, gamepad, and filesystem interactions live exclusively in outer adapter/binary crates.
 - **Strict 4-Plane Separation** (see [`.agents/skills/vstrem-4planes/SKILL.md`](./skills/vstrem-4planes/SKILL.md)):
   - **Fond** (`locales/*.ftl`): Fluent i18n dictionaries (`fr-FR.ftl`, `en-US.ftl`). Zero human prose in `.rs`; Rust references `I18nKey` only.
-  - **Mise en page** (`vstrem-ui-layout`): Spatial topology (`taffy` 3-column Split-Stage + M3E left vertical `NavRail` with 5 MVP views, Desktop `48dp` / VR `64dp` density modes, pointer stabilizer) and `accesskit` WCAG 2.2 semantics. Zero colors, zero raw pixel literals.
-  - **Forme** (`tokens/*.toml` + `vstrem-tokens` + `vstrem-ui-theme`): Solarized palette in **CIELAB `L*a*b*`** and M3E dimensional/shape-morphing tokens as Single Source of Truth. Zero hardcoded `#hex`.
-  - **Code / Comportement** (`vstrem-core`): Pure Haskell-style state transition `(AvatarState, DomainEvent) -> (AvatarState, SmallVec<[Effect; N]>)`.
+  - **Mise en page** (`vstrem-ui-layout`): Pure declarative spatial topology (`taffy` + `88px` left `NavRail` + collapsible `320px`/`430px` `SupportingInspector` + Stage/TUI workspace, `56px` VR min hit targets) and `accesskit` WCAG 2.2 semantics. Zero colors, zero raw pixel literals.
+  - **Forme** (`tokens/*.toml` + `vstrem-tokens` + `vstrem-ui-theme`): Solarized Dark/Light palette in **CIELAB `L*a*b*`** with tonal elevation (zero drop shadows), single variable font `Recursive` (`ui_casual` / `telemetry_mono`), and M3E dimensional/shape-morphing/spring tokens as Single Source of Truth. Zero hardcoded `#hex`.
+  - **Code / Comportement** (`vstrem-core`): Pure Haskell-style state transition `(State, Event) -> (State, SmallVec<[Effect; N]>)` plus generic `BroadcastStore<Config>` separating `live` (PipeWire `DMA-BUF` + Live PiP) from `staged` (sandbox edits).
+- **Loi d'Anti-Overfit Stitch & Principe de Parcimonie (Rasoir d'Ockham)**:
+  - **Hiérarchie de vérité stricte** : `DESIGN.md` ([`design_system_specification_design_md.md`](./design-ref/design_system_specification_design_md.md)) > `SITE.md` ([`application_architecture_rust_map_site_md.md`](./design-ref/application_architecture_rust_map_site_md.md)) > `tokens/*.toml` > `stitch_vr_vtuber_ui_kit/*.html`.
+  - Le HTML généré par Google Stitch contient du bruit, des redondances et de petites incohérences visuelles : il sert UNIQUEMENT d'inspiration d'esprit et de composition générale. **Interdiction formelle** de sur-apprendre (*overfit*) ses valeurs en pixels arbitraires, ses duplications DOM ou ses styles inline.
+  - **Principe de Parcimonie (Rasoir d'Ockham)** : Le code UI doit maximiser la réutilisation par composition algébrique. Un écran ne contient jamais de logique de rendu ni de géométrie ad-hoc : ce n'est qu'une description déclarative pure assemblant un jeu minimal et fini d'Atomes, Molécules et Organismes paramétriques.
 
 ---
 
@@ -111,42 +115,35 @@ Every frame tick or external command enters `vstrem-core::step` as a `DomainEven
 
 ---
 
-## 4. MVP Split-Stage GUI & Atomic Design Stitch Reference (`.agents/design-ref/stitch/`)
+## 4. Constitutional UI Architecture (`DESIGN.md` & `SITE.md` — 6 Destinations / 14 Views)
 
-The interactive Atomic Design Stitch reference stored in `.agents/design-ref/stitch/` (`index.html`, `workbench.html`, `components/{atoms,molecules,organisms}.html`, `tokens/tokens.css`, and `vstrem_design_system.md`) is a **self-contained, read-only visual & ergonomic specification** built on Material Design 3 Foundations / XR Orbiters and *Design for Ducks* UI/UX principles. It is deliberately kept outside `Code`, `Forme`, and `Asset` runtime directories so HTML/CSS/JS prototypes never enter Cargo builds, Rust/TOML/YAML linters, or `garde check` quality gates (and `garde.lock` / `garde-fou.toml` are never altered to accommodate them).
+The interface is governed strictly by the truth hierarchy **`DESIGN.md` > `SITE.md` > `tokens/*.toml` > Stitch HTML** (`.agents/design-ref/stitch_vr_vtuber_ui_kit/`). The Stitch sheets (`ds-01` Component Sheet, `ds-02` Spatial 3D & CIELAB Sheet, `ds-03` System / Staging / TUI Sheet) remain read-only outside `Code`, `Forme`, and `Asset` runtime directories.
 
-To eliminate all redundancies and toolbar clipping from the original 17 Stitch screens while honoring strict SRP, the studio UI uses a **Zero-Clipping 3-Column Split-Stage** (`104dp`/`112dp` left `NavRail` -> collapsible `InspectorDrawer` with progressive-disclosure `SubTabBar` -> `StageWorkspace` with **Clean VR Orbiters**: 1 Top Pipeline Status Pill + 1 Bottom Unified Camera Orbiter hidden on 2D logs, zero duplicate `DMA-BUF` PiP, and zero Inspector-echo bottom docks):
+### 4.1. Global Persistent Shell & Safe-Stream Staging (`BroadcastStore<Config>`)
 
-### 4.1. Consolidated 5-View Split-Stage MVP (Stage 2 — Phases 2.1 & 2.2)
+- **Far-Left M3 Navigation Rail (`88px` width)**: Top *Virtual Camera* master toggle (Secondary Green) + *Inspector Collapse* button; Center **6 primary destinations**; Bottom *Solarized Dark <-> Solarized Light* theme switch.
+- **Safe-Stream Staging (`BroadcastStore<Config>` in `vstrem-core`)**:
+  - Separates `live: Config` (broadcasted over PipeWire `DMA-BUF` and displayed in the bottom-right **Live Stream PiP Monitor**) from `staged: Config` (sandbox edited in all views except `Live`).
+  - Direct actions in `Live` mutate `live` and synchronize `staged`.
+  - Edits in `Avatar`, `Face`, `Ambiance`, `PropsFx`, and `System` mutate `staged` only; `staged_diff_count() > 0` surfaces the floating **Staging Commit Bar** (`DiscardDraft` / `CommitToLive`).
 
-Layout follows the **3-Column Split-Stage** supporting Desktop (`48dp` targets, `104dp` rail) and VR Comfort (`64dp` targets, `112dp` rail + `8dp` pointer stabilizer) ergonomics:
+### 4.2. Complete 6-Destination / 14-View Sitemap (`SITE.md`)
 
-| MVP View (`NavRail` #) | View Name | Stitch Reference Route (`index.html`) | MVP Capabilities |
-| :--- | :--- | :--- | :--- |
-| **1** | **Direct & Caméra** | `?nav=direct` + Unified Bottom Camera Orbiter | PipeWire `DMA-BUF` live toggle/metrics, quick expression/FX pads, emergency Stop FX & Recenter, `16:9`/`9:16`/`1:1`/`4:3` container-query framing guides, click-drag orbit & Unified Camera Presets Orbiter. |
-| **2** | **Avatar & Tracking** | `?nav=avatar&tab=models\|osc\|physics` | VRM model switcher & `.vrm` import, OSC/VMC tracking status & Kalman smoothing, gamepad/keyboard desk rig status, SpringBone chain toggles & stiffness/drag/gravity sliders. |
-| **3** | **Visage & Expressions** | `?nav=visage&tab=expr` | Emotion presets & left/right winks, live vs. threshold blendshape bars, deterministic auto-blink cadence, Eye LookAt toggle. |
-| **4** | **Ambiance** | `?nav=ambiance&tab=light\|wind` *(deduplicated)* | CIELAB `L*a*b*` dynamic lighting (`Key`/`Fill`/`Rim` + CPU screen-dominant color sync) and 2D Polar Wind Radar (`direction`, `force`, `turbulence`). |
-| **5** | **Système & Logs** | `?nav=systeme` *(2D stage, camera orbiter hidden)* | 2×2 FPS / frame-pacing / port telemetry, Desktop (`48dp`) / VR Comfort (`64dp`) density toggle, Solarized Dark/Light theme & `fr-FR`/`en-US` locale switches, full-stage filterable 2D log console. |
+| Destination (`NavDestination`) | Sub-Views (14 Logical Screens) | Stage & Organisms |
+| :--- | :--- | :--- |
+| **1. `Live`** | `LiveStudio` (`screen-01`) | Direct on-air Free-Ratio Crop Viewport (`21:9`..`9:16` notched slider), 4 floating HUD pods (Env Pod, Telemetry Chip, Camera Toolbar, Aspect Ratio Toolbar). |
+| **2. `Avatar`** | `Library`, `OscKalman`, `BoneOffsets`, `SpringBones` (`screen-02`..`05`) | Pedestal Turntable, X-Ray Armature Skeleton, 3D Spherical Rotation Gizmo (`L <-> R` mirror symmetry), SpringBone Capsules & Colliders + Staging Bar + Live PiP. |
+| **3. `Face`** | `CameraThresholds`, `EyesBlink`, `TransitionsSpring` (`screen-06`..`08`) | Live Webcam 3D Wireframe Mesh + Ghost-Threshold Comparator Sliders (`>=`/`<=`), Close-Up Gaze/Blink Stage, M3 Spring/Speed Curve Editor + Staging Bar + Live PiP. |
+| **4. `Ambiance`** | `Wind`, `CielabLighting`, `MToonShader` (`screen-09`..`11`) | Orbital Direction Sphere + Wind Streamlines, Perceptual CIELAB Radial Color Picker (`L*` ring + `a*b*` disc), MToon Sharp Rim Tip / Toon Shadow / Emission Inspector + Staging Bar + Live PiP. |
+| **5. `PropsFx`** | `PropsAnchors`, `ParticleFxCreator` (`screen-12`..`13`) | 3D Move+Scale Gizmo on VRM Bone Sockets, 3-Module Compact Particle FX Synthesizer (Emission, Motion/Forces, CIELAB Color & Size Over Time) + Staging Bar + Live PiP. |
+| **6. `System`** | `TelemetryTui` (`screen-14`) | **Zero 3D viewport**: Left System Inspector (`430px`, Frame Time, PipeWire/DMA-BUF/IPC, OSC Ports, VRM Safeguards) + Full-Screen **Kitty-Compatible CLI/TUI Terminal** (`Base03`, `Recursive Mono`) + Staging Bar + Live PiP. |
 
-### 4.2. Post-MVP Studio Extensions (Stage 3 — Phase 3.1)
+### 4.3. Explicit SRP Exclusions (Permanently Excluded from `vstrem`)
 
-Unlocked via progressive disclosure (`Props & FX` NavRail destination + `Avatar` / `Visage` studio sub-tabs):
-
-| Stitch Reference Route (`index.html`) | Target Feature (Stage 3.1) |
+| Excluded Capability | Disposition & Rationale (SRP) |
 | :--- | :--- |
-| `?nav=props&tab=catalog` | Graphical bone-anchored Props & autonomous Stage FX alert catalog (`24dp` check-token cards, zero `9999px` multi-line corner clipping). |
-| `?nav=props&tab=gizmo` | Complete 3-axis (`X`/`Y`/`Z`) prop transform gizmo (`Move`/`Rotate`/`Scale`) and particle emitter tuning. |
-| `?nav=avatar&tab=studio` | Symmetric 3D humanoid bone Euler offset panel + VRM MToon / PBR material shader inspector (`Emission`, `Fresnel Rim`, `Cel-Shading Step`). |
-| `?nav=visage&tab=mesh` | 468-pt facial tracking mesh zone toggles, confidence readout, and neutral pose calibration overlay. |
-| `?nav=visage&tab=editor` | Custom blendshape curve, `Additive`/`Multiply` blend mode, and transition speed editor. |
-
-### 4.3. Explicit SRP Exclusions (Permanently Removed from Stitch & `vstrem`)
-
-| Removed Legacy Stitch Screen | Disposition & Rationale (SRP) |
-| :--- | :--- |
-| `vstrem_props_fx_sons_dynamique_3d` | **DELETED / EXCLUDED** — 3D audio playback and sound effects belong exclusively to PipeWire / `regied`, never to the visual avatar engine `vstrem`. |
-| `vstrem_props_fx_combinaisons_prop_fx_son` | **DELETED / EXCLUDED** — Audio-visual sound routing and cue combinations are orchestrated externally via PipeWire / `regied` (triggered over OSC/IPC/MCP). |
+| 3D audio playback & spatial sound effects | **EXCLUDED** — Audio playback and spatial sound belong exclusively to PipeWire / `regied`, never to the visual avatar engine `vstrem`. |
+| Audio-visual sound routing & cue combinations | **EXCLUDED** — Orchestrated externally via PipeWire / `regied` (triggered over OSC/IPC/MCP). |
 
 ---
 

@@ -1,9 +1,10 @@
 //! Pure morph target weight resolver from [`ExpressionState`] + [`VrmExpressionBinding`].
 
-use vstrem_domain::{ExpressionState, VrmVersion};
+use vstrem_core::facial::resolve_vrm_presets;
+use vstrem_domain::{ExpressionState, UnifiedFacialState, VrmVersion};
 
 pub use super::expr_names::expression_weight_for_name;
-use super::expr_names::resolve_eye_blink;
+use super::expr_names::{preset_override, resolve_eye_blink};
 use crate::vrm::{MorphBind, VrmExpressionBinding};
 
 /// Maximum number of GPU morph targets supported per mesh in the vertex shader.
@@ -29,14 +30,31 @@ pub fn resolve_morph_weights(
     resolve_filtered_morph_weights(expression, bindings, None)
 }
 
-/// Resolves active GPU morph target weights for a specific mesh/node according to VRM version.
+/// Resolves active GPU morph target weights for a specific mesh/node using the capability-aware
+/// `UnifiedFacialState` VRM preset resolver (with bilabial occlusion and anti-clipping budgets).
 #[must_use]
-pub fn resolve_mesh_morph_weights(
+pub fn resolve_facial_mesh_morph_weights(
+    facial: &UnifiedFacialState,
     expression: &ExpressionState,
     bindings: &[VrmExpressionBinding],
     filter: MorphTargetFilter,
 ) -> [f32; MAX_MORPH_TARGETS] {
-    resolve_filtered_morph_weights(expression, bindings, Some(filter))
+    let presets = resolve_vrm_presets(facial, expression);
+    let mut weights = [0.0_f32; MAX_MORPH_TARGETS];
+    let has_blink = has_combined_blink_binding(bindings);
+    for binding in bindings {
+        let raw = preset_override(&presets, &binding.name, has_blink)
+            .unwrap_or_else(|| binding_weight(expression, binding, has_blink));
+        let val = if binding.is_binary {
+            if raw >= 0.5 { 1.0 } else { 0.0 }
+        } else {
+            raw.clamp(0.0, 1.0)
+        };
+        if val > 0.0 {
+            accumulate_morph_binds(&binding.morph_binds, Some(filter), val, &mut weights);
+        }
+    }
+    weights
 }
 
 fn resolve_filtered_morph_weights(
@@ -113,29 +131,32 @@ fn effective_expression_weight(
     let lower = name.to_ascii_lowercase();
     let left = resolve_eye_blink(expression, true);
     let right = resolve_eye_blink(expression, false);
-    let symmetric_blink = (left - right).abs() < 1e-4 && left > 0.0;
+    let sym = (left - right).abs() < 1e-4 && left > 0.0;
+    let suppress = has_combined_blink && sym;
     match lower.as_str() {
         "blink" => {
-            if symmetric_blink {
-                return left;
+            if sym {
+                left
+            } else {
+                0.0
             }
-            return 0.0;
         }
         "blinkleft" | "eyeblinkleft" => {
-            if has_combined_blink && symmetric_blink {
-                return 0.0;
+            if suppress {
+                0.0
+            } else {
+                left
             }
-            return left;
         }
         "blinkright" | "eyeblinkright" => {
-            if has_combined_blink && symmetric_blink {
-                return 0.0;
+            if suppress {
+                0.0
+            } else {
+                right
             }
-            return right;
         }
-        _ => {}
+        _ => expression_weight_for_name(expression, name),
     }
-    expression_weight_for_name(expression, name)
 }
 
 #[cfg(test)]
@@ -145,7 +166,7 @@ mod tests {
     };
 
     use super::{
-        MorphTargetFilter, expression_weight_for_name, resolve_mesh_morph_weights,
+        MorphTargetFilter, expression_weight_for_name, resolve_facial_mesh_morph_weights,
         resolve_morph_weights,
     };
     use crate::vrm::{MorphBind, VrmExpressionBinding};
@@ -174,7 +195,9 @@ mod tests {
         let all = resolve_morph_weights(&expr, &bindings);
         assert!((all[0] - 1.0).abs() < 1e-5);
         assert!((expression_weight_for_name(&expr, "aa") - 0.5).abs() < 1e-5);
-        let filtered = resolve_mesh_morph_weights(
+        let facial = vstrem_domain::UnifiedFacialState::default();
+        let filtered = resolve_facial_mesh_morph_weights(
+            &facial,
             &expr,
             &bindings,
             MorphTargetFilter {

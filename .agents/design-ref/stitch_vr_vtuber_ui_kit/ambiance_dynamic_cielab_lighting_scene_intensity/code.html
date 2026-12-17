@@ -1,0 +1,493 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ambiance — Dynamic CIELAB Lighting &amp; Scene Intensity</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#002b36',
+        'surface-container': '#073642',
+        'surface-container-high': '#0d404e',
+        'surface-container-highest': '#164d5c',
+        'on-surface': '#eee8d5',
+        'on-surface-variant': '#93a1a1',
+        'outline': '#586e75',
+        'outline-variant': '#274c57',
+        'primary': '#2aa198',
+        'on-primary': '#002b36',
+        'primary-container': '#00504b',
+        'on-primary-container': '#b2fff6',
+        'secondary': '#859900',
+        'on-secondary': '#191e00',
+        'secondary-container': '#2c3400',
+        'on-secondary-container': '#d7ee5e',
+        'tertiary': '#d33682',
+        'on-tertiary': '#FFFEFE',
+        'tertiary-container': '#640037',
+        'on-tertiary-container': '#ffd9e4',
+        'solarized-base3': '#fdf6e3',
+        'solarized-base00': '#657b83',
+        'axis-x': '#dc322f',
+        'axis-z': '#268bd2',
+        'warning': '#b58900',
+        'error': '#E46462',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'inner': '8px',
+        'squircle': '14px',
+        'media': '20px',
+        'card': '24px',
+        'group': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Recursive"', 'sans-serif'],
+        'headline': ['"Recursive"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Recursive"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '650' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '450' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '550' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '550' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'shape-morph': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'shape-morph': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'shape-morph': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,400..800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-rounded {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600;
+    }
+    .casual-font {
+      font-variation-settings: 'CASL' 1, 'MONO' 0;
+    }
+    .mono-font {
+      font-variation-settings: 'MONO' 1, 'CASL' 0;
+    }
+    .stage-checkerboard {
+      background-color: #002b36;
+      background-image:
+        linear-gradient(45deg, #04313d 25%, transparent 25%),
+        linear-gradient(-45deg, #04313d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #04313d 75%),
+        linear-gradient(-45deg, transparent 75%, #04313d 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+    .cielab-disc {
+      background: conic-gradient(from 0deg, #d33682, #dc322f, #b58900, #859900, #2aa198, #268bd2, #d33682);
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface casual-font antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full max-w-[1600px] mx-auto p-gutter-md flex gap-gutter-md items-stretch" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. FAR-LEFT M3 NAVIGATION RAIL (88px wide, Base02 #073642 rounded rail) -->
+    <nav aria-label="Primary Studio Navigation" class="w-[88px] shrink-0 bg-surface-container border border-outline rounded-card py-gutter-md px-gutter-sm flex flex-col items-center justify-between gap-gutter-md">
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button id="vcam-toggle" type="button" aria-pressed="true" aria-label="Virtual Camera Active" class="w-[64px] h-[56px] rounded-full bg-secondary text-on-secondary flex flex-col items-center justify-center gap-0.5 hover:brightness-110 active:rounded-squircle transition-colors duration-state-change">
+          <span class="material-symbols-rounded icon-filled text-2xl">videocam</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">VCam</span>
+        </button>
+
+        <button id="rail-drawer-toggle" type="button" aria-expanded="true" aria-label="Toggle Lighting Inspector Drawer" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+          <span class="material-symbols-rounded text-2xl">dock_to_left</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-sm w-full">
+        <button type="button" data-dest="Live" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">live_tv</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live</span>
+        </button>
+
+        <button type="button" data-dest="Avatar" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">accessibility_new</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avatar</span>
+        </button>
+
+        <button type="button" data-dest="Face" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">face</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Face</span>
+        </button>
+
+        <button type="button" data-dest="Ambiance" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-primary text-on-primary flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-rounded icon-filled text-2xl">wb_sunny</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Ambiance</span>
+        </button>
+
+        <button type="button" data-dest="Props &amp; FX" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">auto_awesome</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Props &amp; FX</span>
+        </button>
+
+        <button type="button" data-dest="System" class="studio-nav-btn w-full flex flex-col items-center gap-1 group">
+          <span class="nav-pill w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant flex items-center justify-center group-hover:border-primary group-hover:text-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-2xl">terminal</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">System</span>
+        </button>
+      </div>
+
+      <button id="theme-toggle" type="button" aria-label="Toggle Solarized Light or Dark Theme" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary active:rounded-squircle">
+        <span class="material-symbols-rounded text-2xl">dark_mode</span>
+      </button>
+    </nav>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <div class="flex-1 flex flex-col gap-gutter-md min-w-0">
+
+      <!-- TOP 3-TAB CONNECTED BUTTON GROUP ([2. CIELAB Scene Lighting] ACTIVE in Primary Cyan) -->
+      <header class="flex items-center justify-center">
+        <div role="tablist" aria-label="Ambiance Studio Sections" class="inline-flex items-stretch gap-gutter-xs">
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-l-group rounded-r-inner bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">air</span>
+            <span>1. Wind &amp; Physics</span>
+          </button>
+          <button type="button" role="tab" aria-selected="true" class="min-h-[56px] px-gutter-xl rounded-inner bg-primary text-on-primary font-label text-label-lg inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-rounded icon-filled text-xl">palette</span>
+            <span>2. CIELAB Scene Lighting</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-[56px] px-gutter-xl rounded-l-inner rounded-r-group bg-surface-container border border-outline text-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs hover:border-primary">
+            <span class="material-symbols-rounded text-xl">flare</span>
+            <span>3. MToon Shader &amp; Rim</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN SPLIT: LEFT INSPECTOR (440px) + RIGHT 3D LIGHTING VIEWPORT -->
+      <div class="flex-1 flex gap-gutter-md items-stretch min-h-0">
+
+        <!-- 2. LEFT INSPECTOR PANE — CIELAB COLOR, DIRECTION & LIGHT POWER (440px wide) -->
+        <aside id="light-inspector" aria-label="CIELAB Color, Direction and Light Power" class="w-[440px] shrink-0 bg-surface-container border border-outline rounded-card p-3 flex flex-col justify-between gap-2">
+
+          <!-- Section A: Light Color Source Mode -->
+          <section aria-labelledby="color-src-title" class="flex flex-col gap-1.5">
+            <h1 id="color-src-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              Light Color Source Mode
+            </h1>
+
+            <div role="radiogroup" aria-label="Light Color Source Mode" class="grid grid-cols-2 gap-1">
+              <button type="button" role="radio" aria-checked="true" data-src="fixed" class="color-src-btn min-h-[56px] px-3 rounded-l-group rounded-r-inner bg-primary text-on-primary font-label text-label-sm inline-flex items-center justify-center gap-1.5 transition-colors duration-state-change">
+                <span class="material-symbols-rounded icon-filled text-lg">palette</span>
+                <span>Fixed CIELAB Color</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-src="auto" class="color-src-btn min-h-[56px] px-3 rounded-l-inner rounded-r-group bg-surface border border-outline text-on-surface font-label text-label-sm inline-flex items-center justify-center gap-1.5 hover:border-tertiary transition-colors duration-state-change">
+                <span class="material-symbols-rounded text-lg text-tertiary">monitor</span>
+                <span>Auto Screen Dominant</span>
+                <span class="w-3 h-3 rounded-full bg-tertiary border border-on-surface shrink-0" title="Monitor 1 Dominant Swatch"></span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Section B: CIELAB Radial Chromatic Picker & Light Direction (#0d404e two-column sub-card) -->
+          <section aria-labelledby="picker-dir-title" class="bg-surface-container-high border border-outline-variant rounded-media p-3 grid grid-cols-2 gap-2.5">
+            <h2 id="picker-dir-title" class="sr-only">CIELAB Chromatic Picker and 3D Light Direction</h2>
+
+            <!-- Left Widget: Perceptual CIELAB Color Picker -->
+            <div class="bg-surface border border-outline rounded-squircle p-2.5 flex flex-col items-center gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">CIELAB a*b* + L* Ring</span>
+
+              <!-- Outer 28px Rotary Luminance Track + Inner 2D a*b* Chromatic Disc -->
+              <div class="relative w-32 h-32 rounded-full bg-surface-container border border-outline p-3.5 flex items-center justify-center">
+                <!-- Luminance L* 78 Pill Handle on Outer Ring -->
+                <div class="absolute -top-2 left-1/2 -translate-x-1/2 z-10 px-2 py-0.5 rounded-full bg-surface-container-high border border-primary text-on-surface mono-font font-mono text-mono-sm leading-none">
+                  L*78
+                </div>
+                <div class="relative w-full h-full rounded-full cielab-disc border border-outline-variant flex items-center justify-center">
+                  <div class="w-9 h-9 rounded-full bg-on-surface/20"></div>
+                  <!-- Chromatic Target Dot -->
+                  <div class="absolute top-4 right-5 w-4 h-4 rounded-full bg-on-surface border-2 border-surface"></div>
+                </div>
+              </div>
+
+              <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">
+                L*78 a*+12 b*-18
+              </span>
+            </div>
+
+            <!-- Right Widget: 3D Light Direction Orbital Sphere -->
+            <div class="bg-surface border border-outline rounded-squircle p-2.5 flex flex-col items-center gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Key Light Direction</span>
+
+              <svg viewBox="0 0 120 120" class="w-32 h-32 cursor-pointer" aria-label="3D Light Direction Orbital Sphere">
+                <circle cx="60" cy="60" r="50" fill="#002b36" stroke="#586e75" stroke-width="1.5"></circle>
+                <ellipse cx="60" cy="60" rx="50" ry="18" fill="none" stroke="#274c57" stroke-width="1.25"></ellipse>
+                <ellipse cx="60" cy="60" rx="18" ry="50" fill="none" stroke="#274c57" stroke-width="1.25"></ellipse>
+                <!-- Incoming Light Ray -->
+                <line x1="88" y1="32" x2="60" y2="60" stroke="#b58900" stroke-width="2.5" stroke-dasharray="4 3"></line>
+                <circle cx="60" cy="60" r="5" fill="#eee8d5"></circle>
+                <!-- Glowing Directional Light Pin -->
+                <circle cx="88" cy="32" r="10" fill="#2aa198" fill-opacity="0.25" stroke="#2aa198" stroke-width="2"></circle>
+                <circle cx="88" cy="32" r="5" fill="#b58900"></circle>
+              </svg>
+
+              <div class="flex items-center gap-1">
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">Az: +40°</span>
+                <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">El: +32°</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section C: Scene Illumination Strength (#0d404e card) -->
+          <section aria-labelledby="light-power-title" class="bg-surface-container-high border border-outline-variant rounded-media p-3 flex flex-col gap-2">
+            <h2 id="light-power-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">
+              Scene Light Sources &amp; Strength
+            </h2>
+
+            <!-- VR Thick Slider 1: Main Key Light Strength (1.35x in Primary Cyan) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1">
+                  <span class="material-symbols-rounded icon-filled text-base text-primary">wb_sunny</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Main Key Light Strength</span>
+                </div>
+                <span id="key-str-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container tabular-nums">1.35x</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-prop="key" data-delta="-0.10" aria-label="Decrease Key Light Strength" class="light-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-7 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="key-fill" class="h-5 rounded-full bg-primary" style="width: 68%;"></div>
+                  <div class="w-1.5 h-8 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                </div>
+                <button type="button" data-prop="key" data-delta="0.10" aria-label="Increase Key Light Strength" class="light-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- VR Thick Slider 2: Ambient Scene Fill Power (0.45x in Secondary Green) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Ambient Scene Fill Power</span>
+                <span id="fill-str-val" data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container tabular-nums">0.45x</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-prop="fill" data-delta="-0.05" aria-label="Decrease Ambient Fill" class="light-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary">
+                  <span class="material-symbols-rounded text-lg">remove</span>
+                </button>
+                <div class="relative flex-1 h-7 rounded-full bg-surface border border-outline flex items-center px-1">
+                  <div id="fill-fill" class="h-5 rounded-full bg-secondary" style="width: 45%;"></div>
+                  <div class="w-1.5 h-8 mx-0.5 rounded-full bg-on-surface ring-2 ring-surface-container-high"></div>
+                </div>
+                <button type="button" data-prop="fill" data-delta="0.05" aria-label="Increase Ambient Fill" class="light-step w-10 h-10 shrink-0 rounded-full bg-surface-container border border-outline text-on-surface inline-flex items-center justify-center hover:border-secondary">
+                  <span class="material-symbols-rounded text-lg">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Unambiguous M3 Switch: Screen Bounce Tint Coupling (OFF) -->
+            <div class="bg-surface border border-outline rounded-squircle px-3 py-1.5 flex items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Screen Bounce Tint Coupling</span>
+              <button id="bounce-switch" type="button" role="switch" aria-checked="false" aria-label="Screen Bounce Tint Coupling" class="w-[64px] h-9 shrink-0 rounded-full bg-surface-container border-2 border-outline p-1 flex items-center justify-start transition-colors duration-state-change">
+                <span class="w-6 h-6 rounded-full bg-on-surface-variant text-surface inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded icon-filled text-sm hidden">check</span>
+                </span>
+              </button>
+            </div>
+          </section>
+        </aside>
+
+        <!-- 3. RIGHT FULL-SCREEN STAGED 3D LIGHTING VIEWPORT (Alpha Checkerboard #002b36 / #04313d) -->
+        <main class="relative flex-1 stage-checkerboard border border-outline rounded-card overflow-hidden flex items-center justify-center p-gutter-xl">
+
+          <!-- Top-Left Stage Floating Pill: Preview Mode Toggle -->
+          <div class="absolute top-gutter-md left-gutter-md bg-surface-container border border-outline rounded-full p-1.5 flex items-center gap-1 z-20">
+            <button type="button" data-prev="fixed" class="prev-mode-btn min-h-[44px] px-gutter-md rounded-l-full rounded-r-inner bg-primary text-on-primary font-label text-label-sm">
+              Fixed Color Preview
+            </button>
+            <button type="button" data-prev="screen" class="prev-mode-btn min-h-[44px] px-gutter-md rounded-l-inner rounded-r-full bg-surface border border-outline text-on-surface font-label text-label-sm hover:border-tertiary">
+              Simulate Dark/Bright Game Screen
+            </button>
+          </div>
+
+          <!-- Centerpiece: 3D VRM Avatar + Floating 3D Directional Light-Ray Gizmo Ring -->
+          <div class="relative w-[500px] h-[640px] flex items-center justify-center">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrACsD1kt2D1QOpUGYe-PvxFeHOcJu5eP5QR8S2X809Tch50ZslWxanuGDyMANNjtdAtNbHML4luzYdjZjCO6ygh01C-9Fvz-lRo8d7p2I7i30nJ_My77l7pF54rE63t4pmPOXefB5HG6EUrL85wckaxHWnSX-84QuVP73BEsDvvaxWlABsl0WDeJ2yDBFyRneU_hq3TD8nFH-vRx_0rh5y-M17xL7OrrhL0JjE0hx5DlgmdAWcfB3f7" alt="3D VRM Avatar Illuminated by Staged CIELAB Key Light" class="w-full h-full object-cover object-top rounded-card opacity-90 border border-outline-variant">
+
+            <svg viewBox="0 0 500 640" class="absolute inset-0 w-full h-full pointer-events-none" aria-label="3D Directional Light-Ray Gizmo Ring">
+              <!-- Incoming Key Light Cone & Vector (Solarized Yellow #b58900 & Primary Cyan #2aa198) -->
+              <polygon points="435,88 230,220 290,260" fill="#b58900" fill-opacity="0.14"></polygon>
+              <line x1="435" y1="88" x2="292" y2="194" stroke="#2aa198" stroke-width="2.5" stroke-dasharray="7 4" stroke-linecap="round"></line>
+              <polygon points="282,202 293,186 301,199" fill="#2aa198"></polygon>
+
+              <!-- Key Light Source Gizmo Node (Upper Right, Az +40° / El +32°) -->
+              <circle cx="435" cy="88" r="22" fill="#b58900" fill-opacity="0.22" stroke="#b58900" stroke-width="2"></circle>
+              <circle cx="435" cy="88" r="8" fill="#b58900"></circle>
+
+              <!-- Floor Light-Direction Gizmo Ring -->
+              <g transform="translate(250, 565)">
+                <ellipse cx="0" cy="0" rx="160" ry="42" fill="none" stroke="#2aa198" stroke-width="2" stroke-dasharray="8 5"></ellipse>
+                <line x1="125" y1="-22" x2="25" y2="-4" stroke="#b58900" stroke-width="2.5" stroke-linecap="round"></line>
+                <circle cx="125" cy="-22" r="5" fill="#b58900"></circle>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Right-Edge Upper-Middle HUD: Vertical Camera Floating Toolbar -->
+          <aside aria-label="Camera Navigation HUD" class="absolute right-gutter-md top-gutter-md bg-surface-container border border-outline rounded-full p-2 flex flex-col items-center gap-gutter-sm z-20">
+            <button id="proj-toggle" type="button" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface flex flex-col items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-xl">view_in_ar</span>
+              <span id="proj-label" data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Persp</span>
+            </button>
+
+            <svg viewBox="0 0 64 64" class="w-14 h-14 cursor-pointer" aria-label="Camera Orbit Sphere">
+              <circle cx="32" cy="32" r="26" fill="#002b36" stroke="#586e75" stroke-width="1.5"></circle>
+              <ellipse cx="32" cy="32" rx="26" ry="9" fill="none" stroke="#2aa198" stroke-width="1.5"></ellipse>
+              <ellipse cx="32" cy="32" rx="9" ry="26" fill="none" stroke="#859900" stroke-width="1.5"></ellipse>
+              <circle cx="42" cy="24" r="5" fill="#2aa198"></circle>
+            </svg>
+
+            <button id="zoom-plus" type="button" aria-label="Zoom In" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">add</span>
+            </button>
+            <div class="relative w-[24px] h-[96px] rounded-full bg-surface border border-outline flex flex-col justify-end items-center py-1">
+              <div class="w-8 h-2 my-1 rounded-full bg-on-surface ring-2 ring-surface-container"></div>
+              <div id="zoom-fill" class="w-[16px] rounded-full bg-primary" style="height: 62%;"></div>
+            </div>
+            <button id="zoom-minus" type="button" aria-label="Zoom Out" class="w-[56px] h-[56px] rounded-full bg-surface-container-high border border-outline text-on-surface inline-flex items-center justify-center hover:border-primary hover:text-primary">
+              <span class="material-symbols-rounded text-2xl">remove</span>
+            </button>
+          </aside>
+
+          <!-- Bottom Bar: Staging Floating Bar + Live Stream PiP Monitor -->
+          <div class="absolute bottom-gutter-md left-gutter-md right-gutter-md flex items-end justify-between gap-gutter-sm z-20 pointer-events-none">
+            <div class="pointer-events-auto bg-surface-container border border-outline rounded-full pl-gutter-md pr-1.5 py-1.5 flex items-center gap-gutter-sm min-h-[64px]">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-3 h-3 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+                <span id="light-staged-banner" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">
+                  Staged Lighting Modified
+                </span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="light-discard-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-sm hover:border-error hover:text-error active:rounded-squircle">
+                  Discard
+                </button>
+                <button id="light-apply-btn" type="button" class="min-h-[52px] px-gutter-md rounded-full bg-secondary text-on-secondary font-label text-label-sm inline-flex items-center gap-1 hover:brightness-110 active:rounded-squircle">
+                  <span class="material-symbols-rounded icon-filled text-lg">check_circle</span>
+                  <span>Apply to Live Stream</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bottom-Right Corner HUD: Live Stream Picture-in-Picture (PiP) Monitor -->
+            <aside aria-label="Live Stream Picture-in-Picture Monitor" class="pointer-events-auto shrink-0 w-[264px] h-[156px] rounded-media bg-surface-container border-2 border-outline p-2 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-on-tertiary"></span>
+                  LIVE STREAM
+                </span>
+                <div class="flex items-center gap-1">
+                  <span data-design-text-token="mono-sm" class="mono-font font-mono text-mono-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">60 FPS</span>
+                  <button type="button" aria-label="Pin Live PiP" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center hover:text-primary">
+                    <span class="material-symbols-rounded text-base">open_in_full</span>
+                  </button>
+                </div>
+              </div>
+              <div class="flex-1 rounded-squircle overflow-hidden border border-outline-variant bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPXgpg2wuACHjylrJY-3Dq8NLlBk5Su8SecO1milC4u96BCo1OLR05Bh8HB8KFUlaC1behQALnTUEhrtTwxLaPtRg9kO_LpYBaoLd_Hq7XbkSdtqOrv2pJw6nVb4_Jo1tzuWcXk7z6G7-LztW3yogDlRkCuhms1IkmNBy-rO7xIlLiPY04XjhwQncfnZDtzZRYjzfyZPDLycrv0t4iOc72aBo1qZDzyYu_h8ott3_P3IfKhn0H7mj6ybA4" alt="Active On-Air VRM Avatar Feed" class="w-full h-full object-cover">
+              </div>
+            </aside>
+          </div>
+
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const lightState = {
+      key: { v: 1.35, min: 0.0, max: 2.0 },
+      fill: { v: 0.45, min: 0.0, max: 1.0 }
+    };
+    document.querySelectorAll('.light-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.prop;
+        const d = parseFloat(btn.dataset.delta);
+        const s = lightState[p];
+        s.v = Math.max(s.min, Math.min(s.max, Number((s.v + d).toFixed(2))));
+        const pct = Math.round(((s.v - s.min) / (s.max - s.min)) * 100);
+        if (p === 'key') {
+          document.getElementById('key-str-val').textContent = `${s.v.toFixed(2)}x`;
+          document.getElementById('key-fill').style.width = `${pct}%`;
+        } else {
+          document.getElementById('fill-str-val').textContent = `${s.v.toFixed(2)}x`;
+          document.getElementById('fill-fill').style.width = `${pct}%`;
+        }
+      });
+    });
+
+    const lightBanner = document.getElementById('light-staged-banner');
+    document.getElementById('light-apply-btn').addEventListener('click', () => {
+      lightBanner.textContent = 'CIELAB Scene Lighting Live On Air';
+    });
+    document.getElementById('light-discard-btn').addEventListener('click', () => {
+      lightBanner.textContent = 'Staged Lighting Changes Discarded';
+    });
+  </script>
+
+
+</body></html>

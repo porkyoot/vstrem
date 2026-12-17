@@ -7,8 +7,9 @@ use tokio::sync::mpsc;
 use vstrem_domain::AppEvent;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
 
 use crate::actor::HeadlessActor;
@@ -72,7 +73,7 @@ impl ApplicationHandler for PreviewApp {
             event_loop.exit();
             return;
         };
-        match init_preview_gpu(Arc::clone(&window), self.config) {
+        match init_preview_gpu(Arc::clone(&window), &self.config) {
             Ok(gpu) => {
                 if let Ok(mut guard) = self.actor.lock() {
                     guard.set_pipewire_active(gpu.pipewire_sink.is_active());
@@ -90,6 +91,7 @@ impl ApplicationHandler for PreviewApp {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => self.handle_resize(size.width, size.height),
+            WindowEvent::KeyboardInput { event, .. } => self.handle_key(&event),
             WindowEvent::MouseInput { state, button, .. } => {
                 self.handle_mouse_button(button, state);
             }
@@ -110,6 +112,22 @@ impl ApplicationHandler for PreviewApp {
 }
 
 impl PreviewApp {
+    fn handle_key(&mut self, event: &KeyEvent) {
+        if event.state != ElementState::Pressed || event.repeat {
+            return;
+        }
+        let Some(gpu) = &mut self.gpu else {
+            return;
+        };
+        let title = match event.physical_key {
+            PhysicalKey::Code(KeyCode::KeyC) => gpu.face_cam.cycle_camera(),
+            PhysicalKey::Code(KeyCode::KeyV) => gpu.face_cam.toggle_visible(),
+            PhysicalKey::Code(KeyCode::KeyR) => gpu.face_cam.rescan_cameras(),
+            _ => return,
+        };
+        gpu.window.set_title(&title);
+    }
+
     fn handle_resize(&mut self, width: u32, height: u32) {
         if let Some(gpu) = &mut self.gpu
             && width > 0
@@ -213,6 +231,7 @@ mod tests {
         let cfg = PreviewConfig {
             width: 1280,
             height: 720,
+            camera_device: None,
         };
         assert_eq!(cfg.width, 1280);
         assert!((f64_delta_to_f32(12.5) - 12.5).abs() < 1e-2);

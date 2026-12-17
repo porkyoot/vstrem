@@ -1,51 +1,89 @@
-# Material Design 3 Expressive (M3E) dimensions, densities, springs, and stage ratios.
-# Single Source of Truth for Desktop (48dp), VR Comfort (64dp + 8dp hysteresis), and camera framing.
+# Material Design 3 Expressive (M3E) dimensions, typography, springs, and framing ratios.
+# Single Source of Truth aligned with DESIGN.md (8px grid, 56px VR min hit target, Recursive font).
 
 [density.desktop]
-min_target_dp = 48.0
+min_target_dp = 56.0
 control_height_dp = 56.0
-gap_dp = 12.0
+gap_dp = 8.0
 pointer_hysteresis_dp = 0.0
 
 [density.vr_comfort]
-min_target_dp = 64.0
+min_target_dp = 56.0
 control_height_dp = 64.0
 gap_dp = 16.0
 pointer_hysteresis_dp = 8.0
 
 [spacing]
-xs = 4.0
-sm = 8.0
-md = 12.0
-lg = 16.0
-xl = 24.0
-xxl = 32.0
+grid_unit = 8.0
+micro_gap = 4.0
+split_chip_gap = 3.0
+friend_tight = 8.0
+friend_group = 16.0
+section_gap = 24.0
 
 [radii]
-sm = 8.0
-squircle = 16.0
-card = 24.0
-pill = 9999.0
+corner_none = 0.0
+corner_inner_split = 6.0
+corner_pressed_morph = 14.0
+corner_thumbnail = 18.0
+corner_pip = 20.0
+corner_card = 24.0
+corner_pill = 9999.0
 
 [split_stage]
-nav_rail_dp = 96.0
-inspector_dp = 440.0
+vr_min_hit_target = 56.0
+floating_toolbar_height = 64.0
+nav_rail_width = 88.0
+inspector_width_compact = 320.0
+inspector_width_standard = 430.0
 stage_min_dp = 640.0
 
-[springs.spatial_fast]
-stiffness = 1400.0
-damping_ratio = 1.0
+[typography]
+font_family_primary = "Recursive"
 
-[springs.spatial_default]
-stiffness = 700.0
-damping_ratio = 1.0
+[typography.ui_casual]
+mono = 0.0
+casl = 1.0
+crsv = 0.5
+slnt = 0.0
+weight_regular = 450
+weight_medium = 550
+weight_bold = 700
 
-[springs.effects]
-stiffness = 1600.0
+[typography.telemetry_mono]
+mono = 1.0
+casl = 0.5
+crsv = 0.5
+slnt = 0.0
+weight_regular = 450
+weight_medium = 600
+weight_bold = 700
+
+[typography.scale]
+headline_medium = { size_px = 24.0, line_height_px = 32.0, tracking_em = -0.01 }
+title_medium = { size_px = 18.0, line_height_px = 24.0, tracking_em = 0.0 }
+body_large = { size_px = 16.0, line_height_px = 24.0, tracking_em = 0.01 }
+label_large = { size_px = 15.0, line_height_px = 20.0, tracking_em = 0.01 }
+mono_metric = { size_px = 14.0, line_height_px = 20.0, tracking_em = 0.0 }
+
+[springs.spatial_spring_fast]
+stiffness = 420.0
+damping_ratio = 0.76
+allow_overshoot = true
+
+[springs.spatial_spring_default]
+stiffness = 320.0
+damping_ratio = 0.80
+allow_overshoot = true
+
+[springs.effects_spring_critically_damped]
+stiffness = 500.0
 damping_ratio = 1.0
+allow_overshoot = false
 
 [aspect_ratios]
+ultrawide_21_9 = { width = 21, height = 9 }
 widescreen_16_9 = { width = 16, height = 9 }
-vertical_9_16 = { width = 9, height = 16 }
-square_1_1 = { width = 1, height = 1 }
 classic_4_3 = { width = 4, height = 3 }
+square_1_1 = { width = 1, height = 1 }
+vertical_9_16 = { width = 9, height = 16 }

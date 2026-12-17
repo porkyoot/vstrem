@@ -83,15 +83,46 @@ tasks:
     cmds:
       - cargo run --release --bin vstremctl -- top {{.CLI_ARGS}}
 
-  run:camd:
-    desc: Launch vstrem-camd webcam tracker emitting VMC OSC to 127.0.0.1:39539
+  fetch-models:
+    desc: Download and SHA-256 verify ONNX face-tracking model into $XDG_DATA_HOME/vstrem/models/
+    vars:
+      MODEL_DIR: '{{.XDG_DATA_HOME | default (printf "%s/.local/share" .HOME)}}/vstrem/models'
+      MODEL_FILE: '{{.MODEL_DIR}}/face_landmarker.onnx'
+      MODEL_URL: >-
+        https://huggingface.co/naklitechie/face-landmarks-onnx/resolve/main/face_landmarks.onnx
+      MODEL_SHA256: "f38c3321ceffbc9e95103480ad38cc3f52e7e1bde2bcee7cd9355d0b9138ac0c"
     cmds:
-      - cargo run --release --bin vstrem-camd -- {{.CLI_ARGS}}
+      - mkdir -p "{{.MODEL_DIR}}"
+      - curl -fsSL -o "{{.MODEL_FILE}}" "{{.MODEL_URL}}"
+      - printf "%s  %s\n" "{{.MODEL_SHA256}}" "{{.MODEL_FILE}}" | sha256sum -c -
+
+  camd:
+    desc: "Launch vstrem-camd face tracker (optional: DEVICE=/dev/video10, auto-detects libonnxruntime.so)"
+    cmds:
+      - task: run:camd
+        vars:
+          DEVICE: "{{.DEVICE}}"
+          CLI_ARGS: "{{.CLI_ARGS}}"
+
+  run:camd:
+    desc: "Launch vstrem-camd webcam tracker emitting VMC OSC to 127.0.0.1:39539 (optional: DEVICE=/dev/video10)"
+    env:
+      ORT_DYLIB_PATH: '{{.ORT_DYLIB_PATH | default "/usr/lib/libonnxruntime.so"}}'
+    cmds:
+      - >-
+        cargo run --release --bin vstrem-camd --
+        {{if .DEVICE}}--device "{{.DEVICE}}"{{end}}
+        {{.CLI_ARGS}}
+
+  run:camd:synthetic:
+    desc: Launch vstrem-camd in deterministic headless synthetic 6DoF tracking mode
+    cmds:
+      - cargo run --release --bin vstrem-camd -- --synthetic {{.CLI_ARGS}}
 
   run:camd:mock:
-    desc: Launch vstrem-camd in deterministic mock 6DoF tracking mode
+    desc: Alias for run:camd:synthetic (deterministic headless 6DoF tracking mode)
     cmds:
-      - cargo run --release --bin vstrem-camd -- --mock {{.CLI_ARGS}}
+      - task: run:camd:synthetic
 
   ctl:
     desc: "Run a vstremctl command (e.g. task ctl -- status)"

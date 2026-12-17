@@ -7,14 +7,20 @@ license.workspace = true
 [dependencies]
 clap.workspace = true
 glam.workspace = true
+ort.workspace = true
 rosc.workspace = true
+thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+v4l.workspace = true
 vstrem-adapters.workspace = true
+vstrem-core.workspace = true
+vstrem-domain.workspace = true
 vstrem-telemetry.workspace = true
+zune-jpeg.workspace = true
 
 [dev-dependencies]
-vstrem-domain.workspace = true
+proptest.workspace = true
 
 [lints]
 workspace = true

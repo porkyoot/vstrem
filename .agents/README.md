@@ -7,8 +7,8 @@
 | Field | Value |
 | :--- | :--- |
 | **Strategy** | **Core-First MVP VRM** (Stage 1 Headless Core & Runtime -> Stage 2 Split-Stage & VR GUI -> Stage 3 Studio Extensions) |
-| **Active Stage / Milestone** | **E2 — Étape 2 : Interface Graphique MVP Split-Stage & VR** (`OPEN`) |
-| **Next Issue to Execute** | [`201-ui-4planes-mvp-layout.md`](./issues/201-ui-4planes-mvp-layout.md) *(Phase 2.1)* |
+| **Active Stage / Milestone** | **E2 — Étape 2 : Interface Graphique Solarized M3E & Safe-Stream Staging** (`IN-PROGRESS`) |
+| **Next Issue to Execute** | [`201-parsimonious-atomic-ui-algebra.md`](./issues/201-parsimonious-atomic-ui-algebra.md) *(Phase 2.1)* |
 | **Completed Foundations** | **M0** (Quality Fortress), **M1** (Workspace DAG & CIELAB Base), **E1** (Headless Core, IPC/CLI/TUI/MCP, `wgpu` VRM, PipeWire & `--preview-window`) |
 | **Quality Gate** | `mise exec -- task check` (`fmt`, `lint`, `audit`, `test`) + `garde check` GREEN |
 
@@ -47,7 +47,7 @@ Before modifying any file in a new session, every agent MUST:
 | **M0** | Quality Fortress & Governance *(Acquis)* | [`M0-fortress.md`](./milestones/M0-fortress.md) | **DONE** |
 | **M1** | Initial Workspace DAG, CIELAB Base & Telemetry *(Acquis)* | [`M1-workspace-tokens.md`](./milestones/M1-workspace-tokens.md) | **DONE** |
 | **E1** | Étape 1 — Le Noyau & Backend Headless Complet (Phases 1.1–1.4) | [`E1-noyau-vrm-mvp.md`](./milestones/E1-noyau-vrm-mvp.md) | **Completed** |
-| **E2** | Étape 2 — Interface Graphique MVP Split-Stage & VR (Phases 2.1–2.2) | [`E2-gui-split-stage-mvp.md`](./milestones/E2-gui-split-stage-mvp.md) | **OPEN** |
+| **E2** | Étape 2 — Interface Graphique Solarized M3E & Safe-Stream Staging (Phases 2.0–2.3) | [`E2-gui-split-stage-mvp.md`](./milestones/E2-gui-split-stage-mvp.md) | **IN-PROGRESS** |
 | **E3** | Étape 3 — Extensions Studio Post-MVP (Phase 3.1) | [`E3-studio-extensions.md`](./milestones/E3-studio-extensions.md) | PLANNED |
 
 ---
@@ -60,8 +60,12 @@ Before modifying any file in a new session, every agent MUST:
 | **102** | 1.2 | Pure Haskell-Style Core Engine (`vstrem-core`) | E1 | [`102-pure-core-engine.md`](./issues/102-pure-core-engine.md) | **DONE** |
 | **103** | 1.3 | IPC, OSC, `vstremctl` CLI, `rmcp` MCP Server & Solarized TUI | E1 | [`103-ipc-cli-tui-mcp.md`](./issues/103-ipc-cli-tui-mcp.md) | **DONE** |
 | **104** | 1.4 | Imperative Shell (`wgpu` VRM, Transparent PipeWire `DMA-BUF`, OSC/Rig & `--preview-window`) | E1 | [`104-wgpu-vrm-pipewire-osc.md`](./issues/104-wgpu-vrm-pipewire-osc.md) | **DONE** |
-| **201** | 2.1 | Pure 4-Plane MVP UI (`taffy` Split-Stage, `accesskit`, CIELAB Theme & Fluent i18n) | E2 | [`201-ui-4planes-mvp-layout.md`](./issues/201-ui-4planes-mvp-layout.md) | **NEXT** |
-| **202** | 2.2 | Thin `egui-wgpu` Split-Stage MVP Painter | E2 | [`202-egui-wgpu-split-stage-mvp.md`](./issues/202-egui-wgpu-split-stage-mvp.md) | OPEN |
+| **105** | 1.5 | Low-Latency CPU Face Tracking (`vstrem-camd`) & Unified OSC/VMC Pipeline | E1 | [`105-face-tracking-camd-osc.md`](./issues/105-face-tracking-camd-osc.md) | **DONE** |
+| **106** | 1.6 | Lifelike VRCFT v2 (Unified Expressions) & Biological Face Tracking | E1 | [`106-lifelike-vrcft-face-tracking.md`](./issues/106-lifelike-vrcft-face-tracking.md) | **DONE** |
+| **200** | 2.0 | Design Constitution, CIELAB/M3E SSOT & Safe-Stream Staging Core | E2 | [`200-design-constitution-and-staging-core.md`](./issues/200-design-constitution-and-staging-core.md) | **DONE** |
+| **201** | 2.1 | Parsimonious Atomic UI Algebra (`vstrem-ui-layout`, `vstrem-ui-theme`, Fluent i18n) | E2 | [`201-parsimonious-atomic-ui-algebra.md`](./issues/201-parsimonious-atomic-ui-algebra.md) | **NEXT** |
+| **202** | 2.2 | `wgpu` SDF Painter, Dual-Viewport & Safe-Stream Live PiP | E2 | [`202-wgpu-sdf-painter-and-dual-viewport.md`](./issues/202-wgpu-sdf-painter-and-dual-viewport.md) | OPEN |
+| **203** | 2.3 | System Kitty-Compatible TUI Organism & 3D Spatial Gizmos | E2 | [`203-system-kitty-tui-and-3d-gizmos.md`](./issues/203-system-kitty-tui-and-3d-gizmos.md) | OPEN |
 | **301** | 3.1 | Post-MVP Advanced Studio Panels | E3 | [`301-advanced-studio-panels.md`](./issues/301-advanced-studio-panels.md) | PLANNED |
 
 ---
@@ -70,5 +74,6 @@ Before modifying any file in a new session, every agent MUST:
 
 - **Architecture & Stitch Triage**: [`.agents/architecture.md`](./architecture.md)
 - **Master Roadmap**: [`.agents/plans/master-roadmap.md`](./plans/master-roadmap.md)
-- **Read-Only Visual Design Reference**: [`.agents/design-ref/stitch/vstrem_design_system.md`](./design-ref/stitch/vstrem_design_system.md)
+- **Constitutional UI Specs**: [`DESIGN.md`](./design-ref/design_system_specification_design_md.md) & [`SITE.md`](./design-ref/application_architecture_rust_map_site_md.md)
+- **Read-Only Visual Reference Sheets**: [`.agents/design-ref/stitch_vr_vtuber_ui_kit/`](./design-ref/stitch_vr_vtuber_ui_kit/) (`ds-01`, `ds-02`, `ds-03`)
 - **Agent Skills**: [`.agents/skills/`](./skills/)

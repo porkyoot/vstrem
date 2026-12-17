@@ -23,6 +23,7 @@ pub use self::gpu::VrmRenderer;
 pub use self::gpu_readback::request_best_adapter;
 pub use self::gpu_types::{RenderConfig, RenderedFrame};
 pub use self::morph::{MAX_MORPH_TARGETS, expression_weight_for_name, resolve_morph_weights};
+pub use self::pipeline_set::PreviewBlitResources;
 pub use self::pose::{
     MAX_SKIN_BONES, compute_camera_matrices, compute_posed_world_transforms, compute_skin_palette,
 };
