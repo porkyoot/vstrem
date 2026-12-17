@@ -4,6 +4,7 @@ use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 
 use super::primitives::UnitFloat;
+use super::unit_quat::UnitQuat;
 
 /// Connection and activity state of the OSC tracking receiver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
@@ -21,16 +22,6 @@ pub enum OscStatus {
         /// Local UDP port number.
         port: u16,
     },
-}
-
-const QUAT_EPS_SQ: f32 = 1.0 / 1_048_576.0;
-
-fn sanitize_unit_quat(q: Quat) -> Quat {
-    if q.is_finite() && q.length_squared() > QUAT_EPS_SQ {
-        q.normalize()
-    } else {
-        Quat::IDENTITY
-    }
 }
 
 /// Neutral pose calibration offset (reference inverse quaternion + reference position).
@@ -56,7 +47,7 @@ impl CalibrationOffset {
     /// `apply_rotation(raw_rotation) == Quat::IDENTITY` and `apply_position(raw_position) == Vec3::ZERO`.
     #[must_use]
     pub fn capture(raw_rotation: Quat, raw_position: Vec3) -> Self {
-        let inv_rotation = sanitize_unit_quat(raw_rotation).inverse();
+        let inv_rotation = UnitQuat::sanitized(raw_rotation).get().inverse();
         let ref_position = if raw_position.is_finite() {
             raw_position
         } else {
@@ -71,7 +62,7 @@ impl CalibrationOffset {
     /// Applies the inverse rotation offset to a raw tracking quaternion.
     #[must_use]
     pub fn apply_rotation(&self, raw_rotation: Quat) -> Quat {
-        sanitize_unit_quat(self.inv_rotation * sanitize_unit_quat(raw_rotation))
+        UnitQuat::sanitized(self.inv_rotation * UnitQuat::sanitized(raw_rotation).get()).get()
     }
 
     /// Applies the reference translation offset to a raw tracking position.

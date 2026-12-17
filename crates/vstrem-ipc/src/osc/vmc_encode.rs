@@ -55,14 +55,8 @@ pub fn encode_vmc_frame_bytes(frame: &TrackedFaceFrame) -> Result<Vec<u8>, rosc:
     rosc::encoder::encode(&bundle)
 }
 
-const QUAT_EPS_SQ: f32 = 1.0 / 1_048_576.0;
-
 fn bone_pos_packet(name: &str, position: Vec3, rotation: Quat) -> OscPacket {
-    let q = if rotation.is_finite() && rotation.length_squared() > QUAT_EPS_SQ {
-        rotation.normalize()
-    } else {
-        Quat::IDENTITY
-    };
+    let q = vstrem_domain::UnitQuat::sanitized(rotation).get();
     let p = if position.is_finite() {
         position
     } else {
