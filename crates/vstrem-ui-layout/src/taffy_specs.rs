@@ -1,0 +1,221 @@
+//! Pure `taffy` leaf-size specifications derived from `M3eDimensions`.
+
+use vstrem_domain::I18nKey;
+use vstrem_tokens::M3eDimensions;
+
+use super::molecules::SliderKind;
+use super::roles::{ControlBounds, MediaAspect, WidgetId};
+use super::tree::LayoutNode;
+
+/// Result of solving a [`LayoutNode`] tree against a viewport and [`M3eDimensions`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct SolvedLayout {
+    /// Computed root bounding width and height.
+    pub root_size: (f32, f32),
+    /// Flattened list of all interactive control bounding boxes in absolute coordinates.
+    pub controls: Vec<ControlBounds>,
+}
+
+pub fn dim_to_f32(v: u32) -> f32 {
+    f32::from(u16::try_from(v).unwrap_or(u16::MAX))
+}
+
+#[derive(Clone, Copy)]
+pub struct LeafSpec {
+    pub id: WidgetId,
+    pub width: f32,
+    pub height: f32,
+    pub min_hit_height: f32,
+    pub label: I18nKey,
+}
+
+fn count_to_f32(n: usize) -> f32 {
+    f32::from(u16::try_from(n).unwrap_or(u16::MAX))
+}
+
+pub fn spec_atom(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
+    match node {
+        LayoutNode::DecoratorButton(b) => Some(LeafSpec {
+            id: b.id,
+            width: hit * 3.0,
+            height: hit,
+            min_hit_height: hit,
+            label: b.label,
+        }),
+        LayoutNode::IconButton(b) => Some(LeafSpec {
+            id: b.id,
+            width: hit,
+            height: hit,
+            min_hit_height: hit,
+            label: b.label,
+        }),
+        LayoutNode::UnambiguousSwitch(s) => Some(LeafSpec {
+            id: s.id,
+            width: hit * 2.0,
+            height: hit,
+            min_hit_height: hit,
+            label: s.label,
+        }),
+        LayoutNode::ComparatorButton(c) => Some(LeafSpec {
+            id: c.id,
+            width: hit,
+            height: hit,
+            min_hit_height: hit,
+            label: c.accessible_label(),
+        }),
+        LayoutNode::RoundedMediaThumbnail(t) => Some(LeafSpec {
+            id: t.id,
+            width: match t.aspect {
+                MediaAspect::Ratio16x9 => hit * 3.0,
+                MediaAspect::Square1x1 => hit * 2.0,
+            },
+            height: hit * 2.0,
+            min_hit_height: hit,
+            label: t.label,
+        }),
+        LayoutNode::TelemetryBadge(b) => Some(LeafSpec {
+            id: b.id,
+            width: hit * 2.0,
+            height: hit,
+            min_hit_height: hit,
+            label: b.label,
+        }),
+        _ => None,
+    }
+}
+
+pub fn spec_molecule(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
+    match node {
+        LayoutNode::Slider(s) => {
+            let (width, height) = match &s.kind {
+                SliderKind::VrStepperVertical { .. } => (hit, hit * 3.0),
+                SliderKind::DiscreteNotchedIcon { notches, .. } => {
+                    (hit * count_to_f32(notches.len().max(3)), hit)
+                }
+                SliderKind::VrStepperHorizontal { .. }
+                | SliderKind::GhostThresholdComparator { .. } => (hit * 4.0, hit),
+            };
+            Some(LeafSpec {
+                id: s.id,
+                width,
+                height,
+                min_hit_height: hit,
+                label: s.label,
+            })
+        }
+        LayoutNode::SegmentedGroup(g) => Some(LeafSpec {
+            id: g.id,
+            width: hit * count_to_f32(g.items.len().max(2)),
+            height: hit,
+            min_hit_height: hit,
+            label: g.role_label,
+        }),
+        LayoutNode::ExpressionDetectEditTile(t) => Some(LeafSpec {
+            id: t.id,
+            width: hit * 2.5,
+            height: hit,
+            min_hit_height: hit,
+            label: t.label,
+        }),
+        LayoutNode::StagingCommitBar(b) => Some(LeafSpec {
+            id: b.id,
+            width: hit * 5.0,
+            height: hit,
+            min_hit_height: hit,
+            label: I18nKey::StagingCommitToLive,
+        }),
+        _ => None,
+    }
+}
+
+#[derive(Clone, Copy)]
+struct OrgBox {
+    w: f32,
+    h: f32,
+    hit: f32,
+}
+
+impl OrgBox {
+    const fn new(w: f32, h: f32, hit: f32) -> Self {
+        Self { w, h, hit }
+    }
+}
+
+const fn org_spec(id: WidgetId, box_dim: OrgBox, label: I18nKey) -> LeafSpec {
+    LeafSpec {
+        id,
+        width: box_dim.w,
+        height: box_dim.h,
+        min_hit_height: box_dim.hit,
+        label,
+    }
+}
+
+pub fn spec_organism(node: &LayoutNode, dims: &M3eDimensions) -> Option<LeafSpec> {
+    let hit = dims.split_stage.vr_min_hit_target;
+    match node {
+        LayoutNode::StudioNavRail(r) => {
+            let b = OrgBox::new(dims.split_stage.nav_rail_width, hit * 6.0, hit);
+            Some(org_spec(r.id, b, I18nKey::NavLive))
+        }
+        LayoutNode::FloatingToolbar(tb) => {
+            let tb_h = dims.split_stage.floating_toolbar_height;
+            let span = tb_h * count_to_f32(tb.items.len().max(1));
+            let b = if tb.horizontal {
+                OrgBox::new(span, tb_h, tb_h)
+            } else {
+                OrgBox::new(tb_h, span, tb_h)
+            };
+            Some(org_spec(tb.id, b, tb.label))
+        }
+        LayoutNode::LivePiPMonitorFrame(p) => Some(org_spec(
+            p.id,
+            OrgBox::new(hit * 4.5, hit * 2.5, hit),
+            I18nKey::PipLiveBadge,
+        )),
+        LayoutNode::OrbitalDirectionSphere(o) => Some(org_spec(
+            o.id,
+            OrgBox::new(hit * 2.5, hit * 2.5, hit),
+            o.label,
+        )),
+        LayoutNode::CielabRadialColorPicker(p) => Some(org_spec(
+            p.id,
+            OrgBox::new(hit * 3.5, hit * 3.5, hit),
+            I18nKey::ColorPickerChromaticDisc,
+        )),
+        LayoutNode::SpringSpeedCurveEditor(c) => Some(org_spec(
+            c.id,
+            OrgBox::new(hit * 4.0, hit * 3.0, hit),
+            c.label,
+        )),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use vstrem_domain::I18nKey;
+    use vstrem_tokens::M3eDimensions;
+
+    use super::super::atoms::IconButton;
+    use super::super::roles::{IconGlyph, InteractionState, WidgetId};
+    use super::super::tree::LayoutNode;
+    use super::{spec_atom, spec_molecule, spec_organism};
+
+    #[test]
+    fn resolves_leaf_spec_without_overlap() -> Result<(), vstrem_tokens::TokenError> {
+        let dims = M3eDimensions::embedded()?;
+        let btn = LayoutNode::IconButton(IconButton {
+            id: WidgetId(1),
+            label: I18nKey::ShellThemeToggle,
+            icon: IconGlyph::ThemeMode,
+            state: InteractionState::Resting,
+        });
+        let spec = spec_atom(&btn, dims.split_stage.vr_min_hit_target);
+        assert!(spec.is_some());
+        assert!(spec_molecule(&btn, 56.0).is_none());
+        assert!(spec_organism(&btn, &dims).is_none());
+        assert!((super::dim_to_f32(800) - 800.0).abs() < f32::EPSILON);
+        Ok(())
+    }
+}

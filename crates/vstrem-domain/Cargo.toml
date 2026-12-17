@@ -11,7 +11,9 @@ thiserror.workspace = true
 vstrem-tokens.workspace = true
 
 [dev-dependencies]
+fluent-bundle.workspace = true
 proptest.workspace = true
+unic-langid.workspace = true
 
 [lints]
 workspace = true

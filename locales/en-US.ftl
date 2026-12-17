@@ -1,2 +1,66 @@
 # Project Fluent localization catalog for vstrem (English - United States)
-# Keys will be populated alongside vstrem-domain::I18nKey in Milestone M2.
+# DESIGN.md rule: zero multi-word ALL CAPS labels, zero ON/OFF inside switches.
+
+view-direct-camera = Direct & Camera
+view-avatar-tracking = Avatar & Tracking
+view-face-expressions = Face & Expressions
+view-ambiance = Ambiance
+view-system-logs = System & Logs
+
+action-load-vrm = Load VRM Avatar
+action-toggle-vr-comfort = VR Comfort Mode
+
+status-pipewire-live = PipeWire Stream Live
+status-osc-receiving = OSC Receiver Active
+status-avatar-loaded = VRM Avatar Loaded
+status-avatar-load-failed = VRM Load Failed
+
+nav-live = Live
+nav-avatar = Avatar
+nav-face = Face
+nav-ambiance = Ambiance
+nav-props-fx = Props & FX
+nav-system = System
+
+shell-virtual-camera = Virtual Camera
+shell-inspector-collapse = Collapse Inspector
+shell-theme-toggle = Solarized Theme
+
+staging-discard-draft = Discard Draft
+staging-commit-to-live = Apply to Live Stream
+staging-pending-label = Pending Draft Changes
+
+pip-live-badge = Live Stream
+pip-fps-label = Frames per second
+
+slider-decrement = Decrease value
+slider-increment = Increase value
+slider-value-role = Adjustment slider
+
+comparator-greater-equal = Greater or equal
+comparator-less-equal = Less or equal
+
+expression-live-detected = Live expression detected
+expression-edit-target = Active edit target
+
+orbital-azimuth-label = Azimuth
+orbital-elevation-label = Elevation
+orbital-sphere-role = Orbital direction sphere
+
+color-picker-luminance-ring = Luminance ring L*
+color-picker-chromatic-disc = Chromatic disc a*b*
+color-picker-swatch-live = Live color
+color-picker-swatch-staged = Staged color
+
+spring-curve-graph-role = Spring curve editor
+spring-curve-stiffness = Spring stiffness
+spring-curve-damping = Spring damping
+
+toolbar-floating-role = Floating toolbar
+inspector-card-role = Tonal inspector card
+
+atom-button-role = Action button
+atom-switch-role = Toggle switch
+atom-thumbnail-role = Media thumbnail
+atom-badge-role = Telemetry badge
+segmented-group-role = Segmented selector group

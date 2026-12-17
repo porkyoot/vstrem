@@ -36,7 +36,9 @@ secrets = "auto"
 vulns = "auto"
 
 [paths]
-ignore_paths = []
+# Fluent `.ftl` key parity, symmetry, and purity are enforced by `crates/vstrem-domain/tests/i18n_parity.rs`
+# (`fluent-bundle` + `I18nKey::ENTRIES`), as `GF062` does not trace Rust enum-based Fluent lookups.
+ignore_paths = ["locales/*.ftl"]
 entrypoints = []
 
 [cache]

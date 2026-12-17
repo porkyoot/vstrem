@@ -3,9 +3,12 @@
 - **Status**: `IN-PROGRESS`
 - **Phases & Issues**:
   - **Phase 2.0**: [`200-design-constitution-and-staging-core.md`](../issues/200-design-constitution-and-staging-core.md) (`DONE`)
-  - **Phase 2.1**: [`201-parsimonious-atomic-ui-algebra.md`](../issues/201-parsimonious-atomic-ui-algebra.md) (`OPEN`)
-  - **Phase 2.2**: [`202-wgpu-sdf-painter-and-dual-viewport.md`](../issues/202-wgpu-sdf-painter-and-dual-viewport.md) (`OPEN`)
-  - **Phase 2.3**: [`203-system-kitty-tui-and-3d-gizmos.md`](../issues/203-system-kitty-tui-and-3d-gizmos.md) (`OPEN`)
+  - **Phase 2.1**: [`201-atomic-design-primitives.md`](../issues/201-atomic-design-primitives.md) (`DONE`)
+  - **Phase 2.2**: [`202-interactive-storybook-cli.md`](../issues/202-interactive-storybook-cli.md) (`NEXT`)
+  - **Phase 2.3**: [`203-pages-batch-a-live-and-avatar.md`](../issues/203-pages-batch-a-live-and-avatar.md) (`OPEN`)
+  - **Phase 2.4**: [`204-pages-batch-b-face-and-ambiance.md`](../issues/204-pages-batch-b-face-and-ambiance.md) (`OPEN`)
+  - **Phase 2.5**: [`205-pages-batch-c-props-and-system-tui.md`](../issues/205-pages-batch-c-props-and-system-tui.md) (`OPEN`)
+  - **Phase 2.6**: [`206-backend-live-wiring-and-3d-gizmos.md`](../issues/206-backend-live-wiring-and-3d-gizmos.md) (`OPEN`)
 
 ## Objectives
 

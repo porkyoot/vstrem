@@ -6,7 +6,10 @@ license.workspace = true
 
 [dependencies]
 bytemuck.workspace = true
+egui.workspace = true
+egui-wgpu.workspace = true
 evdev.workspace = true
+fluent-bundle.workspace = true
 gilrs.workspace = true
 glam.workspace = true
 gltf.workspace = true
@@ -18,11 +21,13 @@ smallvec.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+unic-langid.workspace = true
 vstrem-core.workspace = true
 vstrem-domain.workspace = true
 vstrem-ipc.workspace = true
-vstrem-telemetry.workspace = true
 vstrem-tokens.workspace = true
+vstrem-ui-layout.workspace = true
+vstrem-ui-theme.workspace = true
 wgpu.workspace = true
 
 [dev-dependencies]

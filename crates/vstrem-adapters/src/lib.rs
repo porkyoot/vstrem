@@ -4,6 +4,7 @@ pub mod error;
 pub mod input;
 pub mod pipewire_out;
 pub mod renderer;
+pub mod ui_painter;
 pub mod vrm;
 
 pub use self::error::AdapterError;
