@@ -9,7 +9,6 @@ use super::camera::{AspectRatioPreset, CameraPresetSlot};
 use super::environment::{ScreenColorSync, TimedFlash, WindPhysicsState};
 use super::expression::{AutoBlinkMode, EmotionPreset, WinkState};
 use super::facial::{FacialRigCapability, TrackingProfile, VrcftParam};
-use super::i18n::I18nKey;
 use super::motion::OscStatus;
 use super::peripheral::{PeripheralMode, PeripheralRigState};
 use super::pointer::PointerDensityMode;
@@ -163,6 +162,15 @@ pub enum AppEvent {
     },
 }
 
+/// Pure domain telemetry event emitted by `vstrem-core` for the Imperative Shell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum TelemetryEvent {
+    /// VRM avatar loaded successfully.
+    AvatarLoaded,
+    /// VRM avatar failed to load.
+    AvatarLoadFailed,
+}
+
 /// Declarative side effect returned by the Functional Core for the Imperative Shell.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AppEffect {
@@ -172,11 +180,8 @@ pub enum AppEffect {
     UploadGpuState,
     /// Submit the rendered transparent frame to `PipeWire` `DMA-BUF`.
     SubmitPipeWireFrame,
-    /// Emit a localized structured telemetry event.
-    EmitTelemetry {
-        /// Strongly typed Fluent i18n key.
-        key: I18nKey,
-    },
+    /// Emit a pure domain telemetry event.
+    EmitTelemetry(TelemetryEvent),
     /// Notify connected IPC / CLI / MCP / TUI subscribers of a state transition.
     NotifyIpcStateChanged,
 }

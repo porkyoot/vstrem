@@ -5355,6 +5355,7 @@ dependencies = [
  "vstrem-adapters",
  "vstrem-core",
  "vstrem-domain",
+ "vstrem-i18n",
  "vstrem-ipc",
  "vstrem-telemetry",
  "vstrem-tokens",
@@ -5373,7 +5374,6 @@ dependencies = [
  "egui",
  "egui-wgpu",
  "evdev",
- "fluent-bundle",
  "gilrs",
  "glam",
  "gltf",
@@ -5386,9 +5386,9 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
- "unic-langid",
  "vstrem-core",
  "vstrem-domain",
+ "vstrem-i18n",
  "vstrem-ipc",
  "vstrem-telemetry",
  "vstrem-tokens",
@@ -5433,13 +5433,21 @@ dependencies = [
 name = "vstrem-domain"
 version = "0.1.0"
 dependencies = [
- "fluent-bundle",
  "glam",
  "proptest",
  "serde",
  "thiserror 2.0.21",
- "unic-langid",
  "vstrem-tokens",
+]
+
+[[package]]
+name = "vstrem-i18n"
+version = "0.1.0"
+dependencies = [
+ "fluent-bundle",
+ "serde",
+ "unic-langid",
+ "vstrem-domain",
 ]
 
 [[package]]
@@ -5491,6 +5499,7 @@ dependencies = [
  "taffy",
  "thiserror 2.0.21",
  "vstrem-domain",
+ "vstrem-i18n",
  "vstrem-tokens",
 ]
 
@@ -5500,6 +5509,7 @@ version = "0.1.0"
 dependencies = [
  "proptest",
  "vstrem-domain",
+ "vstrem-i18n",
  "vstrem-tokens",
  "vstrem-ui-layout",
 ]

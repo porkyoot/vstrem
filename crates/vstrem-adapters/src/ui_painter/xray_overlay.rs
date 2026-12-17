@@ -74,7 +74,8 @@ pub fn paint_xray_overlay(painter: &egui::Painter, input: &XRayOverlayInput<'_>)
 #[cfg(test)]
 mod tests {
     use egui::{Context, Pos2};
-    use vstrem_domain::{I18nKey, ThemeMode};
+    use vstrem_domain::ThemeMode;
+    use vstrem_i18n::I18nKey;
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
     use vstrem_ui_layout::storybook::audit_layout;
     use vstrem_ui_layout::{

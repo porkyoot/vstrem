@@ -1,6 +1,6 @@
 //! Storybook layout builder for the 35 official Material Design 3 Expressive shapes showcase.
 
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::fixtures::StoryFixtureState;
 use crate::icons::{

@@ -7,9 +7,9 @@ use vstrem_core::{
 use vstrem_domain::{
     AppEffect, AppEvent, AppState, ArkitBlendshape, AspectRatioPreset, AttachedProp, AutoBlinkMode,
     AvatarAssetPath, CameraPresetSlot, DeltaTime, DomainError, EmotionPreset, FovDegrees,
-    GamepadSnapshot, I18nKey, KeyboardZone, MouseZone, OscStatus, PeripheralMode,
-    PeripheralRigState, PointerDensityMode, PointerPressPhase, PropSlot, ScreenColorSync,
-    StageFxKind, TimedFlash, UnitFloat, VrmMetadata, VrmVersion, WindPhysicsState, WinkState,
+    GamepadSnapshot, KeyboardZone, MouseZone, OscStatus, PeripheralMode, PeripheralRigState,
+    PointerDensityMode, PointerPressPhase, PropSlot, ScreenColorSync, StageFxKind, TelemetryEvent,
+    TimedFlash, UnitFloat, VrmMetadata, VrmVersion, WindPhysicsState, WinkState,
 };
 use vstrem_tokens::LabColor;
 
@@ -37,16 +37,12 @@ fn reduce_handles_avatar_lifecycle_and_reduced_motion() -> Result<(), DomainErro
             .blendshapes
             .contains_key(&ArkitBlendshape::JawOpen)
     );
-    assert!(eff2.contains(&AppEffect::EmitTelemetry {
-        key: I18nKey::StatusAvatarLoaded,
-    }));
+    assert!(eff2.contains(&AppEffect::EmitTelemetry(TelemetryEvent::AvatarLoaded)));
 
     let (s3, eff3) = reduce(&s2, AppEvent::AvatarLoadFailed);
     assert_eq!(
         eff3.as_slice(),
-        &[AppEffect::EmitTelemetry {
-            key: I18nKey::StatusAvatarLoadFailed,
-        }]
+        &[AppEffect::EmitTelemetry(TelemetryEvent::AvatarLoadFailed)]
     );
     assert!(s3.avatar.is_some());
 

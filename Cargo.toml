@@ -6,6 +6,7 @@ members = [
   "crates/vstrem-camd",
   "crates/vstrem-core",
   "crates/vstrem-domain",
+  "crates/vstrem-i18n",
   "crates/vstrem-ipc",
   "crates/vstrem-telemetry",
   "crates/vstrem-tokens",
@@ -38,6 +39,7 @@ dbg_macro = "deny"
 vstrem-adapters = { version = "0.1.0", path = "crates/vstrem-adapters" }
 vstrem-core = { version = "0.1.0", path = "crates/vstrem-core" }
 vstrem-domain = { version = "0.1.0", path = "crates/vstrem-domain" }
+vstrem-i18n = { version = "0.1.0", path = "crates/vstrem-i18n" }
 vstrem-ipc = { version = "0.1.0", path = "crates/vstrem-ipc" }
 vstrem-telemetry = { version = "0.1.0", path = "crates/vstrem-telemetry" }
 vstrem-tokens = { version = "0.1.0", path = "crates/vstrem-tokens" }

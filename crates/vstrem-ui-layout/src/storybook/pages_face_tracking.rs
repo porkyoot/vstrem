@@ -1,6 +1,7 @@
 //! Declarative composition for Destination 3 — `Face` (`screen-06-face-camera-thresholds`).
 
-use vstrem_domain::{FaceI18nKey, FaceSubView, GhostThreshold, I18nKey, UnitFloat};
+use vstrem_domain::{FaceSubView, GhostThreshold, UnitFloat};
+use vstrem_i18n::{FaceI18nKey, I18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_batch_b_helpers::{ghost_slider, seg_item, subnav_group};

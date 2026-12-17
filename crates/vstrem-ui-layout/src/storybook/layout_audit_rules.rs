@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
 use super::layout_audit_text::walk_nodes;

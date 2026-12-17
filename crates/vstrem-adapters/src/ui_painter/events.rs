@@ -1,11 +1,11 @@
 //! Interactive UI events and borrowed frame context for the stateless `egui` painter.
 
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::LabColor;
 use vstrem_ui_layout::{LayoutNode, SolvedLayout, WidgetId};
 use vstrem_ui_theme::StyledTree;
 
-use super::fluent::FluentLocalizer;
+use vstrem_i18n::FluentLocalizer;
 
 /// Borrowed frame inputs for [`super::paint_styled_tree`] and [`super::paint_styled_region`].
 pub struct PaintFrame<'a> {

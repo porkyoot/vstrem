@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::atoms::{
     AnchoredBadge, ComparatorButton, DecoratorButton, IconButton, MaterialChip,

@@ -1,6 +1,6 @@
 //! Foundations & Tokens showcase card for Storybook chapter `00`.
 
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::fixtures::StoryFixtureState;
 use crate::atoms::{RoundedMediaThumbnail, TelemetryBadge};
@@ -21,6 +21,7 @@ pub fn build_foundations(
                 id: WidgetId(1001),
                 label: I18nKey::ShellThemeToggle,
                 value_text: format!("L*={:.1}", fixture.live_color.l()),
+                value_template: None,
                 active: true,
             }),
             LayoutNode::RoundedMediaThumbnail(RoundedMediaThumbnail {

@@ -1,6 +1,6 @@
 //! Full-screen Kitty-compatible Solarized TUI & log terminal painter (`screen-14`).
 
-use egui::{Align2, Color32, CornerRadius, Pos2, Rect, Stroke, StrokeKind, Vec2};
+use egui::{Align2, Color32, CornerRadius, Pos2, Rect};
 use vstrem_telemetry::matches_log_query;
 use vstrem_ui_layout::{KittyCompatibleTuiLogTerminal, TuiLogFilterLevel};
 use vstrem_ui_theme::ThemeColor;
@@ -47,7 +47,7 @@ fn paint_log_entries(
         if entry.selected {
             let row = Rect::from_min_size(
                 Pos2::new(ctx.rect.min.x + 12.0, y - 1.0),
-                Vec2::new((ctx.rect.width() - 24.0).max(20.0), 17.0),
+                egui::Vec2::new((ctx.rect.width() - 24.0).max(20.0), 17.0),
             );
             clipped.rect_filled(row, CornerRadius::same(4), ctx.sel_bg);
         }
@@ -71,15 +71,21 @@ pub fn paint_kitty_tui_terminal(
 ) {
     let p = &frame.styled.theme.palette;
     let bg = to_color32(ThemeColor::from_lab(p.surface), 1.0);
-    let border = Stroke::new(
+    let border = egui::Stroke::new(
         1.0,
         to_color32(ThemeColor::from_lab(p.outline_variant), 1.0),
     );
-    painter.rect(rect, CornerRadius::same(24), bg, border, StrokeKind::Inside);
+    painter.rect(
+        rect,
+        CornerRadius::same(24),
+        bg,
+        border,
+        egui::StrokeKind::Inside,
+    );
 
     paint_tui_toolbar(painter, rect, term, frame);
 
-    let clipped = painter.with_clip_rect(rect.shrink2(Vec2::new(12.0, 8.0)));
+    let clipped = painter.with_clip_rect(rect.shrink2(egui::Vec2::new(12.0, 8.0)));
     let mut y = rect.min.y + 78.0;
     let header_ink = to_color32(ThemeColor::from_lab(p.primary), 1.0);
     for line in &term.header_lines {
@@ -111,7 +117,8 @@ pub fn paint_kitty_tui_terminal(
 #[cfg(test)]
 mod tests {
     use egui::{Context, Pos2, Rect, Vec2};
-    use vstrem_domain::{I18nKey, ThemeMode};
+    use vstrem_domain::ThemeMode;
+    use vstrem_i18n::{FluentLocalizer, I18nKey, UiLocale};
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
     use vstrem_ui_layout::{
         InteractionState, KittyCompatibleTuiLogTerminal, LayoutNode, TuiLogEntry,
@@ -120,7 +127,6 @@ mod tests {
     use vstrem_ui_theme::{ResolvedTheme, StyledTree};
 
     use super::super::events::PaintFrame;
-    use super::super::fluent::{FluentLocalizer, UiLocale};
     use super::paint_kitty_tui_terminal;
 
     #[test]

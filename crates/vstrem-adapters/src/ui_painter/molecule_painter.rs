@@ -1,7 +1,7 @@
 //! Material Design 3 Expressive molecule dispatcher (`SegmentedGroup`, `StagingCommitBar`, `ExpressionTile`).
 
 use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, Vec2};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 use vstrem_ui_layout::{
     ExpressionDetectEditTile, IconGlyph, LayoutNode, M3BadgeKind, SegmentedGroupKind,
     StagingCommitBar, WidgetId,

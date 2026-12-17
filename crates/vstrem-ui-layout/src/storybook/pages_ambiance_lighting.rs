@@ -1,6 +1,7 @@
 //! Declarative composition for Destination 4 — `Ambiance` (`screen-10-ambiance-cielab-lighting`).
 
-use vstrem_domain::{AmbianceI18nKey, AmbianceSubView, I18nKey, StudioRoute};
+use vstrem_domain::{AmbianceSubView, StudioRoute};
+use vstrem_i18n::{AmbianceI18nKey, I18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_ambiance_env::ambiance_subnav;

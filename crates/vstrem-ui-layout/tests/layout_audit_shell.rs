@@ -2,7 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use vstrem_domain::{I18nKey, RailShellState};
+use vstrem_domain::RailShellState;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 use vstrem_ui_layout::storybook::{
     ShellOccupationKind, StoryFixtureState, StoryPreset, StoryRegistry, StrictAuditConfig,

@@ -1,7 +1,7 @@
 //! Semantic layout roles, interaction states, and hit-target descriptors (`Mise en page`).
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 /// Stable node identifier shared across `taffy` layout, `accesskit` tree, and UI events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -191,7 +191,7 @@ impl ControlBounds {
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::I18nKey;
+    use vstrem_i18n::I18nKey;
 
     use super::{ControlBounds, InteractionState, WidgetId};
 

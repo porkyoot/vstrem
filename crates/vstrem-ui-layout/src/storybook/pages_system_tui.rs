@@ -1,6 +1,7 @@
 //! Declarative composition for Destination 6 — `System` (`screen-14-system-telemetry-tui`).
 
-use vstrem_domain::{I18nKey, StudioRoute, SystemI18nKey, VramTextureCap};
+use vstrem_domain::{StudioRoute, VramTextureCap};
+use vstrem_i18n::{I18nKey, SystemI18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_batch_b_helpers::{exclusive_group, seg_item};

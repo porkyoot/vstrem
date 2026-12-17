@@ -1,6 +1,7 @@
 //! Declarative composition for `screen-01-live-studio` (Destination 1 — `Live Studio`).
 
-use vstrem_domain::{I18nKey, PageI18nKey, StudioRoute};
+use vstrem_domain::StudioRoute;
+use vstrem_i18n::{I18nKey, PageI18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_shell::{ShellPageSpec, build_shell_layout};

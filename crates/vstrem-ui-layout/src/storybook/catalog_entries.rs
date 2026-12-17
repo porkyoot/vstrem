@@ -1,6 +1,6 @@
 //! Static Storybook story descriptor table across all 5 chapters.
 
-use vstrem_domain::{
+use vstrem_i18n::{
     AmbianceI18nKey, FaceI18nKey, I18nKey, PageI18nKey, PropsFxI18nKey, SystemI18nKey,
 };
 

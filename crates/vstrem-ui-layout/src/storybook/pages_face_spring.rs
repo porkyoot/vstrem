@@ -1,16 +1,19 @@
 //! Declarative composition for Destination 3 — `Face` (`screen-08-face-transitions-spring`).
 
-use vstrem_domain::{FaceI18nKey, FaceSubView, I18nKey, StudioRoute, UnitFloat};
+use vstrem_domain::{FaceSubView, StudioRoute, UnitFloat};
+use vstrem_i18n::{FaceI18nKey, I18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_batch_b_helpers::{chip_row_4, exclusive_group, seg_item};
 use super::pages_face_tracking::face_subnav;
 use super::pages_shell::{ShellPageSpec, build_shell_layout};
 use super::pages_widgets::{BtnSpec, dec_btn, slider_h};
-use crate::molecules::SegmentedItem;
-use crate::organisms::{SpringSpeedCurveEditor, StageOverlayMode};
-use crate::roles::{DecoratorButtonVariant, IconGlyph, InteractionState, WidgetId};
-use crate::tree::LayoutNode;
+use crate::{
+    molecules::SegmentedItem,
+    organisms::{SpringSpeedCurveEditor, StageOverlayMode},
+    roles::{DecoratorButtonVariant, IconGlyph, InteractionState},
+    tree::LayoutNode,
+};
 
 const fn fkey(k: FaceI18nKey) -> I18nKey {
     I18nKey::Face(k)
@@ -47,7 +50,7 @@ fn screen_08_inspector(fixture: &StoryFixtureState, state: InteractionState) -> 
             state,
         ),
         LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {
-            id: WidgetId(5811),
+            id: crate::roles::WidgetId(5811),
             label: I18nKey::SpringCurveGraphRole,
             spring: fixture.spring,
             state,

@@ -1,6 +1,7 @@
 //! Shared parsimonious builder helpers for Batch A (`screen-01`..`05`) pages.
 
-use vstrem_domain::{AvatarSubView, I18nKey, PageI18nKey, UnitFloat};
+use vstrem_domain::{AvatarSubView, UnitFloat};
+use vstrem_i18n::{I18nKey, PageI18nKey};
 
 use crate::atoms::{DecoratorButton, M3ChipKind, MaterialChip, TelemetryBadge, UnambiguousSwitch};
 use crate::layout_box::BoxLayout;
@@ -189,6 +190,7 @@ pub const fn badge(id: u64, label: I18nKey, value_text: String, active: bool) ->
         id: WidgetId(id),
         label,
         value_text,
+        value_template: None,
         active,
     })
 }
@@ -207,7 +209,8 @@ pub fn inspector_row(id: u64, gap: f32, children: Vec<LayoutNode>) -> LayoutNode
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::{I18nKey, UnitFloat};
+    use vstrem_domain::UnitFloat;
+    use vstrem_i18n::I18nKey;
 
     use super::{BtnSpec, dec_btn, filter_chip, inspector_row, slider_h, switch_atom};
     use crate::roles::{DecoratorButtonVariant, IconGlyph, InteractionState};

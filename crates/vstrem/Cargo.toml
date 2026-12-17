@@ -17,6 +17,7 @@ tracing.workspace = true
 vstrem-adapters.workspace = true
 vstrem-core.workspace = true
 vstrem-domain.workspace = true
+vstrem-i18n.workspace = true
 vstrem-ipc.workspace = true
 vstrem-telemetry.workspace = true
 vstrem-tokens.workspace = true

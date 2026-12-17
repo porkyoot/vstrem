@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use taffy::prelude::*;
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
 use super::layout_box::{ResponsiveBreakpoint, SurfaceBounds};
@@ -192,7 +192,7 @@ fn build_node(ctx: &mut SolverCtx<'_>, node: &LayoutNode) -> Result<NodeId, Layo
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::I18nKey;
+    use vstrem_i18n::I18nKey;
     use vstrem_tokens::M3eDimensions;
 
     use super::super::atoms::IconButton;

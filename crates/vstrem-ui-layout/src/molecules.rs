@@ -1,7 +1,8 @@
 //! Parsimonious UI molecules: `SliderMolecule`, `SegmentedGroupMolecule`, `ExpressionDetectEditTile`, `StagingCommitBar`.
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::{GhostThreshold, I18nKey, UnitFloat};
+use vstrem_domain::{GhostThreshold, UnitFloat};
+use vstrem_i18n::I18nKey;
 
 use super::roles::{IconGlyph, InteractionState, SegmentedGroupKind, WidgetId};
 
@@ -134,7 +135,8 @@ pub struct StagingCommitBar {
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::{I18nKey, UnitFloat};
+    use vstrem_domain::UnitFloat;
+    use vstrem_i18n::I18nKey;
 
     use super::{SliderKind, SliderMolecule, WidgetId};
 

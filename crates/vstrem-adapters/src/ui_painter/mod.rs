@@ -6,7 +6,6 @@ mod box_painter;
 mod cielab_geom;
 mod cielab_picker;
 mod events;
-mod fluent;
 mod fonts;
 mod foundations;
 mod m3_badges_chips;
@@ -31,7 +30,6 @@ mod tui_toolbar_painter;
 mod xray_overlay;
 
 pub use events::{PaintFrame, UiInteractionEvent};
-pub use fluent::{FluentLocalizer, UiLocale};
 pub use fonts::{FONT_TELEMETRY_MONO, FONT_UI_CASUAL, configure_recursive_fonts};
 pub use foundations::paint_foundations_showcase;
 pub use material_icons::{
@@ -42,4 +40,5 @@ pub use png_encode::encode_rgba_png;
 pub use png_snapshot::{HeadlessUiRenderer, SnapshotConfig};
 pub use sdf_callback::{SdfPaintCallback, SdfRenderResources};
 pub use sdf_shaders::{SDF_WGSL_SOURCE, SdfShaderKind, SdfUniforms};
+pub use vstrem_i18n::{FluentLocalizer, UiLocale};
 pub use xray_overlay::{XRayOverlayInput, paint_xray_overlay};

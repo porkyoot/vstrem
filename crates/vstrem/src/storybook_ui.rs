@@ -5,7 +5,8 @@ use vstrem_adapters::ui_painter::{
     PaintFrame, UiLocale, XRayOverlayInput, paint_foundations_showcase, paint_styled_region,
     paint_xray_overlay,
 };
-use vstrem_domain::{I18nKey, ThemeMode};
+use vstrem_domain::ThemeMode;
+use vstrem_i18n::I18nKey;
 use vstrem_ui_layout::storybook::{StoryChapter, StoryPreset, StoryRegistry, audit_layout};
 use vstrem_ui_layout::{InteractionState, solve_layout};
 use vstrem_ui_theme::{ResolvedTheme, StyledTree, ThemeColor};
@@ -63,21 +64,37 @@ fn draw_chapter_sidebar(ui: &mut Ui, session: &mut StorybookSession, theme: &Res
 
 fn draw_state_knobs(ui: &mut Ui, session: &mut StorybookSession) {
     let states = [
-        ("Auto", None),
-        ("Resting", Some(InteractionState::Resting)),
-        ("Hovered", Some(InteractionState::Hovered)),
-        ("VrFocused", Some(InteractionState::VrFocused)),
-        ("Pressed", Some(InteractionState::Pressed)),
-        ("Disabled", Some(InteractionState::Disabled)),
+        (I18nKey::StorybookStateAuto, None),
+        (
+            I18nKey::StorybookStateResting,
+            Some(InteractionState::Resting),
+        ),
+        (
+            I18nKey::StorybookStateHovered,
+            Some(InteractionState::Hovered),
+        ),
+        (
+            I18nKey::StorybookStateVrFocused,
+            Some(InteractionState::VrFocused),
+        ),
+        (
+            I18nKey::StorybookStatePressed,
+            Some(InteractionState::Pressed),
+        ),
+        (
+            I18nKey::StorybookStateDisabled,
+            Some(InteractionState::Disabled),
+        ),
     ];
     ui.horizontal_wrapped(|ui| {
-        for (name, opt) in states {
+        for (label_key, opt) in states {
+            let label = session.localizer.get(label_key).to_owned();
             if ui
-                .selectable_label(session.forced_state == opt, name)
+                .selectable_label(session.forced_state == opt, &label)
                 .clicked()
             {
                 session.forced_state = opt;
-                session.push_log(format!("state -> {name}"));
+                session.push_log(format!("state -> {}", label_key.ftl_id()));
             }
         }
     });

@@ -1,7 +1,7 @@
 //! Pure geometric X-Ray Layout auditor enforcing `>= 56px` VR hit targets and zero collisions.
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
 use crate::roles::WidgetId;
@@ -123,7 +123,7 @@ pub fn audit_layout(solved: &SolvedLayout, dims: &M3eDimensions) -> XRayAuditRep
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::I18nKey;
+    use vstrem_i18n::I18nKey;
     use vstrem_tokens::M3eDimensions;
 
     use super::{CollisionViolation, audit_layout};

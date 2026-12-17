@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 vstrem-domain.workspace = true
+vstrem-i18n.workspace = true
 vstrem-tokens.workspace = true
 vstrem-ui-layout.workspace = true
 

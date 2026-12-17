@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use proptest::prelude::*;
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::M3eDimensions;
 use vstrem_ui_layout::storybook::{StrictAuditConfig, StrictAuditInput, audit_layout_strict};
 use vstrem_ui_layout::{

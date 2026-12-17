@@ -1,6 +1,6 @@
 //! Storybook layout builders for Chapter `02 — Molecules`.
 
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::fixtures::StoryFixtureState;
 use crate::molecules::{

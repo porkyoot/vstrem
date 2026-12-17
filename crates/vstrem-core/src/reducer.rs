@@ -1,7 +1,7 @@
 //! Pure deterministic state transition machine: `reduce(&AppState, AppEvent) -> (AppState, SmallVec<[AppEffect; 8]>)`.
 
 use smallvec::{SmallVec, smallvec};
-use vstrem_domain::{AppEffect, AppEvent, AppState, DeltaTime, I18nKey};
+use vstrem_domain::{AppEffect, AppEvent, AppState, DeltaTime, TelemetryEvent};
 
 use super::avatar;
 use super::camera;
@@ -37,9 +37,7 @@ pub fn reduce(state: &AppState, event: AppEvent) -> (AppState, SmallVec<[AppEffe
             (
                 next,
                 smallvec![
-                    AppEffect::EmitTelemetry {
-                        key: I18nKey::StatusAvatarLoaded,
-                    },
+                    AppEffect::EmitTelemetry(TelemetryEvent::AvatarLoaded),
                     AppEffect::UploadGpuState,
                     AppEffect::NotifyIpcStateChanged,
                 ],

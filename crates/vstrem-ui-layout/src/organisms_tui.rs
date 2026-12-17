@@ -1,7 +1,7 @@
 //! Kitty-compatible Solarized TUI & log terminal organism types (`screen-14`).
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::roles::{InteractionState, WidgetId};
 
@@ -132,7 +132,7 @@ pub fn build_kitty_tui_terminal(seed: KittyTuiSeed) -> KittyCompatibleTuiLogTerm
     ];
     KittyCompatibleTuiLogTerminal {
         id: WidgetId(seed.id),
-        label: I18nKey::System(vstrem_domain::SystemI18nKey::TuiTerminalRole),
+        label: I18nKey::System(vstrem_i18n::SystemI18nKey::TuiTerminalRole),
         search_query: String::new(),
         filter_level: TuiLogFilterLevel::All,
         header_lines,
@@ -143,7 +143,7 @@ pub fn build_kitty_tui_terminal(seed: KittyTuiSeed) -> KittyCompatibleTuiLogTerm
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::I18nKey;
+    use vstrem_i18n::I18nKey;
 
     use super::{
         KittyCompatibleTuiLogTerminal, TuiLogEntry, TuiLogFilterLevel, sample_tui_entries,

@@ -4,9 +4,9 @@ use proptest::prelude::*;
 use vstrem_domain::{
     AppEffect, AppEvent, AppState, ArkitBlendshape, AspectRatioPreset, AttachedPropState,
     AutoBlinkMode, AvatarAssetPath, CameraPresetSlot, DeltaTime, DomainError, EmotionPreset,
-    ExpressionState, FovDegrees, HumanoidBone, I18nKey, KeyboardZone, LightingState, MotionState,
-    MouseZone, OscStatus, PeripheralRigState, RngState, SignedUnitFloat, StageCameraState,
-    StageFxKind, StageFxState, UnitFloat, VrmMetadata, VrmVersion, WindPhysicsState, WinkState,
+    ExpressionState, FovDegrees, HumanoidBone, KeyboardZone, LightingState, MotionState, MouseZone,
+    OscStatus, PeripheralRigState, RngState, SignedUnitFloat, StageCameraState, StageFxKind,
+    StageFxState, TelemetryEvent, UnitFloat, VrmMetadata, VrmVersion, WindPhysicsState, WinkState,
 };
 use vstrem_tokens::LabColor;
 
@@ -143,15 +143,11 @@ fn app_state_events_and_effects_construct_and_round_trip() {
         tint: LabColor::new(60.0, -30.0, -5.0).unwrap_or(state.lighting.ambient_color),
         ttl_ms: 3000,
     };
-    let effect = AppEffect::EmitTelemetry {
-        key: I18nKey::ViewDirectCamera,
-    };
+    let effect = AppEffect::EmitTelemetry(TelemetryEvent::AvatarLoaded);
     assert_ne!(format!("{event:?}"), format!("{fx_event:?}"));
     assert_eq!(
         effect,
-        AppEffect::EmitTelemetry {
-            key: I18nKey::ViewDirectCamera
-        }
+        AppEffect::EmitTelemetry(TelemetryEvent::AvatarLoaded)
     );
     assert_eq!(OscStatus::Disconnected, state.motion.osc_status);
     assert_eq!(AutoBlinkMode::Enabled, state.expression.auto_blink);

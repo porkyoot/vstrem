@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::axes::{
     MaterialSymbolGrade, MaterialSymbolOpticalSize, MaterialSymbolStyle, MaterialSymbolWeight,

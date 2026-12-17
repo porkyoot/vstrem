@@ -120,8 +120,9 @@ impl HeadlessActor {
         for effect in effects {
             match effect {
                 AppEffect::LoadVrmFromDisk(path) => self.handle_vrm_load(path),
-                AppEffect::EmitTelemetry { key } => {
-                    tracing::info!(i18n_key = ?key, "core_telemetry_event");
+                AppEffect::EmitTelemetry(event) => {
+                    let key = vstrem_i18n::telemetry_key(*event);
+                    tracing::info!(i18n_key = key.ftl_id(), "core_telemetry_event");
                 }
                 AppEffect::NotifyIpcStateChanged => {
                     tracing::debug!("ipc_state_changed");

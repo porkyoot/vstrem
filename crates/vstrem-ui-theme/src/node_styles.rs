@@ -217,7 +217,7 @@ pub fn style_organism(
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::I18nKey;
+    use vstrem_i18n::I18nKey;
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
     use vstrem_ui_layout::{IconButton, IconGlyph, InteractionState, LayoutNode, WidgetId};
 

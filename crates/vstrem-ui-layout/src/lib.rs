@@ -18,8 +18,8 @@ mod tree;
 
 pub use a11y::build_accesskit_tree;
 pub use atoms::{
-    AnchoredBadge, ComparatorButton, DecoratorButton, IconButton, M3BadgeKind, M3ChipKind,
-    MaterialChip, RoundedMediaThumbnail, TelemetryBadge, UnambiguousSwitch,
+    AnchoredBadge, ComparatorButton, DecoratorButton, IconButton, LocalizedTemplate, M3BadgeKind,
+    M3ChipKind, MaterialChip, RoundedMediaThumbnail, TelemetryBadge, UnambiguousSwitch,
 };
 pub use icons::{
     MaterialIconNode, MaterialSymbolGrade, MaterialSymbolOpticalSize, MaterialSymbolSpec,

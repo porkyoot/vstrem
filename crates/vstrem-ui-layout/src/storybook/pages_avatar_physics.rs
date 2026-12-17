@@ -1,13 +1,14 @@
 //! Declarative composition for Destination 2 — `Avatar` (`screen-04` & `screen-05`).
 
-use vstrem_domain::{AvatarSubView, I18nKey, PageI18nKey, StudioRoute};
+use vstrem_domain::{AvatarSubView, StudioRoute};
+use vstrem_i18n::{I18nKey, PageI18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_shell::{ShellPageSpec, build_shell_layout};
 use super::pages_widgets::{
     BtnSpec, avatar_subnav, dec_btn, filter_chip, inspector_row, seg_group, slider_h, switch_atom,
 };
-use crate::atoms::TelemetryBadge;
+use crate::atoms::{LocalizedTemplate, TelemetryBadge};
 use crate::molecules::SegmentedItem;
 use crate::organisms::StageOverlayMode;
 use crate::roles::{
@@ -78,7 +79,11 @@ fn screen_04_inspector(fixture: &StoryFixtureState, state: InteractionState) -> 
         LayoutNode::TelemetryBadge(TelemetryBadge {
             id: WidgetId(5405),
             label: pkey(PageI18nKey::BoneSelectorTitle),
-            value_text: "Base 0.0° + 4.5°".to_owned(),
+            value_text: String::new(),
+            value_template: Some(LocalizedTemplate::new(
+                pkey(PageI18nKey::BoneOffsetReadout),
+                &[("base", "0.0"), ("delta", "4.5")],
+            )),
             active: true,
         }),
         slider_h(

@@ -135,7 +135,8 @@ pub fn paint_foundations_showcase(ui: &mut Ui, styled: &StyledTree) {
 #[cfg(test)]
 mod tests {
     use egui::Context;
-    use vstrem_domain::{I18nKey, ThemeMode};
+    use vstrem_domain::ThemeMode;
+    use vstrem_i18n::I18nKey;
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
     use vstrem_ui_layout::{IconButton, IconGlyph, InteractionState, LayoutNode, WidgetId};
     use vstrem_ui_theme::{ResolvedTheme, StyledTree};

@@ -1,7 +1,8 @@
 //! Atomic UI primitives (`height >= vr_min_hit_target` = `56px` mandatory).
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::{I18nKey, ThresholdComparator};
+use vstrem_domain::ThresholdComparator;
+use vstrem_i18n::I18nKey;
 
 use super::roles::{DecoratorButtonVariant, IconGlyph, InteractionState, MediaAspect, WidgetId};
 
@@ -83,6 +84,29 @@ pub struct RoundedMediaThumbnail {
     pub state: InteractionState,
 }
 
+/// Parameterized Fluent template (`I18nKey` + named string arguments) for pure layout nodes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct LocalizedTemplate {
+    /// Fluent message key.
+    pub key: I18nKey,
+    /// Named interpolation arguments passed to `FluentLocalizer::format_with_args`.
+    pub args: Vec<(String, String)>,
+}
+
+impl LocalizedTemplate {
+    /// Creates a [`LocalizedTemplate`] from a key and string-pair arguments.
+    #[must_use]
+    pub fn new(key: I18nKey, pairs: &[(&str, &str)]) -> Self {
+        Self {
+            key,
+            args: pairs
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+        }
+    }
+}
+
 /// Compact pill status badge with status dot and tabular `Recursive Mono` readout.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct TelemetryBadge {
@@ -92,6 +116,8 @@ pub struct TelemetryBadge {
     pub label: I18nKey,
     /// Monospace metric readout (e.g. `"120 FPS"`, `":9000"`).
     pub value_text: String,
+    /// Optional Fluent-formatted value template (overrides `value_text` when present).
+    pub value_template: Option<LocalizedTemplate>,
     /// Whether the monitored subsystem is active/healthy.
     pub active: bool,
 }
@@ -153,7 +179,8 @@ pub struct MaterialChip {
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::{I18nKey, ThresholdComparator};
+    use vstrem_domain::ThresholdComparator;
+    use vstrem_i18n::I18nKey;
 
     use super::super::roles::{InteractionState, WidgetId};
     use super::ComparatorButton;

@@ -152,13 +152,14 @@ pub fn try_paint_atom(
 #[cfg(test)]
 mod tests {
     use egui::{Context, Pos2, Rect, Vec2};
-    use vstrem_domain::{I18nKey, ThemeMode};
+    use vstrem_domain::ThemeMode;
+    use vstrem_i18n::I18nKey;
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
     use vstrem_ui_layout::{self as layout, InteractionState, LayoutNode, WidgetId, solve_layout};
     use vstrem_ui_theme::{ResolvedTheme, StyledTree};
 
     use super::{PaintFrame, try_paint_atom};
-    use crate::ui_painter::fluent::{FluentLocalizer, UiLocale};
+    use vstrem_i18n::{FluentLocalizer, UiLocale};
 
     #[test]
     fn paints_button_and_badge_atoms_headlessly() -> Result<(), Box<dyn std::error::Error>> {
@@ -184,6 +185,7 @@ mod tests {
             id: WidgetId(2),
             label: I18nKey::StatusPipeWireLive,
             value_text: "120 FPS".to_owned(),
+            value_template: None,
             active: true,
         };
         let ctx = Context::default();

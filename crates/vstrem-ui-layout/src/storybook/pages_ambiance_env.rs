@@ -1,6 +1,7 @@
 //! Declarative composition for Destination 4 — `Ambiance` (`screen-09-ambiance-wind`).
 
-use vstrem_domain::{AmbianceI18nKey, AmbianceSubView, I18nKey};
+use vstrem_domain::AmbianceSubView;
+use vstrem_i18n::{AmbianceI18nKey, I18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_batch_b_helpers::{seg_item, subnav_group};
@@ -89,6 +90,7 @@ fn screen_09_inspector(fixture: &StoryFixtureState, state: InteractionState) -> 
             id: WidgetId(5901),
             label: akey(AmbianceI18nKey::WindSandboxBanner),
             value_text: format!("{} Δ", fixture.staged_diff_count),
+            value_template: None,
             active: fixture.staged_diff_count > 0,
         }),
         wind_header,

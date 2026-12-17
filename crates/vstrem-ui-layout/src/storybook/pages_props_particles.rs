@@ -1,9 +1,9 @@
 //! Declarative composition for Destination 5 — `Props & FX` (`screen-13-particle-fx-creator`).
 
 use vstrem_domain::{
-    I18nKey, ParticleColorMode, ParticleEmitMode, ParticleEmitterShape, PropsFxI18nKey,
-    PropsFxSubView, StudioRoute, UnitFloat,
+    ParticleColorMode, ParticleEmitMode, ParticleEmitterShape, PropsFxSubView, StudioRoute,
 };
+use vstrem_i18n::{I18nKey, PropsFxI18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_batch_b_helpers::{exclusive_group, seg_item};
@@ -13,7 +13,7 @@ use super::pages_widgets::{self as w, BtnSpec};
 use crate::{
     organisms::{OrbitalDirectionSphere, SpringSpeedCurveEditor, StageOverlayMode},
     roles::{DecoratorButtonVariant, IconGlyph, InteractionState, WidgetId},
-    tree::{LayoutNode, TonalInspectorCard},
+    tree::LayoutNode,
 };
 
 const fn pkey(k: PropsFxI18nKey) -> I18nKey {
@@ -51,8 +51,8 @@ fn emission_card(fixture: &StoryFixtureState, state: InteractionState) -> Layout
         ParticleEmitterShape::Sphere => 1,
         ParticleEmitterShape::Box => 2,
     };
-    let rate_norm = UnitFloat::clamped(em.rate_per_sec / 60.0);
-    LayoutNode::TonalInspectorCard(TonalInspectorCard {
+    let rate_norm = vstrem_domain::UnitFloat::clamped(em.rate_per_sec / 60.0);
+    LayoutNode::TonalInspectorCard(crate::tree::TonalInspectorCard {
         id: WidgetId(6310),
         title: pkey(PropsFxI18nKey::FxCardEmission),
         compact: true,
@@ -95,8 +95,8 @@ fn emission_card(fixture: &StoryFixtureState, state: InteractionState) -> Layout
 
 fn motion_card(fixture: &StoryFixtureState, state: InteractionState) -> LayoutNode {
     let mo = &fixture.particles.motion;
-    let grav_norm = UnitFloat::clamped(0.5_f32.mul_add(mo.gravity_scale.get(), 0.5));
-    LayoutNode::TonalInspectorCard(TonalInspectorCard {
+    let grav_norm = vstrem_domain::UnitFloat::clamped(0.5_f32.mul_add(mo.gravity_scale.get(), 0.5));
+    LayoutNode::TonalInspectorCard(crate::tree::TonalInspectorCard {
         id: WidgetId(6320),
         title: pkey(PropsFxI18nKey::FxCardMotion),
         compact: true,
@@ -104,7 +104,7 @@ fn motion_card(fixture: &StoryFixtureState, state: InteractionState) -> LayoutNo
             w::slider_h(
                 6321,
                 pkey(PropsFxI18nKey::FxStartSpeed),
-                UnitFloat::clamped(mo.start_speed / 5.0),
+                vstrem_domain::UnitFloat::clamped(mo.start_speed / 5.0),
                 state,
             ),
             w::slider_h(
@@ -131,7 +131,7 @@ fn appearance_card(fixture: &StoryFixtureState, state: InteractionState) -> Layo
         ParticleColorMode::OverTime { .. } => 1,
         ParticleColorMode::Random { .. } => 2,
     };
-    LayoutNode::TonalInspectorCard(TonalInspectorCard {
+    LayoutNode::TonalInspectorCard(crate::tree::TonalInspectorCard {
         id: WidgetId(6330),
         title: pkey(PropsFxI18nKey::FxCardAppearance),
         compact: true,
@@ -209,11 +209,11 @@ pub fn build_screen_13_particle_fx_creator(
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::ParticleEmitMode;
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
-    use super::{build_screen_13_particle_fx_creator, emission_card};
-    use crate::roles::InteractionState;
+    use super::{
+        InteractionState, ParticleEmitMode, build_screen_13_particle_fx_creator, emission_card,
+    };
     use crate::storybook::fixtures::{StoryFixtureState, StoryPreset};
     use crate::storybook::xray::audit_layout;
     use crate::taffy_solve::solve_layout;

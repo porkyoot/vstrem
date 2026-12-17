@@ -1,8 +1,8 @@
 //! Pure VRM avatar lifecycle transitions (`LoadAvatarRequested`, `AvatarLoaded`, `AvatarLoadFailed`).
 
 use vstrem_domain::{
-    AppEffect, AppState, ArkitBlendshape, AvatarAssetPath, EmotionPreset, I18nKey, UnitFloat,
-    VrmMetadata, WinkState,
+    AppEffect, AppState, ArkitBlendshape, AvatarAssetPath, EmotionPreset, TelemetryEvent,
+    UnitFloat, VrmMetadata, WinkState,
 };
 
 /// Produces the declarative disk-load effect for a requested `.vrm` asset path.
@@ -35,16 +35,14 @@ pub fn apply_loaded(state: &mut AppState, path: AvatarAssetPath, metadata: VrmMe
 /// Emits the localized telemetry effect for a failed VRM load while preserving prior state.
 #[must_use]
 pub const fn load_failed_effect() -> AppEffect {
-    AppEffect::EmitTelemetry {
-        key: I18nKey::StatusAvatarLoadFailed,
-    }
+    AppEffect::EmitTelemetry(TelemetryEvent::AvatarLoadFailed)
 }
 
 #[cfg(test)]
 mod tests {
     use vstrem_domain::{
-        AppEffect, AppState, ArkitBlendshape, AvatarAssetPath, DomainError, EmotionPreset, I18nKey,
-        UnitFloat, VrmMetadata, VrmVersion, WinkState,
+        AppEffect, AppState, ArkitBlendshape, AvatarAssetPath, DomainError, EmotionPreset,
+        TelemetryEvent, UnitFloat, VrmMetadata, VrmVersion, WinkState,
     };
 
     use super::{apply_loaded, load_failed_effect, request_load};
@@ -95,9 +93,7 @@ mod tests {
         assert_eq!(state.expression.wink, WinkState::None);
         assert_eq!(
             load_failed_effect(),
-            AppEffect::EmitTelemetry {
-                key: I18nKey::StatusAvatarLoadFailed,
-            }
+            AppEffect::EmitTelemetry(TelemetryEvent::AvatarLoadFailed)
         );
         Ok(())
     }

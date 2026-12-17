@@ -1,7 +1,7 @@
 //! Atom accessibility node builders (`accesskit`) for [`crate::a11y`].
 
 use accesskit::{Node, Role, Toggled};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::roles::{InteractionState, WidgetId};
 use super::tree::LayoutNode;
@@ -81,7 +81,7 @@ where
 #[cfg(test)]
 mod tests {
     use accesskit::Role;
-    use vstrem_domain::I18nKey;
+    use vstrem_i18n::I18nKey;
 
     use super::build_atom_a11y;
     use crate::atoms::{M3ChipKind, MaterialChip};

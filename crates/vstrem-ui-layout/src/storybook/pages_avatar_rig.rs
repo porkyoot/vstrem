@@ -1,13 +1,14 @@
 //! Declarative composition for Destination 2 — `Avatar` (`screen-02` & `screen-03`).
 
-use vstrem_domain::{AvatarSubView, I18nKey, PageI18nKey, StudioRoute};
+use vstrem_domain::{AvatarSubView, StudioRoute};
+use vstrem_i18n::{I18nKey, PageI18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_shell::{ShellPageSpec, build_shell_layout};
 use super::pages_widgets::{
-    BtnSpec, avatar_subnav, dec_btn, filter_chip, inspector_row, slider_h, switch_atom,
+    BtnSpec, avatar_subnav, badge, dec_btn, filter_chip, inspector_row, slider_h, switch_atom,
 };
-use crate::atoms::{IconButton, RoundedMediaThumbnail, TelemetryBadge};
+use crate::atoms::{IconButton, RoundedMediaThumbnail};
 use crate::molecules::ExpressionDetectEditTile;
 use crate::organisms::{FloatingToolbar, StageOverlayMode};
 use crate::roles::{DecoratorButtonVariant, IconGlyph, InteractionState, MediaAspect, WidgetId};
@@ -162,12 +163,12 @@ pub fn build_screen_03_avatar_osc_kalman(
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
     let inspector_children = vec![
-        LayoutNode::TelemetryBadge(TelemetryBadge {
-            id: WidgetId(5301),
-            label: pkey(PageI18nKey::OscStatusTitle),
-            value_text: ":9000 · 90 Hz".to_owned(),
-            active: true,
-        }),
+        badge(
+            5301,
+            pkey(PageI18nKey::OscStatusTitle),
+            ":9000 · 90 Hz".to_owned(),
+            true,
+        ),
         screen_03_sources(),
         screen_03_channels(fixture, state),
         slider_h(

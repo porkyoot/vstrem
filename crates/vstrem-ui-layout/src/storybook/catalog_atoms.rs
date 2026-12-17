@@ -1,6 +1,6 @@
 //! Storybook layout builders for Chapters `00 — Foundations`, `01 — Atoms`, and `04 — Pages Sandbox`.
 
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::fixtures::StoryFixtureState;
 use crate::atoms::{
@@ -153,6 +153,7 @@ fn build_badge_showcase_row(fixture: &StoryFixtureState, state: InteractionState
                 id: WidgetId(1314),
                 label: I18nKey::StatusPipeWireLive,
                 value_text: format!("{} FPS", fixture.fps),
+                value_template: None,
                 active: fixture.shell.virtual_camera_enabled,
             }),
         ],

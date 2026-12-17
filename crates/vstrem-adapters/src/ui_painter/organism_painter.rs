@@ -1,6 +1,7 @@
 //! Material Design 3 Expressive organism dispatcher (`StudioNavRail`, `FloatingToolbar`, `LivePiP`).
 
 use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, Vec2};
+use vstrem_i18n::{FluentValue, I18nKey};
 use vstrem_ui_layout::{FloatingToolbar, LayoutNode, LivePiPMonitorFrame, WidgetId};
 use vstrem_ui_theme::ThemeColor;
 
@@ -95,10 +96,14 @@ fn paint_live_pip(
         CornerRadius::same(12),
         to_color32(ThemeColor::from_lab(pill_fill), 1.0),
     );
+    let pip_text = frame.localizer.format_with_args(
+        I18nKey::PipLiveFpsBadge,
+        &[("fps", FluentValue::from(pip.fps))],
+    );
     painter.text(
         badge.center(),
         Align2::CENTER_CENTER,
-        format!("LIVE · {} FPS", pip.fps),
+        pip_text,
         FontId::monospace(10.5),
         to_color32(ThemeColor::from_lab(pill_ink), 1.0),
     );

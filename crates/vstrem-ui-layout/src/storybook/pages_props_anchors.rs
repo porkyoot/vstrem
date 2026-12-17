@@ -1,6 +1,7 @@
 //! Declarative composition for Destination 5 — `Props & FX` (`screen-12-props-anchors`).
 
-use vstrem_domain::{I18nKey, PropsFxI18nKey, PropsFxSubView, StudioRoute};
+use vstrem_domain::{PropsFxSubView, StudioRoute};
+use vstrem_i18n::{I18nKey, PropsFxI18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_batch_b_helpers::{chip_row_4, exclusive_group, seg_item, subnav_group};

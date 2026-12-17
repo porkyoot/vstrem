@@ -1,10 +1,8 @@
 //! Autonomous UI organisms (`StudioNavRail`, `FloatingToolbar`, `TonalInspectorCard`, `LivePiPMonitorFrame`, spatial/color/curve editors).
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::{
-    AmbianceI18nKey, FaceI18nKey, I18nKey, PipAnchorCorner, PropsFxI18nKey, RailShellState,
-    SphericalDirection,
-};
+use vstrem_domain::{PipAnchorCorner, RailShellState, SphericalDirection};
+use vstrem_i18n::{AmbianceI18nKey, FaceI18nKey, I18nKey, PropsFxI18nKey};
 use vstrem_tokens::{LabColor, SpringSpec};
 
 use super::atoms::IconButton;
@@ -121,23 +119,23 @@ impl StageOverlayMode {
     pub const LABEL_TABLE: &[(Self, I18nKey)] = &[
         (
             Self::DirectOnAir,
-            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlayDirect),
+            I18nKey::Page(vstrem_i18n::PageI18nKey::StageOverlayDirect),
         ),
         (
             Self::TurntablePedestal,
-            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlayPedestal),
+            I18nKey::Page(vstrem_i18n::PageI18nKey::StageOverlayPedestal),
         ),
         (
             Self::XraySkeleton,
-            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlayXraySkeleton),
+            I18nKey::Page(vstrem_i18n::PageI18nKey::StageOverlayXraySkeleton),
         ),
         (
             Self::SphericalBoneGizmo,
-            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlayBoneGizmo),
+            I18nKey::Page(vstrem_i18n::PageI18nKey::StageOverlayBoneGizmo),
         ),
         (
             Self::SpringBoneCapsules,
-            I18nKey::Page(vstrem_domain::PageI18nKey::StageOverlaySpringCapsules),
+            I18nKey::Page(vstrem_i18n::PageI18nKey::StageOverlaySpringCapsules),
         ),
         (
             Self::FaceCameraMesh,
@@ -179,9 +177,7 @@ impl StageOverlayMode {
         Self::LABEL_TABLE
             .iter()
             .find_map(|(m, k)| if *m == self { Some(*k) } else { None })
-            .unwrap_or(I18nKey::Page(
-                vstrem_domain::PageI18nKey::StageOverlayDirect,
-            ))
+            .unwrap_or(I18nKey::Page(vstrem_i18n::PageI18nKey::StageOverlayDirect))
     }
 }
 

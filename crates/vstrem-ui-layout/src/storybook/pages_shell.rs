@@ -1,13 +1,16 @@
 //! Persistent global `ShellLayout` composer (`StudioNavRail` + `CollapsibleSupportingInspector` + `StageViewportSlot` + `StagingCommitBar` + `LivePiPMonitorFrame`).
 
-use vstrem_domain::{I18nKey, PipAnchorCorner, StudioRoute};
+use vstrem_domain::{PipAnchorCorner, StudioRoute};
+use vstrem_i18n::I18nKey;
 
 use super::fixtures::StoryFixtureState;
-use crate::layout_box::{BoxLayout, EdgeInsets};
-use crate::molecules::StagingCommitBar;
-use crate::organisms::{LivePiPMonitorFrame, StageOverlayMode, StageViewportSlot, StudioNavRail};
-use crate::roles::{InteractionState, SurfaceRole, WidgetId};
-use crate::tree::{LayoutNode, StackDirection, TonalInspectorCard};
+use crate::{
+    layout_box::{BoxLayout, EdgeInsets},
+    molecules::StagingCommitBar,
+    organisms::{LivePiPMonitorFrame, StageOverlayMode, StageViewportSlot, StudioNavRail},
+    roles::{InteractionState, SurfaceRole, WidgetId},
+    tree::{LayoutNode, StackDirection, TonalInspectorCard},
+};
 
 /// Declarative slot specification for composing a studio screen inside [`build_shell_layout`].
 pub struct ShellPageSpec {
@@ -75,7 +78,7 @@ fn build_workspace_column(
     } else if spec.route.shows_3d_stage() {
         workspace_children.push(LayoutNode::StageViewportSlot(StageViewportSlot {
             id: WidgetId(5011),
-            label: I18nKey::Page(vstrem_domain::PageI18nKey::StageViewportRole),
+            label: I18nKey::Page(vstrem_i18n::PageI18nKey::StageViewportRole),
             aspect_ratio: aspect_ratio_from_notch(fixture.selected_notch),
             overlay_mode: spec.stage_overlay,
         }));
@@ -167,7 +170,8 @@ const fn aspect_ratio_from_notch(notch: usize) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::{AvatarSubView, I18nKey, StudioRoute};
+    use vstrem_domain::{AvatarSubView, StudioRoute};
+    use vstrem_i18n::I18nKey;
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
     use super::{ShellPageSpec, aspect_ratio_from_notch, build_shell_layout};
@@ -187,7 +191,7 @@ mod tests {
             InteractionState::Resting,
             ShellPageSpec {
                 route: StudioRoute::Avatar(AvatarSubView::Library),
-                inspector_title: I18nKey::Page(vstrem_domain::PageI18nKey::AvatarTabLibrary),
+                inspector_title: I18nKey::Page(vstrem_i18n::PageI18nKey::AvatarTabLibrary),
                 inspector_children: vec![],
                 top_tabs: None,
                 stage_overlay: StageOverlayMode::TurntablePedestal,

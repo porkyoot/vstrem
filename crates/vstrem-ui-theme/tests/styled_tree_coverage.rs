@@ -1,9 +1,10 @@
 //! Exhaustive `StyledTree` & `evaluate_spring_progress` tests killing 100% of theme mutants.
 
 use vstrem_domain::{
-    GhostThreshold, I18nKey, PipAnchorCorner, RailShellState, SphericalDirection, ThemeMode,
+    GhostThreshold, PipAnchorCorner, RailShellState, SphericalDirection, ThemeMode,
     ThresholdComparator, UnitFloat,
 };
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::{LabColor, M3eDimensions, PaletteTokens, Srgb8};
 use vstrem_ui_layout::{
     CielabRadialColorPicker, ComparatorButton, DecoratorButton, DecoratorButtonVariant,
@@ -52,12 +53,14 @@ fn theme_inspector_atoms() -> Vec<LayoutNode> {
             id: WidgetId(8),
             label: I18nKey::StatusPipeWireLive,
             value_text: "60".to_owned(),
+            value_template: None,
             active: true,
         }),
         LayoutNode::TelemetryBadge(TelemetryBadge {
             id: WidgetId(9),
             label: I18nKey::StatusPipeWireLive,
             value_text: "0".to_owned(),
+            value_template: None,
             active: false,
         }),
     ]

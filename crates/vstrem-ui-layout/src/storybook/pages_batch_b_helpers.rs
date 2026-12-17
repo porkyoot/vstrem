@@ -1,6 +1,7 @@
 //! Shared parsimonious builders for Batch B (`Face` & `Ambiance`) pages.
 
-use vstrem_domain::{GhostThreshold, I18nKey, UnitFloat};
+use vstrem_domain::{GhostThreshold, UnitFloat};
+use vstrem_i18n::I18nKey;
 
 use super::pages_widgets::{filter_chip, inspector_row};
 use crate::molecules::{SegmentedGroupMolecule, SegmentedItem, SliderKind, SliderMolecule};
@@ -72,7 +73,8 @@ pub const fn ghost_slider(
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::{GhostThreshold, I18nKey, ThresholdComparator, UnitFloat};
+    use vstrem_domain::{GhostThreshold, ThresholdComparator, UnitFloat};
+    use vstrem_i18n::I18nKey;
 
     use super::{chip_row_4, exclusive_group, ghost_slider, seg_item};
     use crate::roles::IconGlyph;

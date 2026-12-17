@@ -2,10 +2,8 @@
 
 use vstrem_adapters::ui_painter::UiInteractionEvent;
 use vstrem_core::BroadcastStore;
-use vstrem_domain::{
-    AmbianceI18nKey, AppState, I18nKey, ShaderPipelineMode, StagingAction, SystemI18nKey,
-    UnitFloat, VramTextureCap,
-};
+use vstrem_domain::{AppState, ShaderPipelineMode, StagingAction, UnitFloat, VramTextureCap};
+use vstrem_i18n::{AmbianceI18nKey, I18nKey, SystemI18nKey};
 use vstrem_ui_layout::WidgetId;
 
 use crate::storybook_routes::{next_route_for_key, route_for_story, story_for_route};
@@ -174,7 +172,8 @@ pub fn dispatch_storybook_events(session: &mut StorybookSession, events: &[UiInt
 #[cfg(test)]
 mod tests {
     use vstrem_adapters::ui_painter::{UiInteractionEvent, UiLocale};
-    use vstrem_domain::{I18nKey, PageI18nKey, ThemeMode};
+    use vstrem_domain::ThemeMode;
+    use vstrem_i18n::{I18nKey, PageI18nKey};
     use vstrem_ui_layout::WidgetId;
 
     use super::dispatch_storybook_events;

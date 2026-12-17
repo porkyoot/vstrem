@@ -1,7 +1,8 @@
 //! Material Design 3 Expressive Navigation Rail painter (FAB + 6 destinations + anchored badges).
 
 use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, Vec2};
-use vstrem_domain::{I18nKey, NavDestination};
+use vstrem_domain::NavDestination;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::ThemePalette;
 use vstrem_ui_layout::{IconGlyph, M3BadgeKind, StudioNavRail};
 use vstrem_ui_theme::ThemeColor;

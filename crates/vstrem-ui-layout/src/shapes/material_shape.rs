@@ -1,7 +1,7 @@
 //! All 35 official Material Design 3 Expressive shapes (`androidx.compose.material3.MaterialShapes`).
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use crate::roles::{InteractionState, WidgetId};
 

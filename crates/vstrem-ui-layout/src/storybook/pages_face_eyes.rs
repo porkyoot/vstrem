@@ -1,6 +1,7 @@
 //! Declarative composition for Destination 3 — `Face` (`screen-07-face-eyes-blink`).
 
-use vstrem_domain::{FaceI18nKey, FaceSubView, I18nKey, StudioRoute, UnitFloat};
+use vstrem_domain::{FaceSubView, StudioRoute, UnitFloat};
+use vstrem_i18n::{FaceI18nKey, I18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_batch_b_helpers::{exclusive_group, ghost_slider, seg_item};

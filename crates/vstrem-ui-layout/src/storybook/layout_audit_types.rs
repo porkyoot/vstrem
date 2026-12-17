@@ -1,7 +1,7 @@
 //! Typed violation models and report structures for strict geometric `LayoutAudit`.
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::xray::XRayAuditReport;
 pub use crate::roles::AnatomyPart;
@@ -156,7 +156,7 @@ impl LayoutAuditReport {
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::I18nKey;
+    use vstrem_i18n::I18nKey;
 
     use super::{
         InspectorWidthWasteViolation, LayoutAuditReport, OrphanControlKind, OrphanControlViolation,

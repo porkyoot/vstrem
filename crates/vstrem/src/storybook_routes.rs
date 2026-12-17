@@ -1,9 +1,7 @@
 //! Declarative route lookup tables mapping Pages Sandbox stories and navigation keys to [`StudioRoute`].
 
-use vstrem_domain::{
-    AmbianceI18nKey, AmbianceSubView, AvatarSubView, FaceI18nKey, FaceSubView, I18nKey,
-    PageI18nKey, PropsFxI18nKey, PropsFxSubView, StudioRoute,
-};
+use vstrem_domain::{AmbianceSubView, AvatarSubView, FaceSubView, PropsFxSubView, StudioRoute};
+use vstrem_i18n::{AmbianceI18nKey, FaceI18nKey, I18nKey, PageI18nKey, PropsFxI18nKey};
 
 const STORY_ROUTE_TABLE: &[(&str, StudioRoute)] = &[
     ("pages/screen-01-live-studio", StudioRoute::LiveStudio),
@@ -156,7 +154,8 @@ pub fn next_route_for_key(key: I18nKey) -> Option<StudioRoute> {
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::{AmbianceI18nKey, AmbianceSubView, FaceSubView, I18nKey, StudioRoute};
+    use vstrem_domain::{AmbianceSubView, FaceSubView, StudioRoute};
+    use vstrem_i18n::{AmbianceI18nKey, I18nKey};
 
     use super::{next_route_for_key, route_for_story, story_for_route};
 

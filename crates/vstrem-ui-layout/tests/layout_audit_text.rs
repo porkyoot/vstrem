@@ -2,7 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use vstrem_domain::{I18nKey, UnitFloat};
+use vstrem_domain::UnitFloat;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::M3eDimensions;
 use vstrem_ui_layout::storybook::{StrictAuditConfig, StrictAuditInput, audit_layout_strict};
 use vstrem_ui_layout::{
@@ -53,6 +54,7 @@ fn text_atom_nodes() -> Vec<LayoutNode> {
             id: WidgetId(4),
             label: I18nKey::AtomButtonRole,
             value_text: "120 FPS".to_owned(),
+            value_template: None,
             active: true,
         }),
     ]

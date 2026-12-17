@@ -2,7 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use vstrem_domain::{I18nKey, UnitFloat};
+use vstrem_domain::UnitFloat;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::{LabColor, M3eDimensions, SpringSpec};
 use vstrem_ui_layout::storybook::{StrictAuditConfig, StrictAuditInput, audit_layout_strict};
 use vstrem_ui_layout::{
@@ -74,6 +75,7 @@ fn column_controls_part_b() -> Result<Vec<LayoutNode>, vstrem_tokens::TokenError
             id: WidgetId(515),
             label: I18nKey::AtomButtonRole,
             value_text: "60".to_owned(),
+            value_template: None,
             active: true,
         }),
         LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {

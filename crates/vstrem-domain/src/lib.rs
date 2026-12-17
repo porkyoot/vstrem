@@ -1,4 +1,4 @@
-//! Pure algebraic domain types, events, effects, and `I18nKey` identifiers for `vstrem`.
+//! Pure algebraic domain types, events, and effects for `vstrem`.
 
 mod app;
 mod arkit;
@@ -9,13 +9,6 @@ mod error;
 mod events;
 mod expression;
 mod facial;
-mod i18n;
-mod i18n_ambiance;
-mod i18n_face;
-mod i18n_keys;
-mod i18n_pages;
-mod i18n_props;
-mod i18n_system;
 mod motion;
 mod navigation;
 mod particles;
@@ -37,17 +30,11 @@ pub use {
     camera::{AspectRatioPreset, CameraPreset, CameraPresetSlot, CameraVelocity, StageCameraState},
     environment::{LightingState, ScreenColorSync, ThreePointLight, TimedFlash, WindPhysicsState},
     error::DomainError,
-    events::{AppEffect, AppEvent},
+    events::{AppEffect, AppEvent, TelemetryEvent},
     expression::{AutoBlinkMode, EmotionPreset, ExpressionState, WinkState},
     facial::{
         FacialRigCapability, TrackingProfile, TrackingProtocol, UnifiedFacialState, VrcftParam,
     },
-    i18n::I18nKey,
-    i18n_ambiance::AmbianceI18nKey,
-    i18n_face::FaceI18nKey,
-    i18n_pages::PageI18nKey,
-    i18n_props::PropsFxI18nKey,
-    i18n_system::SystemI18nKey,
     motion::{CalibrationOffset, MotionState, OscStatus},
     navigation::{
         AmbianceSubView, AvatarSubView, FaceSubView, NavDestination, PropsFxSubView, StudioRoute,

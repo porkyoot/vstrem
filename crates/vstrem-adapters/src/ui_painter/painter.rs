@@ -128,7 +128,7 @@ mod tests {
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
     use super::{PaintFrame, layout, paint_styled_tree};
-    use crate::ui_painter::fluent::{FluentLocalizer, UiLocale};
+    use vstrem_i18n::{FluentLocalizer, UiLocale};
 
     #[test]
     fn paints_styled_tree_headlessly_in_egui_context() -> Result<(), Box<dyn std::error::Error>> {
@@ -136,7 +136,7 @@ mod tests {
         let dims = M3eDimensions::embedded()?;
         let node = layout::LayoutNode::IconButton(layout::IconButton {
             id: layout::WidgetId(1),
-            label: vstrem_domain::I18nKey::ShellThemeToggle,
+            label: vstrem_i18n::I18nKey::ShellThemeToggle,
             icon: layout::IconGlyph::ThemeMode,
             state: layout::InteractionState::VrFocused,
         });

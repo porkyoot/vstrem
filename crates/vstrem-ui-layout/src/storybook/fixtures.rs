@@ -2,9 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 use vstrem_domain::{
-    GhostThreshold, I18nKey, MToonShaderParams, ParticleFxPreset, RailShellState,
-    SphericalDirection, SystemRuntimeConfig, UnitFloat,
+    GhostThreshold, MToonShaderParams, ParticleFxPreset, RailShellState, SphericalDirection,
+    SystemRuntimeConfig, UnitFloat,
 };
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::{LabColor, SpringSpec};
 
 /// Deterministic preset scenarios for Storybook inspection and headless verification.

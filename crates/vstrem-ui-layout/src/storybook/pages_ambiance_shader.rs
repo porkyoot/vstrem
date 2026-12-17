@@ -1,9 +1,9 @@
 //! Declarative composition for Destination 4 — `Ambiance` (`screen-11-ambiance-mtoon-shader`).
 
 use vstrem_domain::{
-    AmbianceI18nKey, AmbianceSubView, I18nKey, MToonShaderParams, ShaderPipelineMode,
-    SignedUnitFloat, StudioRoute, UnitFloat,
+    AmbianceSubView, MToonShaderParams, ShaderPipelineMode, SignedUnitFloat, StudioRoute, UnitFloat,
 };
+use vstrem_i18n::{AmbianceI18nKey, I18nKey};
 
 use super::fixtures::StoryFixtureState;
 use super::pages_ambiance_env::ambiance_subnav;

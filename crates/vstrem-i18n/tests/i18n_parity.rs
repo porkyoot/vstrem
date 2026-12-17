@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use fluent_bundle::{FluentBundle, FluentResource};
 use unic_langid::LanguageIdentifier;
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 const FR_FTL: &str = include_str!("../../../locales/fr-FR.ftl");
 const EN_FTL: &str = include_str!("../../../locales/en-US.ftl");
@@ -64,20 +64,19 @@ fn i18n_keys_are_100_percent_symmetric_and_design_compliant() -> Result<(), Stri
         "fr-FR.ftl and en-US.ftl keys must match 1:1"
     );
 
-    let all_entries = I18nKey::all_entries();
-    let enum_keys: BTreeSet<&str> = all_entries.iter().map(|(_, id)| *id).collect();
+    let enum_keys: BTreeSet<&str> = I18nKey::ALL.iter().map(|k| k.ftl_id()).collect();
     assert_eq!(
         enum_keys.len(),
-        all_entries.len(),
-        "I18nKey::all_entries() must have unique IDs"
+        I18nKey::ALL.len(),
+        "I18nKey::ALL must have unique IDs"
     );
     assert_eq!(
         enum_keys, fr_keys,
-        "I18nKey::all_entries() must match locales/*.ftl 1:1"
+        "I18nKey::ALL must match locales/*.ftl 1:1"
     );
 
-    for (key, id) in all_entries {
-        assert_eq!(key.ftl_id(), id);
+    for &key in I18nKey::ALL {
+        let id = key.ftl_id();
         assert!(fr_bundle.has_message(id), "missing in fr-FR: {id}");
         assert!(en_bundle.has_message(id), "missing in en-US: {id}");
     }

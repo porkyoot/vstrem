@@ -42,10 +42,11 @@ flowchart TD
     %% Pure UI Planes (Stage 2)
     UI_THEME["vstrem-ui-theme (CIELAB -> sRGB/wgpu, WCAG contrast)"]
     UI_LAYOUT["vstrem-ui-layout (taffy Split-Stage, 5 MVP Views, accesskit WCAG 2.2)"]
+    I18N["vstrem-i18n (Plane 1 Fond: O(1) I18nKey macro, FluentLocalizer, locales/*.ftl)"]
 
     %% Functional Core & Pure Foundations (Stage 1)
     CORE["vstrem-core (Pure step: State x Event -> State x SmallVec Effect)"]
-    DOMAIN["vstrem-domain (VRM Skeleton, AvatarState, Events, Effects, I18nKey, Errors)"]
+    DOMAIN["vstrem-domain (VRM Skeleton, AvatarState, Events, Effects, TelemetryEvent, Errors)"]
     TOKENS["vstrem-tokens (CIELAB L*a*b* Solarized & M3E TOML SSOT)"]
 
     BIN_VSTREM --> ADAPTERS
@@ -53,6 +54,7 @@ flowchart TD
     BIN_VSTREM --> IPC
     BIN_VSTREM --> UI_THEME
     BIN_VSTREM --> UI_LAYOUT
+    BIN_VSTREM --> I18N
     BIN_VSTREM --> CORE
 
     BIN_CTL --> IPC
@@ -65,6 +67,7 @@ flowchart TD
 
     ADAPTERS --> CORE
     ADAPTERS --> DOMAIN
+    ADAPTERS --> I18N
     ADAPTERS --> IPC
     ADAPTERS --> UI_THEME
     ADAPTERS --> UI_LAYOUT
@@ -75,10 +78,13 @@ flowchart TD
 
     UI_THEME --> TOKENS
     UI_THEME --> DOMAIN
+    UI_THEME --> I18N
 
     UI_LAYOUT --> TOKENS
     UI_LAYOUT --> DOMAIN
+    UI_LAYOUT --> I18N
 
+    I18N --> DOMAIN
     CORE --> DOMAIN
     DOMAIN --> TOKENS
 ```
@@ -88,7 +94,8 @@ flowchart TD
 | Crate | Stage | Layer | Purity | Mutation Gate | Responsibilities |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `vstrem-tokens` | Stage 1 (1.1) | Forme (SSOT) | **100% Pure** | 100% `cargo-mutants` | Parses & validates `tokens/*.toml` (CIELAB `L*a*b*` Solarized palette, M3E spacing/radii/elevation/motion, Desktop `48dp` & VR `64dp` density tokens). |
-| `vstrem-domain` | Stage 1 (1.1) | Domain Types | **100% Pure** | 100% `cargo-mutants` | VRM skeleton/blendshape/spring descriptors, `AvatarState`, `CameraState`, `DomainEvent`, `Effect`, `I18nKey`, bounded numeric newtypes, typed errors. |
+| `vstrem-domain` | Stage 1 (1.1) | Domain Types | **100% Pure** | 100% `cargo-mutants` | VRM skeleton/blendshape/spring descriptors, `AvatarState`, `CameraState`, `DomainEvent`, `Effect`, `TelemetryEvent`, bounded numeric newtypes, typed errors. |
+| `vstrem-i18n` | Stage 1/2 | Fond (Plane 1) | **100% Pure** | 100% `cargo-mutants` | Macro-generated `O(1)` `I18nKey` enums, `UiLocale`, `FluentLocalizer` (static + `format_with_args`), `TelemetryEvent -> I18nKey` projection, and `locales/*.ftl` parity gate. |
 | `vstrem-core` | Stage 1 (1.2) | Functional Core | **100% Pure** | 100% `cargo-mutants` | Pure `step(state, event) -> (state, SmallVec<[Effect; 8]>)` implementing all 7 avatar subsystems + camera orbit/presets. |
 | `vstrem-ipc` | Stage 1 (1.3) | Protocol Codecs | **Pure Codecs + Thin Transport** | 100% on codecs | Bidirectional OSC address mapping, Unix domain socket framing, and `rmcp` MCP tool/resource schemas. |
 | `vstrem-telemetry` | Phase 1 + 1.3 | Observability | Thin Shell | Pure ring/reducer 100% | Structured `tracing` subscribers, hot reload, Solarized `ratatui` + `tui-logger` live cockpit. |

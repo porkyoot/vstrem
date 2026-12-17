@@ -1,7 +1,7 @@
 //! Pure WCAG 2.2 `accesskit` tree generator for every `LayoutNode`.
 
 use accesskit::{Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 
 use super::a11y_atoms::{build_atom_a11y, make_labeled};
 use super::molecules::SliderKind;
@@ -171,7 +171,7 @@ where
 #[cfg(test)]
 mod tests {
     use accesskit::Role;
-    use vstrem_domain::I18nKey;
+    use vstrem_i18n::I18nKey;
 
     use super::super::atoms::IconButton;
     use super::super::roles::IconGlyph;

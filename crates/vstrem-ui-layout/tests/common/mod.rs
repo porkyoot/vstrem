@@ -1,9 +1,10 @@
 //! Shared declarative UI fixture builders for `vstrem-ui-layout` integration tests.
 
 use vstrem_domain::{
-    GhostThreshold, I18nKey, PipAnchorCorner, RailShellState, SphericalDirection,
-    ThresholdComparator, UnitFloat,
+    GhostThreshold, PipAnchorCorner, RailShellState, SphericalDirection, ThresholdComparator,
+    UnitFloat,
 };
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::{LabColor, SpringSpec, Srgb8};
 use vstrem_ui_layout::{
     CielabRadialColorPicker, ComparatorButton, DecoratorButton, DecoratorButtonVariant,
@@ -58,6 +59,7 @@ pub fn sample_atoms() -> Vec<LayoutNode> {
             id: WidgetId(7),
             label: I18nKey::StatusPipeWireLive,
             value_text: "120 FPS".to_owned(),
+            value_template: None,
             active: true,
         }),
     ]

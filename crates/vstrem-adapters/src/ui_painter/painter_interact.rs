@@ -1,7 +1,7 @@
 //! Pointer click and scroll-wheel interaction routing for `ui_painter`.
 
 use egui::{Rect, Ui};
-use vstrem_domain::I18nKey;
+use vstrem_i18n::I18nKey;
 use vstrem_ui_layout as layout;
 
 use super::events::{PaintFrame, UiInteractionEvent};
@@ -112,7 +112,7 @@ pub fn interact_standard_control(
 #[cfg(test)]
 mod tests {
     use egui::{Pos2, Rect, Vec2};
-    use vstrem_domain::I18nKey;
+    use vstrem_i18n::I18nKey;
 
     use super::resolve_rail_click;
 

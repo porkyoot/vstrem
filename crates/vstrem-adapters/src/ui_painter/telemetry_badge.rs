@@ -1,6 +1,7 @@
 //! Telemetry status badge pill painter (status dot + label + monospace readout pill).
 
 use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, Vec2};
+use vstrem_i18n::FluentValue;
 use vstrem_tokens::ThemePalette;
 use vstrem_ui_layout::{M3BadgeKind, TelemetryBadge};
 use vstrem_ui_theme::ThemeColor;
@@ -65,6 +66,20 @@ fn paint_badge_shell(painter: &egui::Painter, rect: Rect, active: bool, palette:
     painter.circle_filled(dot_pos, 4.0, to_color32(dot, 1.0));
 }
 
+fn resolve_badge_text(badge: &TelemetryBadge, frame: &PaintFrame<'_>) -> String {
+    badge.value_template.as_ref().map_or_else(
+        || badge.value_text.clone(),
+        |tpl| {
+            let args: Vec<(&str, FluentValue<'_>)> = tpl
+                .args
+                .iter()
+                .map(|(k, v)| (k.as_str(), FluentValue::from(v.as_str())))
+                .collect();
+            frame.localizer.format_with_args(tpl.key, &args)
+        },
+    )
+}
+
 /// Paints a [`TelemetryBadge`] with status dot, localized label, and tabular value pill.
 pub fn paint_telemetry_badge(
     painter: &egui::Painter,
@@ -89,10 +104,11 @@ pub fn paint_telemetry_badge(
         CornerRadius::same(14),
         to_color32(ThemeColor::from_lab(pill_fill), 1.0),
     );
+    let pill_text = resolve_badge_text(badge, frame);
     painter.with_clip_rect(pill_rect).text(
         pill_rect.center(),
         Align2::CENTER_CENTER,
-        &badge.value_text,
+        pill_text,
         FontId::monospace(12.0),
         to_color32(ThemeColor::from_lab(pill_ink), 1.0),
     );

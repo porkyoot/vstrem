@@ -1,6 +1,7 @@
 //! Mutation-killing coverage for M3 expressive atom and stage viewport node styles.
 
-use vstrem_domain::{I18nKey, ThemeMode};
+use vstrem_domain::ThemeMode;
+use vstrem_i18n::I18nKey;
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 use vstrem_ui_layout::{
     AnchoredBadge, IconGlyph, InteractionState, LayoutNode, M3BadgeKind, M3ChipKind, MaterialChip,

@@ -1,7 +1,7 @@
 //! Toolbar painter for [`KittyCompatibleTuiLogTerminal`] (`screen-14`).
 
 use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, Vec2};
-use vstrem_domain::{I18nKey, SystemI18nKey};
+use vstrem_i18n::{I18nKey, SystemI18nKey};
 use vstrem_ui_layout::{KittyCompatibleTuiLogTerminal, TuiLogFilterLevel};
 use vstrem_ui_theme::ThemeColor;
 
