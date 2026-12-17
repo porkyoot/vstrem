@@ -1,0 +1,186 @@
+//! Preset constructors for [`StoryFixtureState`].
+
+use vstrem_domain::{
+    AmbianceSubView, FaceSubView, GhostThreshold, PipAnchorCorner, RailShellState,
+    SphericalDirection, StudioRoute, ThemeMode, ThresholdComparator, UnitFloat,
+};
+use vstrem_tokens::{M3eDimensions, PaletteTokens};
+
+use super::fixtures::{StoryFixtureState, StoryPreset};
+
+const fn base_shell() -> RailShellState {
+    RailShellState {
+        route: StudioRoute::LiveStudio,
+        virtual_camera_enabled: true,
+        inspector_collapsed: false,
+        theme_mode: ThemeMode::SolarizedDark,
+        pip_anchor_corner: PipAnchorCorner::BottomRight,
+    }
+}
+
+fn build_clean_idle(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryFixtureState {
+    let dark = &palettes.solarized_dark;
+    StoryFixtureState {
+        preset: StoryPreset::CleanIdle,
+        shell: base_shell(),
+        staged_diff_count: 0,
+        fps: 60,
+        live_wave_value: UnitFloat::clamped(0.22),
+        threshold_rule: GhostThreshold {
+            comparator: ThresholdComparator::GreaterOrEqual,
+            threshold: UnitFloat::clamped(0.55),
+            disable_blink_while_active: false,
+        },
+        slider_value: UnitFloat::clamped(0.50),
+        selected_notch: 1,
+        selected_segment: 0,
+        switch_checked: true,
+        live_detected: false,
+        orbital_direction: SphericalDirection::new(0.45, 0.35),
+        live_color: dark.primary,
+        staged_color: dark.primary,
+        spring: dims.springs.spatial_spring_default,
+    }
+}
+
+fn build_staged_drafts(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryFixtureState {
+    let dark = &palettes.solarized_dark;
+    StoryFixtureState {
+        preset: StoryPreset::LiveWithStagedDrafts,
+        shell: RailShellState {
+            route: StudioRoute::Ambiance(AmbianceSubView::CielabLighting),
+            ..base_shell()
+        },
+        staged_diff_count: 3,
+        fps: 60,
+        live_wave_value: UnitFloat::clamped(0.68),
+        threshold_rule: GhostThreshold {
+            comparator: ThresholdComparator::GreaterOrEqual,
+            threshold: UnitFloat::clamped(0.50),
+            disable_blink_while_active: true,
+        },
+        slider_value: UnitFloat::clamped(0.75),
+        selected_notch: 2,
+        selected_segment: 1,
+        switch_checked: true,
+        live_detected: true,
+        orbital_direction: SphericalDirection::new(-0.85, 0.60),
+        live_color: dark.primary,
+        staged_color: dark.tertiary,
+        spring: dims.springs.spatial_spring_fast,
+    }
+}
+
+fn build_osc_wave(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryFixtureState {
+    let dark = &palettes.solarized_dark;
+    StoryFixtureState {
+        preset: StoryPreset::OscCalibrationWave,
+        shell: RailShellState {
+            route: StudioRoute::Face(FaceSubView::CameraThresholds),
+            ..base_shell()
+        },
+        staged_diff_count: 1,
+        fps: 120,
+        live_wave_value: UnitFloat::clamped(0.50),
+        threshold_rule: GhostThreshold {
+            comparator: ThresholdComparator::GreaterOrEqual,
+            threshold: UnitFloat::clamped(0.45),
+            disable_blink_while_active: true,
+        },
+        slider_value: UnitFloat::clamped(0.62),
+        selected_notch: 0,
+        selected_segment: 2,
+        switch_checked: false,
+        live_detected: true,
+        orbital_direction: SphericalDirection::new(1.10, -0.25),
+        live_color: dark.secondary,
+        staged_color: dark.primary,
+        spring: dims.springs.spatial_spring_default,
+    }
+}
+
+fn build_warning_overload(palettes: &PaletteTokens, dims: &M3eDimensions) -> StoryFixtureState {
+    let dark = &palettes.solarized_dark;
+    StoryFixtureState {
+        preset: StoryPreset::WarningOverload,
+        shell: RailShellState {
+            route: StudioRoute::SystemTelemetryTui,
+            virtual_camera_enabled: false,
+            ..base_shell()
+        },
+        staged_diff_count: 7,
+        fps: 24,
+        live_wave_value: UnitFloat::clamped(0.94),
+        threshold_rule: GhostThreshold {
+            comparator: ThresholdComparator::LessOrEqual,
+            threshold: UnitFloat::clamped(0.30),
+            disable_blink_while_active: false,
+        },
+        slider_value: UnitFloat::clamped(0.95),
+        selected_notch: 3,
+        selected_segment: 0,
+        switch_checked: false,
+        live_detected: false,
+        orbital_direction: SphericalDirection::new(-2.10, 0.90),
+        live_color: dark.warning,
+        staged_color: dark.error,
+        spring: dims.springs.effects_spring_critically_damped,
+    }
+}
+
+impl StoryFixtureState {
+    /// Constructs a deterministic fixture snapshot for `preset` using embedded tokens.
+    #[must_use]
+    pub fn from_preset(
+        preset: StoryPreset,
+        palettes: &PaletteTokens,
+        dims: &M3eDimensions,
+    ) -> Self {
+        match preset {
+            StoryPreset::CleanIdle => build_clean_idle(palettes, dims),
+            StoryPreset::LiveWithStagedDrafts => build_staged_drafts(palettes, dims),
+            StoryPreset::OscCalibrationWave => build_osc_wave(palettes, dims),
+            StoryPreset::WarningOverload => build_warning_overload(palettes, dims),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use vstrem_domain::{AmbianceSubView, FaceSubView, StudioRoute};
+    use vstrem_tokens::{M3eDimensions, PaletteTokens};
+
+    use super::{build_clean_idle, build_osc_wave, build_staged_drafts, build_warning_overload};
+
+    #[test]
+    fn preset_builders_produce_distinct_fps_and_diff_counts()
+    -> Result<(), vstrem_tokens::TokenError> {
+        let p = PaletteTokens::embedded()?;
+        let d = M3eDimensions::embedded()?;
+        let idle = build_clean_idle(&p, &d);
+        let staged = build_staged_drafts(&p, &d);
+        let osc = build_osc_wave(&p, &d);
+        let warn = build_warning_overload(&p, &d);
+
+        assert_eq!(idle.staged_diff_count, 0);
+        assert_eq!(staged.staged_diff_count, 3);
+        assert_eq!(
+            staged.shell.route,
+            StudioRoute::Ambiance(AmbianceSubView::CielabLighting)
+        );
+        assert!(staged.orbital_direction.azimuth_rad < 0.0);
+
+        assert_eq!(osc.fps, 120);
+        assert_eq!(
+            osc.shell.route,
+            StudioRoute::Face(FaceSubView::CameraThresholds)
+        );
+        assert!(osc.orbital_direction.elevation_rad < 0.0);
+
+        assert_eq!(warn.fps, 24);
+        assert_eq!(warn.shell.route, StudioRoute::SystemTelemetryTui);
+        assert!(!warn.shell.virtual_camera_enabled);
+        assert!(warn.orbital_direction.azimuth_rad < 0.0);
+        Ok(())
+    }
+}

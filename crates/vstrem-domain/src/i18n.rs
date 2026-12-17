@@ -1,109 +1,6 @@
-//! Plane 1 (`Fond`) strongly typed Fluent i18n keys (zero human prose in Rust).
+//! Plane 1 (`Fond`) Fluent ID lookup table for [`I18nKey`].
 
-use serde::{Deserialize, Serialize};
-
-/// Strongly typed Fluent localization key resolved exclusively from `locales/*.ftl`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub enum I18nKey {
-    /// Consolidated MVP View 1: Direct & Camera.
-    ViewDirectCamera,
-    /// Consolidated MVP View 2: Avatar & Tracking.
-    ViewAvatarTracking,
-    /// Consolidated MVP View 3: Face & Expressions.
-    ViewFaceExpressions,
-    /// Consolidated MVP View 4: Ambiance (Wind & CIELAB Lighting).
-    ViewAmbiance,
-    /// Consolidated MVP View 5: System & Logs.
-    ViewSystemLogs,
-    /// Action label: load a `.vrm` avatar file.
-    ActionLoadVrm,
-    /// Action label: toggle VR Comfort (`64dp`) density mode.
-    ActionToggleVrComfort,
-    /// Status badge: `PipeWire` `DMA-BUF` stream live.
-    StatusPipeWireLive,
-    /// Status badge: OSC tracking receiver active.
-    StatusOscReceiving,
-    /// Telemetry event: VRM avatar loaded successfully.
-    StatusAvatarLoaded,
-    /// Telemetry event: VRM avatar failed to load.
-    StatusAvatarLoadFailed,
-    /// Navigation rail destination: Live Studio.
-    NavLive,
-    /// Navigation rail destination: Avatar.
-    NavAvatar,
-    /// Navigation rail destination: Face.
-    NavFace,
-    /// Navigation rail destination: Ambiance.
-    NavAmbiance,
-    /// Navigation rail destination: Props & FX.
-    NavPropsFx,
-    /// Navigation rail destination: System.
-    NavSystem,
-    /// Shell rail master toggle: Virtual Camera.
-    ShellVirtualCamera,
-    /// Shell rail toggle: Collapse or expand Supporting Inspector.
-    ShellInspectorCollapse,
-    /// Shell rail toggle: Solarized Dark / Light theme.
-    ShellThemeToggle,
-    /// Staging bar action: discard draft changes.
-    StagingDiscardDraft,
-    /// Staging bar action: apply draft changes to live stream.
-    StagingCommitToLive,
-    /// Staging bar badge: pending staged changes count.
-    StagingPendingLabel,
-    /// Live `PiP` monitor indicator badge.
-    PipLiveBadge,
-    /// Live `PiP` monitor frame-rate readout.
-    PipFpsLabel,
-    /// Slider stepper decrement button accessible label.
-    SliderDecrement,
-    /// Slider stepper increment button accessible label.
-    SliderIncrement,
-    /// Slider value accessible role description.
-    SliderValueRole,
-    /// Threshold comparator button: greater or equal (`>=`).
-    ComparatorGreaterEqual,
-    /// Threshold comparator button: less or equal (`<=`).
-    ComparatorLessEqual,
-    /// Expression tile: live detection active indicator.
-    ExpressionLiveDetected,
-    /// Expression tile: active inspector edit target indicator.
-    ExpressionEditTarget,
-    /// Orbital direction sphere: azimuth angle readout label.
-    OrbitalAzimuthLabel,
-    /// Orbital direction sphere: elevation angle readout label.
-    OrbitalElevationLabel,
-    /// Orbital direction sphere accessible role.
-    OrbitalSphereRole,
-    /// CIELAB color picker: outer `L*` luminance ring.
-    ColorPickerLuminanceRing,
-    /// CIELAB color picker: inner `a*b*` chromatic disc.
-    ColorPickerChromaticDisc,
-    /// CIELAB color picker: current live color swatch.
-    ColorPickerSwatchLive,
-    /// CIELAB color picker: staged draft color swatch.
-    ColorPickerSwatchStaged,
-    /// Spring & speed curve editor accessible role.
-    SpringCurveGraphRole,
-    /// Spring curve editor: stiffness parameter label.
-    SpringCurveStiffness,
-    /// Spring curve editor: damping ratio parameter label.
-    SpringCurveDamping,
-    /// Floating toolbar accessible landmark label.
-    ToolbarFloatingRole,
-    /// Tonal inspector card accessible region label.
-    InspectorCardRole,
-    /// Generic button atom accessible role label.
-    AtomButtonRole,
-    /// Generic switch atom accessible role label.
-    AtomSwitchRole,
-    /// Generic media thumbnail atom accessible role label.
-    AtomThumbnailRole,
-    /// Generic telemetry badge atom accessible role label.
-    AtomBadgeRole,
-    /// Generic segmented group accessible role label.
-    SegmentedGroupRole,
-}
+pub use super::i18n_keys::I18nKey;
 
 impl I18nKey {
     /// Complete key-to-Fluent-ID table for `locales/*.ftl` parity verification.
@@ -163,6 +60,43 @@ impl I18nKey {
         (Self::AtomThumbnailRole, "atom-thumbnail-role"),
         (Self::AtomBadgeRole, "atom-badge-role"),
         (Self::SegmentedGroupRole, "segmented-group-role"),
+        (Self::StorybookTitle, "storybook-title"),
+        (
+            Self::StorybookChapterFoundations,
+            "storybook-chapter-foundations",
+        ),
+        (Self::StorybookChapterAtoms, "storybook-chapter-atoms"),
+        (
+            Self::StorybookChapterMolecules,
+            "storybook-chapter-molecules",
+        ),
+        (
+            Self::StorybookChapterOrganisms,
+            "storybook-chapter-organisms",
+        ),
+        (Self::StorybookChapterPages, "storybook-chapter-pages"),
+        (
+            Self::StorybookPresetCleanIdle,
+            "storybook-preset-clean-idle",
+        ),
+        (
+            Self::StorybookPresetStagedDrafts,
+            "storybook-preset-staged-drafts",
+        ),
+        (Self::StorybookPresetOscWave, "storybook-preset-osc-wave"),
+        (
+            Self::StorybookPresetWarningOverload,
+            "storybook-preset-warning-overload",
+        ),
+        (Self::StorybookInspectorKnobs, "storybook-inspector-knobs"),
+        (Self::StorybookXrayToggle, "storybook-xray-toggle"),
+        (Self::StorybookForceState, "storybook-force-state"),
+        (Self::StorybookEventLog, "storybook-event-log"),
+        (
+            Self::StorybookPagesPlaceholder,
+            "storybook-pages-placeholder",
+        ),
+        (Self::StorybookLocaleToggle, "storybook-locale-toggle"),
     ];
 
     /// Returns the canonical Project Fluent message identifier (`kebab-case`).

@@ -80,6 +80,12 @@ fn collect_styles(
             surface,
             children,
             ..
+        }
+        | LayoutNode::Box {
+            id,
+            surface,
+            children,
+            ..
         } => {
             out.insert(*id, resolve_surface_style(palette, dims, *surface));
             for child in children {

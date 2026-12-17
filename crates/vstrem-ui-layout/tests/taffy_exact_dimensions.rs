@@ -24,25 +24,25 @@ fn expected_sizes(dims: &M3eDimensions) -> Vec<ExpSize> {
     let h = dims.split_stage.vr_min_hit_target;
     let tb_h = dims.split_stage.floating_toolbar_height;
     vec![
-        ExpSize::new(2, h * 3.0, h),
+        ExpSize::new(2, h * 3.5, h),
         ExpSize::new(3, h * 2.0, h),
         ExpSize::new(4, h, h),
         ExpSize::new(5, h * 3.0, h * 2.0),
         ExpSize::new(6, h * 2.0, h * 2.0),
-        ExpSize::new(7, h * 2.0, h),
+        ExpSize::new(7, h * 4.5, h),
         ExpSize::new(8, h * 4.0, h),
         ExpSize::new(9, h, h * 3.0),
         ExpSize::new(10, h * 3.0, h),
         ExpSize::new(11, h * 4.0, h),
-        ExpSize::new(12, h * 3.0, h),
+        ExpSize::new(12, h * 1.75 * 3.0, h),
         ExpSize::new(13, h * 2.5, h),
-        ExpSize::new(14, h * 5.0, h),
+        ExpSize::new(14, h * 5.25, h),
         ExpSize::new(15, dims.split_stage.nav_rail_width, h * 6.0),
         ExpSize::new(16, tb_h * 2.0, tb_h),
         ExpSize::new(17, tb_h, tb_h * 2.0),
         ExpSize::new(18, h * 4.5, h * 2.5),
         ExpSize::new(19, h * 2.5, h * 2.5),
-        ExpSize::new(20, h * 3.5, h * 3.5),
+        ExpSize::new(20, h * 4.5, h * 5.5),
         ExpSize::new(21, h * 4.0, h * 3.0),
     ]
 }

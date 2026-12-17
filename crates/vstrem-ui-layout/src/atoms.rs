@@ -96,6 +96,61 @@ pub struct TelemetryBadge {
     pub active: bool,
 }
 
+/// Material Design 3 Badge variant anchored to an icon or navigation destination.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum M3BadgeKind {
+    /// Small `8px` unread / active status indicator dot.
+    SmallDot,
+    /// Large `16px` pill displaying up to 4 characters (e.g. `"3"`, `"10"`, `"99+"`).
+    LargeCount(String),
+}
+
+/// Icon destination with an optional Material Design 3 anchored [`M3BadgeKind`] overlay.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct AnchoredBadge {
+    /// Stable widget identifier.
+    pub id: WidgetId,
+    /// Underlying icon glyph (e.g. `Camera`, `Face`, `System`).
+    pub icon: IconGlyph,
+    /// Label rendered underneath the icon.
+    pub label: I18nKey,
+    /// Optional M3 small dot or large count badge anchored to the icon top-right.
+    pub badge: Option<M3BadgeKind>,
+    /// Whether this destination is currently active/selected (shows M3 active pill).
+    pub selected: bool,
+    /// Current interaction state.
+    pub state: InteractionState,
+}
+
+/// Material Design 3 Expressive Chip variant (`Filter`, `Input`, `Assist`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum M3ChipKind {
+    /// Filter chip (`✓` checkmark + tonal `secondary_container` fill when selected; `1px` outline when unselected).
+    #[default]
+    Filter,
+    /// Input chip (optional leading icon + label + trailing `×` close icon).
+    Input,
+    /// Assist chip (leading icon + label + `1px` outline).
+    Assist,
+}
+
+/// Material Design 3 Expressive Chip (`8px` radius, `36px` visual pill inside `56px` VR hit target).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct MaterialChip {
+    /// Stable widget identifier.
+    pub id: WidgetId,
+    /// Visible and accessible label key.
+    pub label: I18nKey,
+    /// Optional leading Material Symbol icon glyph.
+    pub icon: Option<IconGlyph>,
+    /// M3 Chip kind (`Filter` / `Input` / `Assist`).
+    pub kind: M3ChipKind,
+    /// Active selection state (`Filter` shows leading checkmark + tonal fill).
+    pub selected: bool,
+    /// Current interaction state.
+    pub state: InteractionState,
+}
+
 #[cfg(test)]
 mod tests {
     use vstrem_domain::{I18nKey, ThresholdComparator};

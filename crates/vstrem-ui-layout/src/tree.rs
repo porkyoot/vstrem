@@ -5,9 +5,11 @@ use thiserror::Error;
 use vstrem_domain::I18nKey;
 
 use super::atoms::{
-    ComparatorButton, DecoratorButton, IconButton, RoundedMediaThumbnail, TelemetryBadge,
-    UnambiguousSwitch,
+    AnchoredBadge, ComparatorButton, DecoratorButton, IconButton, MaterialChip,
+    RoundedMediaThumbnail, TelemetryBadge, UnambiguousSwitch,
 };
+use super::icons::MaterialIconNode;
+use super::layout_box::BoxLayout;
 use super::molecules::{
     ExpressionDetectEditTile, SegmentedGroupMolecule, SliderMolecule, StagingCommitBar,
 };
@@ -16,6 +18,7 @@ use super::organisms::{
     SpringSpeedCurveEditor, StudioNavRail,
 };
 use super::roles::{SurfaceRole, WidgetId};
+use super::shapes::ShapeCropDecorator;
 
 /// Collapsible tonal inspector card (`24px` radius, compact `320px` or standard `430px`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -73,6 +76,19 @@ pub enum LayoutNode {
         /// Ordered child nodes.
         children: Vec<Self>,
     },
+    /// Responsive composited container with dynamic padding, margins, gap, and flex wrap.
+    Box {
+        /// Stable container identifier.
+        id: WidgetId,
+        /// Row or Column stack direction.
+        direction: StackDirection,
+        /// Semantic tonal surface role rendered behind children.
+        surface: SurfaceRole,
+        /// Dynamic padding, margin, gap, and responsive breakpoint options.
+        layout: BoxLayout,
+        /// Ordered child nodes (can nest arbitrarily).
+        children: Vec<Self>,
+    },
     /// M3 Expressive Decorator Button atom.
     DecoratorButton(DecoratorButton),
     /// Compact M3 Icon Button atom.
@@ -85,6 +101,14 @@ pub enum LayoutNode {
     RoundedMediaThumbnail(RoundedMediaThumbnail),
     /// Compact status telemetry badge atom.
     TelemetryBadge(TelemetryBadge),
+    /// Authentic Material Design 3 anchored small/large badge on an icon destination.
+    AnchoredBadge(AnchoredBadge),
+    /// Material Design 3 Expressive Filter / Input / Assist chip atom.
+    MaterialChip(MaterialChip),
+    /// Material Design 3 Expressive 35-shape crop decorator atom.
+    ShapeCrop(ShapeCropDecorator),
+    /// Dynamically parameterized Google Material Symbol icon atom.
+    MaterialIcon(MaterialIconNode),
     /// Single parametric slider molecule (all 4 variants).
     Slider(SliderMolecule),
     /// Single parametric segmented group molecule.

@@ -70,6 +70,7 @@ pub enum SurfaceRole {
 }
 
 /// Semantic icon glyph identifier (resolved by the painter to Material Symbols Rounded).
+#[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum IconGlyph {
     /// Broadcast / virtual camera lens.

@@ -9,6 +9,7 @@ mod events;
 mod expression;
 mod facial;
 mod i18n;
+mod i18n_keys;
 mod motion;
 mod navigation;
 mod particles;

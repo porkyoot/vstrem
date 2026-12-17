@@ -63,49 +63,75 @@ const fn switch_variant(checked: bool) -> DecoratorButtonVariant {
     }
 }
 
-pub fn style_atom(
+fn btn_atom(
+    id: WidgetId,
+    variant: DecoratorButtonVariant,
+    state: InteractionState,
+    ctx: &StyleCtx<'_>,
+) -> (WidgetId, ResolvedWidgetStyle) {
+    (
+        id,
+        resolve_button_style(ctx.palette, ctx.dims, variant, state),
+    )
+}
+
+fn card_atom(
+    id: WidgetId,
+    state: InteractionState,
+    font: FontRole,
+    ctx: &StyleCtx<'_>,
+) -> (WidgetId, ResolvedWidgetStyle) {
+    let radius = match font {
+        FontRole::TelemetryMono => ctx.dims.radii.corner_pressed_morph,
+        FontRole::UiCasual => ctx.dims.radii.corner_thumbnail,
+    };
+    (id, card_style(ctx, state, font, radius))
+}
+
+fn style_atom_controls(
     node: &LayoutNode,
     ctx: &StyleCtx<'_>,
 ) -> Option<(WidgetId, ResolvedWidgetStyle)> {
     match node {
-        LayoutNode::DecoratorButton(b) => Some((
+        LayoutNode::DecoratorButton(b) => Some(btn_atom(b.id, b.variant, b.state, ctx)),
+        LayoutNode::IconButton(b) => Some(btn_atom(
             b.id,
-            resolve_button_style(ctx.palette, ctx.dims, b.variant, b.state),
+            DecoratorButtonVariant::Outlined,
+            b.state,
+            ctx,
         )),
-        LayoutNode::IconButton(b) => Some((
-            b.id,
-            resolve_button_style(
-                ctx.palette,
-                ctx.dims,
-                DecoratorButtonVariant::Outlined,
-                b.state,
-            ),
-        )),
-        LayoutNode::UnambiguousSwitch(s) => Some((
-            s.id,
-            resolve_button_style(ctx.palette, ctx.dims, switch_variant(s.checked), s.state),
-        )),
-        LayoutNode::ComparatorButton(c) => Some((
-            c.id,
-            card_style(
-                ctx,
-                c.state,
-                FontRole::TelemetryMono,
-                ctx.dims.radii.corner_pressed_morph,
-            ),
-        )),
-        LayoutNode::RoundedMediaThumbnail(t) => Some((
-            t.id,
-            card_style(
-                ctx,
-                t.state,
-                FontRole::UiCasual,
-                ctx.dims.radii.corner_thumbnail,
-            ),
-        )),
-        LayoutNode::TelemetryBadge(b) => Some((b.id, badge_style(b.active, ctx))),
+        LayoutNode::UnambiguousSwitch(s) => {
+            Some(btn_atom(s.id, switch_variant(s.checked), s.state, ctx))
+        }
+        LayoutNode::ComparatorButton(c) => {
+            Some(card_atom(c.id, c.state, FontRole::TelemetryMono, ctx))
+        }
+        LayoutNode::MaterialChip(c) => {
+            let st = if c.selected {
+                InteractionState::Selected
+            } else {
+                c.state
+            };
+            Some(card_atom(c.id, st, FontRole::UiCasual, ctx))
+        }
         _ => None,
     }
+}
+
+pub fn style_atom(
+    node: &LayoutNode,
+    ctx: &StyleCtx<'_>,
+) -> Option<(WidgetId, ResolvedWidgetStyle)> {
+    style_atom_controls(node, ctx).or_else(|| match node {
+        LayoutNode::RoundedMediaThumbnail(t) => {
+            Some(card_atom(t.id, t.state, FontRole::UiCasual, ctx))
+        }
+        LayoutNode::TelemetryBadge(b) => Some((b.id, badge_style(b.active, ctx))),
+        LayoutNode::AnchoredBadge(b) => Some(card_atom(b.id, b.state, FontRole::UiCasual, ctx)),
+        LayoutNode::ShapeCrop(s) => Some(card_atom(s.id, s.state, FontRole::UiCasual, ctx)),
+        LayoutNode::MaterialIcon(m) => Some(card_atom(m.id, m.state, FontRole::TelemetryMono, ctx)),
+        _ => None,
+    })
 }
 
 pub fn style_molecule(

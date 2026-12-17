@@ -6,6 +6,9 @@ license.workspace = true
 
 [dependencies]
 clap.workspace = true
+egui.workspace = true
+egui-wgpu.workspace = true
+egui-winit.workspace = true
 glam.workspace = true
 tokio.workspace = true
 tracing.workspace = true
@@ -15,6 +18,8 @@ vstrem-domain.workspace = true
 vstrem-ipc.workspace = true
 vstrem-telemetry.workspace = true
 vstrem-tokens.workspace = true
+vstrem-ui-layout.workspace = true
+vstrem-ui-theme.workspace = true
 wgpu.workspace = true
 winit.workspace = true
 

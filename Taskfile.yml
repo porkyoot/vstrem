@@ -128,3 +128,21 @@ tasks:
     desc: "Run a vstremctl command (e.g. task ctl -- status)"
     cmds:
       - cargo run --release --bin vstremctl -- {{.CLI_ARGS}}
+
+  storybook:
+    desc: "Launch the interactive vstrem Storybook explorer (supports --filter, --theme, --lang, --xray)"
+    cmds:
+      - cargo run --bin vstrem -- storybook {{.CLI_ARGS}}
+
+  storybook:verify:
+    desc: Headless CI verification of all Storybook stories (Dark/Light, FR/EN, collisions & 56px VR targets)
+    cmds:
+      - cargo run --bin vstrem -- storybook --check-all {{.CLI_ARGS}}
+
+  storybook:snapshots:
+    desc: "Render Storybook views headlessly to PNG images (optional: OUT=dir, defaults to target/storybook-snapshots)"
+    cmds:
+      - >-
+        cargo run --bin vstrem -- storybook --xray
+        --snapshot-dir "{{.OUT | default "target/storybook-snapshots"}}"
+        {{.CLI_ARGS}}

@@ -6,11 +6,13 @@ use taffy::prelude::*;
 use vstrem_domain::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
-use super::roles::{ControlBounds, WidgetId};
+use super::layout_box::{ResponsiveBreakpoint, SurfaceBounds};
+use super::roles::{ControlBounds, SurfaceRole, WidgetId};
+use super::taffy_box::{BoxParams, build_box_style, extract_container};
 use super::taffy_specs::{
     LeafSpec, SolvedLayout, dim_to_f32, spec_atom, spec_molecule, spec_organism,
 };
-use super::tree::{LayoutError, LayoutNode, StackDirection};
+use super::tree::{LayoutError, LayoutNode};
 
 #[derive(Clone, Copy)]
 struct LeafMeta {
@@ -19,11 +21,20 @@ struct LeafMeta {
     label: I18nKey,
 }
 
+#[derive(Clone, Copy)]
+struct SurfaceMeta {
+    widget_id: WidgetId,
+    surface: SurfaceRole,
+}
+
 struct SolverCtx<'a> {
     tree: TaffyTree<()>,
     meta_map: BTreeMap<u64, LeafMeta>,
+    surface_map: BTreeMap<u64, SurfaceMeta>,
     controls: Vec<ControlBounds>,
+    surfaces: Vec<SurfaceBounds>,
     dims: &'a M3eDimensions,
+    breakpoint: ResponsiveBreakpoint,
 }
 
 /// Solves a [`LayoutNode`] tree using `taffy` and [`M3eDimensions`].
@@ -47,8 +58,11 @@ pub fn solve_layout(
     let mut ctx = SolverCtx {
         tree: TaffyTree::new(),
         meta_map: BTreeMap::new(),
+        surface_map: BTreeMap::new(),
         controls: Vec::new(),
+        surfaces: Vec::new(),
         dims,
+        breakpoint: ResponsiveBreakpoint::from_viewport(viewport_w),
     };
     let root_id = build_node(&mut ctx, root)?;
     let avail = Size {
@@ -67,6 +81,7 @@ pub fn solve_layout(
     Ok(SolvedLayout {
         root_size,
         controls: ctx.controls,
+        surfaces: ctx.surfaces,
     })
 }
 
@@ -80,6 +95,16 @@ fn collect_abs(
         .layout(node_id)
         .map_err(|e| LayoutError::Taffy(format!("{e:?}")))?;
     let (abs_x, abs_y) = (origin.0 + layout.location.x, origin.1 + layout.location.y);
+    if let Some(surf) = ctx.surface_map.get(&u64::from(node_id)) {
+        ctx.surfaces.push(SurfaceBounds {
+            id: surf.widget_id,
+            surface: surf.surface,
+            x: abs_x,
+            y: abs_y,
+            width: layout.size.width,
+            height: layout.size.height,
+        });
+    }
     if let Some(meta) = ctx.meta_map.get(&u64::from(node_id)) {
         ctx.controls.push(ControlBounds {
             id: meta.widget_id,
@@ -129,77 +154,39 @@ fn build_children(
     children.iter().map(|c| build_node(ctx, c)).collect()
 }
 
-fn build_flex(
+fn build_box(
     ctx: &mut SolverCtx<'_>,
-    flex_direction: FlexDirection,
-    width_opt: Option<f32>,
+    params: &BoxParams,
     children: &[LayoutNode],
 ) -> Result<NodeId, LayoutError> {
     let ids = build_children(ctx, children)?;
-    let gap = ctx.dims.spacing.friend_group;
-    let pad = if width_opt.is_none() {
-        ctx.dims.spacing.friend_tight
-    } else {
-        gap
-    };
-    let padding = Rect {
-        left: length(pad),
-        right: length(pad),
-        top: length(pad),
-        bottom: length(pad),
-    };
-    let style = Style {
-        flex_direction,
-        size: Size {
-            width: width_opt.map_or_else(auto, length),
-            height: auto(),
-        },
-        min_size: Size {
-            width: auto(),
-            height: length(ctx.dims.split_stage.vr_min_hit_target),
-        },
-        gap: Size {
-            width: length(gap),
-            height: length(gap),
-        },
-        padding,
-        ..Style::default()
-    };
-    ctx.tree
+    let style = build_box_style(params, ctx.dims, ctx.breakpoint);
+    let node_id = ctx
+        .tree
         .new_with_children(style, &ids)
-        .map_err(|e| LayoutError::Taffy(format!("{e:?}")))
+        .map_err(|e| LayoutError::Taffy(format!("{e:?}")))?;
+    if params.surface != SurfaceRole::Canvas {
+        ctx.surface_map.insert(
+            u64::from(node_id),
+            SurfaceMeta {
+                widget_id: params.id,
+                surface: params.surface,
+            },
+        );
+    }
+    Ok(node_id)
 }
 
 fn build_node(ctx: &mut SolverCtx<'_>, node: &LayoutNode) -> Result<NodeId, LayoutError> {
-    match node {
-        LayoutNode::Container {
-            direction,
-            children,
-            ..
-        } => {
-            let dir = match direction {
-                StackDirection::Row => FlexDirection::Row,
-                StackDirection::Column => FlexDirection::Column,
-            };
-            build_flex(ctx, dir, None, children)
-        }
-        LayoutNode::TonalInspectorCard(card) => {
-            let w = if card.compact {
-                ctx.dims.split_stage.inspector_width_compact
-            } else {
-                ctx.dims.split_stage.inspector_width_standard
-            };
-            build_flex(ctx, FlexDirection::Column, Some(w), &card.children)
-        }
-        _ => {
-            let hit = ctx.dims.split_stage.vr_min_hit_target;
-            let spec = spec_atom(node, hit)
-                .or_else(|| spec_molecule(node, hit))
-                .or_else(|| spec_organism(node, ctx.dims))
-                .ok_or(LayoutError::InvalidNode("unhandled layout node"))?;
-            push_leaf(ctx, spec)
-        }
+    if let Some((params, children)) = extract_container(node, ctx.dims) {
+        return build_box(ctx, &params, children);
     }
+    let hit = ctx.dims.split_stage.vr_min_hit_target;
+    let spec = spec_atom(node, hit)
+        .or_else(|| spec_molecule(node, hit))
+        .or_else(|| spec_organism(node, ctx.dims))
+        .ok_or(LayoutError::InvalidNode("unhandled layout node"))?;
+    push_leaf(ctx, spec)
 }
 
 #[cfg(test)]
