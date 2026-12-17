@@ -9,6 +9,10 @@ mod catalog_organisms;
 mod catalog_pages;
 mod catalog_shapes;
 mod fixtures;
+mod layout_audit;
+mod layout_audit_rules;
+mod layout_audit_text;
+mod layout_audit_types;
 mod pages_ambiance_env;
 mod pages_ambiance_lighting;
 mod pages_ambiance_shader;
@@ -30,6 +34,12 @@ mod xray;
 pub use catalog::StoryRegistry;
 pub use catalog_chapters::{StoryChapter, StoryDescriptor};
 pub use fixtures::{StoryFixtureState, StoryPreset};
+pub use layout_audit::{StrictAuditInput, audit_layout_strict};
+pub use layout_audit_types::{
+    AnatomyPart, InspectorWidthWasteViolation, LayoutAuditReport, OrphanControlKind,
+    OrphanControlViolation, ShellOccupationKind, ShellOccupationViolation, StrictAuditConfig,
+    TextTruncationViolation, WindowBoundsOverflow,
+};
 use vstrem_tokens::M3eDimensions;
 pub use xray::{
     CollisionViolation, HitTargetViolation, SpacingGuides, XRayAuditReport, audit_layout,

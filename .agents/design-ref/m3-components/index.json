@@ -1,0 +1,218 @@
+[
+  {
+    "slug": "app-bars",
+    "title": "App bars",
+    "url": "https://m3.material.io/components/app-bars/overview",
+    "image": "app-bars.png"
+  },
+  {
+    "slug": "badges",
+    "title": "Badges",
+    "url": "https://m3.material.io/components/badges/overview",
+    "image": "badges.png"
+  },
+  {
+    "slug": "bottom-sheets",
+    "title": "Bottom sheets",
+    "url": "https://m3.material.io/components/bottom-sheets/overview",
+    "image": "bottom-sheets.png"
+  },
+  {
+    "slug": "button-groups",
+    "title": "Button groups",
+    "url": "https://m3.material.io/components/button-groups/overview",
+    "image": "button-groups.png"
+  },
+  {
+    "slug": "buttons",
+    "title": "Buttons",
+    "url": "https://m3.material.io/components/buttons/overview",
+    "image": "buttons.png"
+  },
+  {
+    "slug": "cards",
+    "title": "Cards",
+    "url": "https://m3.material.io/components/cards/overview",
+    "image": "cards.png"
+  },
+  {
+    "slug": "carousel",
+    "title": "Carousel",
+    "url": "https://m3.material.io/components/carousel/overview",
+    "image": "carousel.png"
+  },
+  {
+    "slug": "checkbox",
+    "title": "Checkbox",
+    "url": "https://m3.material.io/components/checkbox/overview",
+    "image": "checkbox.png"
+  },
+  {
+    "slug": "chips",
+    "title": "Chips",
+    "url": "https://m3.material.io/components/chips/overview",
+    "image": "chips.png"
+  },
+  {
+    "slug": "date-pickers",
+    "title": "Date pickers",
+    "url": "https://m3.material.io/components/date-pickers/overview",
+    "image": "date-pickers.png"
+  },
+  {
+    "slug": "dialogs",
+    "title": "Dialogs",
+    "url": "https://m3.material.io/components/dialogs/overview",
+    "image": "dialogs.png"
+  },
+  {
+    "slug": "divider",
+    "title": "Divider",
+    "url": "https://m3.material.io/components/divider/overview",
+    "image": "divider.png"
+  },
+  {
+    "slug": "extended-fab",
+    "title": "Extended FABs",
+    "url": "https://m3.material.io/components/extended-fab/overview",
+    "image": "extended-fab.png"
+  },
+  {
+    "slug": "fab-menu",
+    "title": "FAB menu",
+    "url": "https://m3.material.io/components/fab-menu/overview",
+    "image": "fab-menu.png"
+  },
+  {
+    "slug": "floating-action-button",
+    "title": "Floating action buttons (FABs)",
+    "url": "https://m3.material.io/components/floating-action-button/overview",
+    "image": "floating-action-button.png"
+  },
+  {
+    "slug": "icon-buttons",
+    "title": "Icon buttons",
+    "url": "https://m3.material.io/components/icon-buttons/overview",
+    "image": "icon-buttons.png"
+  },
+  {
+    "slug": "lists",
+    "title": "Lists",
+    "url": "https://m3.material.io/components/lists/overview",
+    "image": "lists.png"
+  },
+  {
+    "slug": "loading-indicator",
+    "title": "Loading indicator",
+    "url": "https://m3.material.io/components/loading-indicator/overview",
+    "image": "loading-indicator.png"
+  },
+  {
+    "slug": "menus",
+    "title": "Menus",
+    "url": "https://m3.material.io/components/menus/overview",
+    "image": "menus.png"
+  },
+  {
+    "slug": "navigation-bar",
+    "title": "Navigation bar",
+    "url": "https://m3.material.io/components/navigation-bar/overview",
+    "image": "navigation-bar.png"
+  },
+  {
+    "slug": "navigation-drawer",
+    "title": "Navigation drawer",
+    "url": "https://m3.material.io/components/navigation-drawer/overview",
+    "image": "navigation-drawer.png"
+  },
+  {
+    "slug": "navigation-rail",
+    "title": "Navigation rail",
+    "url": "https://m3.material.io/components/navigation-rail/overview",
+    "image": "navigation-rail.png"
+  },
+  {
+    "slug": "progress-indicators",
+    "title": "Progress indicators",
+    "url": "https://m3.material.io/components/progress-indicators/overview",
+    "image": "progress-indicators.png"
+  },
+  {
+    "slug": "radio-button",
+    "title": "Radio button",
+    "url": "https://m3.material.io/components/radio-button/overview",
+    "image": "radio-button.png"
+  },
+  {
+    "slug": "search",
+    "title": "Search",
+    "url": "https://m3.material.io/components/search/overview",
+    "image": "search.png"
+  },
+  {
+    "slug": "segmented-buttons",
+    "title": "Segmented buttons",
+    "url": "https://m3.material.io/components/segmented-buttons/overview",
+    "image": "segmented-buttons.png"
+  },
+  {
+    "slug": "side-sheets",
+    "title": "Side sheets",
+    "url": "https://m3.material.io/components/side-sheets/overview",
+    "image": "side-sheets.png"
+  },
+  {
+    "slug": "sliders",
+    "title": "Sliders",
+    "url": "https://m3.material.io/components/sliders/overview",
+    "image": "sliders.png"
+  },
+  {
+    "slug": "snackbar",
+    "title": "Snackbar",
+    "url": "https://m3.material.io/components/snackbar/overview",
+    "image": "snackbar.png"
+  },
+  {
+    "slug": "split-button",
+    "title": "Split buttons",
+    "url": "https://m3.material.io/components/split-button",
+    "image": "split-button.png"
+  },
+  {
+    "slug": "switch",
+    "title": "Switch",
+    "url": "https://m3.material.io/components/switch/overview",
+    "image": "switch.png"
+  },
+  {
+    "slug": "tabs",
+    "title": "Tabs",
+    "url": "https://m3.material.io/components/tabs/overview",
+    "image": "tabs.png"
+  },
+  {
+    "slug": "text-fields",
+    "title": "Text fields",
+    "url": "https://m3.material.io/components/text-fields/overview",
+    "image": "text-fields.png"
+  },
+  {
+    "slug": "time-pickers",
+    "title": "Time pickers",
+    "url": "https://m3.material.io/components/time-pickers/overview",
+    "image": "time-pickers.png"
+  },
+  {
+    "slug": "toolbars",
+    "title": "Toolbars",
+    "url": "https://m3.material.io/components/toolbars/overview",
+    "image": "toolbars.png"
+  },
+  {
+    "slug": "tooltips",
+    "title": "Tooltips",
+    "url": "https://m3.material.io/components/tooltips/overview",
+    "image": "tooltips.png"
+  }
+]

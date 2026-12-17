@@ -7,6 +7,19 @@ use vstrem_domain::I18nKey;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct WidgetId(pub u64);
 
+/// Anatomical sub-box kind recorded for composite controls (`UnambiguousSwitch`, `SliderMolecule`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum AnatomyPart {
+    /// Dedicated visible label sub-node paired with the control.
+    VisibleLabel,
+    /// Slider thick track sub-box.
+    SliderTrack,
+    /// Slider `[-]` / `[+]` stepper buttons.
+    SliderSteppers,
+    /// Discrete slider icon+caption notches.
+    SliderNotches,
+}
+
 /// Interaction state of a UI node projected to `vstrem-ui-theme` without colors in layout.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum InteractionState {

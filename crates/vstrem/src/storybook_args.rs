@@ -47,6 +47,23 @@ pub struct StorybookViewOpts {
     pub xray: bool,
 }
 
+/// Headless visual-diff PNG & landmarks export options (`--export-png`).
+#[derive(Debug, Clone, Args, Default)]
+pub struct StorybookExportOpts {
+    /// Story ID, Stitch screen slug, or `all` to render headlessly to PNG.
+    #[arg(long)]
+    pub export_png: Option<String>,
+    /// Output directory for `--export-png` (defaults to `target/visual-diff/vstrem`).
+    #[arg(long)]
+    pub out_dir: Option<PathBuf>,
+    /// Target offscreen canvas dimensions `WxH` (e.g. `1600x1000`).
+    #[arg(long, default_value = "1600x1000")]
+    pub size: String,
+    /// Write `<id>.landmarks.json` alongside each PNG with region rects and strict audit violations.
+    #[arg(long, default_value_t = false)]
+    pub dump_landmarks: bool,
+}
+
 /// Arguments for the `vstrem storybook` subcommand.
 #[derive(Debug, Clone, Args)]
 pub struct StorybookArgs {
@@ -65,6 +82,9 @@ pub struct StorybookArgs {
     /// Flattened visual overlay options (`--xray`).
     #[command(flatten)]
     pub view: StorybookViewOpts,
+    /// Flattened headless PNG & landmarks export options (`--export-png`, `--out-dir`, `--size`, `--dump-landmarks`).
+    #[command(flatten)]
+    pub export: StorybookExportOpts,
     /// Render matching stories headlessly into PNG images inside this directory.
     #[arg(long)]
     pub snapshot_dir: Option<PathBuf>,
@@ -92,7 +112,9 @@ mod tests {
     use vstrem_adapters::ui_painter::UiLocale;
     use vstrem_domain::ThemeMode;
 
-    use super::{StoryLangArg, StoryThemeArg, StorybookArgs, StorybookViewOpts};
+    use super::{
+        StoryLangArg, StoryThemeArg, StorybookArgs, StorybookExportOpts, StorybookViewOpts,
+    };
 
     #[test]
     fn resolves_theme_and_locale_from_args() {
@@ -102,6 +124,7 @@ mod tests {
             lang: StoryLangArg::En,
             check_all: false,
             view: StorybookViewOpts { xray: true },
+            export: StorybookExportOpts::default(),
             snapshot_dir: None,
             app_sandbox: true,
         };

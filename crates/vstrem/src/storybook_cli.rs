@@ -154,7 +154,9 @@ pub fn run_storybook_snapshots(
 #[cfg(test)]
 mod tests {
     use super::{StorybookArgs, run_storybook_check_all};
-    use crate::storybook_args::{StoryLangArg, StoryThemeArg, StorybookViewOpts};
+    use crate::storybook_args::{
+        StoryLangArg, StoryThemeArg, StorybookExportOpts, StorybookViewOpts,
+    };
 
     #[test]
     fn check_all_passes_for_full_catalog_and_rejects_unknown_filter() -> Result<(), String> {
@@ -164,6 +166,7 @@ mod tests {
             lang: StoryLangArg::Fr,
             check_all: true,
             view: StorybookViewOpts { xray: false },
+            export: StorybookExportOpts::default(),
             snapshot_dir: None,
             app_sandbox: false,
         };

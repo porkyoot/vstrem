@@ -40,3 +40,8 @@ infection*.log
 # Local VRM avatars
 avatars/
 
+# Isolated Playwright visual-diff tool & outputs
+tools/visual-diff/node_modules/
+tools/visual-diff/package-lock.json
+target/visual-diff/
+

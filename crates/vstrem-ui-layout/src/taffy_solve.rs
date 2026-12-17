@@ -82,6 +82,7 @@ pub fn solve_layout(
         root_size,
         controls: ctx.controls,
         surfaces: ctx.surfaces,
+        anatomy: BTreeMap::new(),
     })
 }
 

@@ -101,6 +101,7 @@ mod tests {
                 label: I18nKey::AtomButtonRole,
             }],
             surfaces: vec![],
+            anatomy: std::collections::BTreeMap::new(),
         };
         let report = audit_layout(&solved, &dims);
         assert!(!report.is_clean());

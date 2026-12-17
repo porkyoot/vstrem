@@ -68,6 +68,7 @@ Before modifying any file in a new session, every agent MUST:
 | **203** | 2.3 | Coque Globale & Pages Lot A (Écrans 01 à 05 en Sandbox) | E2 | [`203-pages-batch-a-live-and-avatar.md`](./issues/203-pages-batch-a-live-and-avatar.md) | **DONE** |
 | **204** | 2.4 | Pages Lot B — Visage & Ambiance (Écrans 06 à 11 en Sandbox) | E2 | [`204-pages-batch-b-face-and-ambiance.md`](./issues/204-pages-batch-b-face-and-ambiance.md) | **DONE** |
 | **205** | 2.5 | Pages Lot C — Props & FX + Système TUI Kitty (Écrans 12 à 14) | E2 | [`205-pages-batch-c-props-and-system-tui.md`](./issues/205-pages-batch-c-props-and-system-tui.md) | **DONE** |
+| **205a** | 2.5-A | Honest X-Ray Strict Audit, Visual Diff Tooling & M3 Parity Audit | E2 | [`205a-honest-xray-and-visual-diff.md`](./issues/205a-honest-xray-and-visual-diff.md) | **DONE** |
 | **206** | 2.6 | Branchement Backend Live, Double Passe `wgpu` & Gizmos 3D | E2 | [`206-backend-live-wiring-and-3d-gizmos.md`](./issues/206-backend-live-wiring-and-3d-gizmos.md) | **NEXT** |
 | **301** | 3.1 | Post-MVP Advanced Studio Panels | E3 | [`301-advanced-studio-panels.md`](./issues/301-advanced-studio-panels.md) | PLANNED |
 

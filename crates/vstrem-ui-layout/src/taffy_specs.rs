@@ -1,11 +1,13 @@
 //! Pure `taffy` leaf-size specifications derived from `M3eDimensions`.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use vstrem_domain::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
 use super::layout_box::SurfaceBounds;
 use super::molecules::SliderKind;
-use super::roles::{ControlBounds, MediaAspect, WidgetId};
+use super::roles::{AnatomyPart, ControlBounds, MediaAspect, WidgetId};
 use super::tree::LayoutNode;
 
 /// Result of solving a [`LayoutNode`] tree against a viewport and [`M3eDimensions`].
@@ -17,6 +19,8 @@ pub struct SolvedLayout {
     pub controls: Vec<ControlBounds>,
     /// Pre-order list of tonal container/card surfaces rendered behind nested children.
     pub surfaces: Vec<SurfaceBounds>,
+    /// Anatomical sub-boxes emitted for composite controls (`UnambiguousSwitch`, `SliderMolecule`).
+    pub anatomy: BTreeMap<WidgetId, BTreeSet<AnatomyPart>>,
 }
 
 pub fn dim_to_f32(v: u32) -> f32 {

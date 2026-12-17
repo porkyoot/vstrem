@@ -5348,6 +5348,7 @@ dependencies = [
  "egui-wgpu",
  "egui-winit",
  "glam",
+ "serde",
  "serde_json",
  "tokio",
  "tracing",

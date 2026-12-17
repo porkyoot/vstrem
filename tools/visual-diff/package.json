@@ -1,0 +1,12 @@
+{
+  "name": "vstrem-visual-diff",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test ../../tests/visual_diff_scripts.test.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.52.0",
+    "sharp": "0.34.2"
+  }
+}

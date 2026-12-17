@@ -1,5 +1,6 @@
 //! Pure geometric X-Ray Layout auditor enforcing `>= 56px` VR hit targets and zero collisions.
 
+use serde::{Deserialize, Serialize};
 use vstrem_domain::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
@@ -7,7 +8,7 @@ use crate::roles::WidgetId;
 use crate::taffy_specs::SolvedLayout;
 
 /// Geometric violation when an interactive control falls below its minimum VR hit-target size.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct HitTargetViolation {
     /// Offending widget identifier.
     pub id: WidgetId,
@@ -22,7 +23,7 @@ pub struct HitTargetViolation {
 }
 
 /// Pairwise bounding-box overlap violation between two interactive controls.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct CollisionViolation {
     /// First overlapping widget.
     pub first: WidgetId,
@@ -31,7 +32,7 @@ pub struct CollisionViolation {
 }
 
 /// Tokenized `8/16/24px` spacing guide metrics surfaced by X-Ray Layout mode.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SpacingGuides {
     /// Related label + control gap (`8px`).
     pub friend_tight: f32,
@@ -44,7 +45,7 @@ pub struct SpacingGuides {
 }
 
 /// Complete geometric X-Ray audit report for a [`SolvedLayout`].
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct XRayAuditReport {
     /// Total number of audited interactive controls.
     pub control_count: usize,
@@ -141,18 +142,23 @@ mod tests {
         }
     }
 
+    fn make_solved(controls: Vec<ControlBounds>) -> SolvedLayout {
+        SolvedLayout {
+            root_size: (400.0, 200.0),
+            controls,
+            surfaces: vec![],
+            anatomy: std::collections::BTreeMap::new(),
+        }
+    }
+
     #[test]
     fn clean_layout_passes_and_detects_sub_56px_and_collisions()
     -> Result<(), vstrem_tokens::TokenError> {
         let dims = M3eDimensions::embedded()?;
-        let clean = SolvedLayout {
-            root_size: (400.0, 200.0),
-            controls: vec![
-                make_ctrl(1, [0.0, 0.0, 55.99, 55.99], 56.0),
-                make_ctrl(2, [72.0, 0.0, 64.0, 64.0], 64.0),
-            ],
-            surfaces: vec![],
-        };
+        let clean = make_solved(vec![
+            make_ctrl(1, [0.0, 0.0, 55.99, 55.99], 56.0),
+            make_ctrl(2, [72.0, 0.0, 64.0, 64.0], 64.0),
+        ]);
         let report = audit_layout(&clean, &dims);
         assert!(report.is_clean());
         assert_eq!(report.control_count, 2);
@@ -170,14 +176,10 @@ mod tests {
     -> Result<(), vstrem_tokens::TokenError> {
         let dims = M3eDimensions::embedded()?;
         let hit_only = audit_layout(
-            &SolvedLayout {
-                root_size: (400.0, 200.0),
-                controls: vec![
-                    make_ctrl(20, [0.0, 0.0, 48.0, 56.0], 56.0),
-                    make_ctrl(21, [100.0, 0.0, 56.0, 56.0], 56.0),
-                ],
-                surfaces: vec![],
-            },
+            &make_solved(vec![
+                make_ctrl(20, [0.0, 0.0, 48.0, 56.0], 56.0),
+                make_ctrl(21, [100.0, 0.0, 56.0, 56.0], 56.0),
+            ]),
             &dims,
         );
         assert!(!hit_only.is_clean());
@@ -185,14 +187,10 @@ mod tests {
         assert!(!hit_only.is_hit_violation(WidgetId(21)));
 
         let collision_only = audit_layout(
-            &SolvedLayout {
-                root_size: (400.0, 200.0),
-                controls: vec![
-                    make_ctrl(30, [0.0, 0.0, 56.0, 56.0], 56.0),
-                    make_ctrl(31, [20.0, 0.0, 56.0, 56.0], 56.0),
-                ],
-                surfaces: vec![],
-            },
+            &make_solved(vec![
+                make_ctrl(30, [0.0, 0.0, 56.0, 56.0], 56.0),
+                make_ctrl(31, [20.0, 0.0, 56.0, 56.0], 56.0),
+            ]),
             &dims,
         );
         assert!(!collision_only.is_clean());
@@ -212,6 +210,7 @@ mod tests {
                 make_ctrl(12, [200.0, 0.0, 64.0, 60.0], 64.0),
             ],
             surfaces: vec![],
+            anatomy: std::collections::BTreeMap::new(),
         };
         let bad = audit_layout(&broken, &dims);
         assert!(!bad.is_clean());

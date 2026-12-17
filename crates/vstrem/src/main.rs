@@ -10,6 +10,7 @@ use vstrem::actor::HeadlessActor;
 use vstrem::preview::{PreviewConfig, run_preview_window};
 use vstrem::runtime::{RuntimeConfig, create_shared_actor, run_runtime_loop};
 use vstrem::storybook_cli::{StorybookArgs, run_storybook_check_all, run_storybook_snapshots};
+use vstrem::storybook_export::run_storybook_export;
 use vstrem::storybook_window::run_storybook_window;
 use vstrem_adapters::DEFAULT_OSC_PORT;
 use vstrem_domain::AppEvent;
@@ -60,6 +61,18 @@ fn run_storybook(args: &StorybookArgs) -> ExitCode {
             }
             Err(err) => {
                 eprintln!("storybook verify FAILED: {err}");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
+    if args.export.export_png.is_some() {
+        match run_storybook_export(args) {
+            Ok(files) => {
+                println!("storybook export OK: wrote {} PNGs", files.len());
+                return ExitCode::SUCCESS;
+            }
+            Err(err) => {
+                eprintln!("storybook export FAILED: {err}");
                 return ExitCode::FAILURE;
             }
         }
