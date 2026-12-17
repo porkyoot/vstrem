@@ -1,6 +1,10 @@
 //! Pure structural difference counter (`StageDiff`) for Safe-Stream Staging (`BroadcastStore`).
 
-use vstrem_domain::{AppState, LightingState, MToonShaderParams, WindPhysicsState};
+use glam::{Quat, Vec3};
+use vstrem_domain::{
+    AppState, ExpressionState, LightingState, MToonShaderParams, MotionState, StageCameraState,
+    UnifiedFacialState, WindPhysicsState,
+};
 
 /// Pure structural difference counter used by [`super::BroadcastStore`] to drive `StagingCommitBar`.
 pub trait StageDiff {
@@ -8,21 +12,85 @@ pub trait StageDiff {
     fn diff_count(&self, other: &Self) -> usize;
 }
 
+const fn norm_f32_bits(value: f32) -> u32 {
+    if value == 0.0 {
+        0.0_f32.to_bits()
+    } else {
+        value.to_bits()
+    }
+}
+
+const fn f32_eq(a: f32, b: f32) -> bool {
+    norm_f32_bits(a) == norm_f32_bits(b)
+}
+
+const fn vec3_eq(a: Vec3, b: Vec3) -> bool {
+    f32_eq(a.x, b.x) && f32_eq(a.y, b.y) && f32_eq(a.z, b.z)
+}
+
+fn quat_eq(a: Quat, b: Quat) -> bool {
+    f32_eq(a.x, b.x) && f32_eq(a.y, b.y) && f32_eq(a.z, b.z) && f32_eq(a.w, b.w)
+}
+
+fn camera_differs(a: &StageCameraState, b: &StageCameraState) -> bool {
+    !f32_eq(a.yaw_rad, b.yaw_rad)
+        || !f32_eq(a.pitch_rad, b.pitch_rad)
+        || !f32_eq(a.distance, b.distance)
+        || !vec3_eq(a.target, b.target)
+        || a.fov != b.fov
+        || a.aspect_ratio != b.aspect_ratio
+        || a.active_preset != b.active_preset
+        || a.presets != b.presets
+}
+
+fn motion_differs(a: &MotionState, b: &MotionState) -> bool {
+    !f32_eq(a.breathing_rate_hz, b.breathing_rate_hz)
+        || a.breathing_amplitude != b.breathing_amplitude
+        || !quat_eq(a.calibration.inv_rotation, b.calibration.inv_rotation)
+        || !vec3_eq(a.calibration.ref_position, b.calibration.ref_position)
+        || !f32_eq(a.osc_timeout_s, b.osc_timeout_s)
+        || a.osc_status != b.osc_status
+        || !quat_eq(a.raw_head_rotation, b.raw_head_rotation)
+        || !vec3_eq(a.raw_root_position, b.raw_root_position)
+}
+
+fn expression_differs(a: &ExpressionState, b: &ExpressionState) -> bool {
+    a.tracked_blendshapes != b.tracked_blendshapes
+        || a.available_morph_mask != b.available_morph_mask
+        || a.emotion != b.emotion
+        || a.emotion_weight != b.emotion_weight
+        || a.auto_blink != b.auto_blink
+        || a.tracking_timeout_ms != b.tracking_timeout_ms
+        || a.wink != b.wink
+}
+
+fn facial_differs(a: &UnifiedFacialState, b: &UnifiedFacialState) -> bool {
+    a.profile != b.profile
+        || a.saccades_enabled != b.saccades_enabled
+        || a.eyelid_coupling != b.eyelid_coupling
+        || a.capability != b.capability
+        || a.protocol != b.protocol
+}
+
 impl StageDiff for AppState {
     fn diff_count(&self, other: &Self) -> usize {
         let checks = [
             self.avatar_path != other.avatar_path,
             self.reduced_motion != other.reduced_motion,
-            self.camera != other.camera,
-            self.motion != other.motion,
-            self.expression != other.expression,
-            self.facial != other.facial,
-            self.wind != other.wind,
-            self.lighting != other.lighting,
+            camera_differs(&self.camera, &other.camera),
+            motion_differs(&self.motion, &other.motion),
+            expression_differs(&self.expression, &other.expression),
+            facial_differs(&self.facial, &other.facial),
+            self.wind.diff_count(&other.wind) > 0,
+            self.lighting.diff_count(&other.lighting) > 0,
             self.props != other.props,
-            self.stage_fx != other.stage_fx,
-            self.peripheral_rig != other.peripheral_rig,
-            self.pointer != other.pointer,
+            self.peripheral_rig.mode_override != other.peripheral_rig.mode_override,
+            self.pointer.mode != other.pointer.mode,
+            self.system != other.system,
+            self.mtoon.diff_count(&other.mtoon) > 0,
+            self.bone_offsets != other.bone_offsets,
+            self.spring_groups != other.spring_groups,
+            self.expression_thresholds != other.expression_thresholds,
         ];
         checks.into_iter().filter(|changed| *changed).count()
     }
@@ -32,7 +100,7 @@ impl StageDiff for WindPhysicsState {
     fn diff_count(&self, other: &Self) -> usize {
         let checks = [
             self.enabled != other.enabled,
-            self.direction_rad.to_bits() != other.direction_rad.to_bits(),
+            !f32_eq(self.direction_rad, other.direction_rad),
             self.speed != other.speed,
             self.gust_strength != other.gust_strength,
             self.spring_damping != other.spring_damping,
@@ -67,7 +135,7 @@ impl StageDiff for MToonShaderParams {
             self.rim_fresnel_power != other.rim_fresnel_power,
             self.rim_lift != other.rim_lift,
             self.outline_width != other.outline_width,
-            self.emissive_multiplier.to_bits() != other.emissive_multiplier.to_bits(),
+            !f32_eq(self.emissive_multiplier, other.emissive_multiplier),
         ];
         checks.into_iter().filter(|changed| *changed).count()
     }
@@ -82,13 +150,28 @@ mod tests {
     use super::StageDiff;
 
     #[test]
-    fn stage_diff_counts_changed_fields_across_all_configs() {
+    fn stage_diff_counts_changed_fields_and_normalizes_signed_zero() {
         let a = AppState::default();
         let mut b = a.clone();
         b.reduced_motion = true;
         b.wind.enabled = true;
+        b.system.osc_in_port = 39_540;
         assert_eq!(a.diff_count(&a), 0);
-        assert_eq!(a.diff_count(&b), 2);
+        assert_eq!(a.diff_count(&b), 3);
+
+        let mut neg_zero = a.clone();
+        neg_zero.wind.direction_rad = -0.0;
+        assert_eq!(a.diff_count(&neg_zero), 0);
+
+        let mut mtoon_pos = MToonShaderParams {
+            emissive_multiplier: 0.0,
+            ..MToonShaderParams::default()
+        };
+        let mut mtoon_neg = mtoon_pos;
+        mtoon_neg.emissive_multiplier = -0.0;
+        assert_eq!(mtoon_pos.diff_count(&mtoon_neg), 0);
+        mtoon_pos.emissive_multiplier = 1.0;
+        assert_eq!(mtoon_pos.diff_count(&mtoon_neg), 1);
 
         let w1 = WindPhysicsState::default();
         let mut w2 = w1;

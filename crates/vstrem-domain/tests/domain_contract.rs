@@ -110,6 +110,7 @@ fn arkit_has_52_unique_blendshapes_and_camera_has_8_slots() {
     assert_eq!(CameraPresetSlot::ALL.len(), 8);
     assert_eq!(CameraPresetSlot::Slot1.index(), 0);
     assert_eq!(CameraPresetSlot::Slot8.index(), 7);
+    assert!((AspectRatioPreset::Ultrawide21x9.ratio() - (21.0 / 9.0)).abs() < 1e-5);
     assert!((AspectRatioPreset::Widescreen16x9.ratio() - (16.0 / 9.0)).abs() < 1e-5);
     assert!((AspectRatioPreset::Vertical9x16.ratio() - (9.0 / 16.0)).abs() < 1e-5);
     assert!((AspectRatioPreset::Square1x1.ratio() - 1.0).abs() < 1e-5);

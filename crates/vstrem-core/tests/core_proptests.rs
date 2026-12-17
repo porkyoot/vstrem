@@ -39,6 +39,7 @@ fn arb_camera_event() -> impl Strategy<Value = AppEvent> {
         (0usize..8).prop_map(|i| AppEvent::SaveCameraPreset(CameraPresetSlot::ALL[i])),
         (0usize..8).prop_map(|i| AppEvent::SelectCameraPreset(CameraPresetSlot::ALL[i])),
         prop_oneof![
+            Just(AspectRatioPreset::Ultrawide21x9),
             Just(AspectRatioPreset::Widescreen16x9),
             Just(AspectRatioPreset::Vertical9x16),
             Just(AspectRatioPreset::Square1x1),

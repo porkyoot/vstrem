@@ -16,7 +16,8 @@ pub use self::blendshapes::{
 pub use self::one_euro::{OneEuroParams, OneEuroScalar, OneEuroVec3};
 pub use self::one_euro_quat::OneEuroQuat;
 pub use self::pose::{
-    HeadNeckPose, PoseConfig, extract_pose_from_matrix, split_head_neck_rotation,
+    HeadNeckPose, PoseConfig, extract_pose_from_matrix, extract_unclamped_pose,
+    split_head_neck_rotation,
 };
 
 const DEFAULT_MAX_EYE_GAZE_RAD: f32 = 0.35;
@@ -78,16 +79,17 @@ impl TrackingPipeline {
         confidence: f32,
         now_ms: u64,
     ) -> Option<TrackedFaceFrame> {
-        let converted = extract_pose_from_matrix(raw_matrix, &self.pose_config)?;
-        let combined_raw_rot = (converted.head_rotation * converted.neck_rotation).normalize();
-        self.last_raw_rot = combined_raw_rot;
-        self.last_raw_pos = converted.head_position;
+        let (raw_rot, raw_pos) = extract_unclamped_pose(raw_matrix, self.pose_config.mirror_x)?;
+        self.last_raw_rot = raw_rot;
+        self.last_raw_pos = raw_pos;
 
-        let cal_rot = self.calibration.apply_rotation(combined_raw_rot);
-        let cal_pos = self.calibration.apply_position(converted.head_position);
+        let cal_rot = self.calibration.apply_rotation(raw_rot);
+        let cal_pos = self.calibration.apply_position(raw_pos);
+        let max_t = self.pose_config.max_translation_m.max(0.0);
+        let clamped_pos = cal_pos.clamp(Vec3::splat(-max_t), Vec3::splat(max_t));
 
         let filtered_rot = self.rot_filter.filter(cal_rot, now_ms);
-        let filtered_pos = self.pos_filter.filter(cal_pos, now_ms);
+        let filtered_pos = self.pos_filter.filter(clamped_pos, now_ms);
         let (head_rotation, neck_rotation) = split_head_neck_rotation(
             filtered_rot,
             &PoseConfig {

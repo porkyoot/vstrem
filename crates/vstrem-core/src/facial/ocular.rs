@@ -13,8 +13,6 @@ const MAX_EYE_PITCH_RAD: f32 = 0.30;
 const MAX_OUTWARD_DIVERGENCE_RAD: f32 = 0.02;
 const SACCADE_TIMEOUT_MS: u32 = 1_000;
 const SACCADE_DECAY_TAU_MS: f32 = 120.0;
-const DUCHENNE_RATIO: f32 = 0.45;
-const GAZE_UP_WIDE_RATIO: f32 = 0.5;
 
 /// Advances asymmetric envelopes, eyelid-gaze coupling, Duchenne squint, deterministic
 /// micro-saccades, and vergence-safe eye bone rotations by `dt_ms` milliseconds.
@@ -53,8 +51,7 @@ pub fn tick_ocular_dynamics(state: &mut AppState, dt_ms: u32) {
     ));
 
     if state.facial.profile != TrackingProfile::Raw {
-        apply_duchenne_coupling(state);
-        apply_palpebral_coupling(state);
+        apply_downward_palpebral_droop(state);
     }
     advance_micro_saccades(state, dt_ms);
     apply_vergence_safe_eye_bones(state);
@@ -83,24 +80,7 @@ const fn profile_envelope_tau(profile: TrackingProfile, reduced_motion: bool) ->
     }
 }
 
-fn apply_duchenne_coupling(state: &mut AppState) {
-    let smile_l = get_shape(state, ArkitBlendshape::MouthSmileLeft);
-    let smile_r = get_shape(state, ArkitBlendshape::MouthSmileRight);
-    let sq_l = get_shape(state, ArkitBlendshape::CheekSquintLeft);
-    let sq_r = get_shape(state, ArkitBlendshape::CheekSquintRight);
-    let target_l = sq_l.max(smile_l * DUCHENNE_RATIO);
-    let target_r = sq_r.max(smile_r * DUCHENNE_RATIO);
-    state.expression.blendshapes.insert(
-        ArkitBlendshape::CheekSquintLeft,
-        UnitFloat::clamped(target_l),
-    );
-    state.expression.blendshapes.insert(
-        ArkitBlendshape::CheekSquintRight,
-        UnitFloat::clamped(target_r),
-    );
-}
-
-fn apply_palpebral_coupling(state: &mut AppState) {
+fn apply_downward_palpebral_droop(state: &mut AppState) {
     let k = state.facial.eyelid_coupling.get();
     let eye_y = f32::midpoint(
         state.facial.eye_left_y.get(),
@@ -111,18 +91,6 @@ fn apply_palpebral_coupling(state: &mut AppState) {
     let br = (state.facial.env_blink_right.get() + droop).clamp(0.0, 1.0);
     state.facial.env_blink_left = UnitFloat::clamped(bl);
     state.facial.env_blink_right = UnitFloat::clamped(br);
-
-    let wide_add = eye_y.max(0.0) * k * GAZE_UP_WIDE_RATIO;
-    let wl = (get_shape(state, ArkitBlendshape::EyeWideLeft) + wide_add).clamp(0.0, 1.0);
-    let wr = (get_shape(state, ArkitBlendshape::EyeWideRight) + wide_add).clamp(0.0, 1.0);
-    state
-        .expression
-        .blendshapes
-        .insert(ArkitBlendshape::EyeWideLeft, UnitFloat::clamped(wl));
-    state
-        .expression
-        .blendshapes
-        .insert(ArkitBlendshape::EyeWideRight, UnitFloat::clamped(wr));
 }
 
 fn advance_micro_saccades(state: &mut AppState, dt_ms: u32) {
@@ -197,20 +165,15 @@ pub fn clamp_vergence(left_yaw: f32, right_yaw: f32) -> (f32, f32) {
     (lx + excess, rx - excess)
 }
 
-fn get_shape(state: &AppState, shape: ArkitBlendshape) -> f32 {
-    state
-        .expression
-        .blendshapes
-        .get(&shape)
-        .copied()
-        .unwrap_or(UnitFloat::ZERO)
-        .get()
+const fn get_shape(state: &AppState, shape: ArkitBlendshape) -> f32 {
+    state.expression.tracked_blendshapes.get(shape).get()
 }
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::{AppState, ArkitBlendshape, SignedUnitFloat, UnitFloat};
+    use vstrem_domain::{AppState, ArkitBlendshape, SignedUnitFloat};
 
+    use super::super::effective::resolve_effective_blendshapes;
     use super::{clamp_vergence, tick_ocular_dynamics};
 
     #[test]
@@ -220,13 +183,8 @@ mod tests {
         state.facial.eye_right_y = SignedUnitFloat::clamped(1.0);
         state.facial.gaze_silence_ms = 0;
         tick_ocular_dynamics(&mut state, 16);
-        let wide = state
-            .expression
-            .blendshapes
-            .get(&ArkitBlendshape::EyeWideLeft)
-            .copied()
-            .unwrap_or(UnitFloat::ZERO)
-            .get();
+        let effective = resolve_effective_blendshapes(&state.expression, &state.facial);
+        let wide = effective.get(ArkitBlendshape::EyeWideLeft).get();
         assert!(wide > 0.1);
         let (lx, rx) = clamp_vergence(-0.4, 0.4);
         assert!((rx - lx) <= 0.021);

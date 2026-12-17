@@ -1,8 +1,8 @@
 //! Pure VRM avatar lifecycle transitions (`LoadAvatarRequested`, `AvatarLoaded`, `AvatarLoadFailed`).
 
 use vstrem_domain::{
-    AppEffect, AppState, ArkitBlendshape, AvatarAssetPath, EmotionPreset, TelemetryEvent,
-    UnitFloat, VrmMetadata, WinkState,
+    AppEffect, AppState, AvatarAssetPath, BlendshapeArray, EmotionPreset, MorphMask,
+    TelemetryEvent, UnitFloat, VrmMetadata, WinkState,
 };
 
 /// Produces the declarative disk-load effect for a requested `.vrm` asset path.
@@ -13,17 +13,9 @@ pub const fn request_load(path: AvatarAssetPath) -> AppEffect {
 
 /// Applies newly loaded VRM metadata and maps available `ARKit` blendshapes cleanly.
 pub fn apply_loaded(state: &mut AppState, path: AvatarAssetPath, metadata: VrmMetadata) {
-    state.expression.blendshapes.clear();
-    for shape in ArkitBlendshape::ALL {
-        let canonical = shape.as_arkit_name();
-        if metadata
-            .available_morphs
-            .iter()
-            .any(|morph| morph.eq_ignore_ascii_case(canonical))
-        {
-            state.expression.blendshapes.insert(shape, UnitFloat::ZERO);
-        }
-    }
+    state.expression.tracked_blendshapes = BlendshapeArray::ZERO;
+    state.expression.available_morph_mask =
+        MorphMask::from_morph_names(metadata.available_morphs.iter().map(String::as_str));
     state.expression.emotion = EmotionPreset::Neutral;
     state.expression.emotion_weight = UnitFloat::ZERO;
     state.expression.current_emotion_weight = UnitFloat::ZERO;
@@ -61,8 +53,8 @@ mod tests {
         state.expression.wink = WinkState::Left;
         state
             .expression
-            .blendshapes
-            .insert(ArkitBlendshape::TongueOut, UnitFloat::ONE);
+            .tracked_blendshapes
+            .set(ArkitBlendshape::TongueOut, UnitFloat::ONE);
 
         let mut meta = VrmMetadata::new("Kuro", VrmVersion::Vrm10);
         meta.available_morphs.insert("eyeBlinkLeft".to_owned());
@@ -73,20 +65,25 @@ mod tests {
         apply_loaded(&mut state, path.clone(), meta);
 
         assert_eq!(state.avatar_path, Some(path));
-        assert_eq!(state.expression.blendshapes.len(), 2);
-        assert_eq!(
+        assert_eq!(state.expression.available_morph_mask.count(), 2);
+        assert!(
             state
                 .expression
-                .blendshapes
-                .get(&ArkitBlendshape::EyeBlinkLeft),
-            Some(&UnitFloat::ZERO)
+                .available_morph_mask
+                .contains(ArkitBlendshape::EyeBlinkLeft)
+        );
+        assert!(
+            state
+                .expression
+                .available_morph_mask
+                .contains(ArkitBlendshape::MouthSmileRight)
         );
         assert_eq!(
             state
                 .expression
-                .blendshapes
-                .get(&ArkitBlendshape::MouthSmileRight),
-            Some(&UnitFloat::ZERO)
+                .tracked_blendshapes
+                .get(ArkitBlendshape::TongueOut),
+            UnitFloat::ZERO
         );
         assert_eq!(state.expression.emotion, EmotionPreset::Neutral);
         assert_eq!(state.expression.emotion_weight, UnitFloat::ZERO);

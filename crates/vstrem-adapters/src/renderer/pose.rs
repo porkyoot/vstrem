@@ -1,6 +1,6 @@
 //! Pure skeleton pose solver (VRM 0.x / 1.0 character-space A-pose) and skinning palette builder.
 
-use glam::{Mat4, Quat, Vec3};
+use glam::{EulerRot, Mat4, Quat, Vec3};
 use vstrem_domain::{AppState, HumanoidBone, VrmVersion};
 
 use super::apose::compute_apose_arm_deltas;
@@ -121,10 +121,7 @@ fn apply_humanoid_motion(
         (HumanoidBone::Spine, Quat::from_rotation_z(sway)),
         (HumanoidBone::Chest, Quat::from_rotation_x(breath * 0.06)),
         (HumanoidBone::Neck, neck_rot),
-        (
-            HumanoidBone::Head,
-            Quat::IDENTITY.slerp(motion.head_rotation, 0.65),
-        ),
+        (HumanoidBone::Head, motion.head_rotation),
         (HumanoidBone::LeftEye, motion.left_eye_rotation),
         (HumanoidBone::RightEye, motion.right_eye_rotation),
     ] {
@@ -134,6 +131,17 @@ fn apply_humanoid_motion(
         compute_apose_arm_deltas(ctx.asset, ctx.rest_world, &state.peripheral_rig.ik_targets)
     {
         apply_bone_char_rot(ctx, local_rot, bone, delta);
+    }
+    for (&bone, offset) in &state.bone_offsets {
+        if offset.euler_offset_rad.is_finite() {
+            let delta = Quat::from_euler(
+                EulerRot::XYZ,
+                offset.euler_offset_rad.x,
+                offset.euler_offset_rad.y,
+                offset.euler_offset_rad.z,
+            );
+            apply_bone_char_rot(ctx, local_rot, bone, delta);
+        }
     }
 }
 

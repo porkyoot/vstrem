@@ -2,6 +2,7 @@
 
 mod app;
 mod arkit;
+mod arkit_array;
 mod arkit_names;
 mod camera;
 mod environment;
@@ -22,12 +23,14 @@ mod stage;
 mod studio;
 mod system;
 mod tracking;
+mod unit_quat;
 mod vrcft;
 mod vrm;
 
 pub use {
     app::AppState,
     arkit::ArkitBlendshape,
+    arkit_array::{BlendshapeArray, MorphMask},
     camera::{AspectRatioPreset, CameraPreset, CameraPresetSlot, CameraVelocity, StageCameraState},
     environment::{LightingState, ScreenColorSync, ThreePointLight, TimedFlash, WindPhysicsState},
     error::DomainError,
@@ -61,5 +64,6 @@ pub use {
     },
     system::{SystemRuntimeConfig, VramTextureCap},
     tracking::{TrackedFaceFrame, blendshape_index},
+    unit_quat::UnitQuat,
     vrm::{AvatarAssetPath, HumanoidBone, SpringBoneChain, VrmMetadata, VrmVersion},
 };

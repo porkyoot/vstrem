@@ -7,11 +7,17 @@ use super::reducer::reduce;
 use super::stage_diff::StageDiff;
 
 /// Generic Safe-Stream Staging container separating on-air `live` state from sandbox `staged` edits.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct BroadcastStore<Config> {
     live: Config,
     staged: Config,
     shell: RailShellState,
+}
+
+impl<Config: PartialEq> PartialEq for BroadcastStore<Config> {
+    fn eq(&self, other: &Self) -> bool {
+        self.live == other.live && self.staged == other.staged && self.shell == other.shell
+    }
 }
 
 impl<Config> BroadcastStore<Config> {

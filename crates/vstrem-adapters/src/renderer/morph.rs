@@ -1,10 +1,10 @@
 //! Pure morph target weight resolver from [`ExpressionState`] + [`VrmExpressionBinding`].
 
-use vstrem_core::facial::resolve_vrm_presets;
+use vstrem_core::facial::{resolve_effective_blendshapes, resolve_vrm_presets};
 use vstrem_domain::{ExpressionState, UnifiedFacialState, VrmVersion};
 
 pub use super::expr_names::expression_weight_for_name;
-use super::expr_names::{preset_override, resolve_eye_blink};
+use super::expr_names::{binding_weight_effective, preset_override, resolve_eye_blink};
 use crate::vrm::{MorphBind, VrmExpressionBinding};
 
 /// Maximum number of GPU morph targets supported per mesh in the vertex shader.
@@ -40,11 +40,13 @@ pub fn resolve_facial_mesh_morph_weights(
     filter: MorphTargetFilter,
 ) -> [f32; MAX_MORPH_TARGETS] {
     let presets = resolve_vrm_presets(facial, expression);
+    let effective = resolve_effective_blendshapes(expression, facial);
     let mut weights = [0.0_f32; MAX_MORPH_TARGETS];
     let has_blink = has_combined_blink_binding(bindings);
     for binding in bindings {
-        let raw = preset_override(&presets, &binding.name, has_blink)
-            .unwrap_or_else(|| binding_weight(expression, binding, has_blink));
+        let raw = preset_override(&presets, &binding.name, has_blink).unwrap_or_else(|| {
+            binding_weight_effective(&effective, expression, binding, has_blink)
+        });
         let val = if binding.is_binary {
             if raw >= 0.5 { 1.0 } else { 0.0 }
         } else {
@@ -179,8 +181,8 @@ mod tests {
             wink: WinkState::Left,
             ..ExpressionState::default()
         };
-        expr.blendshapes
-            .insert(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
+        expr.tracked_blendshapes
+            .set(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
         let bindings = vec![VrmExpressionBinding {
             name: "happy".to_owned(),
             is_binary: true,

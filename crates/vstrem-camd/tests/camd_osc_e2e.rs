@@ -130,8 +130,10 @@ async fn camd_synthetic_binary_streams_live_6dof_pose_and_blendshapes_into_core(
     assert!(
         state
             .expression
-            .blendshapes
-            .contains_key(&ArkitBlendshape::JawOpen)
+            .tracked_blendshapes
+            .get(ArkitBlendshape::JawOpen)
+            .get()
+            > 0.0
     );
     Ok(())
 }

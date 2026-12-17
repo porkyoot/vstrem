@@ -23,13 +23,14 @@ pub fn parse_camera_slot(slot: u8) -> Result<CameraPresetSlot, IpcError> {
         })
 }
 
-/// Parses a framing aspect ratio string (`16:9`, `9:16`, `1:1`, `4:3`).
+/// Parses a framing aspect ratio string (`21:9`, `16:9`, `9:16`, `1:1`, `4:3`).
 ///
 /// # Errors
 ///
 /// Returns [`IpcError::Validation`] for unsupported ratio strings.
 pub fn parse_aspect_ratio(value: &str) -> Result<AspectRatioPreset, IpcError> {
     match value.trim() {
+        "21:9" => Ok(AspectRatioPreset::Ultrawide21x9),
         "16:9" => Ok(AspectRatioPreset::Widescreen16x9),
         "9:16" => Ok(AspectRatioPreset::Vertical9x16),
         "1:1" => Ok(AspectRatioPreset::Square1x1),

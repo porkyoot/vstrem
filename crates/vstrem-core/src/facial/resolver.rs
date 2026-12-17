@@ -1,9 +1,11 @@
 //! Capability-aware VRM morph resolver, viseme synthesis, and anti-clipping energy conservation.
 
 use vstrem_domain::{
-    ArkitBlendshape, EmotionPreset, ExpressionState, FacialRigCapability, TrackingProfile,
-    UnifiedFacialState, UnitFloat,
+    ArkitBlendshape, BlendshapeArray, EmotionPreset, ExpressionState, FacialRigCapability,
+    TrackingProfile, UnifiedFacialState,
 };
+
+use super::effective::resolve_effective_blendshapes;
 
 /// Resolved mesh-safe VRM 0.x/1.0 preset expression weights after bilabial occlusion,
 /// vowel budget normalization (`aa + ih + ou + ee + oh <= 1.0`), and eyelid orthogonality.
@@ -88,8 +90,9 @@ pub fn resolve_vrm_presets(
     facial: &UnifiedFacialState,
     expr: &ExpressionState,
 ) -> ResolvedVrmPresets {
-    let vowels = compute_vrm_vowels(facial, expr);
-    let (blink_left, blink_right) = compute_eyelid_blinks(facial, expr);
+    let effective = resolve_effective_blendshapes(expr, facial);
+    let vowels = compute_vrm_vowels(facial, &effective);
+    let (blink_left, blink_right) = compute_eyelid_blinks(facial, expr, &effective);
     let avg_x = f32::midpoint(facial.eye_left_x.get(), facial.eye_right_x.get());
     let avg_y = f32::midpoint(facial.eye_left_y.get(), facial.eye_right_y.get());
     ResolvedVrmPresets {
@@ -107,23 +110,23 @@ pub fn resolve_vrm_presets(
     }
 }
 
-fn compute_vrm_vowels(facial: &UnifiedFacialState, expr: &ExpressionState) -> [f32; 5] {
-    let jaw = shape(expr, ArkitBlendshape::JawOpen);
+fn compute_vrm_vowels(facial: &UnifiedFacialState, effective: &BlendshapeArray) -> [f32; 5] {
+    let jaw = effective.get(ArkitBlendshape::JawOpen).get();
     let mouth_closed = if facial.profile == TrackingProfile::Raw {
         facial.mouth_closed.get()
     } else {
         facial.env_mouth_closed.get().max(facial.mouth_closed.get())
     };
     let effective_jaw = (jaw * (1.0 - mouth_closed)).clamp(0.0, 1.0);
-    let pucker = shape(expr, ArkitBlendshape::MouthPucker);
-    let funnel = shape(expr, ArkitBlendshape::MouthFunnel);
+    let pucker = effective.get(ArkitBlendshape::MouthPucker).get();
+    let funnel = effective.get(ArkitBlendshape::MouthFunnel).get();
     let stretch = f32::midpoint(
-        shape(expr, ArkitBlendshape::MouthStretchLeft),
-        shape(expr, ArkitBlendshape::MouthStretchRight),
+        effective.get(ArkitBlendshape::MouthStretchLeft).get(),
+        effective.get(ArkitBlendshape::MouthStretchRight).get(),
     );
     let smile = f32::midpoint(
-        shape(expr, ArkitBlendshape::MouthSmileLeft),
-        shape(expr, ArkitBlendshape::MouthSmileRight),
+        effective.get(ArkitBlendshape::MouthSmileLeft).get(),
+        effective.get(ArkitBlendshape::MouthSmileRight).get(),
     );
     let rounded_ou = pucker.mul_add(0.85, funnel * 0.35).clamp(0.0, 1.0);
     let mid_oh = (effective_jaw * funnel.max(pucker * 0.7)).clamp(0.0, 1.0);
@@ -142,38 +145,42 @@ fn compute_vrm_vowels(facial: &UnifiedFacialState, expr: &ExpressionState) -> [f
     ]
 }
 
-fn compute_eyelid_blinks(facial: &UnifiedFacialState, expr: &ExpressionState) -> (f32, f32) {
+fn compute_eyelid_blinks(
+    facial: &UnifiedFacialState,
+    expr: &ExpressionState,
+    effective: &BlendshapeArray,
+) -> (f32, f32) {
     let happy_close = if expr.emotion == EmotionPreset::Happy {
         expr.current_emotion_weight.get() * 0.65
     } else {
         0.0
     };
     let left_raw = if facial.profile == TrackingProfile::Raw {
-        shape(expr, ArkitBlendshape::EyeBlinkLeft)
+        effective.get(ArkitBlendshape::EyeBlinkLeft).get()
     } else {
         facial
             .env_blink_left
             .get()
-            .max(shape(expr, ArkitBlendshape::EyeBlinkLeft) * 0.25)
+            .max(effective.get(ArkitBlendshape::EyeBlinkLeft).get() * 0.25)
     };
     let right_raw = if facial.profile == TrackingProfile::Raw {
-        shape(expr, ArkitBlendshape::EyeBlinkRight)
+        effective.get(ArkitBlendshape::EyeBlinkRight).get()
     } else {
         facial
             .env_blink_right
             .get()
-            .max(shape(expr, ArkitBlendshape::EyeBlinkRight) * 0.25)
+            .max(effective.get(ArkitBlendshape::EyeBlinkRight).get() * 0.25)
     };
     (
         clamp_eyelid_budget(
             left_raw,
             happy_close,
-            shape(expr, ArkitBlendshape::EyeSquintLeft),
+            effective.get(ArkitBlendshape::EyeSquintLeft).get(),
         ),
         clamp_eyelid_budget(
             right_raw,
             happy_close,
-            shape(expr, ArkitBlendshape::EyeSquintRight),
+            effective.get(ArkitBlendshape::EyeSquintRight).get(),
         ),
     )
 }
@@ -181,14 +188,6 @@ fn compute_eyelid_blinks(facial: &UnifiedFacialState, expr: &ExpressionState) ->
 fn clamp_eyelid_budget(blink: f32, happy_close: f32, squint: f32) -> f32 {
     let available = (1.0 - (happy_close + squint).clamp(0.0, 1.0)).max(0.0);
     blink.clamp(0.0, available)
-}
-
-fn shape(expr: &ExpressionState, key: ArkitBlendshape) -> f32 {
-    expr.blendshapes
-        .get(&key)
-        .copied()
-        .unwrap_or(UnitFloat::ZERO)
-        .get()
 }
 
 #[cfg(test)]
@@ -217,7 +216,7 @@ mod tests {
             (ArkitBlendshape::MouthStretchRight, UnitFloat::ONE),
             (ArkitBlendshape::EyeSquintLeft, UnitFloat::clamped(0.2)),
         ] {
-            expr.blendshapes.insert(k, v);
+            expr.tracked_blendshapes.set(k, v);
         }
         let res = resolve_vrm_presets(&facial, &expr);
         assert!(res.aa + res.ih + res.ou + res.ee + res.oh <= 1.0 + 1e-5);

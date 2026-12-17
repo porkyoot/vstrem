@@ -24,7 +24,7 @@ pub const fn set_emotion(expr: &mut ExpressionState, preset: EmotionPreset, weig
 
 /// Overrides an `ARKit` blendshape weight and pauses auto-blink when eye blink shapes are driven.
 pub fn set_blendshape(expr: &mut ExpressionState, shape: ArkitBlendshape, weight: UnitFloat) {
-    expr.blendshapes.insert(shape, weight);
+    expr.tracked_blendshapes.set(shape, weight);
     if matches!(
         shape,
         ArkitBlendshape::EyeBlinkLeft | ArkitBlendshape::EyeBlinkRight
@@ -43,7 +43,7 @@ pub const fn set_auto_blink(expr: &mut ExpressionState, mode: AutoBlinkMode) {
     expr.auto_blink = mode;
 }
 
-/// Advances auto-blink, damped emotion superposition, and wink overrides by `dt_s` seconds.
+/// Advances auto-blink and damped emotion superposition by `dt_s` seconds without mutating `tracked_blendshapes`.
 pub fn tick(expr: &mut ExpressionState, rng: &mut RngState, dt_s: f32, reduced_motion: bool) {
     if !dt_s.is_finite() || dt_s <= 0.0 {
         return;
@@ -51,10 +51,21 @@ pub fn tick(expr: &mut ExpressionState, rng: &mut RngState, dt_s: f32, reduced_m
     let dt = dt_s.min(10.0);
     update_emotion_damping(expr, dt, reduced_motion);
     expr.osc_eye_override_s = (expr.osc_eye_override_s - dt).max(0.0);
+    advance_auto_blink(expr, rng, dt);
+}
 
-    let auto_blink_weight = advance_auto_blink(expr, rng, dt);
-    apply_eye_weights(expr, auto_blink_weight);
-    apply_emotion_shapes(expr);
+/// Computes the instantaneous procedural auto-blink weight in `[0.0, 1.0]` when active.
+#[must_use]
+pub fn current_auto_blink_weight(expr: &ExpressionState) -> f32 {
+    if expr.auto_blink == AutoBlinkMode::Disabled
+        || expr.osc_eye_override_s > 0.0
+        || expr.blink_phase_s <= 0.0
+    {
+        return 0.0;
+    }
+    (PI * (expr.blink_phase_s / BLINK_DURATION_S))
+        .sin()
+        .clamp(0.0, 1.0)
 }
 
 fn update_emotion_damping(expr: &mut ExpressionState, dt: f32, reduced_motion: bool) {
@@ -69,10 +80,10 @@ fn update_emotion_damping(expr: &mut ExpressionState, dt: f32, reduced_motion: b
     expr.current_emotion_weight = UnitFloat::clamped(next);
 }
 
-fn advance_auto_blink(expr: &mut ExpressionState, rng: &mut RngState, dt: f32) -> Option<f32> {
+fn advance_auto_blink(expr: &mut ExpressionState, rng: &mut RngState, dt: f32) {
     if expr.auto_blink == AutoBlinkMode::Disabled || expr.osc_eye_override_s > 0.0 {
         expr.blink_phase_s = 0.0;
-        return None;
+        return;
     }
     if expr.blink_phase_s > 0.0 {
         expr.blink_phase_s += dt;
@@ -81,63 +92,11 @@ fn advance_auto_blink(expr: &mut ExpressionState, rng: &mut RngState, dt: f32) -
             expr.blink_timer_s = rng
                 .next_unit_f32()
                 .mul_add(BLINK_INTERVAL_SPAN_S, MIN_BLINK_INTERVAL_S);
-            return Some(0.0);
         }
     } else {
         expr.blink_timer_s -= dt;
         if expr.blink_timer_s <= 0.0 {
             expr.blink_phase_s = dt.min(BLINK_DURATION_S * 0.5);
-        }
-    }
-    let weight = (PI * (expr.blink_phase_s / BLINK_DURATION_S))
-        .sin()
-        .clamp(0.0, 1.0);
-    Some(weight)
-}
-
-fn apply_eye_weights(expr: &mut ExpressionState, auto_blink_weight: Option<f32>) {
-    if let Some(blink) = auto_blink_weight {
-        let w = UnitFloat::clamped(blink);
-        expr.blendshapes.insert(ArkitBlendshape::EyeBlinkLeft, w);
-        expr.blendshapes.insert(ArkitBlendshape::EyeBlinkRight, w);
-    }
-    match expr.wink {
-        WinkState::None => {}
-        WinkState::Left => {
-            expr.blendshapes
-                .insert(ArkitBlendshape::EyeBlinkLeft, UnitFloat::ONE);
-        }
-        WinkState::Right => {
-            expr.blendshapes
-                .insert(ArkitBlendshape::EyeBlinkRight, UnitFloat::ONE);
-        }
-    }
-}
-
-fn apply_emotion_shapes(expr: &mut ExpressionState) {
-    let w = expr.current_emotion_weight;
-    match expr.emotion {
-        EmotionPreset::Neutral => {}
-        EmotionPreset::Happy => {
-            expr.blendshapes.insert(ArkitBlendshape::MouthSmileLeft, w);
-            expr.blendshapes.insert(ArkitBlendshape::MouthSmileRight, w);
-        }
-        EmotionPreset::Angry => {
-            expr.blendshapes.insert(ArkitBlendshape::BrowDownLeft, w);
-            expr.blendshapes.insert(ArkitBlendshape::BrowDownRight, w);
-        }
-        EmotionPreset::Sad => {
-            expr.blendshapes.insert(ArkitBlendshape::MouthFrownLeft, w);
-            expr.blendshapes.insert(ArkitBlendshape::MouthFrownRight, w);
-        }
-        EmotionPreset::Relaxed => {
-            expr.blendshapes.insert(ArkitBlendshape::EyeSquintLeft, w);
-            expr.blendshapes.insert(ArkitBlendshape::EyeSquintRight, w);
-        }
-        EmotionPreset::Surprised => {
-            expr.blendshapes.insert(ArkitBlendshape::EyeWideLeft, w);
-            expr.blendshapes.insert(ArkitBlendshape::EyeWideRight, w);
-            expr.blendshapes.insert(ArkitBlendshape::JawOpen, w);
         }
     }
 }
@@ -149,7 +108,9 @@ mod tests {
         WinkState,
     };
 
-    use super::{set_auto_blink, set_blendshape, set_emotion, set_wink, tick};
+    use super::{
+        current_auto_blink_weight, set_auto_blink, set_blendshape, set_emotion, set_wink, tick,
+    };
 
     #[test]
     fn auto_blink_full_cycle_and_osc_override_decay() {
@@ -164,13 +125,12 @@ mod tests {
         tick(&mut expr, &mut rng, 0.04, false);
         assert!((expr.blink_phase_s - 0.04).abs() < 1e-5);
         let expected_blink = (core::f32::consts::PI * 0.25).sin();
-        let actual_blink = expr
-            .blendshapes
-            .get(&ArkitBlendshape::EyeBlinkLeft)
-            .copied()
-            .unwrap_or(UnitFloat::ZERO)
-            .get();
+        let actual_blink = current_auto_blink_weight(&expr);
         assert!((actual_blink - expected_blink).abs() < 1e-4);
+        assert_eq!(
+            expr.tracked_blendshapes.get(ArkitBlendshape::EyeBlinkLeft),
+            UnitFloat::ZERO
+        );
         tick(&mut expr, &mut rng, 0.08, false);
         assert!((expr.blink_phase_s - 0.12).abs() < 1e-5);
         tick(&mut expr, &mut rng, 0.05, false);
@@ -195,8 +155,17 @@ mod tests {
         expr.osc_eye_override_s = 0.0;
         expr.blink_timer_s = 0.01;
         set_auto_blink(&mut expr, AutoBlinkMode::Disabled);
+        expr.blink_phase_s = 0.08;
+        assert!(current_auto_blink_weight(&expr).abs() < f32::EPSILON);
         tick(&mut expr, &mut rng, 0.2, false);
         assert!((expr.blink_phase_s).abs() < f32::EPSILON);
+
+        set_auto_blink(&mut expr, AutoBlinkMode::Enabled);
+        expr.osc_eye_override_s = 0.5;
+        expr.blink_phase_s = 0.08;
+        assert!(current_auto_blink_weight(&expr).abs() < f32::EPSILON);
+        expr.osc_eye_override_s = 0.0;
+        assert!((current_auto_blink_weight(&expr) - 1.0).abs() < 1e-5);
     }
 
     #[test]
@@ -208,18 +177,7 @@ mod tests {
         tick(&mut expr, &mut rng, 0.1, false);
         let raised = expr.current_emotion_weight.get();
         assert!(raised > 0.5 && raised < 0.8);
-        assert_eq!(
-            expr.blendshapes.get(&ArkitBlendshape::EyeBlinkRight),
-            Some(&UnitFloat::ONE)
-        );
-        assert!(
-            expr.blendshapes
-                .get(&ArkitBlendshape::MouthSmileLeft)
-                .copied()
-                .unwrap_or(UnitFloat::ZERO)
-                .get()
-                > 0.5
-        );
+        assert_eq!(expr.wink, WinkState::Right);
         set_emotion(&mut expr, EmotionPreset::Happy, UnitFloat::ZERO);
         tick(&mut expr, &mut rng, 0.1, false);
         assert!(expr.current_emotion_weight.get() < raised);

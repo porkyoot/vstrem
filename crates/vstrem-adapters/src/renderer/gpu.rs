@@ -23,7 +23,7 @@ use super::gpu_types::{
 };
 use super::pipeline_set::PreviewBlitResources;
 use super::pose::{compute_camera_matrices, compute_posed_world_transforms};
-use super::spring::SpringBoneSolver;
+use super::spring::{SpringBoneSolver, spring_solver_from_asset};
 use super::uniforms::{CameraUniformInput, build_particle_instances};
 use crate::error::AdapterError;
 use crate::vrm::LoadedVrmAsset;
@@ -96,7 +96,7 @@ impl VrmRenderer {
 
     /// Uploads a [`LoadedVrmAsset`] to the GPU and resets the `SpringBone` solver.
     pub fn load_avatar(&mut self, asset: LoadedVrmAsset) {
-        self.spring_solver = SpringBoneSolver::from_asset(&asset);
+        self.spring_solver = spring_solver_from_asset(&asset);
         let ctx = MeshUploadCtx {
             device: &self.device,
             queue: &self.queue,

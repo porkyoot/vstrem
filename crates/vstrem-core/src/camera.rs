@@ -113,7 +113,8 @@ pub fn tick(cam: &mut StageCameraState, dt_ms: f32, reduced_motion: bool) {
         snap_to_preset(cam, goal);
         return;
     }
-    let yaw = step_scalar(cam.yaw_rad, cam.velocity.yaw_rad_s, goal.yaw_rad, dt_ms);
+    let yaw_target = cam.yaw_rad + wrap_angle_rad(goal.yaw_rad - cam.yaw_rad);
+    let yaw = step_scalar(cam.yaw_rad, cam.velocity.yaw_rad_s, yaw_target, dt_ms);
     let pitch = step_scalar(
         cam.pitch_rad,
         cam.velocity.pitch_rad_s,
@@ -166,7 +167,7 @@ fn step_scalar(value: f32, velocity: f32, target: f32, dt_ms: f32) -> Spring1D {
 }
 
 fn is_settled(cam: &StageCameraState, goal: CameraPreset) -> bool {
-    let max_delta = (cam.yaw_rad - goal.yaw_rad)
+    let max_delta = wrap_angle_rad(goal.yaw_rad - cam.yaw_rad)
         .abs()
         .max((cam.pitch_rad - goal.pitch_rad).abs())
         .max((cam.distance - goal.distance).abs())
@@ -223,5 +224,26 @@ mod tests {
                 ..exact
             }
         ));
+    }
+
+    #[test]
+    fn yaw_transition_takes_shortest_path_across_pi_boundary() {
+        let mut cam = StageCameraState::default();
+        orbit(&mut cam, -3.10, 0.0);
+        save_preset(&mut cam, CameraPresetSlot::Slot1);
+
+        let mut cam2 = StageCameraState::default();
+        orbit(&mut cam2, 3.10, 0.0);
+        cam2.presets = cam.presets;
+        select_preset(&mut cam2, CameraPresetSlot::Slot1, false);
+
+        for _ in 0..30 {
+            tick(&mut cam2, 16.0, false);
+            assert!(
+                cam2.yaw_rad.abs() > 2.9,
+                "yaw should cross +/-PI, not 0.0: {}",
+                cam2.yaw_rad
+            );
+        }
     }
 }

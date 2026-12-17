@@ -117,8 +117,13 @@ fn translates_camera_orbit_fov_and_aspect_commands() -> Result<(), IpcError> {
 
     assert!(translate_command(IpcCommand::CameraFov { degrees: 45.0 }).is_ok());
     assert!(translate_command(IpcCommand::CameraFov { degrees: 5.0 }).is_err());
+    Ok(())
+}
 
+#[test]
+fn translates_aspect_ratio_and_roundtrips_blendshape_array() -> Result<(), IpcError> {
     for (raw, expected) in [
+        ("21:9", AspectRatioPreset::Ultrawide21x9),
         ("16:9", AspectRatioPreset::Widescreen16x9),
         ("9:16", AspectRatioPreset::Vertical9x16),
         ("1:1", AspectRatioPreset::Square1x1),
@@ -133,7 +138,7 @@ fn translates_camera_orbit_fov_and_aspect_commands() -> Result<(), IpcError> {
     }
     assert!(
         translate_command(IpcCommand::CameraAspect {
-            preset: "21:9".to_owned()
+            preset: "16:10".to_owned()
         })
         .is_err()
     );

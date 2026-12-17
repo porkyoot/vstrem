@@ -11,7 +11,7 @@ use super::uniforms::{
     build_scene_uniforms,
 };
 use crate::vrm::{LoadedVrmAsset, MToonMaterialParams, MaterialAlphaMode, UvTransform};
-use vstrem_domain::AppState;
+use vstrem_domain::{AppState, MToonShaderParams, ShaderPipelineMode};
 
 /// VRM mesh draw inputs for [`encode_offscreen_pass`].
 pub struct VrmPassInput<'a> {
@@ -141,7 +141,7 @@ fn upload_single_mesh(queue: &wgpu::Queue, mesh: &GpuMesh, frame: &MeshPaletteFr
     let mat = MaterialUniformInput {
         base_color: resolved_mat.base_color,
         shade_color: resolved_mat.shade_color,
-        mtoon: mesh.mtoon,
+        mtoon: apply_studio_mtoon_overrides(mesh.mtoon, &frame.state.mtoon),
         uv_transform: resolved_mat.uv_transform,
         alpha_mode: mesh.alpha_mode,
     };
@@ -178,6 +178,50 @@ fn upload_single_mesh(queue: &wgpu::Queue, mesh: &GpuMesh, frame: &MeshPaletteFr
         0,
         bytemuck::bytes_of(&BonePaletteUniform::from_mats(&palette)),
     );
+}
+
+struct ToonShadingFactors {
+    toony: f32,
+    shift: f32,
+    gi_eq: f32,
+}
+
+fn apply_studio_mtoon_overrides(
+    base: crate::vrm::MToonMaterialParams,
+    studio: &MToonShaderParams,
+) -> crate::vrm::MToonMaterialParams {
+    let mult = if studio.emissive_multiplier.is_finite() {
+        studio.emissive_multiplier.max(0.0)
+    } else {
+        1.0
+    };
+    let factors = match studio.pipeline {
+        ShaderPipelineMode::Unlit => ToonShadingFactors {
+            toony: 0.0,
+            shift: 1.0,
+            gi_eq: 1.0,
+        },
+        ShaderPipelineMode::MToon1 | ShaderPipelineMode::LilToonStyle => ToonShadingFactors {
+            toony: studio.shade_toony.get(),
+            shift: studio.shade_shift.get(),
+            gi_eq: base.gi_equalization,
+        },
+    };
+    crate::vrm::MToonMaterialParams {
+        shading_toony: factors.toony,
+        shading_shift: factors.shift,
+        gi_equalization: factors.gi_eq,
+        rim_fresnel_power: (studio.rim_fresnel_power.get() * 10.0).max(0.01),
+        rim_lift: studio.rim_lift.get(),
+        rim_lighting_mix: (base.rim_lighting_mix * studio.rim_intensity.get() * 2.0)
+            .clamp(0.0, 1.0),
+        emissive_factor: [
+            base.emissive_factor[0] * mult,
+            base.emissive_factor[1] * mult,
+            base.emissive_factor[2] * mult,
+        ],
+        ..base
+    }
 }
 
 #[cfg(test)]

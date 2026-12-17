@@ -192,6 +192,7 @@ fn preset_label(slot: CameraPresetSlot) -> String {
 
 const fn aspect_label(preset: AspectRatioPreset) -> &'static str {
     match preset {
+        AspectRatioPreset::Ultrawide21x9 => "21:9",
         AspectRatioPreset::Widescreen16x9 => "16:9",
         AspectRatioPreset::Vertical9x16 => "9:16",
         AspectRatioPreset::Square1x1 => "1:1",

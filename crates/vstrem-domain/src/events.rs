@@ -11,8 +11,6 @@ use super::expression::{AutoBlinkMode, EmotionPreset, WinkState};
 use super::facial::{FacialRigCapability, TrackingProfile, VrcftParam};
 use super::motion::OscStatus;
 use super::peripheral::{PeripheralMode, PeripheralRigState};
-use super::pointer::PointerDensityMode;
-use super::primitives::{DeltaTime, FovDegrees, UnitFloat};
 use super::stage::{AttachedProp, StageFxKind};
 use super::vrm::{AvatarAssetPath, VrmMetadata};
 
@@ -20,7 +18,7 @@ use super::vrm::{AvatarAssetPath, VrmMetadata};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum AppEvent {
     /// Advance all deterministic simulation subsystems by an explicit monotonic delta time.
-    Tick(DeltaTime),
+    Tick(super::primitives::DeltaTime),
     /// Request the Imperative Shell to load a `.vrm` file from disk.
     LoadAvatarRequested(AvatarAssetPath),
     /// Register a newly loaded VRM avatar asset and its extracted metadata.
@@ -51,7 +49,7 @@ pub enum AppEvent {
     /// Zoom the stage camera by a distance delta in meters.
     CameraZoom(f32),
     /// Set the stage camera vertical field of view.
-    CameraSetFov(FovDegrees),
+    CameraSetFov(super::primitives::FovDegrees),
     /// Recall a saved camera preset from one of the 8 slots.
     SelectCameraPreset(CameraPresetSlot),
     /// Save the current stage camera pose into one of the 8 slots.
@@ -80,7 +78,7 @@ pub enum AppEvent {
         /// Breathing cadence in cycles per second (Hz).
         rate_hz: f32,
         /// Chest expansion amplitude normalized to `[0.0, 1.0]`.
-        amplitude: UnitFloat,
+        amplitude: super::primitives::UnitFloat,
     },
     /// Recalibrate 6DoF pose targets and orientations back to neutral identity.
     RecalibratePose,
@@ -89,14 +87,14 @@ pub enum AppEvent {
         /// Target emotion preset.
         preset: EmotionPreset,
         /// Normalized blend weight in `[0.0, 1.0]`.
-        weight: UnitFloat,
+        weight: super::primitives::UnitFloat,
     },
     /// Override a single `ARKit` blendshape coefficient.
     SetBlendshape {
         /// Target `ARKit` blendshape.
         shape: ArkitBlendshape,
         /// Normalized weight in `[0.0, 1.0]`.
-        weight: UnitFloat,
+        weight: super::primitives::UnitFloat,
     },
     /// Set or clear a manual left/right wink override.
     SetWink(WinkState),
@@ -114,7 +112,7 @@ pub enum AppEvent {
     /// Enable or disable deterministic physiological micro-saccades.
     SetTrackingSaccades(bool),
     /// Set eyelid-follows-gaze coupling strength in `[0.0, 1.0]`.
-    SetEyelidCoupling(UnitFloat),
+    SetEyelidCoupling(super::primitives::UnitFloat),
     /// Explicitly update the active avatar's detected facial rig capability tier.
     SetFacialRigCapability(FacialRigCapability),
     /// Replace the active wind and `SpringBone` physics configuration.
@@ -152,13 +150,26 @@ pub enum AppEvent {
     /// Override or restore automatic peripheral rig mode (`None` = auto).
     SetPeripheralMode(Option<PeripheralMode>),
     /// Switch the pointer stabilizer between Desktop (`3dp`) and VR (`8dp`) modes.
-    SetPointerMode(PointerDensityMode),
+    SetPointerMode(super::pointer::PointerDensityMode),
     /// Feed a raw pointer position (`dp`) and press state into the VR/Desktop stabilizer.
     PointerInput {
         /// Raw pointer coordinates in density-independent pixels (`dp`).
         position_dp: Vec2,
         /// Whether the primary pointer button is currently pressed.
         pressed: bool,
+    },
+    /// Update the `MToon` cel-shading, Rim Tip, and HDR emission parameters (`screen-11`).
+    SetMToonParams(super::studio::MToonShaderParams),
+    /// Set or update a humanoid bone Euler rotation offset (`screen-04`).
+    SetBoneOffset(super::studio::SymmetricBoneOffset),
+    /// Replace the dynamic `SpringBone` physics group parameters (`screen-05`).
+    SetSpringGroups(Vec<super::studio::SpringBoneGroup>),
+    /// Set or update a Ghost-Threshold calibration rule for an emotion preset (`screen-06`).
+    SetExpressionThreshold {
+        /// Target emotion preset.
+        preset: EmotionPreset,
+        /// Ghost-Threshold comparator rule.
+        rule: super::studio::GhostThreshold,
     },
 }
 

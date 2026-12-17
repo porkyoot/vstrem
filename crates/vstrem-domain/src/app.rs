@@ -1,18 +1,22 @@
 //! Complete deterministic `AppState` owned by the Functional Core.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::camera::StageCameraState;
 use super::environment::{LightingState, WindPhysicsState};
-use super::expression::ExpressionState;
+use super::expression::{EmotionPreset, ExpressionState};
 use super::facial::UnifiedFacialState;
 use super::motion::MotionState;
 use super::peripheral::PeripheralRigState;
 use super::pointer::PointerState;
 use super::rng::RngState;
+use super::shader::MToonShaderParams;
 use super::stage::{AttachedPropState, StageFxState};
+use super::studio::{GhostThreshold, SpringBoneGroup, SymmetricBoneOffset};
 use super::system::SystemRuntimeConfig;
-use super::vrm::{AvatarAssetPath, VrmMetadata};
+use super::vrm::{AvatarAssetPath, HumanoidBone, VrmMetadata};
 
 /// Complete deterministic application state owned by the Functional Core.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -47,4 +51,12 @@ pub struct AppState {
     pub rng: RngState,
     /// Staged system, Linux media, and OSC/IPC network configuration (`screen-14`).
     pub system: SystemRuntimeConfig,
+    /// Active `MToon` cel-shading, Rim Tip, and HDR emission parameters (`screen-11`).
+    pub mtoon: MToonShaderParams,
+    /// Symmetric 3D humanoid bone Euler offsets (`screen-04`).
+    pub bone_offsets: BTreeMap<HumanoidBone, SymmetricBoneOffset>,
+    /// Dynamic `SpringBone` physics group parameters (`screen-05`).
+    pub spring_groups: Vec<SpringBoneGroup>,
+    /// Ghost-Threshold calibration rules per emotion preset (`screen-06`).
+    pub expression_thresholds: BTreeMap<EmotionPreset, GhostThreshold>,
 }

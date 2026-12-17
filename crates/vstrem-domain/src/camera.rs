@@ -8,6 +8,8 @@ use super::primitives::FovDegrees;
 /// Canonical camera framing aspect ratio presets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum AspectRatioPreset {
+    /// Ultrawide `21:9` cinema broadcast framing.
+    Ultrawide21x9,
     /// Standard `16:9` widescreen broadcast framing.
     #[default]
     Widescreen16x9,
@@ -24,6 +26,7 @@ impl AspectRatioPreset {
     #[must_use]
     pub const fn ratio(self) -> f32 {
         match self {
+            Self::Ultrawide21x9 => 21.0 / 9.0,
             Self::Widescreen16x9 => 16.0 / 9.0,
             Self::Vertical9x16 => 9.0 / 16.0,
             Self::Square1x1 => 1.0,
@@ -163,6 +166,7 @@ mod tests {
         for (expected, slot) in CameraPresetSlot::ALL.iter().enumerate() {
             assert_eq!(slot.index(), expected);
         }
+        assert!((AspectRatioPreset::Ultrawide21x9.ratio() - (21.0 / 9.0)).abs() < 1e-6);
         assert!((AspectRatioPreset::Widescreen16x9.ratio() - (16.0 / 9.0)).abs() < 1e-6);
         assert!((AspectRatioPreset::Vertical9x16.ratio() - (9.0 / 16.0)).abs() < 1e-6);
         assert!((AspectRatioPreset::Square1x1.ratio() - 1.0).abs() < 1e-6);

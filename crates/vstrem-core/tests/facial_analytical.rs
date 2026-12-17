@@ -48,17 +48,49 @@ fn vrcft_ingests_every_eye_cheek_lip_and_tongue_variant() {
     ] {
         apply_vrcft_param(&mut facial, &mut expr, param, val);
     }
-    assert!((expr.blendshapes[&ArkitBlendshape::EyeBlinkLeft].get() - 0.5).abs() < 1e-5);
-    assert!((expr.blendshapes[&ArkitBlendshape::EyeWideRight].get() - 0.5).abs() < 1e-5);
+    assert!(
+        (expr
+            .tracked_blendshapes
+            .get(ArkitBlendshape::EyeBlinkLeft)
+            .get()
+            - 0.5)
+            .abs()
+            < 1e-5
+    );
+    assert!(
+        (expr
+            .tracked_blendshapes
+            .get(ArkitBlendshape::EyeWideRight)
+            .get()
+            - 0.5)
+            .abs()
+            < 1e-5
+    );
     assert!((facial.eye_dilation.get() - 0.8).abs() < 1e-5);
     assert!((facial.eye_left_x.get() - (-0.4)).abs() < 1e-5);
+    assert!((facial.tongue_curl_up.get() - 0.85).abs() < 1e-5);
+}
+
+#[test]
+fn vrcft_ingests_eye_right_cheek_suck_and_tongue_xy() {
+    let mut facial = UnifiedFacialState::default();
+    let mut expr = ExpressionState::default();
+    for (param, val) in [
+        (VrcftParam::EyeRightX, 0.6),
+        (VrcftParam::CheekSuckLeft, 0.2),
+        (VrcftParam::CheekSuckRight, 0.3),
+        (VrcftParam::LipSuckLower, 0.7),
+        (VrcftParam::TongueX, -0.6),
+        (VrcftParam::TongueY, 0.5),
+    ] {
+        apply_vrcft_param(&mut facial, &mut expr, param, val);
+    }
     assert!((facial.eye_right_x.get() - 0.6).abs() < 1e-5);
     assert!((facial.cheek_suck_left.get() - 0.2).abs() < 1e-5);
     assert!((facial.cheek_suck_right.get() - 0.3).abs() < 1e-5);
     assert!((facial.lip_suck_lower.get() - 0.7).abs() < 1e-5);
     assert!((facial.tongue_x.get() - (-0.6)).abs() < 1e-5);
     assert!((facial.tongue_y.get() - 0.5).abs() < 1e-5);
-    assert!((facial.tongue_curl_up.get() - 0.85).abs() < 1e-5);
 }
 
 #[test]
@@ -90,7 +122,7 @@ fn resolver_exact_vowels_blinks_and_look_directions_in_lifelike_and_raw() {
         (ArkitBlendshape::EyeBlinkLeft, 0.8),
         (ArkitBlendshape::EyeBlinkRight, 0.8),
     ] {
-        expr.blendshapes.insert(shape, UnitFloat::clamped(w));
+        expr.tracked_blendshapes.set(shape, UnitFloat::clamped(w));
     }
 
     let life = resolve_vrm_presets(&facial, &expr);

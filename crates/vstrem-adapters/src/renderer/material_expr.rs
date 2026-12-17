@@ -167,11 +167,11 @@ mod tests {
     fn symmetric_blink_selects_single_atlas_cell_without_double_offset() {
         let mut blink = ExpressionState::default();
         blink
-            .blendshapes
-            .insert(ArkitBlendshape::EyeBlinkLeft, UnitFloat::ONE);
+            .tracked_blendshapes
+            .set(ArkitBlendshape::EyeBlinkLeft, UnitFloat::ONE);
         blink
-            .blendshapes
-            .insert(ArkitBlendshape::EyeBlinkRight, UnitFloat::ONE);
+            .tracked_blendshapes
+            .set(ArkitBlendshape::EyeBlinkRight, UnitFloat::ONE);
         let res = resolve_material_overrides(&blink, &scarf_bindings(), Some(2), base_scarf());
         assert_eq!(res.uv_transform.scale, [0.25, 0.5]);
         assert_eq!(res.uv_transform.offset, [0.25, 0.0]);

@@ -3,8 +3,8 @@
 use proptest::prelude::*;
 use vstrem_core::facial::{
     EnvelopeTau, apply_vrcft_param, asymmetric_envelope, clamp_vergence, classify_rig_capability,
-    resolve_vrm_presets, snap_unit_weight, split_eyelid_range, split_signed_axis,
-    tick_ocular_dynamics,
+    resolve_effective_blendshapes, resolve_vrm_presets, snap_unit_weight, split_eyelid_range,
+    split_signed_axis, tick_ocular_dynamics,
 };
 use vstrem_core::reduce;
 use vstrem_domain::{
@@ -66,18 +66,19 @@ fn vrcft_jaw_x_and_mouth_closed_bilabial_occlusion() {
     assert!(
         (state
             .expression
-            .blendshapes
-            .get(&ArkitBlendshape::JawLeft)
-            .copied()
-            .unwrap_or(UnitFloat::ZERO)
+            .tracked_blendshapes
+            .get(ArkitBlendshape::JawLeft)
             .get()
             - 0.75)
             .abs()
             < 1e-5
     );
     assert_eq!(
-        state.expression.blendshapes.get(&ArkitBlendshape::JawRight),
-        Some(&UnitFloat::ZERO)
+        state
+            .expression
+            .tracked_blendshapes
+            .get(ArkitBlendshape::JawRight),
+        UnitFloat::ZERO
     );
     apply_vrcft_param(
         &mut state.facial,
@@ -101,31 +102,31 @@ fn vrm_visemes_distinguish_aa_ou_ee_and_snap_extremes_cleanly() {
 
     let mut expr_aa = vstrem_domain::ExpressionState::default();
     expr_aa
-        .blendshapes
-        .insert(ArkitBlendshape::JawOpen, UnitFloat::ONE);
+        .tracked_blendshapes
+        .set(ArkitBlendshape::JawOpen, UnitFloat::ONE);
     let res_aa = resolve_vrm_presets(&facial, &expr_aa);
     assert!(res_aa.aa > res_aa.ou && res_aa.aa > res_aa.ee);
 
     let mut expr_ou = vstrem_domain::ExpressionState::default();
     expr_ou
-        .blendshapes
-        .insert(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
+        .tracked_blendshapes
+        .set(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
     expr_ou
-        .blendshapes
-        .insert(ArkitBlendshape::MouthPucker, UnitFloat::ONE);
+        .tracked_blendshapes
+        .set(ArkitBlendshape::MouthPucker, UnitFloat::ONE);
     let res_ou = resolve_vrm_presets(&facial, &expr_ou);
     assert!(res_ou.ou > res_ou.aa && res_ou.ou > res_ou.ee);
 
     let mut expr_ee = vstrem_domain::ExpressionState::default();
     expr_ee
-        .blendshapes
-        .insert(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
+        .tracked_blendshapes
+        .set(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
     expr_ee
-        .blendshapes
-        .insert(ArkitBlendshape::MouthStretchLeft, UnitFloat::ONE);
+        .tracked_blendshapes
+        .set(ArkitBlendshape::MouthStretchLeft, UnitFloat::ONE);
     expr_ee
-        .blendshapes
-        .insert(ArkitBlendshape::MouthStretchRight, UnitFloat::ONE);
+        .tracked_blendshapes
+        .set(ArkitBlendshape::MouthStretchRight, UnitFloat::ONE);
     let res_ee = resolve_vrm_presets(&facial, &expr_ee);
     assert!(res_ee.ee > res_ee.ou);
 
@@ -156,16 +157,8 @@ fn ocular_dynamics_couples_eyelids_duchenne_and_hands_over_saccades() -> Result<
     (state, _) = reduce(&state, AppEvent::Tick(DeltaTime::new(0.05)?));
     assert!(state.facial.env_blink_left.get() >= 0.25);
     assert!(state.facial.env_blink_left.get() <= 1.0);
-    assert!(
-        state
-            .expression
-            .blendshapes
-            .get(&ArkitBlendshape::CheekSquintLeft)
-            .copied()
-            .unwrap_or(UnitFloat::ZERO)
-            .get()
-            >= 0.35
-    );
+    let eff = resolve_effective_blendshapes(&state.expression, &state.facial);
+    assert!(eff.get(ArkitBlendshape::CheekSquintLeft).get() >= 0.35);
     // Live gaze suppresses procedural saccades.
     assert!((state.facial.saccade_offset_x).abs() < f32::EPSILON);
 

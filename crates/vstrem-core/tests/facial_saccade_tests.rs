@@ -1,7 +1,9 @@
 //! Analytical precision tests for `vstrem_core::facial::ocular` coupling, saccades, and vergence.
 
 use glam::EulerRot;
-use vstrem_core::facial::{clamp_vergence, resolve_vrm_presets, tick_ocular_dynamics};
+use vstrem_core::facial::{
+    clamp_vergence, resolve_effective_blendshapes, resolve_vrm_presets, tick_ocular_dynamics,
+};
 use vstrem_domain::{
     AppState, ArkitBlendshape, ExpressionState, SignedUnitFloat, TrackingProfile,
     UnifiedFacialState, UnitFloat,
@@ -14,29 +16,26 @@ fn ocular_duchenne_and_downward_palpebral_coupling_exact() {
         ..AppState::default()
     };
     rm.expression
-        .blendshapes
-        .insert(ArkitBlendshape::EyeBlinkLeft, UnitFloat::clamped(0.5));
+        .tracked_blendshapes
+        .set(ArkitBlendshape::EyeBlinkLeft, UnitFloat::clamped(0.5));
     tick_ocular_dynamics(&mut rm, 10);
     assert!((rm.facial.env_blink_left.get() - 0.5).abs() < 1e-5);
 
     let mut st = AppState::default();
     st.expression
-        .blendshapes
-        .insert(ArkitBlendshape::MouthSmileLeft, UnitFloat::clamped(0.6));
+        .tracked_blendshapes
+        .set(ArkitBlendshape::MouthSmileLeft, UnitFloat::clamped(0.6));
     st.expression
-        .blendshapes
-        .insert(ArkitBlendshape::MouthSmileRight, UnitFloat::clamped(0.8));
+        .tracked_blendshapes
+        .set(ArkitBlendshape::MouthSmileRight, UnitFloat::clamped(0.8));
     st.facial.eye_left_y = SignedUnitFloat::clamped(-0.5);
     st.facial.eye_right_y = SignedUnitFloat::clamped(-0.5);
     st.facial.env_blink_right = UnitFloat::clamped(0.2);
     st.facial.gaze_silence_ms = 0;
     tick_ocular_dynamics(&mut st, 15);
-    assert!(
-        (st.expression.blendshapes[&ArkitBlendshape::CheekSquintLeft].get() - 0.27).abs() < 1e-4
-    );
-    assert!(
-        (st.expression.blendshapes[&ArkitBlendshape::CheekSquintRight].get() - 0.36).abs() < 1e-4
-    );
+    let st_eff = resolve_effective_blendshapes(&st.expression, &st.facial);
+    assert!((st_eff.get(ArkitBlendshape::CheekSquintLeft).get() - 0.27).abs() < 1e-4);
+    assert!((st_eff.get(ArkitBlendshape::CheekSquintRight).get() - 0.36).abs() < 1e-4);
     assert!((st.facial.env_blink_left.get() - 0.15).abs() < 1e-4);
     assert!(st.facial.env_blink_right.get() > 0.25);
 }
@@ -47,21 +46,17 @@ fn ocular_upward_gaze_and_vergence_clamp_exact() {
     up.facial.eye_left_y = SignedUnitFloat::clamped(0.8);
     up.facial.eye_right_y = SignedUnitFloat::clamped(0.8);
     up.expression
-        .blendshapes
-        .insert(ArkitBlendshape::EyeWideLeft, UnitFloat::clamped(0.1));
+        .tracked_blendshapes
+        .set(ArkitBlendshape::EyeWideLeft, UnitFloat::clamped(0.1));
     up.expression
-        .blendshapes
-        .insert(ArkitBlendshape::EyeWideRight, UnitFloat::clamped(0.2));
+        .tracked_blendshapes
+        .set(ArkitBlendshape::EyeWideRight, UnitFloat::clamped(0.2));
     up.facial.gaze_silence_ms = 0;
     tick_ocular_dynamics(&mut up, 10);
     let add = 0.8 * 0.30 * 0.5;
-    assert!(
-        (up.expression.blendshapes[&ArkitBlendshape::EyeWideLeft].get() - (0.1 + add)).abs() < 1e-4
-    );
-    assert!(
-        (up.expression.blendshapes[&ArkitBlendshape::EyeWideRight].get() - (0.2 + add)).abs()
-            < 1e-4
-    );
+    let up_eff = resolve_effective_blendshapes(&up.expression, &up.facial);
+    assert!((up_eff.get(ArkitBlendshape::EyeWideLeft).get() - (0.1 + add)).abs() < 1e-4);
+    assert!((up_eff.get(ArkitBlendshape::EyeWideRight).get() - (0.2 + add)).abs() < 1e-4);
     assert_eq!(clamp_vergence(-0.9, -0.9), (-0.42, -0.42));
     let (cl, cr) = clamp_vergence(-0.1, 0.3);
     assert!((cl - 0.09).abs() < 1e-5 && (cr - 0.11).abs() < 1e-5);
@@ -152,18 +147,18 @@ fn ocular_saccade_guards_live_eye_bones_and_exact_vowels() {
 
     let clean_f = UnifiedFacialState::default();
     let mut e_oh = ExpressionState::default();
-    e_oh.blendshapes
-        .insert(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
-    e_oh.blendshapes
-        .insert(ArkitBlendshape::MouthPucker, UnitFloat::clamped(0.5));
+    e_oh.tracked_blendshapes
+        .set(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
+    e_oh.tracked_blendshapes
+        .set(ArkitBlendshape::MouthPucker, UnitFloat::clamped(0.5));
     assert!((resolve_vrm_presets(&clean_f, &e_oh).oh - 0.175).abs() < 1e-4);
 
     let mut e_aa = ExpressionState::default();
-    e_aa.blendshapes
-        .insert(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
-    e_aa.blendshapes
-        .insert(ArkitBlendshape::MouthStretchLeft, UnitFloat::clamped(0.5));
-    e_aa.blendshapes
-        .insert(ArkitBlendshape::MouthStretchRight, UnitFloat::clamped(0.5));
+    e_aa.tracked_blendshapes
+        .set(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.5));
+    e_aa.tracked_blendshapes
+        .set(ArkitBlendshape::MouthStretchLeft, UnitFloat::clamped(0.5));
+    e_aa.tracked_blendshapes
+        .set(ArkitBlendshape::MouthStretchRight, UnitFloat::clamped(0.5));
     assert!((resolve_vrm_presets(&clean_f, &e_aa).aa - 0.4).abs() < 1e-4);
 }

@@ -12,9 +12,11 @@ pub mod physics;
 pub mod pointer;
 pub mod props;
 pub mod reducer;
+pub mod spring;
 pub mod stage_diff;
 pub mod stage_fx;
 pub mod staging;
+pub mod studio;
 pub mod tracking;
 
 pub use reducer::reduce;

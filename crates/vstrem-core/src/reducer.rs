@@ -1,19 +1,12 @@
 //! Pure deterministic state transition machine: `reduce(&AppState, AppEvent) -> (AppState, SmallVec<[AppEffect; 8]>)`.
 
-use smallvec::{SmallVec, smallvec};
+use smallvec::SmallVec;
 use vstrem_domain::{AppEffect, AppEvent, AppState, DeltaTime, TelemetryEvent};
 
-use super::avatar;
-use super::camera;
-use super::environment;
-use super::expression;
-use super::facial;
-use super::lighting;
-use super::motion;
-use super::peripheral;
-use super::pointer;
-use super::props;
-use super::stage_fx::{self, StageFxSpawn};
+use super::{
+    avatar, camera, environment, expression, facial, lighting, motion, peripheral, pointer, props,
+    stage_fx, studio,
+};
 
 /// Pure Haskell-style state transition for the `vstrem` Functional Core.
 ///
@@ -27,32 +20,34 @@ pub fn reduce(state: &AppState, event: AppEvent) -> (AppState, SmallVec<[AppEffe
             reduce_tick(&mut next, dt);
             (
                 next,
-                smallvec![AppEffect::UploadGpuState, AppEffect::SubmitPipeWireFrame],
+                smallvec::smallvec![AppEffect::UploadGpuState, AppEffect::SubmitPipeWireFrame],
             )
         }
-        AppEvent::LoadAvatarRequested(path) => (next, smallvec![avatar::request_load(path)]),
+        AppEvent::LoadAvatarRequested(path) => {
+            (next, smallvec::smallvec![avatar::request_load(path)])
+        }
         AppEvent::AvatarLoaded { path, metadata } => {
             next.facial.capability = facial::classify_rig_capability(&metadata.available_morphs);
             avatar::apply_loaded(&mut next, path, metadata);
             (
                 next,
-                smallvec![
+                smallvec::smallvec![
                     AppEffect::EmitTelemetry(TelemetryEvent::AvatarLoaded),
                     AppEffect::UploadGpuState,
                     AppEffect::NotifyIpcStateChanged,
                 ],
             )
         }
-        AppEvent::AvatarLoadFailed => (next, smallvec![avatar::load_failed_effect()]),
+        AppEvent::AvatarLoadFailed => (next, smallvec::smallvec![avatar::load_failed_effect()]),
         AppEvent::SetReducedMotion(enabled) => {
             next.reduced_motion = enabled;
-            (next, smallvec![AppEffect::NotifyIpcStateChanged])
+            (next, smallvec::smallvec![AppEffect::NotifyIpcStateChanged])
         }
         other => {
             apply_subsystem_event(&mut next, other);
             (
                 next,
-                smallvec![AppEffect::UploadGpuState, AppEffect::NotifyIpcStateChanged],
+                smallvec::smallvec![AppEffect::UploadGpuState, AppEffect::NotifyIpcStateChanged],
             )
         }
     }
@@ -99,7 +94,13 @@ fn apply_subsystem_event(state: &mut AppState, event: AppEvent) {
     let Some(event) = route_ambiance_event(state, event) else {
         return;
     };
-    route_stage_and_input_event(state, event);
+    let Some(event) = studio::apply_event(state, event) else {
+        return;
+    };
+    let Some(event) = route_stage_event(state, event) else {
+        return;
+    };
+    route_input_event(state, &event);
 }
 
 fn route_camera_event(state: &mut AppState, event: AppEvent) -> Option<AppEvent> {
@@ -152,7 +153,7 @@ fn route_ambiance_event(state: &mut AppState, event: AppEvent) -> Option<AppEven
     None
 }
 
-fn route_stage_and_input_event(state: &mut AppState, event: AppEvent) {
+fn route_stage_event(state: &mut AppState, event: AppEvent) -> Option<AppEvent> {
     match event {
         AppEvent::UpsertProp(prop) => props::upsert_prop(&mut state.props, prop),
         AppEvent::ToggleProp { id, visible } => props::toggle_prop(&mut state.props, &id, visible),
@@ -160,21 +161,28 @@ fn route_stage_and_input_event(state: &mut AppState, event: AppEvent) {
             stage_fx::spawn(
                 &mut state.stage_fx,
                 &mut state.rng,
-                StageFxSpawn { kind, tint, ttl_ms },
+                stage_fx::StageFxSpawn { kind, tint, ttl_ms },
             );
         }
         AppEvent::ClearStageFx => stage_fx::clear(&mut state.stage_fx),
+        other => return Some(other),
+    }
+    None
+}
+
+fn route_input_event(state: &mut AppState, event: &AppEvent) {
+    match event {
         AppEvent::UpdatePeripheralRig(rig) => {
-            peripheral::update_rig(&mut state.peripheral_rig, rig);
+            peripheral::update_rig(&mut state.peripheral_rig, *rig);
         }
         AppEvent::SetPeripheralMode(mode) => {
-            peripheral::set_mode_override(&mut state.peripheral_rig, mode);
+            peripheral::set_mode_override(&mut state.peripheral_rig, *mode);
         }
-        AppEvent::SetPointerMode(mode) => pointer::set_mode(&mut state.pointer, mode),
+        AppEvent::SetPointerMode(mode) => pointer::set_mode(&mut state.pointer, *mode),
         AppEvent::PointerInput {
             position_dp,
             pressed,
-        } => pointer::apply_input(&mut state.pointer, position_dp, pressed),
+        } => pointer::apply_input(&mut state.pointer, *position_dp, *pressed),
         _ => {}
     }
 }

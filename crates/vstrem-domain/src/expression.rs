@@ -1,14 +1,14 @@
 //! Emotion presets, auto-blink, wink overrides, and facial expression state.
 
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 
-use super::arkit::ArkitBlendshape;
+use super::arkit_array::{BlendshapeArray, MorphMask};
 use super::primitives::UnitFloat;
 
 /// High-level VRM facial emotion preset.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, Default,
+)]
 pub enum EmotionPreset {
     /// Resting neutral expression.
     #[default]
@@ -50,8 +50,10 @@ pub enum WinkState {
 /// Pure facial expression, 52-blendshape, auto-blink, and wink state.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExpressionState {
-    /// Active `ARKit` blendshape weights in `[0.0, 1.0]`.
-    pub blendshapes: BTreeMap<ArkitBlendshape, UnitFloat>,
+    /// Tracked `ARKit` blendshape weights in `[0.0, 1.0]` (mutated only by observation inputs).
+    pub tracked_blendshapes: BlendshapeArray,
+    /// Bitmask of `ARKit` blendshapes supported by the active VRM avatar.
+    pub available_morph_mask: MorphMask,
     /// Active VRM emotion preset.
     pub emotion: EmotionPreset,
     /// Target emotion blend weight in `[0.0, 1.0]`.
@@ -75,7 +77,8 @@ pub struct ExpressionState {
 impl Default for ExpressionState {
     fn default() -> Self {
         Self {
-            blendshapes: BTreeMap::new(),
+            tracked_blendshapes: BlendshapeArray::ZERO,
+            available_morph_mask: MorphMask::ALL,
             emotion: EmotionPreset::Neutral,
             emotion_weight: UnitFloat::ZERO,
             current_emotion_weight: UnitFloat::ZERO,

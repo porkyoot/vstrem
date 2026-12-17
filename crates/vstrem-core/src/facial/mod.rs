@@ -1,6 +1,7 @@
 //! Pure `VRCFaceTracking` v2 (`Unified Expressions`), biological ocular dynamics,
 //! and capability-aware VRM morph resolution.
 
+pub mod effective;
 pub mod envelope;
 pub mod ocular;
 pub mod resolver;
@@ -9,6 +10,7 @@ mod vrcft_map;
 
 use vstrem_domain::{AppEvent, AppState};
 
+pub use self::effective::resolve_effective_blendshapes;
 pub use self::envelope::{EnvelopeTau, asymmetric_envelope, snap_unit_weight};
 pub use self::ocular::{clamp_vergence, tick_ocular_dynamics};
 pub use self::resolver::{ResolvedVrmPresets, classify_rig_capability, resolve_vrm_presets};

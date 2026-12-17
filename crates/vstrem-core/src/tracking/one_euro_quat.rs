@@ -1,10 +1,9 @@
 //! Pure deterministic 1€ (One-Euro) adaptive low-pass filter for unit quaternions (`Quat`).
 
 use glam::Quat;
+use vstrem_domain::UnitQuat;
 
 use super::one_euro::{OneEuroParams, dt_seconds, smoothing_alpha};
-
-const QUAT_EPS_SQ: f32 = 1.0 / 1_048_576.0;
 
 /// Pure 1€ adaptive low-pass filter for unit quaternions with hemisphere-consistent slerp.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -30,7 +29,7 @@ impl OneEuroQuat {
     /// Filters a quaternion at timestamp `now_ms`, rejecting non-finite or zero-length inputs
     /// by holding the last valid unit quaternion.
     pub fn filter(&mut self, value: Quat, now_ms: u64) -> Quat {
-        if !value.is_finite() || value.length_squared() <= QUAT_EPS_SQ {
+        if !value.is_finite() || value.length_squared() <= UnitQuat::EPS_SQ {
             return self.q_prev;
         }
         let q = value.normalize();

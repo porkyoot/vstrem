@@ -3,32 +3,27 @@
 use core::f32::consts::TAU;
 
 use glam::{EulerRot, Quat, Vec3};
-use vstrem_domain::{AppEvent, CalibrationOffset, MotionState, OscStatus, UnitFloat};
+use vstrem_domain::{AppEvent, CalibrationOffset, MotionState, OscStatus, UnitFloat, UnitQuat};
 
 const ROOT_POS_LIMIT_M: f32 = 10.0;
 const IDLE_SWAY_RATE_HZ: f32 = 0.12;
 const OSC_DECAY_RATE: f32 = 3.0;
 const POSE_SMOOTH_RATE: f32 = 14.0;
-const QUAT_EPS_SQ: f32 = 1.0 / 1_048_576.0;
-
-fn sanitize_quat(q: Quat) -> Quat {
-    if q.is_finite() && q.length_squared() > QUAT_EPS_SQ {
-        q.normalize()
-    } else {
-        Quat::IDENTITY
-    }
-}
 
 /// Applies a motion-domain [`AppEvent`] to [`MotionState`], returning `Some(event)` if unhandled.
 pub(crate) fn apply_event(motion: &mut MotionState, event: AppEvent) -> Option<AppEvent> {
     match event {
         AppEvent::SetHeadRotation(rot) => set_head_rotation(motion, rot),
         AppEvent::SetNeckRotation(rot) => {
-            motion.osc_neck_target = sanitize_quat(rot);
+            motion.osc_neck_target = UnitQuat::sanitized(rot).get();
             motion.osc_silence_s = 0.0;
         }
-        AppEvent::SetLeftEyeRotation(rot) => motion.left_eye_rotation = sanitize_quat(rot),
-        AppEvent::SetRightEyeRotation(rot) => motion.right_eye_rotation = sanitize_quat(rot),
+        AppEvent::SetLeftEyeRotation(rot) => {
+            motion.left_eye_rotation = UnitQuat::sanitized(rot).get();
+        }
+        AppEvent::SetRightEyeRotation(rot) => {
+            motion.right_eye_rotation = UnitQuat::sanitized(rot).get();
+        }
         AppEvent::SetRootPose { position, rotation } => set_root_pose(motion, position, rotation),
         AppEvent::SetOscStatus(status) => motion.osc_status = status,
         AppEvent::SetBreathing { rate_hz, amplitude } => set_breathing(motion, rate_hz, amplitude),
@@ -39,7 +34,7 @@ pub(crate) fn apply_event(motion: &mut MotionState, event: AppEvent) -> Option<A
 }
 
 fn set_head_rotation(motion: &mut MotionState, rotation: Quat) {
-    let raw = sanitize_quat(rotation);
+    let raw = UnitQuat::sanitized(rotation).get();
     motion.raw_head_rotation = raw;
     motion.osc_head_target = motion.calibration.apply_rotation(raw);
     motion.osc_silence_s = 0.0;
@@ -54,7 +49,7 @@ fn set_root_pose(motion: &mut MotionState, position: Vec3, rotation: Quat) {
         motion.raw_root_position = clamped;
         motion.osc_root_target = motion.calibration.apply_position(clamped);
     }
-    motion.osc_root_rotation_target = sanitize_quat(rotation);
+    motion.osc_root_rotation_target = UnitQuat::sanitized(rotation).get();
     motion.osc_silence_s = 0.0;
 }
 
@@ -121,9 +116,9 @@ pub fn tick(motion: &mut MotionState, dt_s: f32, reduced_motion: bool) {
         Vec3::new(0.0, breathing_wave(motion) * 0.015, 0.0)
     };
 
-    let target_head = sanitize_quat(motion.osc_head_target * sway);
+    let target_head = UnitQuat::sanitized(motion.osc_head_target * sway).get();
     let target_root_pos = motion.osc_root_target + breath_lift;
-    let target_root_rot = sanitize_quat(motion.osc_root_rotation_target);
+    let target_root_rot = UnitQuat::sanitized(motion.osc_root_rotation_target).get();
 
     let alpha = if reduced_motion {
         1.0
@@ -134,7 +129,7 @@ pub fn tick(motion: &mut MotionState, dt_s: f32, reduced_motion: bool) {
     motion.head_rotation = motion.head_rotation.slerp(target_head, alpha);
     motion.neck_rotation = motion
         .neck_rotation
-        .slerp(sanitize_quat(motion.osc_neck_target), alpha);
+        .slerp(UnitQuat::sanitized(motion.osc_neck_target).get(), alpha);
     motion.root_position = motion.root_position.lerp(target_root_pos, alpha);
     motion.root_rotation = motion.root_rotation.slerp(target_root_rot, alpha);
 }
@@ -158,23 +153,22 @@ fn apply_osc_timeout(motion: &mut MotionState, dt_s: f32) {
 mod tests {
     use core::f32::consts::TAU;
     use glam::{EulerRot, Quat, Vec3};
-    use vstrem_domain::{MotionState, OscStatus, UnitFloat};
+    use vstrem_domain::{MotionState, OscStatus, UnitFloat, UnitQuat};
 
     use super::{
         IDLE_SWAY_RATE_HZ, OSC_DECAY_RATE, POSE_SMOOTH_RATE, ROOT_POS_LIMIT_M, apply_event,
-        breathing_wave, recalibrate, sanitize_quat, set_breathing, set_head_rotation,
-        set_root_pose, tick,
+        breathing_wave, recalibrate, set_breathing, set_head_rotation, set_root_pose, tick,
     };
 
     #[test]
     fn sanitize_breathing_and_exact_idle_sway_fusion() {
         assert_eq!(
-            sanitize_quat(Quat::from_xyzw(f32::INFINITY, 1.0, 0.0, 0.0)),
-            Quat::IDENTITY
+            UnitQuat::sanitized(Quat::from_xyzw(f32::INFINITY, 1.0, 0.0, 0.0)),
+            UnitQuat::IDENTITY
         );
         assert_eq!(
-            sanitize_quat(Quat::from_xyzw(1.0 / 1024.0, 0.0, 0.0, 0.0)),
-            Quat::IDENTITY
+            UnitQuat::sanitized(Quat::from_xyzw(1.0 / 1024.0, 0.0, 0.0, 0.0)),
+            UnitQuat::IDENTITY
         );
 
         let mut state = MotionState::default();

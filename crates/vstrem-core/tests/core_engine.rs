@@ -2,7 +2,8 @@
 
 use glam::{Quat, Vec2, Vec3};
 use vstrem_core::{
-    environment::spring_multipliers, lighting::effective_ambient, motion::breathing_wave, reduce,
+    environment::spring_multipliers, facial::resolve_effective_blendshapes,
+    lighting::effective_ambient, motion::breathing_wave, reduce,
 };
 use vstrem_domain::{
     AppEffect, AppEvent, AppState, ArkitBlendshape, AspectRatioPreset, AttachedProp, AutoBlinkMode,
@@ -34,8 +35,8 @@ fn reduce_handles_avatar_lifecycle_and_reduced_motion() -> Result<(), DomainErro
     assert_eq!(s2.avatar_path, Some(path));
     assert!(
         s2.expression
-            .blendshapes
-            .contains_key(&ArkitBlendshape::JawOpen)
+            .available_morph_mask
+            .contains(ArkitBlendshape::JawOpen)
     );
     assert!(eff2.contains(&AppEffect::EmitTelemetry(TelemetryEvent::AvatarLoaded)));
 
@@ -119,11 +120,10 @@ fn reduce_dispatches_motion_and_expression_events() -> Result<(), DomainError> {
     );
     assert_eq!(s8.motion.osc_status, OscStatus::Receiving { port: 9000 });
     assert!(breathing_wave(&s8.motion) > 0.0);
+    let eff_shapes = resolve_effective_blendshapes(&s8.expression, &s8.facial);
     assert_eq!(
-        s8.expression
-            .blendshapes
-            .get(&ArkitBlendshape::EyeBlinkLeft),
-        Some(&UnitFloat::ONE)
+        eff_shapes.get(ArkitBlendshape::EyeBlinkLeft),
+        UnitFloat::ONE
     );
     Ok(())
 }
