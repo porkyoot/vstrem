@@ -6,10 +6,11 @@
 use glam::{Quat, Vec3};
 use rosc::{OscMessage, OscPacket, OscType};
 use smallvec::SmallVec;
-use vstrem_domain::{AppEvent, ArkitBlendshape, EmotionPreset, UnitFloat};
-use vstrem_ipc::decode_osc_message;
+use vstrem_domain::{AppEvent, ArkitBlendshape, UnitFloat};
 
-use super::osc_vrcft::decode_vrcft_v2_message;
+use super::codec::decode_osc_message;
+use super::vrcft::decode_vrcft_v2_message;
+use crate::translate_parsers::parse_emotion;
 
 /// Default UDP port for VMC / OSC face and bone tracking.
 pub const DEFAULT_OSC_PORT: u16 = 39539;
@@ -112,7 +113,7 @@ fn decode_vmc_blend_val(msg: &OscMessage) -> Option<AppEvent> {
         return None;
     }
     let weight = UnitFloat::clamped(raw);
-    if let Some(preset) = parse_vmc_emotion(name) {
+    if let Ok(preset) = parse_emotion(name) {
         return Some(AppEvent::SetEmotion { preset, weight });
     }
     let shape = parse_vmc_blendshape(name)?;
@@ -133,18 +134,6 @@ fn parse_pose_args(msg: &OscMessage) -> Option<(Vec3, Quat)> {
         return None;
     }
     Some((pos, q.normalize()))
-}
-
-fn parse_vmc_emotion(name: &str) -> Option<EmotionPreset> {
-    match name.to_ascii_lowercase().as_str() {
-        "happy" | "joy" => Some(EmotionPreset::Happy),
-        "angry" => Some(EmotionPreset::Angry),
-        "sad" | "sorrow" => Some(EmotionPreset::Sad),
-        "relaxed" | "fun" => Some(EmotionPreset::Relaxed),
-        "surprised" => Some(EmotionPreset::Surprised),
-        "neutral" => Some(EmotionPreset::Neutral),
-        _ => None,
-    }
 }
 
 fn parse_vmc_blendshape(name: &str) -> Option<ArkitBlendshape> {

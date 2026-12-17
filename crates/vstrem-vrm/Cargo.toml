@@ -1,0 +1,20 @@
+[package]
+name = "vstrem-vrm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+glam.workspace = true
+gltf.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+vstrem-domain.workspace = true
+vstrem-tokens.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

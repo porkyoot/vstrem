@@ -4,8 +4,8 @@
 use std::time::{Duration, Instant};
 
 use tokio::net::UdpSocket;
-use vstrem_adapters::encode_vmc_frame_bytes;
 use vstrem_core::tracking::{BlendshapeCurve, OneEuroParams, PoseConfig, TrackingPipeline};
+use vstrem_ipc::encode_vmc_frame_bytes;
 
 use crate::capture::{FrameSource, SyntheticFrameSource, V4l2FrameSource};
 use crate::cli::{CamdArgs, resolve_device_path, resolve_model_dir};

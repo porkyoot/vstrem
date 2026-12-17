@@ -187,7 +187,9 @@ fn resolve_shade_color(base: [f32; 4], mtoon_rgb: Option<[f32; 3]>) -> [f32; 4] 
 
 #[cfg(test)]
 mod tests {
-    use super::{MaterialAlphaMode, render_bucket};
+    use super::{
+        MaterialAlphaMode, ParsedMaterialProps, extract_meshes, render_bucket, resolve_shade_color,
+    };
 
     #[test]
     fn orders_opaque_mask_zwrite_and_blend_buckets() {
@@ -199,5 +201,45 @@ mod tests {
             render_bucket(MaterialAlphaMode::Blend, true)
                 < render_bucket(MaterialAlphaMode::Blend, false)
         );
+        let fallback = resolve_shade_color([1.0, 0.5, 0.25, 0.8], None);
+        assert!((fallback[0] - 0.72).abs() < 1e-5);
+        assert!((fallback[2] - 0.195).abs() < 1e-5);
+        let explicit = resolve_shade_color([1.0, 0.5, 0.25, 0.8], Some([0.2, 0.3, 0.4]));
+        assert_eq!(explicit, [0.2, 0.3, 0.4, 0.8]);
+    }
+
+    #[test]
+    fn resolves_non_mtoon_base_and_explicit_shade_textures() -> Result<(), crate::error::VrmError> {
+        let raw = br#"{"asset":{"version":"2.0"},"buffers":[{"byteLength":36}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,1]}],"images":[{"bufferView":0,"mimeType":"image/png"}],"textures":[{"source":0}],"materials":[{"pbrMetallicRoughness":{"baseColorTexture":{"index":0}}}],"meshes":[{"primitives":[{"attributes":{"POSITION":0},"material":0}]}],"nodes":[{"mesh":0}]}"#;
+        let doc = gltf::Gltf::from_slice(raw)
+            .map_err(|e| crate::error::VrmError::Parse(e.to_string()))?
+            .document;
+        let buffers = [gltf::buffer::Data(vec![0_u8; 36])];
+        let images = [gltf::image::Data {
+            pixels: vec![255, 0, 0, 255],
+            format: gltf::image::Format::R8G8B8A8,
+            width: 1,
+            height: 1,
+        }];
+        let pbr_meshes = extract_meshes(&doc, &buffers, &images, &[ParsedMaterialProps::default()]);
+        assert_eq!(
+            pbr_meshes[0].base_texture.as_ref().map(|t| t.width),
+            Some(1)
+        );
+        assert_eq!(
+            pbr_meshes[0].shade_texture.as_ref().map(|t| t.width),
+            Some(1)
+        );
+        let mtoon_meta = ParsedMaterialProps {
+            is_mtoon: true,
+            shade_tex_index: Some(0),
+            ..ParsedMaterialProps::default()
+        };
+        let mtoon_meshes = extract_meshes(&doc, &buffers, &images, &[mtoon_meta]);
+        assert_eq!(
+            mtoon_meshes[0].shade_texture.as_ref().map(|t| t.height),
+            Some(1)
+        );
+        Ok(())
     }
 }

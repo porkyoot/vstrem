@@ -6,7 +6,7 @@ use vstrem_domain::UnitFloat;
 use super::types::ParsedSpringChain;
 
 #[derive(Deserialize, Default)]
-pub(super) struct Vrm10SpringExt {
+pub struct Vrm10SpringExt {
     #[serde(default)]
     springs: Vec<Vrm10Spring>,
 }
@@ -53,7 +53,7 @@ impl Vrm10SpringExt {
 }
 
 #[derive(Deserialize, Default)]
-pub(super) struct Vrm0xSecondary {
+pub struct Vrm0xSecondary {
     #[serde(rename = "boneGroups", default)]
     bone_groups: Vec<Vrm0xBoneGroup>,
 }
@@ -71,7 +71,7 @@ struct Vrm0xBoneGroup {
     gravity_power: f32,
 }
 
-pub(super) fn convert_vrm0x_springs(sec: Option<Vrm0xSecondary>) -> Vec<ParsedSpringChain> {
+pub fn convert_vrm0x_springs(sec: Option<Vrm0xSecondary>) -> Vec<ParsedSpringChain> {
     sec.map_or_else(Vec::new, |s| {
         s.bone_groups
             .into_iter()

@@ -1,4 +1,4 @@
-//! End-to-end integration test: `vstrem-camd --synthetic` -> UDP OSC/VMC -> `vstrem-adapters` -> `vstrem-core`.
+//! End-to-end integration test: `vstrem-camd --synthetic` -> UDP OSC/VMC -> `vstrem-ipc` -> `vstrem-core`.
 
 use std::collections::BTreeSet;
 use std::process::Command;
@@ -6,9 +6,9 @@ use std::time::Duration;
 
 use tokio::net::UdpSocket;
 use tokio::sync::{mpsc, watch};
-use vstrem_adapters::run_osc_udp_listener;
 use vstrem_core::reduce;
 use vstrem_domain::{AppEvent, AppState, ArkitBlendshape, DeltaTime, OscStatus};
+use vstrem_ipc::decode_vmc_bytes;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum StreamSignal {
@@ -56,16 +56,45 @@ async fn collect_camd_events(
     Ok((state, signals))
 }
 
+async fn run_local_osc_listener(
+    socket: UdpSocket,
+    tx: mpsc::Sender<AppEvent>,
+    mut shutdown: watch::Receiver<bool>,
+) {
+    let port = socket.local_addr().map_or(0, |a| a.port());
+    let _ = tx
+        .send(AppEvent::SetOscStatus(OscStatus::Listening { port }))
+        .await;
+    let mut buf = [0_u8; 4096];
+    loop {
+        tokio::select! {
+            recv = socket.recv_from(&mut buf) => {
+                if let Ok((len, _)) = recv {
+                    for ev in decode_vmc_bytes(&buf[..len]) {
+                        if tx.send(ev).await.is_err() {
+                            return;
+                        }
+                    }
+                }
+            }
+            changed = shutdown.changed() => {
+                if changed.is_err() || *shutdown.borrow() {
+                    break;
+                }
+            }
+        }
+    }
+}
+
 #[tokio::test]
 async fn camd_synthetic_binary_streams_live_6dof_pose_and_blendshapes_into_core()
 -> Result<(), Box<dyn std::error::Error>> {
-    let probe = UdpSocket::bind("127.0.0.1:0").await?;
-    let port = probe.local_addr()?.port();
-    drop(probe);
+    let socket = UdpSocket::bind("127.0.0.1:0").await?;
+    let port = socket.local_addr()?.port();
 
     let (tx, mut rx) = mpsc::channel(256);
     let (shut_tx, shut_rx) = watch::channel(false);
-    let listener = tokio::spawn(run_osc_udp_listener(port, tx, shut_rx));
+    let listener = tokio::spawn(run_local_osc_listener(socket, tx, shut_rx));
 
     let ready = tokio::time::timeout(Duration::from_secs(2), rx.recv()).await?;
     assert!(matches!(
@@ -92,7 +121,7 @@ async fn camd_synthetic_binary_streams_live_6dof_pose_and_blendshapes_into_core(
     let (state, signals) = collect_camd_events(&mut rx).await?;
     assert!(camd_task.await??.success());
     assert!(shut_tx.send(true).is_ok());
-    listener.await??;
+    listener.await?;
 
     assert_eq!(signals.len(), 4);
     assert!(state.motion.head_rotation.is_normalized());

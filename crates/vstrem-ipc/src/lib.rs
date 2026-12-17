@@ -16,7 +16,12 @@ pub use error::IpcError;
 pub use framing::{decode_request, decode_response, encode_request, encode_response};
 pub use mcp::{MCP_STATE_RESOURCE_URI, McpToolSpec, mcp_tool_catalog};
 pub use mcp_decode::mcp_tool_to_ipc;
-pub use osc::{decode_osc_bytes, decode_osc_message, decode_osc_packet, encode_osc_message};
+pub use osc::{
+    DEFAULT_OSC_PORT, decode_osc_bytes, decode_osc_message, decode_osc_packet, decode_vmc_bytes,
+    decode_vmc_message, decode_vmc_osc_packet, decode_vmc_packet, decode_vrcft_and_vmc_packet,
+    decode_vrcft_v2_message, encode_osc_message, encode_vmc_frame, encode_vmc_frame_bytes,
+    parse_vrcft_v2_param,
+};
 pub use protocol::{
     IpcCommand, IpcRequest, IpcResponse, MAX_FRAME_BYTES, PROTOCOL_VERSION, RuntimeMetrics,
 };

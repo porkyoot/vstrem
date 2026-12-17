@@ -28,78 +28,31 @@ pub struct TelemetryTokens {
 }
 
 impl TelemetryTokens {
-    /// Canonical Solarized Dark telemetry palette expressed in CIELAB `L*a*b*`.
-    #[must_use]
-    pub const fn solarized_dark() -> Self {
+    pub(crate) const fn zeroed() -> Self {
+        let zero = LabColor::from_canonical(0.0, 0.0, 0.0);
         Self {
-            background: LabColor::from_canonical(15.0, -12.0, -12.0),
-            surface: LabColor::from_canonical(20.0, -12.0, -12.0),
-            foreground: LabColor::from_canonical(60.0, -6.0, -3.0),
-            muted: LabColor::from_canonical(45.0, -7.0, -7.0),
-            border: LabColor::from_canonical(45.0, -7.0, -7.0),
-            trace: LabColor::from_canonical(50.0, 15.0, -45.0),
-            debug: LabColor::from_canonical(60.0, -35.0, -5.0),
-            info: LabColor::from_canonical(60.0, -20.0, 65.0),
-            warn: LabColor::from_canonical(60.0, 10.0, 65.0),
-            error: LabColor::from_canonical(50.0, 65.0, 45.0),
-        }
-    }
-
-    /// Canonical Solarized Light telemetry palette expressed in CIELAB `L*a*b*`.
-    #[must_use]
-    pub const fn solarized_light() -> Self {
-        Self {
-            background: LabColor::from_canonical(97.0, 0.0, 10.0),
-            surface: LabColor::from_canonical(92.0, 0.0, 10.0),
-            foreground: LabColor::from_canonical(50.0, -7.0, -7.0),
-            muted: LabColor::from_canonical(65.0, -5.0, -2.0),
-            border: LabColor::from_canonical(65.0, -5.0, -2.0),
-            trace: LabColor::from_canonical(50.0, 15.0, -45.0),
-            debug: LabColor::from_canonical(60.0, -35.0, -5.0),
-            info: LabColor::from_canonical(60.0, -20.0, 65.0),
-            warn: LabColor::from_canonical(60.0, 10.0, 65.0),
-            error: LabColor::from_canonical(50.0, 65.0, 45.0),
+            background: zero,
+            surface: zero,
+            foreground: zero,
+            muted: zero,
+            border: zero,
+            trace: zero,
+            debug: zero,
+            info: zero,
+            warn: zero,
+            error: zero,
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{LabColor, TelemetryTokens};
-
-    fn assert_lab(actual: LabColor, l: f32, a: f32, b: f32) {
-        assert!((actual.l() - l).abs() < f32::EPSILON);
-        assert!((actual.a() - a).abs() < f32::EPSILON);
-        assert!((actual.b() - b).abs() < f32::EPSILON);
-    }
+    use super::TelemetryTokens;
 
     #[test]
-    fn dark_preset_matches_canonical_solarized_cielab() {
-        let dark = TelemetryTokens::solarized_dark();
-        assert_lab(dark.background, 15.0, -12.0, -12.0);
-        assert_lab(dark.surface, 20.0, -12.0, -12.0);
-        assert_lab(dark.foreground, 60.0, -6.0, -3.0);
-        assert_lab(dark.muted, 45.0, -7.0, -7.0);
-        assert_lab(dark.border, 45.0, -7.0, -7.0);
-        assert_lab(dark.trace, 50.0, 15.0, -45.0);
-        assert_lab(dark.debug, 60.0, -35.0, -5.0);
-        assert_lab(dark.info, 60.0, -20.0, 65.0);
-        assert_lab(dark.warn, 60.0, 10.0, 65.0);
-        assert_lab(dark.error, 50.0, 65.0, 45.0);
-    }
-
-    #[test]
-    fn light_preset_matches_canonical_solarized_cielab() {
-        let light = TelemetryTokens::solarized_light();
-        assert_lab(light.background, 97.0, 0.0, 10.0);
-        assert_lab(light.surface, 92.0, 0.0, 10.0);
-        assert_lab(light.foreground, 50.0, -7.0, -7.0);
-        assert_lab(light.muted, 65.0, -5.0, -2.0);
-        assert_lab(light.border, 65.0, -5.0, -2.0);
-        assert_lab(light.trace, 50.0, 15.0, -45.0);
-        assert_lab(light.debug, 60.0, -35.0, -5.0);
-        assert_lab(light.info, 60.0, -20.0, 65.0);
-        assert_lab(light.warn, 60.0, 10.0, 65.0);
-        assert_lab(light.error, 50.0, 65.0, 45.0);
+    fn zeroed_initializes_all_channels_at_zero_luminance() {
+        let z = TelemetryTokens::zeroed();
+        assert!((z.background.l() - 0.0).abs() < f32::EPSILON);
+        assert_eq!(z.background, z.error);
     }
 }

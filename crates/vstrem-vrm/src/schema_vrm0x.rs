@@ -12,7 +12,7 @@ use super::types::{
 };
 
 #[derive(Deserialize, Default)]
-pub(super) struct Vrm0xExt {
+pub struct Vrm0xExt {
     meta: Option<Vrm0xMeta>,
     humanoid: Option<Vrm0xHumanoid>,
     #[serde(rename = "blendShapeMaster")]

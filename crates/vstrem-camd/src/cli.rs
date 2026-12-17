@@ -4,7 +4,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 
 use clap::Parser;
-use vstrem_adapters::DEFAULT_OSC_PORT;
+use vstrem_ipc::DEFAULT_OSC_PORT;
 
 /// Default ONNX face landmark / blendshape model filename inside `--model-dir`.
 pub const DEFAULT_MODEL_FILENAME: &str = "face_landmarker.onnx";

@@ -4,11 +4,11 @@ use serde_json::Value;
 
 use super::material_types::ParsedMaterialProps;
 
-pub(super) fn as_usize(val: &Value) -> Option<usize> {
+pub fn as_usize(val: &Value) -> Option<usize> {
     val.as_u64().and_then(|v| usize::try_from(v).ok())
 }
 
-pub(super) fn parse_vec3(val: &Value) -> Option<[f32; 3]> {
+pub fn parse_vec3(val: &Value) -> Option<[f32; 3]> {
     let arr = val.as_array()?;
     Some([
         as_f32(arr.first()?)?,
@@ -17,7 +17,7 @@ pub(super) fn parse_vec3(val: &Value) -> Option<[f32; 3]> {
     ])
 }
 
-pub(super) fn as_f32(val: &Value) -> Option<f32> {
+pub fn as_f32(val: &Value) -> Option<f32> {
     let f = val.as_f64()?;
     if !f.is_finite() {
         return None;
@@ -27,7 +27,7 @@ pub(super) fn as_f32(val: &Value) -> Option<f32> {
 }
 
 /// Applies legacy VRM 0.x `materialProperties` `MToon` settings onto `props`.
-pub(super) fn apply_vrm0x_mtoon(v0: &Value, props: &mut ParsedMaterialProps) {
+pub fn apply_vrm0x_mtoon(v0: &Value, props: &mut ParsedMaterialProps) {
     props.is_mtoon = true;
     let vecs = v0.get("vectorProperties");
     let floats = v0.get("floatProperties");
@@ -81,5 +81,18 @@ mod tests {
         assert_eq!(props.mtoon.render_queue_offset, 2);
         assert!(!props.mtoon.transparent_with_z_write);
         assert_eq!(props.matcap_tex_index, Some(4));
+
+        apply_vrm0x_mtoon(
+            &json!({ "floatProperties": { "_ZWrite": 0.5, "_ShadeShift": -0.25 } }),
+            &mut props,
+        );
+        assert!(!props.mtoon.transparent_with_z_write);
+        assert!((props.mtoon.shading_shift - (-0.25)).abs() < 1e-5);
+
+        apply_vrm0x_mtoon(
+            &json!({ "floatProperties": { "_ZWrite": 1.0 } }),
+            &mut props,
+        );
+        assert!(props.mtoon.transparent_with_z_write);
     }
 }

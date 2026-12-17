@@ -5,11 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 use vstrem_domain::{HumanoidBone, SpringBoneChain, VrmMetadata, VrmVersion};
 
+use super::error::VrmError;
 use super::schema::Vrm10Ext;
 use super::schema_spring::Vrm10SpringExt;
 use super::schema_vrm0x::Vrm0xExt;
 use super::types::{ExtractedExtParts, ParsedSpringChain, VrmExpressionBinding};
-use crate::error::AdapterError;
 
 /// Pure structural extension data extracted from a glTF root JSON object.
 #[derive(Debug, Clone, PartialEq)]
@@ -29,18 +29,18 @@ pub struct ParsedVrmExtensions {
 ///
 /// # Errors
 ///
-/// Returns [`AdapterError::VrmParse`] if neither `VRMC_vrm` nor `VRM` extension is present
+/// Returns [`VrmError::Parse`] if neither `VRMC_vrm` nor `VRM` extension is present
 /// or if the extension JSON is malformed.
-pub fn parse_vrm_extensions(root: &Value) -> Result<ParsedVrmExtensions, AdapterError> {
+pub fn parse_vrm_extensions(root: &Value) -> Result<ParsedVrmExtensions, VrmError> {
     let extensions = root
         .get("extensions")
         .and_then(Value::as_object)
-        .ok_or_else(|| AdapterError::VrmParse("glTF root has no extensions object".to_owned()))?;
+        .ok_or_else(|| VrmError::Parse("glTF root has no extensions object".to_owned()))?;
     extensions.get("VRMC_vrm").map_or_else(
         || {
             extensions.get("VRM").map_or_else(
                 || {
-                    Err(AdapterError::VrmParse(
+                    Err(VrmError::Parse(
                         "glTF extensions contain neither VRMC_vrm (1.0) nor VRM (0.x)".to_owned(),
                     ))
                 },
@@ -55,9 +55,9 @@ fn parse_vrm10(
     root: &Value,
     vrm1_val: &Value,
     spring_val: Option<&Value>,
-) -> Result<ParsedVrmExtensions, AdapterError> {
+) -> Result<ParsedVrmExtensions, VrmError> {
     let ext: Vrm10Ext = serde_json::from_value(vrm1_val.clone())
-        .map_err(|e| AdapterError::VrmParse(format!("invalid VRMC_vrm: {e}")))?;
+        .map_err(|e| VrmError::Parse(format!("invalid VRMC_vrm: {e}")))?;
     let springs = spring_val
         .and_then(|v| serde_json::from_value::<Vrm10SpringExt>(v.clone()).ok())
         .map_or_else(Vec::new, Vrm10SpringExt::into_chains);
@@ -65,9 +65,9 @@ fn parse_vrm10(
     Ok(finalize_extensions(root, VrmVersion::Vrm10, parts))
 }
 
-fn parse_vrm0x(root: &Value, vrm0_val: &Value) -> Result<ParsedVrmExtensions, AdapterError> {
+fn parse_vrm0x(root: &Value, vrm0_val: &Value) -> Result<ParsedVrmExtensions, VrmError> {
     let ext: Vrm0xExt = serde_json::from_value(vrm0_val.clone())
-        .map_err(|e| AdapterError::VrmParse(format!("invalid VRM 0.x: {e}")))?;
+        .map_err(|e| VrmError::Parse(format!("invalid VRM 0.x: {e}")))?;
     let mat_names = collect_material_names(root);
     Ok(finalize_extensions(
         root,
@@ -139,10 +139,10 @@ mod tests {
     use vstrem_domain::VrmVersion;
 
     use super::parse_vrm_extensions;
-    use crate::error::AdapterError;
+    use crate::error::VrmError;
 
     #[test]
-    fn rejects_missing_extensions_and_parses_vrm10_meta() -> Result<(), AdapterError> {
+    fn rejects_missing_extensions_and_parses_vrm10_meta() -> Result<(), VrmError> {
         assert!(parse_vrm_extensions(&json!({})).is_err());
         let parsed = parse_vrm_extensions(&json!({
             "extensions": { "VRMC_vrm": { "meta": { "name": "UnitTestVrm" } } }

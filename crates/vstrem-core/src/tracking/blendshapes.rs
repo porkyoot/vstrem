@@ -1,7 +1,8 @@
 //! Pure 52 `ARKit` blendshape deadzone/gain curve mapping and eye-gaze bone extraction.
 
-use glam::{EulerRot, Quat, Vec3};
+use glam::{EulerRot, Quat};
 use vstrem_domain::{ArkitBlendshape, UnitFloat};
+pub use vstrem_domain::{TrackedFaceFrame, blendshape_index};
 
 /// Deadzone threshold and linear sensitivity gain curve for raw `ARKit` blendshape scores.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -55,41 +56,6 @@ pub struct EyeGazePose {
     pub right_eye: Quat,
 }
 
-/// Complete pure tracked face frame emitted by `TrackingPipeline` and consumed by the VMC encoder.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct TrackedFaceFrame {
-    /// Monotonic capture/processing timestamp in milliseconds.
-    pub timestamp_ms: u64,
-    /// Bounded calibrated head translation offset in meters.
-    pub head_position: Vec3,
-    /// Calibrated & filtered `Head` bone orientation quaternion.
-    pub head_rotation: Quat,
-    /// Calibrated & filtered `Neck` bone orientation quaternion.
-    pub neck_rotation: Quat,
-    /// Filtered `LeftEye` gaze bone rotation quaternion.
-    pub left_eye_rotation: Quat,
-    /// Filtered `RightEye` gaze bone rotation quaternion.
-    pub right_eye_rotation: Quat,
-    /// Filtered & curve-mapped weights for all 52 `ArkitBlendshape::ALL` variants.
-    pub blendshapes: [UnitFloat; 52],
-    /// Face detector / tracker confidence in `[0.0, 1.0]`.
-    pub confidence: UnitFloat,
-}
-
-impl TrackedFaceFrame {
-    /// Returns the weight of a specific [`ArkitBlendshape`] by canonical index.
-    #[must_use]
-    pub const fn blendshape(&self, shape: ArkitBlendshape) -> UnitFloat {
-        self.blendshapes[blendshape_index(shape)]
-    }
-}
-
-/// Returns the canonical `0..52` index matching [`ArkitBlendshape::ALL`].
-#[must_use]
-pub const fn blendshape_index(shape: ArkitBlendshape) -> usize {
-    shape as usize
-}
-
 /// Maps all 52 raw `ARKit` model scores through `curve` into validated [`UnitFloat`] weights.
 #[must_use]
 pub fn map_blendshapes(raw_scores: &[f32; 52], curve: &BlendshapeCurve) -> [UnitFloat; 52] {
@@ -129,7 +95,7 @@ pub fn extract_eye_gaze(weights: &[UnitFloat; 52], max_angle_rad: f32) -> EyeGaz
 
 #[cfg(test)]
 mod tests {
-    use glam::{EulerRot, Quat, Vec3};
+    use glam::{EulerRot, Quat};
     use vstrem_domain::{ArkitBlendshape, UnitFloat};
 
     use super::{
@@ -184,7 +150,7 @@ mod tests {
 
         let frame = TrackedFaceFrame {
             timestamp_ms: 42,
-            head_position: Vec3::ZERO,
+            head_position: glam::Vec3::ZERO,
             head_rotation: Quat::IDENTITY,
             neck_rotation: Quat::IDENTITY,
             left_eye_rotation: gaze.left_eye,

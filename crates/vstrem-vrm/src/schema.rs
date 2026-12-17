@@ -11,7 +11,7 @@ use super::types::{
 };
 
 #[derive(Deserialize, Default)]
-pub(super) struct Vrm10Ext {
+pub struct Vrm10Ext {
     meta: Option<Vrm10Meta>,
     humanoid: Option<Vrm10Humanoid>,
     expressions: Option<Vrm10Expressions>,
@@ -165,7 +165,7 @@ const fn default_scale() -> [f32; 2] {
 #[cfg(test)]
 mod tests {
     use super::Vrm10Ext;
-    use crate::vrm::types::MaterialColorChannel;
+    use crate::types::MaterialColorChannel;
 
     #[test]
     fn converts_vrm10_schema_with_texture_and_color_binds() -> Result<(), serde_json::Error> {

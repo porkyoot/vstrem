@@ -5,8 +5,8 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use tokio::net::UdpSocket;
 use tokio::sync::{mpsc, watch};
 use vstrem_domain::{AppEvent, OscStatus};
+use vstrem_ipc::decode_vmc_bytes;
 
-use super::osc_vmc::decode_vmc_bytes;
 use crate::error::AdapterError;
 
 /// Runs a non-blocking UDP OSC/VMC receiver loop on `127.0.0.1:port`, forwarding decoded

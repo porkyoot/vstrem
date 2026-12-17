@@ -11,7 +11,6 @@ egui-wgpu.workspace = true
 evdev.workspace = true
 gilrs.workspace = true
 glam.workspace = true
-gltf.workspace = true
 pipewire.workspace = true
 rosc.workspace = true
 serde.workspace = true
@@ -28,6 +27,7 @@ vstrem-telemetry.workspace = true
 vstrem-tokens.workspace = true
 vstrem-ui-layout.workspace = true
 vstrem-ui-theme.workspace = true
+vstrem-vrm.workspace = true
 wgpu.workspace = true
 
 [dev-dependencies]

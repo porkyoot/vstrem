@@ -5376,7 +5376,6 @@ dependencies = [
  "evdev",
  "gilrs",
  "glam",
- "gltf",
  "pipewire",
  "proptest",
  "rosc",
@@ -5394,6 +5393,7 @@ dependencies = [
  "vstrem-tokens",
  "vstrem-ui-layout",
  "vstrem-ui-theme",
+ "vstrem-vrm",
  "wgpu 31.0.1",
 ]
 
@@ -5410,9 +5410,9 @@ dependencies = [
  "tokio",
  "tracing",
  "v4l",
- "vstrem-adapters",
  "vstrem-core",
  "vstrem-domain",
+ "vstrem-ipc",
  "vstrem-telemetry",
  "vstrem-tokens",
  "zune-jpeg",
@@ -5454,10 +5454,12 @@ dependencies = [
 name = "vstrem-ipc"
 version = "0.1.0"
 dependencies = [
+ "glam",
  "proptest",
  "rosc",
  "serde",
  "serde_json",
+ "smallvec",
  "thiserror 2.0.21",
  "tokio",
  "vstrem-domain",
@@ -5512,6 +5514,20 @@ dependencies = [
  "vstrem-i18n",
  "vstrem-tokens",
  "vstrem-ui-layout",
+]
+
+[[package]]
+name = "vstrem-vrm"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "gltf",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "vstrem-domain",
+ "vstrem-tokens",
 ]
 
 [[package]]

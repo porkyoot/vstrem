@@ -9,11 +9,9 @@ pub mod vrm;
 
 pub use self::error::AdapterError;
 pub use self::input::{
-    CameraDeviceInfo, DEFAULT_OSC_PORT, EvdevZoneAdapter, GamepadAdapter, RawGamepadInput,
-    ScreenColorSampler, WebcamCapture, WebcamFrame, average_rgba_to_lab, decode_osc_packet,
-    decode_vmc_bytes, decode_vmc_message, decode_vmc_packet, decode_vrcft_and_vmc_packet,
-    decode_vrcft_v2_message, encode_vmc_frame, encode_vmc_frame_bytes, list_capture_cameras,
-    parse_vrcft_v2_param, run_osc_udp_listener, run_osc_udp_listener_on,
+    CameraDeviceInfo, EvdevZoneAdapter, GamepadAdapter, RawGamepadInput, ScreenColorSampler,
+    WebcamCapture, WebcamFrame, average_rgba_to_lab, list_capture_cameras, run_osc_udp_listener,
+    run_osc_udp_listener_on,
 };
 pub use self::pipewire_out::{
     PipeWireConfig, PipeWireProbe, PipeWireTransportMode, PipeWireVideoSink,

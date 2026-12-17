@@ -1,10 +1,21 @@
 //! Solarized Dark & Light CIELAB palette loader for `tokens/palette.cielab.toml`.
 
+use std::sync::OnceLock;
+
 use serde::{Deserialize, Serialize};
 
 use super::error::TokenError;
+use super::telemetry_tokens::TelemetryTokens;
 use super::theme_palette::ThemePalette;
 use super::wcag::validate_theme_wcag;
+
+static EMBEDDED_PALETTE: OnceLock<Option<PaletteTokens>> = OnceLock::new();
+
+fn embedded_palette() -> Option<&'static PaletteTokens> {
+    EMBEDDED_PALETTE
+        .get_or_init(|| PaletteTokens::embedded().ok())
+        .as_ref()
+}
 
 const EMBEDDED_PALETTE_TOML: &str = include_str!("../../../tokens/palette.cielab.toml");
 
@@ -42,6 +53,20 @@ impl PaletteTokens {
     }
 }
 
+impl TelemetryTokens {
+    /// Canonical Solarized Dark telemetry palette derived from `tokens/palette.cielab.toml`.
+    #[must_use]
+    pub fn solarized_dark() -> Self {
+        embedded_palette().map_or_else(Self::zeroed, |p| p.solarized_dark.to_telemetry_tokens())
+    }
+
+    /// Canonical Solarized Light telemetry palette derived from `tokens/palette.cielab.toml`.
+    #[must_use]
+    pub fn solarized_light() -> Self {
+        embedded_palette().map_or_else(Self::zeroed, |p| p.solarized_light.to_telemetry_tokens())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::PaletteTokens;
@@ -61,6 +86,14 @@ mod tests {
         assert_eq!(telemetry.foreground, palettes.solarized_dark.on_surface);
         assert_eq!(telemetry.trace, palettes.solarized_dark.log_trace);
         assert_eq!(telemetry.error, palettes.solarized_dark.log_error);
+        assert_eq!(
+            super::TelemetryTokens::solarized_dark(),
+            palettes.solarized_dark.to_telemetry_tokens()
+        );
+        assert_eq!(
+            super::TelemetryTokens::solarized_light(),
+            palettes.solarized_light.to_telemetry_tokens()
+        );
         Ok(())
     }
 }

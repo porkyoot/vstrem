@@ -12,6 +12,7 @@ members = [
   "crates/vstrem-tokens",
   "crates/vstrem-ui-layout",
   "crates/vstrem-ui-theme",
+  "crates/vstrem-vrm",
   "crates/vstremctl",
 ]
 
@@ -45,6 +46,7 @@ vstrem-telemetry = { version = "0.1.0", path = "crates/vstrem-telemetry" }
 vstrem-tokens = { version = "0.1.0", path = "crates/vstrem-tokens" }
 vstrem-ui-layout = { version = "0.1.0", path = "crates/vstrem-ui-layout" }
 vstrem-ui-theme = { version = "0.1.0", path = "crates/vstrem-ui-theme" }
+vstrem-vrm = { version = "0.1.0", path = "crates/vstrem-vrm" }
 
 # External pinned dependencies
 accesskit = "0.25.2"

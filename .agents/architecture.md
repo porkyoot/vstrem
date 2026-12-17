@@ -35,9 +35,10 @@ flowchart TD
     BIN_CAMD["bin: vstrem-camd (PipeWire DMA-BUF Daemon)"]
 
     %% Imperative Shell & I/O Boundary
-    ADAPTERS["vstrem-adapters (VRM glTF, wgpu, PipeWire DMA-BUF, OSC, gilrs/evdev, screen color)"]
+    ADAPTERS["vstrem-adapters (wgpu, PipeWire DMA-BUF, OSC UDP, gilrs/evdev, screen color, VRM fs wrapper)"]
     TELEMETRY["vstrem-telemetry (tracing, ratatui, tui-logger)"]
-    IPC["vstrem-ipc (OSC codec, Unix IPC, rmcp MCP schema)"]
+    IPC["vstrem-ipc (Unified OSC/VMC/VRCFT codecs, Unix IPC, rmcp MCP schema)"]
+    VRM["vstrem-vrm (Pure VRM 0.x/1.0 glTF parser & bounds validator)"]
 
     %% Pure UI Planes (Stage 2)
     UI_THEME["vstrem-ui-theme (CIELAB -> sRGB/wgpu, WCAG contrast)"]
@@ -61,19 +62,24 @@ flowchart TD
     BIN_CTL --> TELEMETRY
     BIN_CTL --> DOMAIN
 
-    BIN_CAMD --> ADAPTERS
     BIN_CAMD --> TELEMETRY
     BIN_CAMD --> IPC
+    BIN_CAMD --> CORE
 
     ADAPTERS --> CORE
     ADAPTERS --> DOMAIN
     ADAPTERS --> I18N
     ADAPTERS --> IPC
+    ADAPTERS --> VRM
     ADAPTERS --> UI_THEME
     ADAPTERS --> UI_LAYOUT
     ADAPTERS --> TELEMETRY
 
+    VRM --> DOMAIN
+    VRM --> TOKENS
+
     IPC --> DOMAIN
+    IPC --> TOKENS
     TELEMETRY --> DOMAIN
 
     UI_THEME --> TOKENS
@@ -97,9 +103,10 @@ flowchart TD
 | `vstrem-domain` | Stage 1 (1.1) | Domain Types | **100% Pure** | 100% `cargo-mutants` | VRM skeleton/blendshape/spring descriptors, `AvatarState`, `CameraState`, `DomainEvent`, `Effect`, `TelemetryEvent`, bounded numeric newtypes, typed errors. |
 | `vstrem-i18n` | Stage 1/2 | Fond (Plane 1) | **100% Pure** | 100% `cargo-mutants` | Macro-generated `O(1)` `I18nKey` enums, `UiLocale`, `FluentLocalizer` (static + `format_with_args`), `TelemetryEvent -> I18nKey` projection, and `locales/*.ftl` parity gate. |
 | `vstrem-core` | Stage 1 (1.2) | Functional Core | **100% Pure** | 100% `cargo-mutants` | Pure `step(state, event) -> (state, SmallVec<[Effect; 8]>)` implementing all 7 avatar subsystems + camera orbit/presets. |
-| `vstrem-ipc` | Stage 1 (1.3) | Protocol Codecs | **Pure Codecs + Thin Transport** | 100% on codecs | Bidirectional OSC address mapping, Unix domain socket framing, and `rmcp` MCP tool/resource schemas. |
+| `vstrem-ipc` | Stage 1 (1.3) | Protocol Codecs | **Pure Codecs + Thin Transport** | 100% on codecs | Bidirectional `/vstrem/*`, VMC & VRCFT v2 OSC codecs, Unix domain socket framing, and `rmcp` MCP tool/resource schemas. |
+| `vstrem-vrm` | Stage 1 (1.4) | VRM Parser | **100% Pure** | 100% `cargo-mutants` | Pure VRM 0.x/1.0 glTF container parser (`bytes -> Result<LoadedVrmAsset, VrmError>`) with strict GPU/skeleton bounds validation. |
 | `vstrem-telemetry` | Phase 1 + 1.3 | Observability | Thin Shell | Pure ring/reducer 100% | Structured `tracing` subscribers, hot reload, Solarized `ratatui` + `tui-logger` live cockpit. |
-| `vstrem-adapters` | Stage 1 (1.4) | Imperative Shell | I/O & GPU | Integration | VRM 0.x/1.0 glTF loader, `wgpu` renderer (MToon/PBR), transparent PipeWire `DMA-BUF` sink, minimal `--preview-window`, OSC UDP, `gilrs`/`evdev`, CPU screen-color sampler. |
+| `vstrem-adapters` | Stage 1 (1.4) | Imperative Shell | I/O & GPU | Integration | Thin VRM file-read wrapper, `wgpu` renderer (MToon/PBR + `.wgsl`), transparent PipeWire `DMA-BUF` sink, minimal `--preview-window`, OSC UDP, `gilrs`/`evdev`, CPU screen-color sampler. |
 | `vstrem-ui-layout` | Stage 2 (2.1) | Mise en page | **100% Pure** | 100% `cargo-mutants` | Pure `taffy` 3-column Split-Stage topology, M3E `NavRail` (5 MVP views), Desktop `48dp`/VR `64dp` density + pointer stabilizer, `accesskit` WCAG 2.2 tree. Zero colors/pixels. |
 | `vstrem-ui-theme` | Stage 2 (2.1) | Forme (Resolver) | **100% Pure** | 100% `cargo-mutants` | CIELAB `L*a*b*` -> linear sRGB / `wgpu` conversion, Solarized Dark/Light/High-Contrast themes, M3E shape morphing (`16px` -> `9999px`), WCAG contrast proofs. |
 | `bin: vstrem` | Stage 1.4 + 2.2 | Application | Composition Root | E2E / Smoke | Wires core loop, adapters, headless PipeWire mode, `--preview-window` (Stage 1.4), TUI cockpit, and `egui-wgpu` Split-Stage painter (Stage 2.2). |

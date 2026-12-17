@@ -162,6 +162,7 @@ mod tests {
                         }
                     },
                     "extensions": {
+                        "KHR_materials_emissive_strength": { "emissiveStrength": 2.0 },
                         "VRMC_materials_mtoon": {
                             "shadeColorFactor": [0.2, 0.4, 0.3],
                             "shadeMultiplyTexture": { "index": 1 },
@@ -184,5 +185,22 @@ mod tests {
         assert_eq!(metas[0].emissive_tex_index, Some(4));
         assert_eq!(metas[0].mtoon.render_queue_offset, 3);
         assert!(!metas[0].mtoon.transparent_with_z_write);
+        assert!((metas[0].mtoon.emissive_factor[0] - 0.2).abs() < 1e-5);
+        assert!((metas[0].mtoon.emissive_factor[1] - 0.4).abs() < 1e-5);
+        assert!((metas[0].mtoon.shading_toony - 0.85).abs() < 1e-5);
+        assert!((metas[0].mtoon.shading_shift - (-0.1)).abs() < 1e-5);
+        assert!((metas[0].mtoon.emissive_factor[2] - 0.6).abs() < 1e-5);
+    }
+
+    #[test]
+    fn parses_mask_alpha_cutoff_mode() {
+        let mask_root = serde_json::json!({
+            "materials": [{ "alphaMode": "MASK", "alphaCutoff": 0.35 }]
+        });
+        let mask_metas = parse_materials_meta(&mask_root);
+        assert_eq!(
+            mask_metas[0].alpha_mode,
+            MaterialAlphaMode::Mask { cutoff: 0.35 }
+        );
     }
 }

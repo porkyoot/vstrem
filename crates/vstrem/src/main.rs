@@ -12,8 +12,8 @@ use vstrem::runtime::{RuntimeConfig, create_shared_actor, run_runtime_loop};
 use vstrem::storybook_cli::{StorybookArgs, run_storybook_check_all, run_storybook_snapshots};
 use vstrem::storybook_export::run_storybook_export;
 use vstrem::storybook_window::run_storybook_window;
-use vstrem_adapters::DEFAULT_OSC_PORT;
 use vstrem_domain::AppEvent;
+use vstrem_ipc::DEFAULT_OSC_PORT;
 use vstrem_ipc::default_socket_path;
 use vstrem_telemetry::{LogLevel, OutputMode, TelemetryConfig, init_global_telemetry};
 

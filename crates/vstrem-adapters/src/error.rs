@@ -37,6 +37,12 @@ pub enum AdapterError {
     ScreenSample(String),
 }
 
+impl From<vstrem_vrm::VrmError> for AdapterError {
+    fn from(err: vstrem_vrm::VrmError) -> Self {
+        Self::VrmParse(err.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::AdapterError;

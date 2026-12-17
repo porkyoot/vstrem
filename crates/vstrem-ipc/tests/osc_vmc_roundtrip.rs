@@ -3,9 +3,10 @@
 use glam::{EulerRot, Quat, Vec3};
 use proptest::prelude::*;
 use rosc::{OscBundle, OscMessage, OscPacket, OscTime, OscType};
-use vstrem_adapters::{decode_osc_packet, encode_vmc_frame, encode_vmc_frame_bytes};
-use vstrem_core::tracking::{TrackedFaceFrame, blendshape_index};
-use vstrem_domain::{AppEvent, ArkitBlendshape, UnitFloat};
+use vstrem_domain::{AppEvent, ArkitBlendshape, TrackedFaceFrame, UnitFloat, blendshape_index};
+use vstrem_ipc::{
+    decode_vmc_osc_packet as decode_osc_packet, encode_vmc_frame, encode_vmc_frame_bytes,
+};
 
 #[test]
 fn vmc_frame_roundtrips_head_neck_eyes_and_all_52_blendshapes() -> Result<(), rosc::OscError> {

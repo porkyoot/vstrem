@@ -2,8 +2,7 @@
 
 use glam::{Quat, Vec3};
 use rosc::{OscBundle, OscMessage, OscPacket, OscTime, OscType};
-use vstrem_core::tracking::TrackedFaceFrame;
-use vstrem_domain::ArkitBlendshape;
+use vstrem_domain::{ArkitBlendshape, TrackedFaceFrame};
 
 /// Encodes a [`TrackedFaceFrame`] into standard VMC [`OscPacket`]s:
 /// `/VMC/Ext/Bone/Pos` (`Head`, `Neck`, `LeftEye`, `RightEye`),
@@ -100,8 +99,7 @@ fn blend_val_packet(name: &str, weight: f32) -> OscPacket {
 mod tests {
     use glam::{Quat, Vec3};
     use rosc::OscPacket;
-    use vstrem_core::tracking::{TrackedFaceFrame, blendshape_index};
-    use vstrem_domain::{ArkitBlendshape, UnitFloat};
+    use vstrem_domain::{ArkitBlendshape, TrackedFaceFrame, UnitFloat, blendshape_index};
 
     use super::{encode_vmc_frame, encode_vmc_frame_bytes};
 

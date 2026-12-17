@@ -14,7 +14,6 @@ pub mod morph;
 mod pipeline_set;
 pub mod pose;
 pub mod shaders;
-mod shaders_aux;
 pub mod spring;
 pub mod uniforms;
 mod uniforms_gpu;

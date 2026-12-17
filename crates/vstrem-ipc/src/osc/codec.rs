@@ -1,4 +1,4 @@
-//! Pure bidirectional OSC (`rosc`) address/argument codec for `vstrem` [`AppEvent`]s.
+//! Pure bidirectional OSC (`rosc`) address/argument codec for `/vstrem/*` [`AppEvent`]s.
 
 use rosc::{OscMessage, OscPacket, OscType};
 use vstrem_domain::{
@@ -7,8 +7,8 @@ use vstrem_domain::{
 };
 use vstrem_tokens::TelemetryTokens;
 
-use super::error::IpcError;
-use super::translate_parsers::{parse_camera_slot, parse_emotion, parse_fx_kind, parse_wink};
+use crate::error::IpcError;
+use crate::translate_parsers::{parse_camera_slot, parse_emotion, parse_fx_kind, parse_wink};
 
 /// Decodes a raw UDP OSC datagram into one or more pure [`AppEvent`]s.
 ///
@@ -147,17 +147,8 @@ pub fn encode_osc_message(event: &AppEvent) -> Option<OscMessage> {
     }
 }
 
-const fn slot_to_i32(slot: CameraPresetSlot) -> i32 {
-    match slot {
-        CameraPresetSlot::Slot1 => 1,
-        CameraPresetSlot::Slot2 => 2,
-        CameraPresetSlot::Slot3 => 3,
-        CameraPresetSlot::Slot4 => 4,
-        CameraPresetSlot::Slot5 => 5,
-        CameraPresetSlot::Slot6 => 6,
-        CameraPresetSlot::Slot7 => 7,
-        CameraPresetSlot::Slot8 => 8,
-    }
+fn slot_to_i32(slot: CameraPresetSlot) -> i32 {
+    i32::try_from(slot.index() + 1).unwrap_or(1)
 }
 
 const fn emotion_name(preset: EmotionPreset) -> &'static str {

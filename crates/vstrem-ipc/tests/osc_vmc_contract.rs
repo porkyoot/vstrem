@@ -3,8 +3,8 @@
 use glam::{Quat, Vec3};
 use proptest::prelude::*;
 use rosc::{OscBundle, OscMessage, OscPacket, OscTime, OscType};
-use vstrem_adapters::{decode_vmc_bytes, decode_vmc_message, decode_vmc_packet};
 use vstrem_domain::{AppEvent, ArkitBlendshape, CameraPresetSlot, EmotionPreset, VrcftParam};
+use vstrem_ipc::{decode_vmc_bytes, decode_vmc_message, decode_vmc_packet};
 
 fn bone_msg(name: &str, pos: [f32; 3], quat: [f32; 4]) -> OscMessage {
     OscMessage {

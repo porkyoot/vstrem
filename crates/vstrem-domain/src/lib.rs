@@ -21,6 +21,7 @@ mod shell;
 mod stage;
 mod studio;
 mod system;
+mod tracking;
 mod vrcft;
 mod vrm;
 
@@ -59,5 +60,6 @@ pub use {
         ThresholdComparator,
     },
     system::{SystemRuntimeConfig, VramTextureCap},
+    tracking::{TrackedFaceFrame, blendshape_index},
     vrm::{AvatarAssetPath, HumanoidBone, SpringBoneChain, VrmMetadata, VrmVersion},
 };

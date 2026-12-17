@@ -41,24 +41,32 @@ pub fn parse_aspect_ratio(value: &str) -> Result<AspectRatioPreset, IpcError> {
     }
 }
 
-/// Parses a VRM emotion preset name (case-insensitive).
+const EMOTION_ALIASES: &[(&str, EmotionPreset)] = &[
+    ("neutral", EmotionPreset::Neutral),
+    ("happy", EmotionPreset::Happy),
+    ("joy", EmotionPreset::Happy),
+    ("angry", EmotionPreset::Angry),
+    ("sad", EmotionPreset::Sad),
+    ("sorrow", EmotionPreset::Sad),
+    ("relaxed", EmotionPreset::Relaxed),
+    ("fun", EmotionPreset::Relaxed),
+    ("surprised", EmotionPreset::Surprised),
+];
+
+/// Parses a VRM emotion preset name or VRM 0.x alias (case-insensitive).
 ///
 /// # Errors
 ///
 /// Returns [`IpcError::Validation`] for unknown emotion names.
 pub fn parse_emotion(value: &str) -> Result<EmotionPreset, IpcError> {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "neutral" => Ok(EmotionPreset::Neutral),
-        "happy" => Ok(EmotionPreset::Happy),
-        "angry" => Ok(EmotionPreset::Angry),
-        "sad" => Ok(EmotionPreset::Sad),
-        "relaxed" => Ok(EmotionPreset::Relaxed),
-        "surprised" => Ok(EmotionPreset::Surprised),
-        other => Err(IpcError::Validation {
+    let normalized = value.trim().to_ascii_lowercase();
+    EMOTION_ALIASES
+        .iter()
+        .find_map(|&(alias, preset)| (alias == normalized).then_some(preset))
+        .ok_or_else(|| IpcError::Validation {
             field: "preset",
-            reason: format!("unknown emotion preset `{other}`"),
-        }),
-    }
+            reason: format!("unknown emotion preset `{normalized}`"),
+        })
 }
 
 /// Parses a wink side token (`left`, `right`, `none`).
