@@ -3,11 +3,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use vstrem_domain::RailShellState;
-use vstrem_i18n::I18nKey;
+use vstrem_i18n::{FluentLocalizer, I18nKey, UiLocale};
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 use vstrem_ui_layout::storybook::{
-    ShellOccupationKind, StoryFixtureState, StoryPreset, StoryRegistry, StrictAuditConfig,
-    StrictAuditInput, audit_layout_strict,
+    ShellOccupationKind, StoryChapter, StoryFixtureState, StoryPreset, StoryRegistry,
+    StrictAuditConfig, StrictAuditInput, audit_layout_strict,
 };
 use vstrem_ui_layout::{
     ControlBounds, InteractionState, KittyCompatibleTuiLogTerminal, LayoutNode, SolvedLayout,
@@ -169,27 +169,69 @@ fn rejects_undersized_tui_terminal() -> Result<(), vstrem_tokens::TokenError> {
     Ok(())
 }
 
+struct AuditSize {
+    w: u32,
+    h: u32,
+    cfg: StrictAuditConfig,
+}
+
+fn check_page_for_locale(
+    story_id: &'static str,
+    input: &StrictAuditInput<'_>,
+    size: &AuditSize,
+    loc: &FluentLocalizer,
+) {
+    let rep = audit_layout_strict(input, &|k| loc.get(k).to_owned());
+    assert!(
+        rep.is_strict_clean(),
+        "story {story_id} ({}x{}, {:?}) failed strict audit: {rep:#?}",
+        size.w,
+        size.h,
+        loc.locale(),
+    );
+}
+
 #[test]
-fn proves_screen_01_live_studio_fails_strict_audit() -> Result<(), Box<dyn std::error::Error>> {
+fn all_14_pages_pass_strict_audit_fr_and_en() -> Result<(), Box<dyn std::error::Error>> {
     let palettes = PaletteTokens::embedded()?;
     let dims = M3eDimensions::embedded()?;
-    let fixture = StoryFixtureState::from_preset(StoryPreset::CleanIdle, &palettes, &dims);
-    let Some(story) = StoryRegistry::find("pages/screen-01-live-studio") else {
-        return Err("missing screen-01-live-studio".into());
-    };
-    let live_root = story.build(&fixture, None);
-    let live_solved = solve_layout(&live_root, &dims, 1600, 1000)?;
-    let live_rep = audit_layout_strict(
-        &StrictAuditInput {
-            root: &live_root,
-            solved: &live_solved,
-            dims: &dims,
-            config: StrictAuditConfig::STANDARD_1600X1000,
+    let fixture =
+        StoryFixtureState::from_preset(StoryPreset::LiveWithStagedDrafts, &palettes, &dims);
+    let fr = FluentLocalizer::load(UiLocale::FrFr);
+    let en = FluentLocalizer::load(UiLocale::EnUs);
+    let sizes = [
+        AuditSize {
+            w: 1600,
+            h: 1000,
+            cfg: StrictAuditConfig::STANDARD_1600X1000,
         },
-        &|k| k.ftl_id().to_owned(),
-    );
-    assert!(!live_rep.is_strict_clean());
-    assert_ne!(live_rep.shell_occupation_violations.len(), 0);
-    assert_ne!(live_rep.orphan_controls.len(), 0);
+        AuditSize {
+            w: 1440,
+            h: 900,
+            cfg: StrictAuditConfig {
+                window_width: 1440.0,
+                window_height: 900.0,
+            },
+        },
+    ];
+    let pages: Vec<_> = StoryRegistry::all()
+        .iter()
+        .filter(|s| s.chapter == StoryChapter::PagesSandbox)
+        .collect();
+    assert_eq!(pages.len(), 14);
+    for story in pages {
+        let root = story.build(&fixture, None);
+        for size in &sizes {
+            let solved = solve_layout(&root, &dims, size.w, size.h)?;
+            let input = StrictAuditInput {
+                root: &root,
+                solved: &solved,
+                dims: &dims,
+                config: size.cfg,
+            };
+            check_page_for_locale(story.id, &input, size, &fr);
+            check_page_for_locale(story.id, &input, size, &en);
+        }
+    }
     Ok(())
 }

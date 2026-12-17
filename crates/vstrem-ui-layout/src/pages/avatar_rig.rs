@@ -3,15 +3,15 @@
 use vstrem_domain::{AvatarSubView, StudioRoute};
 use vstrem_i18n::{I18nKey, PageI18nKey};
 
-use super::fixtures::StoryFixtureState;
-use super::pages_shell::{ShellPageSpec, build_shell_layout};
-use super::pages_widgets::{
-    BtnSpec, avatar_subnav, badge, dec_btn, filter_chip, inspector_row, slider_h, switch_atom,
-};
 use crate::atoms::{IconButton, RoundedMediaThumbnail};
 use crate::molecules::ExpressionDetectEditTile;
 use crate::organisms::{FloatingToolbar, StageOverlayMode};
 use crate::roles::{DecoratorButtonVariant, IconGlyph, InteractionState, MediaAspect, WidgetId};
+use crate::templates::StudioViewProps;
+use crate::templates::{
+    BtnSpec, avatar_subnav, badge, dec_btn, filter_chip, inspector_row, slider_h, switch_atom,
+};
+use crate::templates::{ShellPageSpec, build_shell_layout};
 use crate::tree::LayoutNode;
 
 const fn pkey(k: PageI18nKey) -> I18nKey {
@@ -67,7 +67,7 @@ fn screen_02_inspector(state: InteractionState) -> Vec<LayoutNode> {
 /// Declaratively composes `screen-02-avatar-library` inside `ShellLayout`.
 #[must_use]
 pub fn build_screen_02_avatar_library(
-    fixture: &StoryFixtureState,
+    props: &StudioViewProps,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
@@ -96,14 +96,16 @@ pub fn build_screen_02_avatar_library(
             },
         ],
     });
+    let mut children = vec![avatar_subnav(AvatarSubView::Library, state)];
+    children.extend(screen_02_inspector(state));
     build_shell_layout(
-        fixture,
+        props,
         state,
         ShellPageSpec {
             route: StudioRoute::Avatar(AvatarSubView::Library),
             inspector_title: pkey(PageI18nKey::AvatarTabLibrary),
-            inspector_children: screen_02_inspector(state),
-            top_tabs: Some(avatar_subnav(AvatarSubView::Library, state)),
+            inspector_children: children,
+            top_tabs: None,
             stage_overlay: StageOverlayMode::TurntablePedestal,
             stage_pods: vec![pedestal_bar],
             stage_bottom: None,
@@ -138,7 +140,7 @@ fn screen_03_sources() -> LayoutNode {
     )
 }
 
-fn screen_03_channels(fixture: &StoryFixtureState, state: InteractionState) -> LayoutNode {
+fn screen_03_channels(props: &StudioViewProps, state: InteractionState) -> LayoutNode {
     inspector_row(
         5306,
         8.0,
@@ -147,7 +149,7 @@ fn screen_03_channels(fixture: &StoryFixtureState, state: InteractionState) -> L
             switch_atom(
                 5308,
                 pkey(PageI18nKey::OscChannelHands),
-                fixture.switch_checked,
+                props.switch_checked,
                 state,
             ),
             switch_atom(5309, pkey(PageI18nKey::OscChannelFace), true, state),
@@ -155,30 +157,8 @@ fn screen_03_channels(fixture: &StoryFixtureState, state: InteractionState) -> L
     )
 }
 
-/// Declaratively composes `screen-03-avatar-osc-kalman` inside `ShellLayout`.
-#[must_use]
-pub fn build_screen_03_avatar_osc_kalman(
-    fixture: &StoryFixtureState,
-    forced: Option<InteractionState>,
-) -> LayoutNode {
-    let state = forced.unwrap_or(InteractionState::Resting);
-    let inspector_children = vec![
-        badge(
-            5301,
-            pkey(PageI18nKey::OscStatusTitle),
-            ":9000 · 90 Hz".to_owned(),
-            true,
-        ),
-        screen_03_sources(),
-        screen_03_channels(fixture, state),
-        slider_h(
-            5310,
-            pkey(PageI18nKey::KalmanSmoothingTitle),
-            fixture.slider_value,
-            state,
-        ),
-    ];
-    let stage_pods = vec![
+fn screen_03_pods(props: &StudioViewProps) -> Vec<LayoutNode> {
+    vec![
         filter_chip(
             5311,
             pkey(PageI18nKey::XrayLayerFilter),
@@ -188,21 +168,47 @@ pub fn build_screen_03_avatar_osc_kalman(
         LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
             id: WidgetId(5312),
             label: pkey(PageI18nKey::BlendshapeMonitorTitle),
-            live_intensity: fixture.live_wave_value,
-            live_detected: fixture.live_detected,
+            live_intensity: props.live_wave_value,
+            live_detected: props.live_detected,
             is_edit_target: true,
         }),
+    ]
+}
+
+/// Declaratively composes `screen-03-avatar-osc-kalman` inside `ShellLayout`.
+#[must_use]
+pub fn build_screen_03_avatar_osc_kalman(
+    props: &StudioViewProps,
+    forced: Option<InteractionState>,
+) -> LayoutNode {
+    let state = forced.unwrap_or(InteractionState::Resting);
+    let inspector_children = vec![
+        avatar_subnav(AvatarSubView::OscKalman, state),
+        badge(
+            5301,
+            pkey(PageI18nKey::OscStatusTitle),
+            ":9000 · 90 Hz".to_owned(),
+            true,
+        ),
+        screen_03_sources(),
+        screen_03_channels(props, state),
+        slider_h(
+            5310,
+            pkey(PageI18nKey::KalmanSmoothingTitle),
+            props.slider_value,
+            state,
+        ),
     ];
     build_shell_layout(
-        fixture,
+        props,
         state,
         ShellPageSpec {
             route: StudioRoute::Avatar(AvatarSubView::OscKalman),
             inspector_title: pkey(PageI18nKey::AvatarTabOscKalman),
             inspector_children,
-            top_tabs: Some(avatar_subnav(AvatarSubView::OscKalman, state)),
+            top_tabs: None,
             stage_overlay: StageOverlayMode::XraySkeleton,
-            stage_pods,
+            stage_pods: screen_03_pods(props),
             stage_bottom: None,
         },
     )
@@ -213,30 +219,27 @@ mod tests {
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
     use super::{build_screen_02_avatar_library, build_screen_03_avatar_osc_kalman};
-    use crate::storybook::fixtures::{StoryFixtureState, StoryPreset};
     use crate::taffy_solve::solve_layout;
+    use crate::templates::StudioViewProps;
 
     #[test]
     fn screen_02_solves_cleanly() -> Result<(), Box<dyn std::error::Error>> {
         let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
-        let fix = StoryFixtureState::from_preset(StoryPreset::LiveWithStagedDrafts, &p, &d);
+        let fix = StudioViewProps::default_with_tokens(&p, &d);
         assert!(
             solve_layout(&build_screen_02_avatar_library(&fix, None), &d, 1440, 900)?
                 .controls
                 .len()
                 >= 10
         );
-        assert!(
-            solve_layout(
-                &build_screen_03_avatar_osc_kalman(&fix, None),
-                &d,
-                1440,
-                900
-            )?
-            .controls
-            .len()
-                >= 10
-        );
+        let solved_03 = solve_layout(
+            &build_screen_03_avatar_osc_kalman(&fix, None),
+            &d,
+            1440,
+            900,
+        )?;
+        assert!(solved_03.controls.len() >= 10);
+        assert!(solved_03.controls.iter().any(|c| c.id.0 == 5312));
         Ok(())
     }
 }

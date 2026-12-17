@@ -3,11 +3,11 @@
 use vstrem_domain::{FaceSubView, StudioRoute, UnitFloat};
 use vstrem_i18n::{FaceI18nKey, I18nKey};
 
-use super::fixtures::StoryFixtureState;
-use super::pages_batch_b_helpers::{chip_row_4, exclusive_group, seg_item};
-use super::pages_face_tracking::face_subnav;
-use super::pages_shell::{ShellPageSpec, build_shell_layout};
-use super::pages_widgets::{BtnSpec, dec_btn, slider_h};
+use super::face_tracking::face_subnav;
+use crate::templates::StudioViewProps;
+use crate::templates::{BtnSpec, dec_btn, slider_h};
+use crate::templates::{ShellPageSpec, build_shell_layout};
+use crate::templates::{chip_row_4, exclusive_group, seg_item};
 use crate::{
     molecules::SegmentedItem,
     organisms::{SpringSpeedCurveEditor, StageOverlayMode},
@@ -29,7 +29,7 @@ const BLEND_MODES: &[SegmentedItem] = &[
     seg_item(5809, fkey(FaceI18nKey::BlendExclusive), IconGlyph::Check),
 ];
 
-fn screen_08_inspector(fixture: &StoryFixtureState, state: InteractionState) -> Vec<LayoutNode> {
+fn screen_08_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     let target_chips = chip_row_4(
         5801,
         IconGlyph::Face,
@@ -42,29 +42,29 @@ fn screen_08_inspector(fixture: &StoryFixtureState, state: InteractionState) -> 
     );
     vec![
         target_chips,
-        exclusive_group(5806, BLEND_MODES, fixture.selected_segment),
+        exclusive_group(5806, BLEND_MODES, props.selected_segment),
         slider_h(
             5810,
             fkey(FaceI18nKey::MixerSensitivity),
-            fixture.slider_value,
+            props.slider_value,
             state,
         ),
         LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {
             id: crate::roles::WidgetId(5811),
             label: I18nKey::SpringCurveGraphRole,
-            spring: fixture.spring,
+            spring: props.spring,
             state,
         }),
         slider_h(
             5812,
             fkey(FaceI18nKey::AttackStiffness),
-            UnitFloat::clamped(fixture.spring.stiffness / 600.0),
+            UnitFloat::clamped(props.spring.stiffness / 600.0),
             state,
         ),
         slider_h(
             5813,
             fkey(FaceI18nKey::ReleaseDamping),
-            UnitFloat::clamped(fixture.spring.damping_ratio),
+            UnitFloat::clamped(props.spring.damping_ratio),
             state,
         ),
     ]
@@ -73,7 +73,7 @@ fn screen_08_inspector(fixture: &StoryFixtureState, state: InteractionState) -> 
 /// Declaratively composes `screen-08-face-transitions-spring` inside `ShellLayout`.
 #[must_use]
 pub fn build_screen_08_face_transitions_spring(
-    fixture: &StoryFixtureState,
+    props: &StudioViewProps,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
@@ -87,12 +87,12 @@ pub fn build_screen_08_face_transitions_spring(
         state,
     )];
     build_shell_layout(
-        fixture,
+        props,
         state,
         ShellPageSpec {
             route: StudioRoute::Face(FaceSubView::TransitionsSpring),
             inspector_title: fkey(FaceI18nKey::TabTransitionsSpring),
-            inspector_children: screen_08_inspector(fixture, state),
+            inspector_children: screen_08_inspector(props, state),
             top_tabs: Some(face_subnav(FaceSubView::TransitionsSpring, state)),
             stage_overlay: StageOverlayMode::FaceTransitionPreview,
             stage_pods: pods,
@@ -107,14 +107,14 @@ mod tests {
 
     use super::build_screen_08_face_transitions_spring;
     use crate::roles::InteractionState;
-    use crate::storybook::fixtures::{StoryFixtureState, StoryPreset};
     use crate::taffy_solve::solve_layout;
+    use crate::templates::StudioViewProps;
 
     #[test]
     fn screen_08_spring_curve_editor_and_loop_pill_solve() -> Result<(), Box<dyn std::error::Error>>
     {
         let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
-        let fix = StoryFixtureState::from_preset(StoryPreset::WarningOverload, &p, &d);
+        let fix = StudioViewProps::default_with_tokens(&p, &d);
         let solved = solve_layout(
             &build_screen_08_face_transitions_spring(&fix, Some(InteractionState::VrFocused)),
             &d,

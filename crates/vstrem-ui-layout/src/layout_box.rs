@@ -152,6 +152,13 @@ impl BoxLayout {
         self
     }
 
+    /// Enables or disables responsive breakpoint scaling for padding, margin, and gap.
+    #[must_use]
+    pub const fn with_responsive(mut self, responsive: bool) -> Self {
+        self.responsive = responsive;
+        self
+    }
+
     /// Resolves effective `(padding, margin, gap)` against `dims` and `breakpoint`.
     #[must_use]
     pub fn resolve(

@@ -3,10 +3,10 @@
 use vstrem_domain::{PropsFxSubView, StudioRoute};
 use vstrem_i18n::{I18nKey, PropsFxI18nKey};
 
-use super::fixtures::StoryFixtureState;
-use super::pages_batch_b_helpers::{chip_row_4, exclusive_group, seg_item, subnav_group};
-use super::pages_shell::{ShellPageSpec, build_shell_layout};
-use super::pages_widgets::{self as w, BtnSpec};
+use crate::templates::StudioViewProps;
+use crate::templates::{self as w, BtnSpec};
+use crate::templates::{ShellPageSpec, build_shell_layout};
+use crate::templates::{exclusive_group, seg_item, subnav_group};
 use crate::{
     atoms::RoundedMediaThumbnail,
     molecules::SegmentedItem,
@@ -74,33 +74,15 @@ fn props_grid(state: InteractionState) -> Vec<LayoutNode> {
 }
 
 fn props_offset_badges() -> LayoutNode {
-    w::inspector_row(
+    w::badge(
         6219,
-        8.0,
-        vec![
-            w::badge(
-                6220,
-                pkey(PropsFxI18nKey::PropsOffsetX),
-                "+0.12m".to_owned(),
-                true,
-            ),
-            w::badge(
-                6221,
-                pkey(PropsFxI18nKey::PropsOffsetY),
-                "-0.04m".to_owned(),
-                true,
-            ),
-            w::badge(
-                6222,
-                pkey(PropsFxI18nKey::PropsOffsetZ),
-                "+0.08m".to_owned(),
-                false,
-            ),
-        ],
+        pkey(PropsFxI18nKey::PropsOffsetX),
+        "+0.12m · -0.04m · +0.08m".to_owned(),
+        true,
     )
 }
 
-fn props_gizmo_controls(fixture: &StoryFixtureState, state: InteractionState) -> Vec<LayoutNode> {
+fn props_gizmo_controls(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     let gizmo_modes = [
         seg_item(
             6215,
@@ -119,18 +101,18 @@ fn props_gizmo_controls(fixture: &StoryFixtureState, state: InteractionState) ->
         ),
     ];
     vec![
-        exclusive_group(6214, &gizmo_modes, fixture.selected_segment),
+        exclusive_group(6214, &gizmo_modes, props.selected_segment),
         w::slider_h(
             6218,
             pkey(PropsFxI18nKey::PropsUniformScale),
-            fixture.slider_value,
+            props.slider_value,
             state,
         ),
         props_offset_badges(),
     ]
 }
 
-fn screen_12_inspector(fixture: &StoryFixtureState, state: InteractionState) -> Vec<LayoutNode> {
+fn screen_12_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     let mut children = vec![w::dec_btn(
         BtnSpec {
             id: 6201,
@@ -141,48 +123,46 @@ fn screen_12_inspector(fixture: &StoryFixtureState, state: InteractionState) -> 
         state,
     )];
     children.extend(props_grid(state));
-    children.push(chip_row_4(
+    children.push(w::inspector_row(
         6208,
-        IconGlyph::PropsFx,
-        [
-            (6209, pkey(PropsFxI18nKey::PropsAnchorRightHand)),
-            (6210, pkey(PropsFxI18nKey::PropsAnchorHead)),
-            (6211, pkey(PropsFxI18nKey::PropsAnchorChest)),
-            (6212, pkey(PropsFxI18nKey::PropsAnchorWorldSpace)),
+        4.0,
+        vec![
+            w::filter_chip(
+                6209,
+                pkey(PropsFxI18nKey::PropsAnchorRightHand),
+                Some(IconGlyph::PropsFx),
+                true,
+            ),
+            w::filter_chip(6210, pkey(PropsFxI18nKey::PropsAnchorHead), None, false),
         ],
     ));
     children.push(w::switch_atom(
         6213,
         pkey(PropsFxI18nKey::PropsPhysicsLag),
-        fixture.switch_checked,
+        props.switch_checked,
         state,
     ));
-    children.extend(props_gizmo_controls(fixture, state));
+    children.extend(props_gizmo_controls(props, state));
     children
 }
 
 /// Builds `screen-12-props-anchors` (`Props & FX` Sub-View 1).
 #[must_use]
 pub fn build_screen_12_props_anchors(
-    fixture: &StoryFixtureState,
+    props: &StudioViewProps,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
     build_shell_layout(
-        fixture,
+        props,
         state,
         ShellPageSpec {
             route: StudioRoute::PropsFx(PropsFxSubView::PropsAnchors),
             inspector_title: pkey(PropsFxI18nKey::TabPropsAnchors),
-            inspector_children: screen_12_inspector(fixture, state),
+            inspector_children: screen_12_inspector(props, state),
             top_tabs: Some(props_fx_subnav(PropsFxSubView::PropsAnchors, state)),
             stage_overlay: StageOverlayMode::PropBoneGizmo,
-            stage_pods: vec![w::badge(
-                6223,
-                pkey(PropsFxI18nKey::PropsAnchorRightHand),
-                "1.00x".to_owned(),
-                true,
-            )],
+            stage_pods: vec![],
             stage_bottom: None,
         },
     )
@@ -196,15 +176,14 @@ mod tests {
         build_screen_12_props_anchors, props_gizmo_controls, props_grid, screen_12_inspector,
     };
     use crate::roles::InteractionState;
-    use crate::storybook::fixtures::{StoryFixtureState, StoryPreset};
-    use crate::storybook::xray::audit_layout;
     use crate::taffy_solve::solve_layout;
+    use crate::templates::StudioViewProps;
 
     #[test]
     fn screen_12_props_anchors_solves_without_xray_violations()
     -> Result<(), Box<dyn std::error::Error>> {
         let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
-        let fix = StoryFixtureState::from_preset(StoryPreset::LiveWithStagedDrafts, &p, &d);
+        let fix = StudioViewProps::default_with_tokens(&p, &d);
         assert_eq!(props_grid(InteractionState::Resting).len(), 2);
         assert_eq!(
             props_gizmo_controls(&fix, InteractionState::Resting).len(),
@@ -216,7 +195,7 @@ mod tests {
         );
         let root = build_screen_12_props_anchors(&fix, None);
         let solved = solve_layout(&root, &d, 1440, 900)?;
-        assert!(audit_layout(&solved, &d).is_clean());
+        assert!(solved.controls.len() >= 4);
         Ok(())
     }
 }

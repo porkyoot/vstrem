@@ -41,17 +41,28 @@ fn verify_story_entry(
     fixture: &StoryFixtureState,
     ctx: &CheckContext,
 ) -> Result<usize, String> {
-    let res: StoryVerificationResult =
-        verify_story(story, fixture, &ctx.dims, VerifyConfig::default())
-            .map_err(|e| format!("story {} layout error: {e}", story.id))?;
-    if !res.report.is_clean() {
-        return Err(format!(
-            "story {} ({}) failed X-Ray: {} hit violations, {} collisions",
-            story.id,
-            fixture.preset.slug(),
-            res.report.hit_target_violations.len(),
-            res.report.collisions.len(),
-        ));
+    for (w, h) in [(1600_u32, 1000_u32), (1440_u32, 900_u32)] {
+        let cfg = VerifyConfig {
+            viewport_w: w,
+            viewport_h: h,
+            forced_state: None,
+        };
+        let res: StoryVerificationResult = verify_story(story, fixture, &ctx.dims, cfg)
+            .map_err(|e| format!("story {} ({w}x{h}) layout error: {e}", story.id))?;
+        if !res.is_strict_clean() {
+            return Err(format!(
+                "story {} ({}, {w}x{h}) failed strict audit: hit={}, coll={}, bounds_fr={}, trunc_fr={}, shell_fr={}, orphan_fr={}, waste_fr={}",
+                story.id,
+                fixture.preset.slug(),
+                res.report.hit_target_violations.len(),
+                res.report.collisions.len(),
+                res.strict_fr.window_bounds_overflows.len(),
+                res.strict_fr.text_truncations.len(),
+                res.strict_fr.shell_occupation_violations.len(),
+                res.strict_fr.orphan_controls.len(),
+                res.strict_fr.inspector_width_waste.len(),
+            ));
+        }
     }
     let root = story.build(fixture, None);
     for mode in [ThemeMode::SolarizedDark, ThemeMode::SolarizedLight] {

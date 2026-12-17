@@ -1,19 +1,14 @@
 //! Declarative composition for Destination 4 — `Ambiance` (`screen-11-ambiance-mtoon-shader`).
 
-use vstrem_domain::{
-    AmbianceSubView, MToonShaderParams, ShaderPipelineMode, SignedUnitFloat, StudioRoute, UnitFloat,
-};
+use vstrem_domain::{MToonShaderParams, ShaderPipelineMode};
 use vstrem_i18n::{AmbianceI18nKey, I18nKey};
 
-use super::fixtures::StoryFixtureState;
-use super::pages_ambiance_env::ambiance_subnav;
-use super::pages_batch_b_helpers::chip_row_4;
-use super::pages_shell::{ShellPageSpec, build_shell_layout};
-use super::pages_widgets::{seg_group, slider_h};
+use super::ambiance_env::ambiance_subnav;
 use crate::molecules::SegmentedItem;
 use crate::organisms::StageOverlayMode;
-use crate::roles::{IconGlyph, InteractionState, SegmentedGroupKind, SegmentedSeparator, WidgetId};
-use crate::tree::{LayoutNode, TonalInspectorCard};
+use crate::roles::{self as r, IconGlyph, InteractionState, WidgetId};
+use crate::templates::{self as t, ShellPageSpec, StudioViewProps};
+use crate::tree::LayoutNode;
 
 const fn akey(k: AmbianceI18nKey) -> I18nKey {
     I18nKey::Ambiance(k)
@@ -27,18 +22,18 @@ const fn pipeline_index(mode: ShaderPipelineMode) -> usize {
     }
 }
 
-const fn signed_to_unit(v: SignedUnitFloat) -> UnitFloat {
-    UnitFloat::clamped(f32::midpoint(v.get(), 1.0))
+const fn signed_to_unit(v: vstrem_domain::SignedUnitFloat) -> vstrem_domain::UnitFloat {
+    vstrem_domain::UnitFloat::clamped(f32::midpoint(v.get(), 1.0))
 }
 
-const fn emissive_to_unit(mult: f32) -> UnitFloat {
-    UnitFloat::clamped(mult / 3.0)
+const fn emissive_to_unit(mult: f32) -> vstrem_domain::UnitFloat {
+    vstrem_domain::UnitFloat::clamped(mult / 3.0)
 }
 
 fn shader_pipeline_chip(mode: ShaderPipelineMode) -> LayoutNode {
-    seg_group(
+    t::seg_group(
         6101,
-        SegmentedGroupKind::CustomChip(SegmentedSeparator::SplitCut),
+        r::SegmentedGroupKind::CustomChip(r::SegmentedSeparator::SplitCut),
         vec![
             SegmentedItem {
                 id: WidgetId(6102),
@@ -61,78 +56,95 @@ fn shader_pipeline_chip(mode: ShaderPipelineMode) -> LayoutNode {
 }
 
 fn shader_preset_chips() -> LayoutNode {
-    chip_row_4(
+    crate::templates::inspector_row(
         6105,
-        IconGlyph::Ambiance,
-        [
-            (6106, akey(AmbianceI18nKey::ShaderPresetAnimeCel)),
-            (6107, akey(AmbianceI18nKey::ShaderPresetSoftPastel)),
-            (6108, akey(AmbianceI18nKey::ShaderPresetBackRim)),
-            (6109, akey(AmbianceI18nKey::ShaderPresetNightGlow)),
+        4.0,
+        vec![
+            crate::templates::filter_chip(
+                6106,
+                akey(AmbianceI18nKey::ShaderPresetAnimeCel),
+                Some(IconGlyph::Ambiance),
+                true,
+            ),
+            crate::templates::filter_chip(
+                6107,
+                akey(AmbianceI18nKey::ShaderPresetSoftPastel),
+                None,
+                false,
+            ),
         ],
     )
 }
 
+fn sub_card(id: u64, children: Vec<LayoutNode>) -> LayoutNode {
+    LayoutNode::Box {
+        id: WidgetId(id),
+        direction: crate::tree::StackDirection::Column,
+        surface: crate::roles::SurfaceRole::InspectorCard,
+        layout: crate::layout_box::BoxLayout::default()
+            .with_padding(crate::layout_box::EdgeInsets::ZERO)
+            .with_gap(4.0)
+            .with_responsive(false),
+        children,
+    }
+}
+
 fn toon_shadows_card(mtoon: MToonShaderParams, state: InteractionState) -> LayoutNode {
-    LayoutNode::TonalInspectorCard(TonalInspectorCard {
-        id: WidgetId(6110),
-        title: akey(AmbianceI18nKey::ShaderCardToonShadows),
-        compact: true,
-        children: vec![
-            slider_h(
+    sub_card(
+        6110,
+        vec![
+            t::slider_h(
                 6111,
                 akey(AmbianceI18nKey::ShaderShadeToony),
                 mtoon.shade_toony,
                 state,
             ),
-            slider_h(
+            t::slider_h(
                 6112,
                 akey(AmbianceI18nKey::ShaderShadeShift),
                 signed_to_unit(mtoon.shade_shift),
                 state,
             ),
         ],
-    })
+    )
 }
 
 fn rim_tip_card(mtoon: MToonShaderParams, state: InteractionState) -> LayoutNode {
-    LayoutNode::TonalInspectorCard(TonalInspectorCard {
-        id: WidgetId(6113),
-        title: akey(AmbianceI18nKey::ShaderCardRimTip),
-        compact: true,
-        children: vec![
-            slider_h(
+    sub_card(
+        6113,
+        vec![
+            t::slider_h(
                 6114,
                 akey(AmbianceI18nKey::ShaderRimIntensity),
                 mtoon.rim_intensity,
                 state,
             ),
-            slider_h(
+            t::slider_h(
                 6115,
                 akey(AmbianceI18nKey::ShaderRimFresnel),
                 mtoon.rim_fresnel_power,
                 state,
             ),
-            slider_h(
+            t::slider_h(
                 6116,
                 akey(AmbianceI18nKey::ShaderRimLift),
                 mtoon.rim_lift,
                 state,
             ),
-            slider_h(
+            t::slider_h(
                 6117,
                 akey(AmbianceI18nKey::ShaderOutlineWidth),
                 mtoon.outline_width,
                 state,
             ),
         ],
-    })
+    )
 }
 
 fn viewport_isolate_chip(selected_segment: usize) -> LayoutNode {
-    seg_group(
+    t::seg_group(
         6119,
-        SegmentedGroupKind::CustomChip(SegmentedSeparator::Hairline),
+        r::SegmentedGroupKind::CustomChip(r::SegmentedSeparator::Hairline),
         vec![
             SegmentedItem {
                 id: WidgetId(6120),
@@ -157,33 +169,38 @@ fn viewport_isolate_chip(selected_segment: usize) -> LayoutNode {
 /// Declaratively composes `screen-11-ambiance-mtoon-shader` bound to `vstrem_domain::shader`.
 #[must_use]
 pub fn build_screen_11_ambiance_mtoon_shader(
-    fixture: &StoryFixtureState,
+    props: &StudioViewProps,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
-    let mtoon = fixture.mtoon;
+    let mtoon = props.mtoon;
     let inspector_children = vec![
         shader_pipeline_chip(mtoon.pipeline),
         shader_preset_chips(),
         toon_shadows_card(mtoon, state),
         rim_tip_card(mtoon, state),
-        slider_h(
+        t::slider_h(
             6118,
             akey(AmbianceI18nKey::ShaderEmissiveGlow),
             emissive_to_unit(mtoon.emissive_multiplier),
             state,
         ),
     ];
-    build_shell_layout(
-        fixture,
+    t::build_shell_layout(
+        props,
         state,
         ShellPageSpec {
-            route: StudioRoute::Ambiance(AmbianceSubView::MToonShader),
+            route: vstrem_domain::StudioRoute::Ambiance(
+                vstrem_domain::AmbianceSubView::MToonShader,
+            ),
             inspector_title: akey(AmbianceI18nKey::TabMToonShader),
             inspector_children,
-            top_tabs: Some(ambiance_subnav(AmbianceSubView::MToonShader, state)),
+            top_tabs: Some(ambiance_subnav(
+                vstrem_domain::AmbianceSubView::MToonShader,
+                state,
+            )),
             stage_overlay: StageOverlayMode::MToonRimPreview,
-            stage_pods: vec![viewport_isolate_chip(fixture.selected_segment)],
+            stage_pods: vec![viewport_isolate_chip(props.selected_segment)],
             stage_bottom: None,
         },
     )
@@ -191,18 +208,8 @@ pub fn build_screen_11_ambiance_mtoon_shader(
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::{ShaderPipelineMode, SignedUnitFloat};
-    use vstrem_tokens::{M3eDimensions, PaletteTokens};
-
-    use super::{
-        build_screen_11_ambiance_mtoon_shader, emissive_to_unit, pipeline_index, signed_to_unit,
-        viewport_isolate_chip,
-    };
-    use crate::{
-        storybook::fixtures::{StoryFixtureState, StoryPreset},
-        taffy_solve::solve_layout,
-        tree::LayoutNode,
-    };
+    use super::*;
+    use crate::taffy_solve::solve_layout;
 
     #[test]
     fn screen_11_binds_mtoon_shader_domain_params_and_solves_cleanly()
@@ -210,13 +217,17 @@ mod tests {
         assert_eq!(pipeline_index(ShaderPipelineMode::MToon1), 0);
         assert_eq!(pipeline_index(ShaderPipelineMode::LilToonStyle), 1);
         assert_eq!(pipeline_index(ShaderPipelineMode::Unlit), 2);
-        assert!((signed_to_unit(SignedUnitFloat::clamped(-1.0)).get() - 0.0).abs() < 1e-5);
-        assert!((signed_to_unit(SignedUnitFloat::clamped(0.0)).get() - 0.5).abs() < 1e-5);
-        assert!((signed_to_unit(SignedUnitFloat::clamped(1.0)).get() - 1.0).abs() < 1e-5);
+        let s = |v| vstrem_domain::SignedUnitFloat::clamped(v);
+        assert!((signed_to_unit(s(-1.0)).get()).abs() < 1e-5);
+        assert!((signed_to_unit(s(0.0)).get() - 0.5).abs() < 1e-5);
+        assert!((signed_to_unit(s(1.0)).get() - 1.0).abs() < 1e-5);
         assert!((emissive_to_unit(1.5).get() - 0.5).abs() < 1e-5);
 
-        let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
-        let fix = StoryFixtureState::from_preset(StoryPreset::LiveWithStagedDrafts, &p, &d);
+        let (p, d) = (
+            vstrem_tokens::PaletteTokens::embedded()?,
+            vstrem_tokens::M3eDimensions::embedded()?,
+        );
+        let fix = StudioViewProps::default_with_tokens(&p, &d);
         let solved = solve_layout(
             &build_screen_11_ambiance_mtoon_shader(&fix, None),
             &d,

@@ -96,6 +96,30 @@ pub struct StoryFixtureState {
 }
 
 impl StoryFixtureState {
+    /// Projects this Storybook fixture into a pure production-compatible [`crate::templates::StudioViewProps`].
+    #[must_use]
+    pub fn as_view_props(&self) -> crate::templates::StudioViewProps {
+        crate::templates::StudioViewProps {
+            shell: self.shell,
+            staged_diff_count: self.staged_diff_count,
+            fps: self.fps,
+            live_wave_value: self.live_wave_value,
+            threshold_rule: self.threshold_rule,
+            slider_value: self.slider_value,
+            selected_notch: self.selected_notch,
+            selected_segment: self.selected_segment,
+            switch_checked: self.switch_checked,
+            live_detected: self.live_detected,
+            orbital_direction: self.orbital_direction,
+            live_color: self.live_color,
+            staged_color: self.staged_color,
+            spring: self.spring,
+            mtoon: self.mtoon,
+            particles: self.particles.clone(),
+            system: self.system,
+        }
+    }
+
     /// Evaluates a deterministic live wave sample at `phase_rad` for `GhostThresholdComparator`.
     #[must_use]
     pub fn with_wave_phase(&self, phase_rad: f32) -> Self {

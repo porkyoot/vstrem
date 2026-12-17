@@ -3,14 +3,14 @@
 use vstrem_domain::{FaceSubView, StudioRoute, UnitFloat};
 use vstrem_i18n::{FaceI18nKey, I18nKey};
 
-use super::fixtures::StoryFixtureState;
-use super::pages_batch_b_helpers::{exclusive_group, ghost_slider, seg_item};
-use super::pages_face_tracking::face_subnav;
-use super::pages_shell::{ShellPageSpec, build_shell_layout};
-use super::pages_widgets::{inspector_row, slider_h, switch_atom};
+use super::face_tracking::face_subnav;
 use crate::molecules::SegmentedItem;
 use crate::organisms::StageOverlayMode;
 use crate::roles::{IconGlyph, InteractionState};
+use crate::templates::StudioViewProps;
+use crate::templates::{ShellPageSpec, build_shell_layout};
+use crate::templates::{exclusive_group, ghost_slider, seg_item};
+use crate::templates::{inspector_row, slider_h, switch_atom};
 use crate::tree::LayoutNode;
 
 const fn fkey(k: FaceI18nKey) -> I18nKey {
@@ -23,42 +23,42 @@ const GAZE_MODES: &[SegmentedItem] = &[
     seg_item(5704, fkey(FaceI18nKey::GazeMicroSaccades), IconGlyph::Face),
 ];
 
-fn blink_and_clamp_nodes(fixture: &StoryFixtureState, state: InteractionState) -> Vec<LayoutNode> {
+fn blink_and_clamp_nodes(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     vec![
         slider_h(
             5709,
             fkey(FaceI18nKey::BlinkInterval),
-            fixture.live_wave_value,
+            props.live_wave_value,
             state,
         ),
         slider_h(
             5710,
             fkey(FaceI18nKey::BlinkSpeed),
-            fixture.threshold_rule.threshold,
+            props.threshold_rule.threshold,
             state,
         ),
         ghost_slider(
             5711,
             fkey(FaceI18nKey::ClampBlinkLeft),
-            fixture.live_wave_value,
-            fixture.threshold_rule,
+            props.live_wave_value,
+            props.threshold_rule,
         ),
         ghost_slider(
             5712,
             fkey(FaceI18nKey::ClampBlinkRight),
-            fixture.slider_value,
-            fixture.threshold_rule,
+            props.slider_value,
+            props.threshold_rule,
         ),
         ghost_slider(
             5713,
             fkey(FaceI18nKey::ClampLookUpDown),
             UnitFloat::clamped(0.42),
-            fixture.threshold_rule,
+            props.threshold_rule,
         ),
     ]
 }
 
-fn screen_07_inspector(fixture: &StoryFixtureState, state: InteractionState) -> Vec<LayoutNode> {
+fn screen_07_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     let switches = inspector_row(
         5706,
         8.0,
@@ -66,48 +66,48 @@ fn screen_07_inspector(fixture: &StoryFixtureState, state: InteractionState) -> 
             switch_atom(
                 5707,
                 fkey(FaceI18nKey::AutoNaturalBlink),
-                fixture.switch_checked,
+                props.switch_checked,
                 state,
             ),
             switch_atom(
                 5708,
                 fkey(FaceI18nKey::IndependentWinkLock),
-                !fixture.switch_checked,
+                !props.switch_checked,
                 state,
             ),
         ],
     );
     let mut nodes = vec![
-        exclusive_group(5701, GAZE_MODES, fixture.selected_segment),
+        exclusive_group(5701, GAZE_MODES, props.selected_segment),
         slider_h(
             5705,
             fkey(FaceI18nKey::PupilClamp),
-            fixture.slider_value,
+            props.slider_value,
             state,
         ),
         switches,
     ];
-    nodes.extend(blink_and_clamp_nodes(fixture, state));
+    nodes.extend(blink_and_clamp_nodes(props, state));
     nodes
 }
 
 /// Declaratively composes `screen-07-face-eyes-blink` inside `ShellLayout`.
 #[must_use]
 pub fn build_screen_07_face_eyes_blink(
-    fixture: &StoryFixtureState,
+    props: &StudioViewProps,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
     let spec = ShellPageSpec {
         route: StudioRoute::Face(FaceSubView::EyesBlink),
         inspector_title: fkey(FaceI18nKey::TabEyesBlink),
-        inspector_children: screen_07_inspector(fixture, state),
+        inspector_children: screen_07_inspector(props, state),
         top_tabs: Some(face_subnav(FaceSubView::EyesBlink, state)),
         stage_overlay: StageOverlayMode::FaceCloseUpGaze,
         stage_pods: Vec::new(),
         stage_bottom: None,
     };
-    build_shell_layout(fixture, state, spec)
+    build_shell_layout(props, state, spec)
 }
 
 #[cfg(test)]
@@ -115,14 +115,14 @@ mod tests {
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
     use super::build_screen_07_face_eyes_blink;
-    use crate::storybook::fixtures::{StoryFixtureState, StoryPreset};
     use crate::taffy_solve::solve_layout;
+    use crate::templates::StudioViewProps;
 
     #[test]
     fn screen_07_eyes_blink_includes_gaze_switches_and_vrm_clamps()
     -> Result<(), Box<dyn std::error::Error>> {
         let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
-        let fix = StoryFixtureState::from_preset(StoryPreset::CleanIdle, &p, &d);
+        let fix = StudioViewProps::default_with_tokens(&p, &d);
         let solved = solve_layout(&build_screen_07_face_eyes_blink(&fix, None), &d, 1440, 900)?;
         assert!(solved.controls.iter().any(|c| c.id.0 == 5701));
         assert!(solved.controls.iter().any(|c| c.id.0 == 5707));

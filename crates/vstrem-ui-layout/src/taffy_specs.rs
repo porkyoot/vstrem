@@ -55,7 +55,7 @@ fn spec_atom_controls(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
             c.accessible_label(),
         )),
         LayoutNode::MaterialChip(c) => {
-            Some(org_spec(c.id, OrgBox::new(hit * 3.1, hit, hit), c.label))
+            Some(org_spec(c.id, OrgBox::new(hit * 3.55, hit, hit), c.label))
         }
         _ => None,
     }
@@ -71,7 +71,7 @@ fn spec_atom_media(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
             Some(org_spec(t.id, OrgBox::new(w, hit * 2.0, hit), t.label))
         }
         LayoutNode::TelemetryBadge(b) => {
-            Some(org_spec(b.id, OrgBox::new(hit * 4.5, hit, hit), b.label))
+            Some(org_spec(b.id, OrgBox::new(hit * 4.8, hit, hit), b.label))
         }
         LayoutNode::AnchoredBadge(b) => Some(org_spec(
             b.id,
@@ -117,21 +117,21 @@ pub fn spec_molecule(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
         }
         LayoutNode::SegmentedGroup(g) => Some(LeafSpec {
             id: g.id,
-            width: hit * 1.75 * count_to_f32(g.items.len().max(2)),
+            width: hit * 1.65 * count_to_f32(g.items.len().max(2)),
             height: hit,
             min_hit_height: hit,
             label: g.role_label,
         }),
         LayoutNode::ExpressionDetectEditTile(t) => Some(LeafSpec {
             id: t.id,
-            width: hit * 2.5,
+            width: hit * 5.1,
             height: hit,
             min_hit_height: hit,
             label: t.label,
         }),
         LayoutNode::StagingCommitBar(b) => Some(LeafSpec {
             id: b.id,
-            width: hit * 5.25,
+            width: hit * 8.25,
             height: hit,
             min_hit_height: hit,
             label: I18nKey::StagingCommitToLive,
@@ -182,7 +182,7 @@ pub fn spec_organism(node: &LayoutNode, dims: &M3eDimensions) -> Option<LeafSpec
         }
         LayoutNode::LivePiPMonitorFrame(p) => Some(org_spec(
             p.id,
-            OrgBox::new(hit * 4.5, hit * 2.5, hit),
+            OrgBox::new(hit * 3.5, hit * 2.0, hit),
             I18nKey::PipLiveBadge,
         )),
         LayoutNode::OrbitalDirectionSphere(o) => Some(org_spec(

@@ -5,12 +5,34 @@ use vstrem_i18n::{
 };
 
 use super::catalog_chapters::{StoryChapter, StoryDescriptor};
-use super::{
-    catalog_atoms, catalog_molecules, catalog_organisms, catalog_pages, catalog_shapes,
-    pages_ambiance_env, pages_ambiance_lighting, pages_ambiance_shader, pages_avatar_physics,
-    pages_avatar_rig, pages_face_eyes, pages_face_spring, pages_face_tracking, pages_live,
-    pages_props_anchors, pages_props_particles, pages_system_tui,
-};
+use super::fixtures::StoryFixtureState;
+use super::{catalog_atoms, catalog_molecules, catalog_organisms, catalog_pages, catalog_shapes};
+use crate::pages;
+use crate::roles::InteractionState;
+use crate::tree::LayoutNode;
+
+macro_rules! page_adapter {
+    ($fn_name:ident, $builder:path) => {
+        fn $fn_name(fixture: &StoryFixtureState, forced: Option<InteractionState>) -> LayoutNode {
+            $builder(&fixture.as_view_props(), forced)
+        }
+    };
+}
+
+page_adapter!(screen_01, pages::build_screen_01_live_studio);
+page_adapter!(screen_02, pages::build_screen_02_avatar_library);
+page_adapter!(screen_03, pages::build_screen_03_avatar_osc_kalman);
+page_adapter!(screen_04, pages::build_screen_04_avatar_bone_offsets);
+page_adapter!(screen_05, pages::build_screen_05_avatar_spring_bones);
+page_adapter!(screen_06, pages::build_screen_06_face_camera_thresholds);
+page_adapter!(screen_07, pages::build_screen_07_face_eyes_blink);
+page_adapter!(screen_08, pages::build_screen_08_face_transitions_spring);
+page_adapter!(screen_09, pages::build_screen_09_ambiance_wind);
+page_adapter!(screen_10, pages::build_screen_10_ambiance_cielab_lighting);
+page_adapter!(screen_11, pages::build_screen_11_ambiance_mtoon_shader);
+page_adapter!(screen_12, pages::build_screen_12_props_anchors);
+page_adapter!(screen_13, pages::build_screen_13_particle_fx_creator);
+page_adapter!(screen_14, pages::build_screen_14_system_telemetry_tui);
 
 /// All registered Storybook stories across `00 Foundations` .. `04 Pages Sandbox`.
 pub const STORIES: &[StoryDescriptor] = &[
@@ -84,85 +106,85 @@ pub const STORIES: &[StoryDescriptor] = &[
         "pages/screen-01-live-studio",
         StoryChapter::PagesSandbox,
         I18nKey::Page(PageI18nKey::ScreenLiveStudio),
-        pages_live::build_screen_01_live_studio,
+        screen_01,
     ),
     StoryDescriptor::new(
         "pages/screen-02-avatar-library",
         StoryChapter::PagesSandbox,
         I18nKey::Page(PageI18nKey::AvatarTabLibrary),
-        pages_avatar_rig::build_screen_02_avatar_library,
+        screen_02,
     ),
     StoryDescriptor::new(
         "pages/screen-03-avatar-osc-kalman",
         StoryChapter::PagesSandbox,
         I18nKey::Page(PageI18nKey::AvatarTabOscKalman),
-        pages_avatar_rig::build_screen_03_avatar_osc_kalman,
+        screen_03,
     ),
     StoryDescriptor::new(
         "pages/screen-04-avatar-bone-offsets",
         StoryChapter::PagesSandbox,
         I18nKey::Page(PageI18nKey::AvatarTabBoneOffsets),
-        pages_avatar_physics::build_screen_04_avatar_bone_offsets,
+        screen_04,
     ),
     StoryDescriptor::new(
         "pages/screen-05-avatar-spring-bones",
         StoryChapter::PagesSandbox,
         I18nKey::Page(PageI18nKey::AvatarTabSpringBones),
-        pages_avatar_physics::build_screen_05_avatar_spring_bones,
+        screen_05,
     ),
     StoryDescriptor::new(
         "pages/screen-06-face-camera-thresholds",
         StoryChapter::PagesSandbox,
         I18nKey::Face(FaceI18nKey::TabCameraThresholds),
-        pages_face_tracking::build_screen_06_face_camera_thresholds,
+        screen_06,
     ),
     StoryDescriptor::new(
         "pages/screen-07-face-eyes-blink",
         StoryChapter::PagesSandbox,
         I18nKey::Face(FaceI18nKey::TabEyesBlink),
-        pages_face_eyes::build_screen_07_face_eyes_blink,
+        screen_07,
     ),
     StoryDescriptor::new(
         "pages/screen-08-face-transitions-spring",
         StoryChapter::PagesSandbox,
         I18nKey::Face(FaceI18nKey::TabTransitionsSpring),
-        pages_face_spring::build_screen_08_face_transitions_spring,
+        screen_08,
     ),
     StoryDescriptor::new(
         "pages/screen-09-ambiance-wind",
         StoryChapter::PagesSandbox,
         I18nKey::Ambiance(AmbianceI18nKey::TabWind),
-        pages_ambiance_env::build_screen_09_ambiance_wind,
+        screen_09,
     ),
     StoryDescriptor::new(
         "pages/screen-10-ambiance-cielab-lighting",
         StoryChapter::PagesSandbox,
         I18nKey::Ambiance(AmbianceI18nKey::TabCielabLighting),
-        pages_ambiance_lighting::build_screen_10_ambiance_cielab_lighting,
+        screen_10,
     ),
     StoryDescriptor::new(
         "pages/screen-11-ambiance-mtoon-shader",
         StoryChapter::PagesSandbox,
         I18nKey::Ambiance(AmbianceI18nKey::TabMToonShader),
-        pages_ambiance_shader::build_screen_11_ambiance_mtoon_shader,
+        screen_11,
     ),
     StoryDescriptor::new(
         "pages/screen-12-props-anchors",
         StoryChapter::PagesSandbox,
         I18nKey::PropsFx(PropsFxI18nKey::TabPropsAnchors),
-        pages_props_anchors::build_screen_12_props_anchors,
+        screen_12,
     ),
     StoryDescriptor::new(
         "pages/screen-13-particle-fx-creator",
         StoryChapter::PagesSandbox,
         I18nKey::PropsFx(PropsFxI18nKey::TabParticleFx),
-        pages_props_particles::build_screen_13_particle_fx_creator,
+        screen_13,
     ),
     StoryDescriptor::new(
         "pages/screen-14-system-telemetry-tui",
         StoryChapter::PagesSandbox,
         I18nKey::System(SystemI18nKey::InspectorTitle),
-        pages_system_tui::build_screen_14_system_telemetry_tui,
+        screen_14,
     ),
 ];
 

@@ -8,12 +8,16 @@ mod layout_box;
 mod molecules;
 mod organisms;
 mod organisms_tui;
+pub mod pages;
 mod roles;
 pub mod shapes;
 pub mod storybook;
+mod taffy_anatomy;
 mod taffy_box;
+mod taffy_leaf_style;
 mod taffy_solve;
 mod taffy_specs;
+pub mod templates;
 mod tree;
 
 pub use a11y::build_accesskit_tree;

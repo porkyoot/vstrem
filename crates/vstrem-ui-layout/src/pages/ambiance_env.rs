@@ -3,10 +3,10 @@
 use vstrem_domain::AmbianceSubView;
 use vstrem_i18n::{AmbianceI18nKey, I18nKey};
 
-use super::fixtures::StoryFixtureState;
-use super::pages_batch_b_helpers::{seg_item, subnav_group};
-use super::pages_shell::{ShellPageSpec, build_shell_layout};
-use super::pages_widgets::{self as w, BtnSpec};
+use crate::templates::StudioViewProps;
+use crate::templates::{self as w, BtnSpec};
+use crate::templates::{ShellPageSpec, build_shell_layout};
+use crate::templates::{seg_item, subnav_group};
 use crate::{
     molecules::SegmentedItem,
     organisms::StageOverlayMode,
@@ -43,30 +43,30 @@ pub fn ambiance_subnav(active: AmbianceSubView, state: InteractionState) -> Layo
     subnav_group(5040, AMBIANCE_TABS, idx, state)
 }
 
-fn gust_controls(fixture: &StoryFixtureState, state: InteractionState) -> Vec<LayoutNode> {
+fn gust_controls(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     vec![
         w::switch_atom(
             5907,
             akey(AmbianceI18nKey::WindPeriodicGusts),
-            fixture.switch_checked,
+            props.switch_checked,
             state,
         ),
         w::slider_h(
             5908,
             akey(AmbianceI18nKey::WindGustPeak),
-            fixture.threshold_rule.threshold,
+            props.threshold_rule.threshold,
             state,
         ),
         w::slider_h(
             5909,
             akey(AmbianceI18nKey::WindGustInterval),
-            fixture.slider_value,
+            props.slider_value,
             state,
         ),
     ]
 }
 
-fn screen_09_inspector(fixture: &StoryFixtureState, state: InteractionState) -> Vec<LayoutNode> {
+fn screen_09_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     let wind_header = w::inspector_row(
         5902,
         8.0,
@@ -74,13 +74,13 @@ fn screen_09_inspector(fixture: &StoryFixtureState, state: InteractionState) -> 
             w::switch_atom(
                 5903,
                 akey(AmbianceI18nKey::WindEnableStudio),
-                fixture.switch_checked,
+                props.switch_checked,
                 state,
             ),
             LayoutNode::OrbitalDirectionSphere(crate::organisms::OrbitalDirectionSphere {
                 id: WidgetId(5904),
                 label: I18nKey::OrbitalSphereRole,
-                direction: fixture.orbital_direction,
+                direction: props.orbital_direction,
                 state,
             }),
         ],
@@ -89,32 +89,32 @@ fn screen_09_inspector(fixture: &StoryFixtureState, state: InteractionState) -> 
         LayoutNode::TelemetryBadge(crate::atoms::TelemetryBadge {
             id: WidgetId(5901),
             label: akey(AmbianceI18nKey::WindSandboxBanner),
-            value_text: format!("{} Δ", fixture.staged_diff_count),
+            value_text: format!("{} Δ", props.staged_diff_count),
             value_template: None,
-            active: fixture.staged_diff_count > 0,
+            active: props.staged_diff_count > 0,
         }),
         wind_header,
         w::slider_h(
             5905,
             akey(AmbianceI18nKey::WindBaseStrength),
-            fixture.slider_value,
+            props.slider_value,
             state,
         ),
         w::slider_h(
             5906,
             akey(AmbianceI18nKey::WindTurbulence),
-            fixture.live_wave_value,
+            props.live_wave_value,
             state,
         ),
     ];
-    nodes.extend(gust_controls(fixture, state));
+    nodes.extend(gust_controls(props, state));
     nodes
 }
 
 /// Declaratively composes `screen-09-ambiance-wind` inside `ShellLayout`.
 #[must_use]
 pub fn build_screen_09_ambiance_wind(
-    fixture: &StoryFixtureState,
+    props: &StudioViewProps,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
@@ -127,13 +127,13 @@ pub fn build_screen_09_ambiance_wind(
     let spec = ShellPageSpec {
         route: vstrem_domain::StudioRoute::Ambiance(AmbianceSubView::Wind),
         inspector_title: akey(AmbianceI18nKey::TabWind),
-        inspector_children: screen_09_inspector(fixture, state),
+        inspector_children: screen_09_inspector(props, state),
         top_tabs: Some(ambiance_subnav(AmbianceSubView::Wind, state)),
         stage_overlay: StageOverlayMode::WindStreamlines,
         stage_pods: vec![w::dec_btn(impulse, state)],
         stage_bottom: None,
     };
-    build_shell_layout(fixture, state, spec)
+    build_shell_layout(props, state, spec)
 }
 
 #[cfg(test)]
@@ -143,9 +143,7 @@ mod tests {
 
     use super::{ambiance_subnav, build_screen_09_ambiance_wind};
     use crate::{
-        roles::InteractionState,
-        storybook::fixtures::{StoryFixtureState, StoryPreset},
-        taffy_solve::solve_layout,
+        roles::InteractionState, taffy_solve::solve_layout, templates::StudioViewProps,
         tree::LayoutNode,
     };
 
@@ -153,8 +151,9 @@ mod tests {
     fn screen_09_wind_sandbox_tracks_staged_banner_and_subnav()
     -> Result<(), Box<dyn std::error::Error>> {
         let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
-        let clean = StoryFixtureState::from_preset(StoryPreset::CleanIdle, &p, &d);
-        let staged = StoryFixtureState::from_preset(StoryPreset::LiveWithStagedDrafts, &p, &d);
+        let clean = StudioViewProps::default_with_tokens(&p, &d);
+        let mut staged = clean.clone();
+        staged.staged_diff_count = 3;
         let s_clean = solve_layout(&build_screen_09_ambiance_wind(&clean, None), &d, 1440, 900)?;
         let s_staged = solve_layout(&build_screen_09_ambiance_wind(&staged, None), &d, 1440, 900)?;
         assert!(s_staged.controls.len() > s_clean.controls.len());
