@@ -11,6 +11,7 @@ use egui_wgpu::wgpu::{
 };
 use egui_wgpu::{Renderer, RendererOptions, ScreenDescriptor};
 use egui_winit::State as EguiWinitState;
+use vstrem_adapters::block_on_wgpu;
 use vstrem_adapters::ui_painter::{SdfRenderResources, configure_recursive_fonts};
 use vstrem_ui_theme::ResolvedTheme;
 use winit::window::Window;
@@ -36,11 +37,7 @@ struct AcquiredGpu {
 }
 
 fn acquire_device(instance: &Instance, surface: &Surface<'static>) -> Result<AcquiredGpu, String> {
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| format!("tokio init: {e}"))?;
-    rt.block_on(async {
+    block_on_wgpu(async {
         let adapter = instance
             .request_adapter(&RequestAdapterOptions {
                 compatible_surface: Some(surface),
@@ -58,6 +55,7 @@ fn acquire_device(instance: &Instance, surface: &Surface<'static>) -> Result<Acq
             queue,
         })
     })
+    .map_err(|e| e.to_string())?
 }
 
 fn build_surface_cfg(

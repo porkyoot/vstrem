@@ -35,6 +35,9 @@ pub enum AdapterError {
     /// Screen color sampling error.
     #[error("screen color sampler error: {0}")]
     ScreenSample(String),
+    /// Native `V4L2` camera capture or pixel-format decoding error.
+    #[error("camera capture error: {0}")]
+    Camera(String),
 }
 
 impl From<vstrem_vrm::VrmError> for AdapterError {

@@ -19,6 +19,7 @@ smallvec.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+v4l.workspace = true
 vstrem-core.workspace = true
 vstrem-domain.workspace = true
 vstrem-i18n.workspace = true
@@ -29,6 +30,7 @@ vstrem-ui-layout.workspace = true
 vstrem-ui-theme.workspace = true
 vstrem-vrm.workspace = true
 wgpu.workspace = true
+zune-jpeg.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

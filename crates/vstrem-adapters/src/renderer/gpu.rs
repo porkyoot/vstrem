@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use vstrem_domain::AppState;
 
+use super::gpu_init::request_best_adapter;
 use super::gpu_mesh::{
     GpuMesh, MeshUploadCtx, OwnedUniformBuffers, create_uniform_buffers, upload_gpu_mesh,
 };
@@ -14,9 +15,7 @@ use super::gpu_pass::{
 use super::gpu_pipelines::{
     VrmPipelineSet, create_blit_pipeline, create_particle_pipeline, create_vrm_pipeline_set,
 };
-use super::gpu_readback::{
-    OffscreenTargets, create_offscreen_targets, readback_offscreen_rgba, request_best_adapter,
-};
+use super::gpu_readback::{OffscreenTargets, create_offscreen_targets, readback_offscreen_rgba};
 use super::gpu_types::{
     RenderConfig, RenderedFrame, create_blit_bind_group, create_init_buf, create_linear_sampler,
     create_particle_bind_group,

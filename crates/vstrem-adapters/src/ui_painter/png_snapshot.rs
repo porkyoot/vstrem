@@ -18,6 +18,7 @@ use super::png_wgpu::{
     create_offscreen_target, request_headless_device,
 };
 use super::sdf_callback::SdfRenderResources;
+use crate::renderer::block_on_wgpu;
 
 /// Headless `egui-wgpu` offscreen renderer supporting `WGSL` SDF callbacks and PNG export.
 pub struct HeadlessUiRenderer {
@@ -33,11 +34,8 @@ impl HeadlessUiRenderer {
     ///
     /// Returns an error string if no GPU or software fallback adapter is available.
     pub fn new() -> Result<Self, String> {
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|e| format!("tokio runtime: {e}"))?;
-        let (device, queue) = rt.block_on(request_headless_device())?;
+        let (device, queue) =
+            block_on_wgpu(request_headless_device()).map_err(|e| e.to_string())??;
         let mut renderer = Renderer::new(&device, SNAPSHOT_FORMAT, RendererOptions::default());
         renderer
             .callback_resources

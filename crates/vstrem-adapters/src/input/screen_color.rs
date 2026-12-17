@@ -14,21 +14,25 @@ pub fn average_rgba_to_lab(rgba: &[u8], stride_pixels: usize) -> Option<LabColor
     let mut r_sum: u64 = 0;
     let mut g_sum: u64 = 0;
     let mut b_sum: u64 = 0;
-    let mut count: u64 = 0;
+    let mut alpha_sum: u64 = 0;
 
     let (pixels, _) = rgba.as_chunks::<4>();
     for pixel in pixels.iter().step_by(step) {
-        r_sum += u64::from(pixel[0]);
-        g_sum += u64::from(pixel[1]);
-        b_sum += u64::from(pixel[2]);
-        count += 1;
+        let a = u64::from(pixel[3]);
+        if a == 0 {
+            continue;
+        }
+        r_sum += u64::from(pixel[0]) * a;
+        g_sum += u64::from(pixel[1]) * a;
+        b_sum += u64::from(pixel[2]) * a;
+        alpha_sum += a;
     }
-    if count == 0 {
+    if alpha_sum == 0 {
         return None;
     }
-    let r = u8::try_from(r_sum / count).unwrap_or(255);
-    let g = u8::try_from(g_sum / count).unwrap_or(255);
-    let b = u8::try_from(b_sum / count).unwrap_or(255);
+    let r = u8::try_from(r_sum / alpha_sum).unwrap_or(255);
+    let g = u8::try_from(g_sum / alpha_sum).unwrap_or(255);
+    let b = u8::try_from(b_sum / alpha_sum).unwrap_or(255);
     Some(LabColor::from_srgb8(Srgb8::new(r, g, b)))
 }
 
@@ -72,6 +76,17 @@ mod tests {
     #[test]
     fn averages_rgba_buffer_to_cielab_and_respects_rate_limit() {
         assert!(average_rgba_to_lab(&[], 1).is_none());
+        let fully_transparent = [0_u8, 0, 0, 0].repeat(32);
+        assert!(average_rgba_to_lab(&fully_transparent, 1).is_none());
+
+        let mut mixed = [0_u8, 0, 0, 0].repeat(16);
+        mixed.extend_from_slice(&[255_u8, 0, 0, 255].repeat(16));
+        let mixed_lab = average_rgba_to_lab(&mixed, 1);
+        assert!(mixed_lab.is_some());
+        if let Some(c) = mixed_lab {
+            assert!(c.a() > 20.0); // Transparent pixels ignored, pure red dominates
+        }
+
         let solid_blue = [0_u8, 128, 255, 255].repeat(32);
         let lab = average_rgba_to_lab(&solid_blue, 4);
         assert!(lab.is_some());

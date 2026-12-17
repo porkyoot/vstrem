@@ -1,9 +1,9 @@
-//! GPU adapter selection, offscreen render targets, and `Rgba8UnormSrgb` staging readback.
+//! Offscreen render targets and pre-allocated `Rgba8UnormSrgb` staging readback.
 
 use super::gpu_types::{RenderedFrame, Texture2dSpec, create_2d_texture};
 use crate::error::AdapterError;
 
-/// Offscreen `Rgba8UnormSrgb` color target + `Depth32Float` depth buffer.
+/// Offscreen `Rgba8UnormSrgb` color target, `Depth32Float` depth buffer, and pre-allocated staging buffer.
 pub struct OffscreenTargets {
     /// Color render target texture (supports `COPY_SRC` for readback and `TEXTURE_BINDING` for blit).
     pub color_tex: wgpu::Texture,
@@ -11,6 +11,9 @@ pub struct OffscreenTargets {
     pub color_view: wgpu::TextureView,
     /// Depth texture view.
     pub depth_view: wgpu::TextureView,
+    /// Pre-allocated CPU readback staging buffer reused across frames.
+    pub staging: wgpu::Buffer,
+    copy_layout: CopyLayout,
     /// Target width in pixels.
     pub width: u32,
     /// Target height in pixels.
@@ -25,7 +28,17 @@ struct CopyLayout {
     padded_bpr: u32,
 }
 
-/// Creates the offscreen `Rgba8UnormSrgb` color texture and `Depth32Float` depth buffer.
+/// Computes `wgpu::COPY_BYTES_PER_ROW_ALIGNMENT`-aligned bytes per row for an `RGBA8` image of `width`.
+#[must_use]
+pub const fn aligned_rgba_bytes_per_row(width: u32) -> u32 {
+    let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+    width
+        .saturating_mul(4)
+        .div_ceil(align)
+        .saturating_mul(align)
+}
+
+/// Creates the offscreen `Rgba8UnormSrgb` color texture, `Depth32Float` depth buffer, and staging buffer.
 #[must_use]
 pub fn create_offscreen_targets(
     device: &wgpu::Device,
@@ -56,52 +69,26 @@ pub fn create_offscreen_targets(
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
         },
     );
+    let copy_layout = compute_copy_layout(w, h);
+    let staging = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("vstrem_readback"),
+        size: u64::from(copy_layout.padded_bpr) * u64::from(copy_layout.height),
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
     OffscreenTargets {
         color_view: color_tex.create_view(&wgpu::TextureViewDescriptor::default()),
         depth_view: depth_tex.create_view(&wgpu::TextureViewDescriptor::default()),
         color_tex,
+        staging,
+        copy_layout,
         width: w,
         height: h,
     }
 }
 
-/// Requests the best available `wgpu::Adapter` (hardware first, then software fallback).
-///
-/// # Errors
-///
-/// Returns [`AdapterError::GpuInit`] if neither hardware nor software adapter is available.
-pub async fn request_best_adapter(
-    instance: &wgpu::Instance,
-    compatible_surface: Option<&wgpu::Surface<'_>>,
-) -> Result<wgpu::Adapter, AdapterError> {
-    let hw = instance
-        .request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            compatible_surface,
-            force_fallback_adapter: false,
-            apply_limit_buckets: false,
-        })
-        .await;
-    if let Ok(adapter) = hw {
-        return Ok(adapter);
-    }
-    instance
-        .request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::LowPower,
-            compatible_surface,
-            force_fallback_adapter: true,
-            apply_limit_buckets: false,
-        })
-        .await
-        .map_err(|e| AdapterError::GpuInit(format!("no hardware or fallback adapter: {e}")))
-}
-
-struct StagingTarget<'a> {
-    buffer: &'a wgpu::Buffer,
-    layout: CopyLayout,
-}
-
-/// Copies the offscreen `Rgba8UnormSrgb` color texture into a tightly packed CPU RGBA8 buffer.
+/// Copies the offscreen `Rgba8UnormSrgb` color texture into a tightly packed CPU RGBA8 buffer
+/// using the pre-allocated staging buffer in `targets`.
 ///
 /// # Errors
 ///
@@ -111,38 +98,20 @@ pub fn readback_offscreen_rgba(
     queue: &wgpu::Queue,
     targets: &OffscreenTargets,
 ) -> Result<RenderedFrame, AdapterError> {
-    let layout = compute_copy_layout(targets.width, targets.height);
-    let staging = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("vstrem_readback"),
-        size: u64::from(layout.padded_bpr) * u64::from(layout.height),
-        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-        mapped_at_creation: false,
-    });
-    let dst = StagingTarget {
-        buffer: &staging,
-        layout,
-    };
-    submit_texture_copy(device, queue, targets, &dst);
-    map_staging_rows(device, &dst)
+    submit_texture_copy(device, queue, targets);
+    map_staging_rows(device, &targets.staging, targets.copy_layout)
 }
 
 const fn compute_copy_layout(width: u32, height: u32) -> CopyLayout {
-    let unpadded = width * 4;
-    let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
     CopyLayout {
         width,
         height,
-        unpadded_bpr: unpadded,
-        padded_bpr: unpadded.div_ceil(align) * align,
+        unpadded_bpr: width.saturating_mul(4),
+        padded_bpr: aligned_rgba_bytes_per_row(width),
     }
 }
 
-fn submit_texture_copy(
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    targets: &OffscreenTargets,
-    dst: &StagingTarget<'_>,
-) {
+fn submit_texture_copy(device: &wgpu::Device, queue: &wgpu::Queue, targets: &OffscreenTargets) {
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
         label: Some("vstrem_copy_enc"),
     });
@@ -154,16 +123,16 @@ fn submit_texture_copy(
             aspect: wgpu::TextureAspect::All,
         },
         wgpu::TexelCopyBufferInfo {
-            buffer: dst.buffer,
+            buffer: &targets.staging,
             layout: wgpu::TexelCopyBufferLayout {
                 offset: 0,
-                bytes_per_row: Some(dst.layout.padded_bpr),
-                rows_per_image: Some(dst.layout.height),
+                bytes_per_row: Some(targets.copy_layout.padded_bpr),
+                rows_per_image: Some(targets.copy_layout.height),
             },
         },
         wgpu::Extent3d {
-            width: dst.layout.width,
-            height: dst.layout.height,
+            width: targets.copy_layout.width,
+            height: targets.copy_layout.height,
             depth_or_array_layers: 1,
         },
     );
@@ -172,9 +141,10 @@ fn submit_texture_copy(
 
 fn map_staging_rows(
     device: &wgpu::Device,
-    dst: &StagingTarget<'_>,
+    buffer: &wgpu::Buffer,
+    layout: CopyLayout,
 ) -> Result<RenderedFrame, AdapterError> {
-    let slice = dst.buffer.slice(..);
+    let slice = buffer.slice(..);
     let (tx, rx) = std::sync::mpsc::channel();
     slice.map_async(wgpu::MapMode::Read, move |res| {
         if let Err(err) = tx.send(res) {
@@ -191,19 +161,19 @@ fn map_staging_rows(
     let mapped = slice
         .get_mapped_range()
         .map_err(|e| AdapterError::GpuRender(format!("get_mapped_range: {e}")))?;
-    let row_bytes = usize::try_from(dst.layout.unpadded_bpr).unwrap_or(0);
-    let stride = usize::try_from(dst.layout.padded_bpr).unwrap_or(0);
-    let rows = usize::try_from(dst.layout.height).unwrap_or(0);
+    let row_bytes = usize::try_from(layout.unpadded_bpr).unwrap_or(0);
+    let stride = usize::try_from(layout.padded_bpr).unwrap_or(0);
+    let rows = usize::try_from(layout.height).unwrap_or(0);
     let mut rgba = Vec::with_capacity(row_bytes * rows);
     for row in 0..rows {
         let start = row * stride;
         rgba.extend_from_slice(&mapped[start..start + row_bytes]);
     }
     drop(mapped);
-    dst.buffer.unmap();
+    buffer.unmap();
     Ok(RenderedFrame {
-        width: dst.layout.width,
-        height: dst.layout.height,
+        width: layout.width,
+        height: layout.height,
         rgba,
     })
 }

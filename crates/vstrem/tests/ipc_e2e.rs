@@ -7,6 +7,7 @@ use clap::Parser;
 use serde_json::json;
 use tokio::sync::watch;
 use vstrem::server::run_ipc_server;
+use vstrem_adapters::build_synthetic_vrm_glb;
 use vstrem_domain::{
     AppState, AspectRatioPreset, AutoBlinkMode, AvatarAssetPath, CameraPresetSlot, EmotionPreset,
     PeripheralMode, ScreenColorSync, WinkState,
@@ -46,9 +47,9 @@ async fn send_cli(path: &Path, argv: &[&str]) -> Result<IpcResponse, String> {
         .map_err(|e| e.to_string())
 }
 
-async fn run_camera_and_avatar_sequence(socket_path: &Path) -> Result<(), String> {
+async fn run_camera_and_avatar_sequence(socket_path: &Path, vrm_path: &str) -> Result<(), String> {
     for argv in [
-        &["vstremctl", "avatar", "load", "models/aria.vrm"][..],
+        &["vstremctl", "avatar", "load", vrm_path][..],
         &[
             "vstremctl",
             "camera",
@@ -122,10 +123,10 @@ async fn run_scene_and_ops_sequence(socket_path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn assert_expected_state(state: &AppState, metrics: RuntimeMetrics) {
+fn assert_expected_state(state: &AppState, metrics: RuntimeMetrics, vrm_path: &str) {
     assert_eq!(
         state.avatar_path.as_ref().map(AvatarAssetPath::as_str),
-        Some("models/aria.vrm")
+        Some(vrm_path)
     );
     assert_eq!(state.camera.active_preset, Some(CameraPresetSlot::Slot2));
     assert!((state.camera.fov.get() - 60.0).abs() < 1e-4);
@@ -152,35 +153,15 @@ fn assert_expected_state(state: &AppState, metrics: RuntimeMetrics) {
     assert!(metrics.ipc_commands_total >= 18);
 }
 
-#[tokio::test]
-async fn end_to_end_cli_and_mcp_control_headless_vstrem_actor() -> Result<(), String> {
-    let socket_path = unique_socket_path("full");
-    let config = TelemetryConfig::new(LogLevel::Info, OutputMode::ConsoleOnly);
-    let (_dispatch, reload_handle) = build_subscriber(&config).map_err(|e| e.to_string())?;
-    let (shutdown_tx, shutdown_rx) = watch::channel(false);
-    let server_socket = socket_path.clone();
-    let server_reload = reload_handle.clone();
-    let server_task = tokio::spawn(async move {
-        run_ipc_server(&server_socket, Some(server_reload), shutdown_rx).await
-    });
+fn prepare_temp_vrm_file() -> Result<(PathBuf, String), String> {
+    let vrm_file = PathBuf::from(format!("/tmp/vstrem-e2e-{}.vrm", std::process::id()));
+    std::fs::write(&vrm_file, build_synthetic_vrm_glb()).map_err(|e| e.to_string())?;
+    let vrm_path_str = vrm_file.to_string_lossy().into_owned();
+    Ok((vrm_file, vrm_path_str))
+}
 
-    wait_for_socket(&socket_path).await?;
-    run_camera_and_avatar_sequence(&socket_path).await?;
-    run_scene_and_ops_sequence(&socket_path).await?;
-
-    let spec = reload_handle.current_spec().map_err(|e| e.to_string())?;
-    assert!(spec.to_directive_string().contains("vstrem_core=debug"));
-
-    let IpcResponse::Status { state, metrics } =
-        send_request(&socket_path, &IpcRequest::new(IpcCommand::GetStatus))
-            .await
-            .map_err(|e| e.to_string())?
-    else {
-        return Err("expected Status response".to_owned());
-    };
-    assert_expected_state(&state, metrics);
-
-    let mcp = VstremMcpServer::new(socket_path.clone());
+async fn verify_mcp_fx_clear(socket_path: &Path) -> Result<(), String> {
+    let mcp = VstremMcpServer::new(socket_path.to_path_buf());
     let resource = mcp
         .read_state_resource(MCP_STATE_RESOURCE_URI)
         .await
@@ -194,14 +175,54 @@ async fn end_to_end_cli_and_mcp_control_headless_vstrem_actor() -> Result<(), St
 
     let IpcResponse::Status {
         state: after_mcp, ..
-    } = send_request(&socket_path, &IpcRequest::new(IpcCommand::GetStatus))
+    } = send_request(socket_path, &IpcRequest::new(IpcCommand::GetStatus))
         .await
         .map_err(|e| e.to_string())?
     else {
         return Err("expected Status response after MCP fx_clear".to_owned());
     };
     assert_eq!(after_mcp.stage_fx.active.len(), 0);
+    Ok(())
+}
 
+#[tokio::test]
+async fn end_to_end_cli_and_mcp_control_headless_vstrem_actor() -> Result<(), String> {
+    let socket_path = unique_socket_path("full");
+    let config = TelemetryConfig::new(LogLevel::Info, OutputMode::ConsoleOnly);
+    let (_dispatch, reload_handle) = build_subscriber(&config).map_err(|e| e.to_string())?;
+    let (shutdown_tx, shutdown_rx) = watch::channel(false);
+    let server_socket = socket_path.clone();
+    let server_reload = reload_handle.clone();
+    let server_task = tokio::spawn(async move {
+        run_ipc_server(&server_socket, Some(server_reload), shutdown_rx).await
+    });
+
+    wait_for_socket(&socket_path).await?;
+    let (vrm_file, vrm_path_str) = prepare_temp_vrm_file()?;
+    let missing_res = send_cli(
+        &socket_path,
+        &["vstremctl", "avatar", "load", "/tmp/nonexistent_vstrem.vrm"],
+    )
+    .await?;
+    assert!(matches!(missing_res, IpcResponse::Error { .. }));
+
+    run_camera_and_avatar_sequence(&socket_path, &vrm_path_str).await?;
+    run_scene_and_ops_sequence(&socket_path).await?;
+
+    let spec = reload_handle.current_spec().map_err(|e| e.to_string())?;
+    assert!(spec.to_directive_string().contains("vstrem_core=debug"));
+
+    let IpcResponse::Status { state, metrics } =
+        send_request(&socket_path, &IpcRequest::new(IpcCommand::GetStatus))
+            .await
+            .map_err(|e| e.to_string())?
+    else {
+        return Err("expected Status response".to_owned());
+    };
+    assert_expected_state(&state, metrics, &vrm_path_str);
+    std::fs::remove_file(&vrm_file).map_err(|e| e.to_string())?;
+
+    verify_mcp_fx_clear(&socket_path).await?;
     shutdown_tx.send(true).map_err(|e| e.to_string())?;
     server_task
         .await

@@ -1,11 +1,7 @@
-//! Helper operations for [`HeadlessActor`] (log level reload, prop toggle, VRM stub).
-
-use std::path::Path;
+//! Helper operations for [`HeadlessActor`] (log level reload, prop toggle).
 
 use glam::{Quat, Vec3};
-use vstrem_domain::{
-    AppEvent, AppState, AttachedProp, AvatarAssetPath, PropSlot, VrmMetadata, VrmVersion,
-};
+use vstrem_domain::{AppEvent, AppState, AttachedProp, PropSlot};
 use vstrem_ipc::IpcResponse;
 use vstrem_telemetry::{LogLevel, TelemetryReloadHandle};
 
@@ -59,14 +55,6 @@ pub fn apply_log_level(
     }
 }
 
-pub fn build_headless_vrm_stub(path: &AvatarAssetPath) -> VrmMetadata {
-    let name = Path::new(path.as_str())
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("avatar");
-    VrmMetadata::new(name, VrmVersion::Vrm10)
-}
-
 fn parse_telemetry_level(level: &str) -> Option<LogLevel> {
     match level {
         "trace" => Some(LogLevel::Trace),
@@ -80,18 +68,13 @@ fn parse_telemetry_level(level: &str) -> Option<LogLevel> {
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::AvatarAssetPath;
-
-    use super::{apply_log_level, build_headless_vrm_stub};
+    use super::apply_log_level;
 
     #[test]
-    fn validates_log_levels_and_builds_vrm_stub() -> Result<(), vstrem_domain::DomainError> {
+    fn validates_log_levels() {
         let ok = apply_log_level(None, "debug", None);
         assert!(matches!(ok, vstrem_ipc::IpcResponse::Ack { .. }));
         let err = apply_log_level(None, "nope", None);
         assert!(matches!(err, vstrem_ipc::IpcResponse::Error { .. }));
-        let stub = build_headless_vrm_stub(&AvatarAssetPath::new("models/kuro.vrm")?);
-        assert_eq!(stub.name, "kuro");
-        Ok(())
     }
 }

@@ -1,8 +1,6 @@
-//! Dynamic Google Material Symbols web fetcher, disk cache, and tinted `egui` texture renderer.
+//! Offline Material Symbols SVG loader, in-memory raster cache, and tinted `egui` renderer.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 
 use egui::{
@@ -13,106 +11,26 @@ use vstrem_ui_layout::{MaterialSymbolSpec, rasterize_svg_alpha};
 use vstrem_ui_theme::ResolvedWidgetStyle;
 
 use super::box_painter::to_color32;
+use super::icon_assets::{embedded_catalog_names, lookup_embedded_svg};
 
 const ICON_RASTER_PX: usize = 64;
-const CATALOG_URL: &str =
-    "https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true";
 
-fn svg_cache() -> &'static Mutex<HashMap<String, Option<String>>> {
-    static CACHE: OnceLock<Mutex<HashMap<String, Option<String>>>> = OnceLock::new();
+fn alpha_cache() -> &'static Mutex<HashMap<String, Vec<u8>>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Vec<u8>>>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-fn cache_root() -> PathBuf {
-    if let Ok(xdg) = std::env::var("XDG_CACHE_HOME")
-        && !xdg.is_empty()
-    {
-        return PathBuf::from(xdg).join("vstrem/material-symbols");
-    }
-    if let Ok(home) = std::env::var("HOME")
-        && !home.is_empty()
-    {
-        return PathBuf::from(home).join(".cache/vstrem/material-symbols");
-    }
-    PathBuf::from("/tmp/vstrem-material-symbols")
-}
-
-fn download_text(url: &str) -> Option<String> {
-    let out = Command::new("curl")
-        .args(["-fsSL", "--max-time", "4", url])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    String::from_utf8(out.stdout).ok()
-}
-
-fn write_cache_file(path: &std::path::Path, content: &str) {
-    if let Some(parent) = path.parent()
-        && let Err(err) = std::fs::create_dir_all(parent)
-    {
-        tracing::warn!(?path, %err, "material_icon_cache_mkdir_failed");
-        return;
-    }
-    if let Err(err) = std::fs::write(path, content) {
-        tracing::warn!(?path, %err, "material_icon_cache_write_failed");
-    }
-}
-
-/// Dynamically retrieves a parameterized Google Material Symbols SVG (memory -> disk -> HTTPS CDN).
+/// Resolves a parameterized Material Symbol SVG from compile-time embedded `assets/icons/`.
 #[must_use]
 pub fn fetch_material_symbol_svg(spec: &MaterialSymbolSpec) -> Option<String> {
     let rel = spec.cache_rel_path()?;
-    if let Ok(guard) = svg_cache().lock()
-        && let Some(cached) = guard.get(&rel)
-    {
-        return cached.clone();
-    }
-    let disk_path = cache_root().join(&rel);
-    if let Ok(svg) = std::fs::read_to_string(&disk_path)
-        && svg.contains("<svg")
-    {
-        if let Ok(mut guard) = svg_cache().lock() {
-            guard.insert(rel, Some(svg.clone()));
-        }
-        return Some(svg);
-    }
-    let url = spec.cdn_url()?;
-    let fetched = download_text(&url).filter(|s| s.contains("<svg") && s.contains("<path"));
-    if let Some(ref svg) = fetched {
-        write_cache_file(&disk_path, svg);
-    }
-    if let Ok(mut guard) = svg_cache().lock() {
-        guard.insert(rel, fetched.clone());
-    }
-    fetched
+    lookup_embedded_svg(&rel, spec.style.slug(), &spec.name).map(str::to_owned)
 }
 
-/// Dynamically fetches the full list of official Material Symbols names from Google Fonts metadata.
+/// Returns the deterministic offline list of all embedded Material Symbols names.
 #[must_use]
 pub fn fetch_material_symbols_catalog() -> Vec<String> {
-    let disk_path = cache_root().join("catalog.json");
-    let raw = std::fs::read_to_string(&disk_path)
-        .ok()
-        .or_else(|| {
-            let body = download_text(CATALOG_URL)?;
-            let cleaned = body.trim_start_matches(")]}'").trim_start().to_owned();
-            write_cache_file(&disk_path, &cleaned);
-            Some(cleaned)
-        })
-        .unwrap_or_default();
-    let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        return Vec::new();
-    };
-    val.get("icons")
-        .and_then(serde_json::Value::as_array)
-        .map_or_default(|arr| {
-            arr.iter()
-                .filter_map(|item| item.get("name").and_then(serde_json::Value::as_str))
-                .map(str::to_owned)
-                .collect()
-        })
+    embedded_catalog_names()
 }
 
 fn alpha_to_color_image(alpha: &[u8], size: usize) -> ColorImage {
@@ -123,21 +41,34 @@ fn alpha_to_color_image(alpha: &[u8], size: usize) -> ColorImage {
     ColorImage::new([size, size], pixels)
 }
 
+fn rasterize_cached(key: &str, svg: &str) -> Vec<u8> {
+    if let Ok(guard) = alpha_cache().lock()
+        && let Some(cached) = guard.get(key)
+    {
+        return cached.clone();
+    }
+    let alpha = rasterize_svg_alpha(svg, ICON_RASTER_PX);
+    if let Ok(mut guard) = alpha_cache().lock() {
+        guard.insert(key.to_owned(), alpha.clone());
+    }
+    alpha
+}
+
 fn load_or_get_texture(ctx: &egui::Context, spec: &MaterialSymbolSpec) -> Option<TextureHandle> {
     let key = spec.cache_rel_path()?;
     let id = Id::NULL.with(("vstrem_material_symbol", &key));
     if let Some(handle) = ctx.data(|d| d.get_temp::<TextureHandle>(id)) {
         return Some(handle);
     }
-    let svg = fetch_material_symbol_svg(spec)?;
-    let alpha = rasterize_svg_alpha(&svg, ICON_RASTER_PX);
+    let svg = lookup_embedded_svg(&key, spec.style.slug(), &spec.name)?;
+    let alpha = rasterize_cached(&key, svg);
     let image = alpha_to_color_image(&alpha, ICON_RASTER_PX);
     let handle = ctx.load_texture(key, image, TextureOptions::LINEAR);
     ctx.data_mut(|d| d.insert_temp(id, handle.clone()));
     Some(handle)
 }
 
-/// Paints a dynamically fetched & parameterized Material Symbol tinted with `color` inside `rect`.
+/// Paints an embedded Material Symbol tinted with `color` inside `rect`.
 #[must_use]
 pub fn try_paint_material_symbol(
     painter: &egui::Painter,
@@ -185,7 +116,7 @@ pub fn paint_material_icon_card(
     );
     let fg = to_color32(style.foreground, style.opacity);
     if !try_paint_material_symbol(painter, icon_rect, spec, fg) {
-        tracing::debug!(name = %spec.name, "material_symbol_unavailable_offline");
+        tracing::debug!(name = %spec.name, "material_symbol_not_embedded");
     }
     let caption = format!(
         "{}\n{} · {}",
@@ -204,16 +135,53 @@ pub fn paint_material_icon_card(
 
 #[cfg(test)]
 mod tests {
-    use super::{alpha_to_color_image, cache_root};
-    use vstrem_ui_layout::rasterize_svg_alpha;
+    use vstrem_ui_layout::{IconGlyph, MaterialSymbolSpec, rasterize_svg_alpha};
+
+    use super::{
+        alpha_to_color_image, fetch_material_symbol_svg, fetch_material_symbols_catalog,
+        rasterize_cached,
+    };
 
     #[test]
-    fn converts_rasterized_svg_alpha_to_white_tinted_color_image() {
+    fn resolves_all_embedded_icon_glyphs_and_rasterizes_offline() {
+        let catalog = fetch_material_symbols_catalog();
+        assert!(catalog.contains(&"videocam".to_owned()));
+        assert!(catalog.contains(&"rocket_launch".to_owned()));
+
+        let all_glyphs = [
+            IconGlyph::Camera,
+            IconGlyph::Avatar,
+            IconGlyph::Face,
+            IconGlyph::Ambiance,
+            IconGlyph::PropsFx,
+            IconGlyph::System,
+            IconGlyph::Minus,
+            IconGlyph::Plus,
+            IconGlyph::Check,
+            IconGlyph::Chevron,
+            IconGlyph::Play,
+            IconGlyph::Pause,
+            IconGlyph::Discard,
+            IconGlyph::Commit,
+            IconGlyph::ThemeMode,
+            IconGlyph::AspectRatio,
+            IconGlyph::Wind,
+            IconGlyph::Light,
+            IconGlyph::Particles,
+        ];
+        for glyph in all_glyphs {
+            let spec = MaterialSymbolSpec::from_glyph(glyph, true);
+            let svg = fetch_material_symbol_svg(&spec);
+            assert!(svg.is_some(), "missing embedded SVG for {glyph:?}");
+        }
+
         let svg = r#"<svg viewBox="0 -960 960 960"><path d="M240-200h480v-560H240v560Z"/></svg>"#;
         let alpha = rasterize_svg_alpha(svg, 16);
         let img = alpha_to_color_image(&alpha, 16);
         assert_eq!(img.resolution(), [16, 16]);
         assert!(img.pixels().iter().any(|c| c.a() > 200));
-        assert!(!cache_root().as_os_str().is_empty());
+
+        let cached = rasterize_cached("test/rect", svg);
+        assert_eq!(cached.len(), 64 * 64);
     }
 }

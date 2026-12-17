@@ -15,7 +15,7 @@ pub const BLIT_WGSL: &str = include_str!("wgsl/blit.wgsl");
 mod tests {
     use super::{BLIT_WGSL, PARTICLE_WGSL, VRM_MTOON_WGSL};
     use crate::error::AdapterError;
-    use crate::renderer::gpu_readback::request_best_adapter;
+    use crate::renderer::gpu_init::request_best_adapter;
 
     #[test]
     fn shaders_define_expected_entry_points() {

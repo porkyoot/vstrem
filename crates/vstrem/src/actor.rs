@@ -8,7 +8,7 @@ use vstrem_domain::{AppEffect, AppEvent, AppState, AvatarAssetPath, DeltaTime};
 use vstrem_ipc::{IpcRequest, IpcResponse, RuntimeMetrics, TranslatedCommand, translate_command};
 use vstrem_telemetry::{FrameMetricsRing, TelemetryReloadHandle};
 
-use crate::actor_ops::{apply_log_level, build_auto_toggle_prop, build_headless_vrm_stub};
+use crate::actor_ops::{apply_log_level, build_auto_toggle_prop};
 
 /// Central headless actor bridging `vstrem-ipc`, OSC, and peripherals to pure `vstrem-core::reduce`.
 pub struct HeadlessActor {
@@ -67,7 +67,9 @@ impl HeadlessActor {
         }
         let (next, effects) = reduce(&self.state, event);
         self.state = next;
-        self.execute_effects(&effects);
+        if let Err(err) = self.execute_effects(&effects) {
+            tracing::warn!(error = %err, "external_event_effect_failed");
+        }
     }
 
     /// Processes a single validated [`IpcRequest`] and returns the corresponding [`IpcResponse`].
@@ -88,38 +90,55 @@ impl HeadlessActor {
             Ok(TranslatedCommand::TogglePropAuto { id }) => {
                 self.metrics.ipc_commands_total = self.metrics.ipc_commands_total.saturating_add(1);
                 let event = build_auto_toggle_prop(&self.state, id);
-                let count = self.apply_events(vec![event]);
-                IpcResponse::Ack {
-                    applied_events: count,
-                    message: "prop_toggled".to_owned(),
+                match self.apply_events(vec![event]) {
+                    Ok(count) => IpcResponse::Ack {
+                        applied_events: count,
+                        message: "prop_toggled".to_owned(),
+                    },
+                    Err(message) => IpcResponse::Error {
+                        code: "command_failed".to_owned(),
+                        message,
+                    },
                 }
             }
             Ok(TranslatedCommand::Events(events)) => {
                 self.metrics.ipc_commands_total = self.metrics.ipc_commands_total.saturating_add(1);
-                let count = self.apply_events(events);
-                IpcResponse::Ack {
-                    applied_events: count,
-                    message: "applied".to_owned(),
+                match self.apply_events(events) {
+                    Ok(count) => IpcResponse::Ack {
+                        applied_events: count,
+                        message: "applied".to_owned(),
+                    },
+                    Err(message) => IpcResponse::Error {
+                        code: "vrm_load_failed".to_owned(),
+                        message,
+                    },
                 }
             }
         }
     }
 
-    fn apply_events(&mut self, events: Vec<AppEvent>) -> usize {
+    fn apply_events(&mut self, events: Vec<AppEvent>) -> Result<usize, String> {
         let mut applied = 0;
         for event in events {
             let (next, effects) = reduce(&self.state, event);
             self.state = next;
             applied += 1;
-            self.execute_effects(&effects);
+            self.execute_effects(&effects)?;
         }
-        applied
+        Ok(applied)
     }
 
-    fn execute_effects(&mut self, effects: &[AppEffect]) {
+    fn execute_effects(&mut self, effects: &[AppEffect]) -> Result<(), String> {
+        let mut first_err: Option<String> = None;
         for effect in effects {
             match effect {
-                AppEffect::LoadVrmFromDisk(path) => self.handle_vrm_load(path),
+                AppEffect::LoadVrmFromDisk(path) => {
+                    if let Err(err) = self.handle_vrm_load(path)
+                        && first_err.is_none()
+                    {
+                        first_err = Some(err);
+                    }
+                }
                 AppEffect::EmitTelemetry(event) => {
                     let key = vstrem_i18n::telemetry_key(*event);
                     tracing::info!(i18n_key = key.ftl_id(), "core_telemetry_event");
@@ -130,43 +149,34 @@ impl HeadlessActor {
                 AppEffect::UploadGpuState | AppEffect::SubmitPipeWireFrame => {}
             }
         }
+        first_err.map_or(Ok(()), Err)
     }
 
-    fn handle_vrm_load(&mut self, path: &AvatarAssetPath) {
+    fn handle_vrm_load(&mut self, path: &AvatarAssetPath) -> Result<(), String> {
         let fs_path = Path::new(path.as_str());
-        if fs_path.exists() {
-            match load_vrm_file(fs_path) {
-                Ok(asset) => {
-                    let metadata = asset.metadata.clone();
-                    self.pending_vrm = Some(asset);
-                    let (next, _) = reduce(
-                        &self.state,
-                        AppEvent::AvatarLoaded {
-                            path: path.clone(),
-                            metadata,
-                        },
-                    );
-                    self.state = next;
-                    tracing::info!(path = path.as_str(), "vrm_avatar_loaded");
-                }
-                Err(err) => {
-                    tracing::error!(path = path.as_str(), error = %err, "vrm_avatar_load_failed");
-                    let (next, _) = reduce(&self.state, AppEvent::AvatarLoadFailed);
-                    self.state = next;
-                }
+        match load_vrm_file(fs_path) {
+            Ok(asset) => {
+                let metadata = asset.metadata.clone();
+                self.pending_vrm = Some(asset);
+                let (next, _) = reduce(
+                    &self.state,
+                    AppEvent::AvatarLoaded {
+                        path: path.clone(),
+                        metadata,
+                    },
+                );
+                self.state = next;
+                tracing::info!(path = path.as_str(), "vrm_avatar_loaded");
+                Ok(())
             }
-            return;
+            Err(err) => {
+                let msg = err.to_string();
+                tracing::error!(path = path.as_str(), error = %msg, "vrm_avatar_load_failed");
+                let (next, _) = reduce(&self.state, AppEvent::AvatarLoadFailed);
+                self.state = next;
+                Err(msg)
+            }
         }
-        let metadata = build_headless_vrm_stub(path);
-        let (next, _) = reduce(
-            &self.state,
-            AppEvent::AvatarLoaded {
-                path: path.clone(),
-                metadata,
-            },
-        );
-        self.state = next;
-        tracing::info!(path = path.as_str(), "headless_avatar_loaded");
     }
 }
 

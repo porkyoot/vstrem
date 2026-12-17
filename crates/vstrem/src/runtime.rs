@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use tokio::sync::{Semaphore, mpsc, watch};
 use vstrem_adapters::{
-    EvdevZoneAdapter, GamepadAdapter, PipeWireConfig, PipeWireVideoSink, RenderConfig,
-    ScreenColorSampler, VrmRenderer, run_osc_udp_listener_on,
+    EvdevZoneAdapter, GamepadAdapter, PipeWireConfig, PipeWireVideoSink, RenderConfig, VrmRenderer,
+    run_osc_udp_listener_on,
 };
 use vstrem_domain::{AppEvent, AvatarAssetPath};
 use vstrem_telemetry::TelemetryReloadHandle;
@@ -99,7 +99,6 @@ struct HeadlessOutput {
 struct InputAdapters {
     gamepad: GamepadAdapter,
     evdev: EvdevZoneAdapter,
-    screen_sampler: ScreenColorSampler,
 }
 
 impl InputAdapters {
@@ -107,7 +106,6 @@ impl InputAdapters {
         Self {
             gamepad: GamepadAdapter::open(),
             evdev: EvdevZoneAdapter::open(),
-            screen_sampler: ScreenColorSampler::new(3),
         }
     }
 }
@@ -189,16 +187,11 @@ fn step_frame(
         if let Some(asset) = new_vrm {
             out.renderer.load_avatar(asset);
         }
-        render_headless_frame(out, actor, &state_snap, &mut inputs.screen_sampler);
+        render_headless_frame(out, &state_snap);
     }
 }
 
-fn render_headless_frame(
-    out: &mut HeadlessOutput,
-    actor: &Arc<Mutex<HeadlessActor>>,
-    state: &vstrem_domain::AppState,
-    screen_sampler: &mut ScreenColorSampler,
-) {
+fn render_headless_frame(out: &mut HeadlessOutput, state: &vstrem_domain::AppState) {
     let Ok(frame) = out.renderer.render_and_readback(state, TICK_DT_S) else {
         return;
     };
@@ -207,9 +200,6 @@ fn render_headless_frame(
         .submit_rgba_frame(frame.width, frame.height, &frame.rgba)
     {
         tracing::warn!(error = %err, "headless_pipewire_submit_failed");
-    }
-    if let Some(sample_ev) = screen_sampler.sample_if_due(&frame.rgba) {
-        apply_to_actor(actor, sample_ev, false);
     }
 }
 

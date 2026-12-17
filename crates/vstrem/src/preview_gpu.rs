@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use vstrem_adapters::{
     LoadedVrmAsset, PipeWireConfig, PipeWireVideoSink, RenderConfig, VrmRenderer,
-    request_best_adapter,
+    acquire_gpu_device_blocking, build_surface_config,
 };
 use vstrem_domain::AppState;
 use winit::window::Window;
@@ -37,12 +37,6 @@ pub struct PreviewGpuState {
     pub pipewire_sink: PipeWireVideoSink,
 }
 
-struct AcquiredDevice {
-    adapter: wgpu::Adapter,
-    device: wgpu::Device,
-    queue: wgpu::Queue,
-}
-
 pub fn init_preview_gpu(
     window: Arc<Window>,
     config: &PreviewConfig,
@@ -53,8 +47,10 @@ pub fn init_preview_gpu(
     let surface = instance
         .create_surface(Arc::clone(&window))
         .map_err(|e| format!("create_surface: {e}"))?;
-    let acquired = acquire_surface_device(&instance, &surface)?;
-    let surface_config = build_surface_config(&surface, &acquired.adapter, config);
+    let acquired =
+        acquire_gpu_device_blocking(&instance, Some(&surface)).map_err(|e| e.to_string())?;
+    let surface_config =
+        build_surface_config(&surface, &acquired.adapter, config.width, config.height);
     surface.configure(&acquired.device, &surface_config);
 
     let renderer = VrmRenderer::from_device(
@@ -95,70 +91,22 @@ pub fn render_and_present(
         gpu.renderer.load_avatar(asset);
     }
     gpu.face_cam.upload_latest(gpu.renderer.queue());
-    match gpu.renderer.render_and_readback(state, dt_s) {
-        Ok(frame) => {
-            if let Err(err) =
-                gpu.pipewire_sink
-                    .submit_rgba_frame(frame.width, frame.height, &frame.rgba)
-            {
-                tracing::warn!(error = %err, "preview_pipewire_submit_failed");
+    if gpu.pipewire_sink.is_active() {
+        match gpu.renderer.render_and_readback(state, dt_s) {
+            Ok(frame) => {
+                if let Err(err) =
+                    gpu.pipewire_sink
+                        .submit_rgba_frame(frame.width, frame.height, &frame.rgba)
+                {
+                    tracing::warn!(error = %err, "preview_pipewire_submit_failed");
+                }
             }
+            Err(err) => tracing::warn!(error = %err, "preview_readback_failed"),
         }
-        Err(err) => tracing::warn!(error = %err, "preview_readback_failed"),
+    } else {
+        gpu.renderer.render_offscreen(state, dt_s);
     }
     blit_to_surface(gpu);
-}
-
-fn acquire_surface_device(
-    instance: &wgpu::Instance,
-    surface: &wgpu::Surface<'static>,
-) -> Result<AcquiredDevice, String> {
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| format!("tokio init: {e}"))?;
-    rt.block_on(async {
-        let adapter = request_best_adapter(instance, Some(surface))
-            .await
-            .map_err(|e| e.to_string())?;
-        let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
-            .await
-            .map_err(|e| format!("request_device: {e}"))?;
-        Ok(AcquiredDevice {
-            adapter,
-            device,
-            queue,
-        })
-    })
-}
-
-fn build_surface_config(
-    surface: &wgpu::Surface<'static>,
-    adapter: &wgpu::Adapter,
-    config: &PreviewConfig,
-) -> wgpu::SurfaceConfiguration {
-    let caps = surface.get_capabilities(adapter);
-    let format = caps
-        .formats
-        .first()
-        .copied()
-        .unwrap_or(wgpu::TextureFormat::Bgra8UnormSrgb);
-    wgpu::SurfaceConfiguration {
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-        format,
-        width: config.width.max(1),
-        height: config.height.max(1),
-        present_mode: wgpu::PresentMode::Fifo,
-        alpha_mode: caps
-            .alpha_modes
-            .first()
-            .copied()
-            .unwrap_or(wgpu::CompositeAlphaMode::Auto),
-        view_formats: Vec::new(),
-        desired_maximum_frame_latency: 2,
-        color_space: wgpu::SurfaceColorSpace::default(),
-    }
 }
 
 fn blit_to_surface(gpu: &PreviewGpuState) {

@@ -38,7 +38,9 @@ vulns = "auto"
 [paths]
 # Fluent `.ftl` key parity, symmetry, and purity are enforced by `crates/vstrem-domain/tests/i18n_parity.rs`
 # (`fluent-bundle` + `I18nKey::ENTRIES`), as `GF062` does not trace Rust enum-based Fluent lookups.
-ignore_paths = ["locales/*.ftl"]
+# Embedded Material Symbols SVGs are verified by `icon_assets.rs` and `material_icons.rs` tests,
+# as `GF064` does not resolve `include_str!("../../../../assets/icons/...")` paths.
+ignore_paths = ["locales/*.ftl", "assets/icons/**/*.svg"]
 entrypoints = []
 
 [cache]

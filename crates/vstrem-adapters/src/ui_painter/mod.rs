@@ -8,6 +8,7 @@ mod cielab_picker;
 mod events;
 mod fonts;
 mod foundations;
+mod icon_assets;
 mod m3_badges_chips;
 mod material_icons;
 mod molecule_painter;

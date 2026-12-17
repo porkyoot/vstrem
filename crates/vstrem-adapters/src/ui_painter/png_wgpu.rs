@@ -7,9 +7,10 @@ use egui_wgpu::wgpu::{
     TextureUsages,
 };
 
+use crate::renderer::aligned_rgba_bytes_per_row;
+
 pub const SNAPSHOT_FORMAT: TextureFormat = TextureFormat::Rgba8UnormSrgb;
 pub const BYTES_PER_PIXEL: u32 = 4;
-const ROW_ALIGN: u32 = 256;
 
 /// Offscreen render target configuration for [`super::png_snapshot::HeadlessUiRenderer`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -26,13 +27,6 @@ pub struct OffscreenTarget {
     pub texture: Texture,
     pub readback: Buffer,
     pub padded_row: u32,
-}
-
-const fn aligned_bytes_per_row(width: u32) -> u32 {
-    width
-        .saturating_mul(BYTES_PER_PIXEL)
-        .div_ceil(ROW_ALIGN)
-        .saturating_mul(ROW_ALIGN)
 }
 
 pub async fn request_headless_device() -> Result<(Device, Queue), String> {
@@ -73,7 +67,7 @@ pub fn create_offscreen_target(device: &Device, cfg: SnapshotConfig) -> Offscree
         usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC,
         view_formats: &[],
     });
-    let padded_row = aligned_bytes_per_row(cfg.width);
+    let padded_row = aligned_rgba_bytes_per_row(cfg.width);
     let readback = device.create_buffer(&BufferDescriptor {
         label: Some("storybook_snapshot_readback"),
         size: u64::from(padded_row) * u64::from(cfg.height),
@@ -112,13 +106,13 @@ pub fn copy_target_to_readback(
 
 #[cfg(test)]
 mod tests {
-    use super::aligned_bytes_per_row;
+    use crate::renderer::aligned_rgba_bytes_per_row;
 
     #[test]
     fn aligns_rows_to_256_bytes() {
-        assert_eq!(aligned_bytes_per_row(1), 256);
-        assert_eq!(aligned_bytes_per_row(64), 256);
-        assert_eq!(aligned_bytes_per_row(65), 512);
-        assert_eq!(aligned_bytes_per_row(1280), 5120);
+        assert_eq!(aligned_rgba_bytes_per_row(1), 256);
+        assert_eq!(aligned_rgba_bytes_per_row(64), 256);
+        assert_eq!(aligned_rgba_bytes_per_row(65), 512);
+        assert_eq!(aligned_rgba_bytes_per_row(1280), 5120);
     }
 }

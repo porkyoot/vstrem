@@ -1,11 +1,11 @@
-//! Linux `V4L2` face-tracking camera discovery (`/sys/class/video4linux`) and live RGBA capture.
+//! Linux `V4L2` face-tracking camera discovery (`/sys/class/video4linux`) and native RGBA capture.
 
-use std::io::Read;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
+
+use super::v4l2_capture::{FrameScaleTarget, V4l2CameraStream, rgb8_to_scaled_rgba8};
 
 /// Discovered `V4L2` video capture camera suitable for face tracking and live preview.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,7 +34,6 @@ pub struct WebcamCapture {
     height: u32,
     stop_flag: Arc<AtomicBool>,
     latest: Arc<Mutex<Option<WebcamFrame>>>,
-    child: Arc<Mutex<Option<Child>>>,
     worker: Option<JoinHandle<()>>,
 }
 
@@ -82,37 +81,34 @@ fn parse_sysfs_video_entry(entry_path: &Path, dev_dir: &Path) -> Option<(u32, Ca
 
 impl WebcamCapture {
     /// Starts capturing scaled `RGBA8` frames from `device_path` (e.g. `"/dev/video10"`)
-    /// on a background thread using `ffmpeg` `v4l2` input.
+    /// on a background thread using native `V4L2` (`v4l` + `zune-jpeg`).
     ///
     /// # Errors
     ///
-    /// Returns an error string if `ffmpeg` cannot be spawned or its stdout pipe is unavailable.
+    /// Returns an error string if the `V4L2` device cannot be opened or mmap streaming fails.
     pub fn start(device_path: &str, width: u32, height: u32) -> Result<Self, String> {
-        let size = CaptureSize {
-            width: width.clamp(64, 1280),
-            height: height.clamp(64, 720),
-        };
-        let mut proc = spawn_ffmpeg_v4l2(device_path, size)?;
-        let Some(stdout) = proc.stdout.take() else {
-            terminate_child(&mut proc);
-            return Err("ffmpeg stdout pipe unavailable".to_owned());
-        };
+        let target_w = width.clamp(64, 1280);
+        let target_h = height.clamp(64, 720);
+        let stream = V4l2CameraStream::open(Path::new(device_path), target_w, target_h)
+            .map_err(|e| format!("open v4l2 capture for {device_path}: {e}"))?;
         let stop_flag = Arc::new(AtomicBool::new(false));
         let latest = Arc::new(Mutex::new(None));
-        let child = Arc::new(Mutex::new(Some(proc)));
 
         let t_stop = Arc::clone(&stop_flag);
         let t_latest = Arc::clone(&latest);
+        let target = FrameScaleTarget {
+            width: target_w,
+            height: target_h,
+        };
         let worker = std::thread::spawn(move || {
-            read_rgba_loop(stdout, size, &t_stop, &t_latest);
+            capture_rgba_loop(stream, target, &t_stop, &t_latest);
         });
         Ok(Self {
             device_path: device_path.to_owned(),
-            width: size.width,
-            height: size.height,
+            width: target_w,
+            height: target_h,
             stop_flag,
             latest,
-            child,
             worker: Some(worker),
         })
     }
@@ -139,11 +135,6 @@ impl WebcamCapture {
 impl Drop for WebcamCapture {
     fn drop(&mut self) {
         self.stop_flag.store(true, Ordering::Relaxed);
-        if let Ok(mut guard) = self.child.lock()
-            && let Some(mut proc) = guard.take()
-        {
-            terminate_child(&mut proc);
-        }
         if let Some(handle) = self.worker.take()
             && handle.join().is_err()
         {
@@ -152,70 +143,22 @@ impl Drop for WebcamCapture {
     }
 }
 
-fn spawn_ffmpeg_v4l2(device_path: &str, size: CaptureSize) -> Result<Child, String> {
-    let filter = format!("scale={}:{},format=rgba", size.width, size.height);
-    Command::new("ffmpeg")
-        .args([
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-f",
-            "v4l2",
-            "-i",
-            device_path,
-            "-vf",
-            &filter,
-            "-f",
-            "rawvideo",
-            "-pix_fmt",
-            "rgba",
-            "-",
-        ])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("spawn ffmpeg v4l2 capture for {device_path}: {e}"))
-}
-
-fn terminate_child(proc: &mut Child) {
-    if let Err(err) = proc.kill() {
-        tracing::trace!(error = %err, "webcam_ffmpeg_already_exited");
-    }
-    if let Err(err) = proc.wait() {
-        tracing::trace!(error = %err, "webcam_ffmpeg_wait_failed");
-    }
-}
-
-#[derive(Clone, Copy)]
-struct CaptureSize {
-    width: u32,
-    height: u32,
-}
-
-fn read_rgba_loop(
-    mut reader: impl Read,
-    size: CaptureSize,
+fn capture_rgba_loop(
+    mut stream: V4l2CameraStream,
+    target: FrameScaleTarget,
     stop: &AtomicBool,
     latest: &Mutex<Option<WebcamFrame>>,
 ) {
-    let frame_bytes = usize::try_from(size.width)
-        .unwrap_or(0)
-        .saturating_mul(usize::try_from(size.height).unwrap_or(0))
-        .saturating_mul(4);
-    if frame_bytes == 0 {
-        return;
-    }
-    let mut buf = vec![0_u8; frame_bytes];
     while !stop.load(Ordering::Relaxed) {
-        if reader.read_exact(&mut buf).is_err() {
+        let Ok(raw) = stream.next_rgb_frame() else {
             break;
-        }
+        };
+        let rgba = rgb8_to_scaled_rgba8(&raw, target);
         if let Ok(mut slot) = latest.lock() {
             *slot = Some(WebcamFrame {
-                width: size.width,
-                height: size.height,
-                rgba: buf.clone(),
+                width: target.width,
+                height: target.height,
+                rgba,
             });
         }
     }

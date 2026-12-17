@@ -4,6 +4,7 @@ mod apose;
 mod camera_mat;
 mod expr_names;
 pub mod gpu;
+mod gpu_init;
 mod gpu_mesh;
 mod gpu_pass;
 mod gpu_pipelines;
@@ -19,7 +20,11 @@ pub mod uniforms;
 mod uniforms_gpu;
 
 pub use self::gpu::VrmRenderer;
-pub use self::gpu_readback::request_best_adapter;
+pub use self::gpu_init::{
+    AcquiredGpuDevice, acquire_gpu_device_blocking, block_on_wgpu, build_surface_config,
+    request_adapter_and_device, request_best_adapter,
+};
+pub use self::gpu_readback::aligned_rgba_bytes_per_row;
 pub use self::gpu_types::{RenderConfig, RenderedFrame};
 pub use self::morph::{MAX_MORPH_TARGETS, expression_weight_for_name, resolve_morph_weights};
 pub use self::pipeline_set::PreviewBlitResources;

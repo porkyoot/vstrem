@@ -1,6 +1,7 @@
-//! Transparent `PipeWire` video output sink with `DMA-BUF` negotiation and memory-buffer fallback.
+//! Transparent `PipeWire` video output sink with `DMA-BUF` negotiation and real producer stream.
 
 use crate::error::AdapterError;
+use crate::pipewire_thread::{PipeWireProducer, PipeWireStreamParams};
 
 /// Detected `PipeWire` runtime and `DMA-BUF` capability probe result.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,7 +17,7 @@ pub struct PipeWireProbe {
 pub enum PipeWireTransportMode {
     /// Zero-copy GPU `DMA-BUF` sharing over Wayland/Vulkan when available.
     DmaBuf,
-    /// Universal CPU staging RGBA8 memory buffer fallback (works in headless/CI).
+    /// CPU staging `RGBA8` memory buffer stream over `PipeWire`.
     MemoryFallback,
     /// `PipeWire` daemon unreachable; frames are dropped cleanly without blocking.
     Disconnected,
@@ -50,12 +51,23 @@ impl Default for PipeWireConfig {
 }
 
 /// Transparent `PipeWire` video output sink accepting premultiplied `Rgba8UnormSrgb` frames.
-#[derive(Debug)]
 pub struct PipeWireVideoSink {
     config: PipeWireConfig,
     mode: PipeWireTransportMode,
+    producer: Option<PipeWireProducer>,
     frames_submitted: u64,
     last_frame_bytes: usize,
+}
+
+impl std::fmt::Debug for PipeWireVideoSink {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PipeWireVideoSink")
+            .field("config", &self.config)
+            .field("mode", &self.mode)
+            .field("frames_submitted", &self.frames_submitted)
+            .field("last_frame_bytes", &self.last_frame_bytes)
+            .finish_non_exhaustive()
+    }
 }
 
 impl PipeWireVideoSink {
@@ -66,7 +78,25 @@ impl PipeWireVideoSink {
             runtime_available: probe_pipewire_runtime(),
             dmabuf_supported: has_dmabuf_env(),
         };
-        let mode = negotiate_transport_mode(probe, config.prefer_dma_buf);
+        let mut mode = negotiate_transport_mode(probe, config.prefer_dma_buf);
+        let producer = if mode == PipeWireTransportMode::Disconnected {
+            None
+        } else {
+            let params = PipeWireStreamParams {
+                node_name: config.node_name.clone(),
+                width: config.width,
+                height: config.height,
+                fps: config.fps,
+            };
+            match PipeWireProducer::spawn(params) {
+                Ok(prod) => Some(prod),
+                Err(err) => {
+                    tracing::warn!(error = %err, "pipewire_producer_connect_failed_disconnected");
+                    mode = PipeWireTransportMode::Disconnected;
+                    None
+                }
+            }
+        };
         tracing::info!(
             node = %config.node_name,
             width = config.width,
@@ -77,6 +107,7 @@ impl PipeWireVideoSink {
         Self {
             config,
             mode,
+            producer,
             frames_submitted: 0,
             last_frame_bytes: 0,
         }
@@ -123,6 +154,9 @@ impl PipeWireVideoSink {
         }
         self.last_frame_bytes = rgba.len();
         self.frames_submitted = self.frames_submitted.saturating_add(1);
+        if let Some(producer) = &self.producer {
+            producer.push_latest_frame(rgba);
+        }
         tracing::trace!(
             node = %self.config.node_name,
             frame = self.frames_submitted,
@@ -134,14 +168,14 @@ impl PipeWireVideoSink {
     }
 }
 
-/// Pure transport negotiation policy between `DMA-BUF` and memory buffer fallback.
+/// Pure transport negotiation policy between `DMA-BUF`, memory buffer fallback, and `Disconnected`.
 #[must_use]
 pub const fn negotiate_transport_mode(
     probe: PipeWireProbe,
     prefer_dma_buf: bool,
 ) -> PipeWireTransportMode {
     if !probe.runtime_available {
-        return PipeWireTransportMode::MemoryFallback;
+        return PipeWireTransportMode::Disconnected;
     }
     if prefer_dma_buf && probe.dmabuf_supported {
         PipeWireTransportMode::DmaBuf
@@ -152,15 +186,11 @@ pub const fn negotiate_transport_mode(
 
 fn probe_pipewire_runtime() -> bool {
     let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR");
-    let has_socket = runtime_dir.is_some_and(|dir| {
+    runtime_dir.is_some_and(|dir| {
         let mut path = std::path::PathBuf::from(dir);
         path.push("pipewire-0");
         path.exists()
-    });
-    if has_socket {
-        pipewire::init();
-    }
-    has_socket
+    })
 }
 
 fn has_dmabuf_env() -> bool {
@@ -177,37 +207,30 @@ mod tests {
     use crate::error::AdapterError;
 
     #[test]
-    fn negotiates_dmabuf_or_memory_fallback_and_validates_frame_sizes() -> Result<(), AdapterError>
-    {
+    fn negotiates_modes_and_validates_frame_sizes() -> Result<(), AdapterError> {
+        let dmabuf = PipeWireProbe {
+            runtime_available: true,
+            dmabuf_supported: true,
+        };
+        let mem = PipeWireProbe {
+            runtime_available: true,
+            dmabuf_supported: false,
+        };
+        let off = PipeWireProbe {
+            runtime_available: false,
+            dmabuf_supported: true,
+        };
         assert_eq!(
-            negotiate_transport_mode(
-                PipeWireProbe {
-                    runtime_available: true,
-                    dmabuf_supported: true,
-                },
-                true,
-            ),
+            negotiate_transport_mode(dmabuf, true),
             PipeWireTransportMode::DmaBuf
         );
         assert_eq!(
-            negotiate_transport_mode(
-                PipeWireProbe {
-                    runtime_available: true,
-                    dmabuf_supported: false,
-                },
-                true,
-            ),
+            negotiate_transport_mode(mem, true),
             PipeWireTransportMode::MemoryFallback
         );
         assert_eq!(
-            negotiate_transport_mode(
-                PipeWireProbe {
-                    runtime_available: false,
-                    dmabuf_supported: true,
-                },
-                true,
-            ),
-            PipeWireTransportMode::MemoryFallback
+            negotiate_transport_mode(off, true),
+            PipeWireTransportMode::Disconnected
         );
 
         let mut sink = PipeWireVideoSink::open(PipeWireConfig {
@@ -215,7 +238,10 @@ mod tests {
             height: 4,
             ..PipeWireConfig::default()
         });
-        assert!(sink.is_active());
+        assert_eq!(
+            sink.is_active(),
+            !matches!(sink.mode(), PipeWireTransportMode::Disconnected)
+        );
         assert!(sink.submit_rgba_frame(4, 4, &[0_u8; 8]).is_err());
         sink.submit_rgba_frame(4, 4, &[0_u8; 64])?;
         assert_eq!(sink.frames_submitted(), 1);
