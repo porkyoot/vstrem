@@ -24,12 +24,7 @@ fn stretch_row_style(spec: LeafSpec) -> Style {
 fn stage_style(spec: LeafSpec) -> Style {
     Style {
         flex_grow: 1.0,
-        flex_shrink: 1.0,
         align_self: Some(AlignSelf::STRETCH),
-        size: Size {
-            width: auto(),
-            height: auto(),
-        },
         min_size: Size {
             width: length(spec.width),
             height: length(spec.height),
@@ -40,7 +35,6 @@ fn stage_style(spec: LeafSpec) -> Style {
 
 fn staging_bar_style(spec: LeafSpec) -> Style {
     Style {
-        flex_shrink: 1.0,
         align_self: Some(AlignSelf::STRETCH),
         size: Size {
             width: length(spec.width),
@@ -104,6 +98,8 @@ mod tests {
 
     use super::leaf_style;
     use crate::atoms::IconButton;
+    use crate::molecules::StagingCommitBar;
+    use crate::organisms::{StageOverlayMode, StageViewportSlot};
     use crate::roles::{IconGlyph, InteractionState, WidgetId};
     use crate::taffy_specs::LeafSpec;
     use crate::tree::LayoutNode;
@@ -123,6 +119,59 @@ mod tests {
             icon: IconGlyph::ThemeMode,
             state: InteractionState::Resting,
         });
-        assert_eq!(leaf_style(&btn, spec).flex_shrink, 0.0);
+        let btn_st = leaf_style(&btn, spec);
+        assert_eq!(btn_st.flex_shrink, 0.0);
+        assert_ne!(btn_st.min_size.height, taffy::prelude::auto());
+
+        let stage = LayoutNode::StageViewportSlot(StageViewportSlot {
+            id: WidgetId(4),
+            label: I18nKey::NavLive,
+            aspect_ratio: 16.0 / 9.0,
+            overlay_mode: StageOverlayMode::default(),
+        });
+        let stage_st = leaf_style(&stage, spec);
+        assert_eq!(stage_st.flex_shrink, 1.0);
+        assert_eq!(stage_st.align_self, Some(taffy::AlignSelf::STRETCH));
+        assert_eq!(stage_st.size.width, taffy::prelude::auto());
+        assert_ne!(stage_st.min_size.height, taffy::prelude::auto());
+
+        let bar = LayoutNode::StagingCommitBar(StagingCommitBar {
+            id: WidgetId(5),
+            pending_count: 2,
+            state: InteractionState::Resting,
+        });
+        let bar_st = leaf_style(&bar, spec);
+        assert_eq!(bar_st.flex_shrink, 1.0);
+        assert_eq!(bar_st.align_self, Some(taffy::AlignSelf::STRETCH));
+        assert_eq!(bar_st.min_size.width, taffy::prelude::length(280.0));
+    }
+
+    #[test]
+    fn stretch_row_and_nav_rail_keep_stretch_and_no_shrink() {
+        let spec = LeafSpec {
+            id: WidgetId(6),
+            width: 56.0,
+            height: 56.0,
+            min_hit_height: 56.0,
+            label: I18nKey::ShellThemeToggle,
+        };
+        let dec = LayoutNode::DecoratorButton(crate::atoms::DecoratorButton {
+            id: WidgetId(6),
+            label: I18nKey::ShellThemeToggle,
+            icon: IconGlyph::ThemeMode,
+            variant: crate::roles::DecoratorButtonVariant::PrimaryFilled,
+            state: InteractionState::Resting,
+        });
+        let dec_st = leaf_style(&dec, spec);
+        assert_eq!(dec_st.flex_shrink, 0.0);
+        assert_eq!(dec_st.align_self, Some(taffy::AlignSelf::STRETCH));
+
+        let rail = LayoutNode::StudioNavRail(crate::organisms::StudioNavRail {
+            id: WidgetId(7),
+            shell: vstrem_domain::RailShellState::default(),
+        });
+        let rail_st = leaf_style(&rail, spec);
+        assert_eq!(rail_st.flex_shrink, 0.0);
+        assert_eq!(rail_st.align_self, Some(taffy::AlignSelf::STRETCH));
     }
 }

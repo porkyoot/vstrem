@@ -238,10 +238,12 @@ mod tests {
             breakpoint: ResponsiveBreakpoint::Expanded,
             viewport: (1600.0, 1000.0),
         };
-        assert_eq!(
-            build_box_style(&params, &dims, ctx).flex_wrap,
-            FlexWrap::Wrap
-        );
+        let st = build_box_style(&params, &dims, ctx);
+        assert_eq!(st.flex_wrap, FlexWrap::Wrap);
+        assert_eq!(st.flex_shrink, 0.0);
+        assert_ne!(st.margin.top, taffy::LengthPercentageAuto::length(0.0));
+        params.grow = true;
+        assert!(build_box_style(&params, &dims, ctx).align_self.is_some());
         assert!(!fixed_box_layout(8.0, 16.0).responsive);
         Ok(())
     }

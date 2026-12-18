@@ -11,7 +11,6 @@ use super::taffy_specs::LeafSpec;
 
 fn switch_style(spec: LeafSpec, gap: f32) -> Style {
     Style {
-        flex_direction: taffy::FlexDirection::Row,
         align_items: taffy::AlignItems::CENTER,
         align_self: Some(taffy::AlignSelf::STRETCH),
         size: taffy::Size {
@@ -40,7 +39,6 @@ fn build_switch_node(
     let hit = dims.split_stage.vr_min_hit_target;
     let label_leaf = tree.new_leaf(Style {
         flex_grow: 1.0,
-        flex_shrink: 1.0,
         size: taffy::Size {
             width: taffy::prelude::auto(),
             height: taffy::prelude::length(hit),
@@ -175,52 +173,29 @@ pub fn build_leaf_node(
         ),
         _ => tree.new_leaf(super::taffy_leaf_style::leaf_style(node, spec)),
     }
-    .map_err(|e| crate::tree::LayoutError::Taffy(format!("{e:?}")))?;
+    .map_err(|e| crate::tree::LayoutError::Taffy(e.to_string()))?;
     Ok((taffy_id, spec))
 }
 
 #[cfg(test)]
+#[path = "taffy_anatomy_tests.rs"]
+mod taffy_anatomy_tests;
+
+#[cfg(test)]
 mod tests {
     #[test]
-    fn populates_anatomy_for_switch_and_slider() -> Result<(), Box<dyn std::error::Error>> {
+    fn leaf_builder_rejects_container_node() -> Result<(), vstrem_tokens::TokenError> {
         let dims = super::M3eDimensions::embedded()?;
         let mut tree = super::TaffyTree::new();
         let mut anatomy = super::BTreeMap::new();
-        let sw_spec = super::LeafSpec {
-            id: super::WidgetId(1),
-            width: 112.0,
-            height: 56.0,
-            min_hit_height: 56.0,
-            label: vstrem_i18n::I18nKey::AtomSwitchRole,
+        let root = crate::tree::LayoutNode::Box {
+            id: super::WidgetId(99),
+            surface: crate::roles::SurfaceRole::Canvas,
+            direction: crate::tree::StackDirection::Row,
+            layout: crate::layout_box::BoxLayout::default(),
+            children: Vec::new(),
         };
-        let sw_id = super::build_switch_node(&mut tree, sw_spec, &dims, &mut anatomy)?;
-        assert!(anatomy[&super::WidgetId(1)].contains(&super::AnatomyPart::VisibleLabel));
-        let sw_style = tree.style(sw_id)?;
-        assert_eq!(sw_style.flex_direction, taffy::FlexDirection::Row);
-        assert_eq!(sw_style.align_items, taffy::AlignItems::CENTER);
-        assert_eq!(
-            sw_style.gap.width,
-            taffy::prelude::length(dims.spacing.friend_tight)
-        );
-
-        let slider_spec = super::LeafSpec {
-            id: super::WidgetId(2),
-            ..sw_spec
-        };
-        let kind = super::SliderKind::VrStepperHorizontal {
-            value: vstrem_domain::UnitFloat::ONE,
-        };
-        let _ = super::build_slider_node(
-            &mut tree,
-            &super::SliderBuildSpec {
-                leaf: slider_spec,
-                kind: &kind,
-                dims: &dims,
-            },
-            &mut anatomy,
-        )?;
-        assert!(anatomy[&super::WidgetId(2)].contains(&super::AnatomyPart::SliderTrack));
-        assert!(anatomy[&super::WidgetId(2)].contains(&super::AnatomyPart::SliderSteppers));
+        assert!(super::build_leaf_node(&mut tree, &root, &dims, &mut anatomy).is_err());
         Ok(())
     }
 }

@@ -1,0 +1,167 @@
+//! Unit tests for `taffy_anatomy` composite builders and `taffy_specs` sizing.
+
+use std::collections::BTreeMap;
+
+use taffy::TaffyTree;
+use vstrem_domain::UnitFloat;
+use vstrem_i18n::I18nKey;
+use vstrem_tokens::M3eDimensions;
+
+use super::super::atoms::UnambiguousSwitch;
+use super::super::molecules::{NotchSpec, SliderKind, SliderMolecule};
+use super::super::organisms::{StageOverlayMode, StageViewportSlot};
+use super::super::roles::{AnatomyPart, IconGlyph, InteractionState, WidgetId};
+use super::super::taffy_specs::{LeafSpec, spec_atom, spec_molecule, spec_organism};
+use super::super::tree::LayoutNode;
+use super::{SliderBuildSpec, build_leaf_node, build_slider_node, build_switch_node};
+
+#[test]
+fn populates_anatomy_for_switch() -> Result<(), Box<dyn std::error::Error>> {
+    let dims = M3eDimensions::embedded()?;
+    let mut tree = TaffyTree::new();
+    let mut anatomy = BTreeMap::new();
+    let sw_spec = LeafSpec {
+        id: WidgetId(1),
+        width: 112.0,
+        height: 56.0,
+        min_hit_height: 56.0,
+        label: I18nKey::AtomSwitchRole,
+    };
+    let sw_id = build_switch_node(&mut tree, sw_spec, &dims, &mut anatomy)?;
+    assert!(anatomy[&WidgetId(1)].contains(&AnatomyPart::VisibleLabel));
+    let sw_style = tree.style(sw_id)?;
+    assert_eq!(sw_style.flex_direction, taffy::FlexDirection::Row);
+    assert_eq!(sw_style.align_items, taffy::AlignItems::CENTER);
+    assert_eq!(sw_style.align_self, Some(taffy::AlignSelf::STRETCH));
+    assert_ne!(sw_style.size.height, taffy::prelude::auto());
+    assert_ne!(sw_style.min_size.height, taffy::prelude::auto());
+    assert_eq!(
+        sw_style.gap.width,
+        taffy::prelude::length(dims.spacing.friend_tight)
+    );
+    let sw_children = tree.children(sw_id)?;
+    let sw_label_st = tree.style(sw_children[0])?;
+    let sw_track_st = tree.style(sw_children[1])?;
+    assert_eq!(sw_label_st.flex_grow, 1.0);
+    assert_eq!(sw_label_st.flex_shrink, 1.0);
+    assert_ne!(sw_label_st.size.height, taffy::prelude::auto());
+    assert_ne!(sw_label_st.min_size.width, taffy::prelude::auto());
+    assert_eq!(sw_track_st.flex_shrink, 0.0);
+    assert_ne!(sw_track_st.size.width, taffy::prelude::auto());
+    Ok(())
+}
+
+#[test]
+fn populates_anatomy_for_slider() -> Result<(), Box<dyn std::error::Error>> {
+    let dims = M3eDimensions::embedded()?;
+    let mut tree = TaffyTree::new();
+    let mut anatomy = BTreeMap::new();
+    let slider_spec = LeafSpec {
+        id: WidgetId(2),
+        width: 112.0,
+        height: 56.0,
+        min_hit_height: 56.0,
+        label: I18nKey::AtomSwitchRole,
+    };
+    let kind = SliderKind::VrStepperHorizontal {
+        value: UnitFloat::ONE,
+    };
+    let slider_node = build_slider_node(
+        &mut tree,
+        &SliderBuildSpec {
+            leaf: slider_spec,
+            kind: &kind,
+            dims: &dims,
+        },
+        &mut anatomy,
+    )?;
+    let slider_style_res = tree.style(slider_node)?;
+    assert_eq!(slider_style_res.flex_direction, taffy::FlexDirection::Row);
+    assert_eq!(slider_style_res.align_items, taffy::AlignItems::CENTER);
+    assert_eq!(slider_style_res.align_self, Some(taffy::AlignSelf::STRETCH));
+    assert_ne!(slider_style_res.min_size.height, taffy::prelude::auto());
+    assert_ne!(slider_style_res.gap.width, taffy::prelude::length(0.0));
+    let slider_children = tree.children(slider_node)?;
+    let label_st = tree.style(slider_children[0])?;
+    assert_eq!(label_st.flex_shrink, 0.0);
+    assert_eq!(
+        label_st.min_size.height,
+        taffy::prelude::length(dims.split_stage.vr_min_hit_target * 0.5)
+    );
+    let track_st = tree.style(slider_children[1])?;
+    assert_eq!(track_st.flex_grow, 1.0);
+    assert_eq!(track_st.flex_shrink, 1.0);
+    assert_ne!(track_st.min_size.width, taffy::prelude::auto());
+    assert!(anatomy[&WidgetId(2)].contains(&AnatomyPart::SliderTrack));
+    assert!(anatomy[&WidgetId(2)].contains(&AnatomyPart::SliderSteppers));
+    Ok(())
+}
+
+#[test]
+fn vertical_slider_direction_is_column() -> Result<(), Box<dyn std::error::Error>> {
+    let dims = M3eDimensions::embedded()?;
+    let mut tree = TaffyTree::new();
+    let mut anatomy = BTreeMap::new();
+    let v_slider = LayoutNode::Slider(SliderMolecule::new(
+        WidgetId(10),
+        I18nKey::SliderValueRole,
+        SliderKind::VrStepperVertical {
+            value: UnitFloat::clamped(0.5),
+        },
+    ));
+    let (v_id, _) = build_leaf_node(&mut tree, &v_slider, &dims, &mut anatomy)?;
+    assert_eq!(
+        tree.style(v_id)?.flex_direction,
+        taffy::FlexDirection::Column
+    );
+    Ok(())
+}
+
+#[test]
+fn exact_taffy_specs_scale_with_hit() -> Result<(), Box<dyn std::error::Error>> {
+    let dims = M3eDimensions::embedded()?;
+    let hit = dims.split_stage.vr_min_hit_target;
+    let sw = LayoutNode::UnambiguousSwitch(UnambiguousSwitch {
+        id: WidgetId(11),
+        label: I18nKey::AtomSwitchRole,
+        checked: false,
+        state: InteractionState::Resting,
+    });
+    assert!((spec_atom(&sw, hit).ok_or("sw")?.width - hit * 2.0).abs() < 1e-4);
+
+    let notched = LayoutNode::Slider(SliderMolecule::new(
+        WidgetId(12),
+        I18nKey::SliderValueRole,
+        SliderKind::DiscreteNotchedIcon {
+            notches: vec![
+                NotchSpec {
+                    icon: IconGlyph::AspectRatio,
+                    caption: I18nKey::NavLive,
+                };
+                4
+            ],
+            selected_index: 0,
+        },
+    ));
+    assert!((spec_molecule(&notched, hit).ok_or("notched")?.width - hit * 4.0).abs() < 1e-4);
+
+    let h_sl = LayoutNode::Slider(SliderMolecule::new(
+        WidgetId(13),
+        I18nKey::SliderValueRole,
+        SliderKind::VrStepperHorizontal {
+            value: UnitFloat::clamped(0.5),
+        },
+    ));
+    assert!((spec_molecule(&h_sl, hit).ok_or("h_sl")?.width - hit * 4.0).abs() < 1e-4);
+
+    let st = LayoutNode::StageViewportSlot(StageViewportSlot {
+        id: WidgetId(14),
+        label: I18nKey::NavLive,
+        aspect_ratio: 16.0 / 9.0,
+        overlay_mode: StageOverlayMode::default(),
+    });
+    let st_spec = spec_organism(&st, &dims).ok_or("st")?;
+    assert!((st_spec.width - hit * 6.5).abs() < 1e-4);
+    assert!((st_spec.height - hit * 4.0).abs() < 1e-4);
+    Ok(())
+}

@@ -9,11 +9,11 @@ pub fn extract_svg_paths(svg: &str) -> Vec<&str> {
     let mut rest = svg;
     while let Some(pos) = rest.find(" d=\"") {
         let after = &rest[pos + 4..];
-        let Some(end) = after.find('"') else {
+        let Some((path, tail)) = after.split_once('"') else {
             break;
         };
-        out.push(&after[..end]);
-        rest = &after[end + 1..];
+        out.push(path);
+        rest = tail;
     }
     out
 }

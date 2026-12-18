@@ -78,7 +78,7 @@ pub fn rasterize_svg_alpha(svg: &str, size_px: usize) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use super::rasterize_svg_alpha;
+    use super::{rasterize_contours_alpha, rasterize_svg_alpha};
 
     #[test]
     fn rasterizes_material_symbol_with_nonzero_winding_hole() {
@@ -89,5 +89,47 @@ mod tests {
         assert!(filled_pixels > 80 && filled_pixels < 900);
         assert_eq!(mask[0], 0);
         assert_eq!(rasterize_svg_alpha("", 16).iter().sum::<u8>(), 0);
+    }
+
+    #[test]
+    fn rasterizes_hole_antialiasing_and_ignores_degenerate_contours() {
+        let outer = vec![[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]];
+        let hole = vec![[0.3, 0.3], [0.3, 0.7], [0.7, 0.7], [0.7, 0.3]];
+        let deg = vec![[0.0, 0.0], [1.0, 1.0]];
+        let mask = rasterize_contours_alpha(&[outer, hole, deg], 20);
+        assert_eq!(mask[10 * 20 + 10], 0);
+        assert_eq!(
+            super::winding_number(
+                &[vec![[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]],
+                [0.5, 0.5]
+            ),
+            1
+        );
+        assert_eq!(
+            super::winding_number(
+                &[vec![[0.1, 0.1], [0.1, 0.9], [0.9, 0.9], [0.9, 0.1]]],
+                [0.5, 0.5]
+            ),
+            -1
+        );
+        assert_eq!(super::edge_winding([0.0, 0.5], [0.0, 1.0], [-0.5, 0.5]), 1);
+        assert_eq!(super::edge_winding([0.0, 0.5], [0.0, 0.0], [-0.5, 0.5]), 0);
+        assert_eq!(super::edge_winding([0.0, 1.0], [0.0, 0.5], [-0.5, 0.5]), -1);
+        assert_eq!(super::edge_winding([0.0, 0.0], [0.0, 0.5], [-0.5, 0.5]), 0);
+        assert_eq!(super::edge_winding([0.0, 0.0], [0.0, 1.0], [0.0, 0.5]), 0);
+        assert_eq!(super::edge_winding([0.0, 1.0], [0.0, 0.0], [0.0, 0.5]), 0);
+        assert_eq!(
+            rasterize_contours_alpha(&[vec![[0.1, 0.1], [0.6, 0.1], [0.6, 0.6], [0.1, 0.6]]], 1),
+            vec![68]
+        );
+        assert!(
+            rasterize_contours_alpha(&[vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]], 0).is_empty()
+        );
+        assert_eq!(mask[4 * 20 + 10], 255);
+
+        let tri = vec![[0.05, 0.05], [0.95, 0.05], [0.05, 0.95]];
+        let aa = rasterize_contours_alpha(&[tri], 16);
+        assert!(aa.iter().any(|&a| a > 0 && a < 255));
+        assert!(aa.contains(&255));
     }
 }
