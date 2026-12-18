@@ -144,6 +144,8 @@ components:
     - kitty-compatible-tui-log-terminal
 ---
 
+> ARCHIVE DE RÉFÉRENCE VISUELLE — En cas de divergence, `.agents/architecture.md` et `.agents/adr/*` font foi.
+
 ## Overview & Design Philosophy
 
 This Design System governs a native **Rust** 3D VRM VTuber Studio engineered simultaneously for **Desktop (mouse + scroll wheel)** and **VR Overlay interaction (OpenXR laser-pointer raycasting)**.

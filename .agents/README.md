@@ -20,6 +20,7 @@ Before modifying any file in a new session, every agent MUST:
 
 1. **Read orientation documents**:
    - Root [`AGENTS.md`](../AGENTS.md) (managed guardrails & active thresholds).
+   - **Normative ADR Registry**: [`.agents/adr/README.md`](./adr/README.md) (mandatory architectural decisions `0001`–`0007` & anti-workaround rules — authoritative over visual archives).
    - This dashboard (`.agents/README.md`) to locate the active stage and issue.
    - [`.agents/architecture.md`](./architecture.md) for the crate DAG, 4-plane boundaries, 7 avatar subsystems, and Google Stitch triage table.
    - [`.agents/plans/master-roadmap.md`](./plans/master-roadmap.md) for Stage 1 -> Stage 2 -> Stage 3 sequencing and exit criteria.
@@ -76,9 +77,10 @@ Before modifying any file in a new session, every agent MUST:
 
 ## Governance & Reference Documents
 
+- **Normative ADRs**: [`.agents/adr/README.md`](./adr/README.md) (`0001`–`0007`)
 - **Architecture & Stitch Triage**: [`.agents/architecture.md`](./architecture.md)
 - **Master Roadmap**: [`.agents/plans/master-roadmap.md`](./plans/master-roadmap.md)
-- **Constitutional UI Specs**: [`DESIGN.md`](./design-ref/design_system_specification_design_md.md) & [`SITE.md`](./design-ref/application_architecture_rust_map_site_md.md)
+- **Constitutional UI Specs (Visual Reference Archive)**: [`DESIGN.md`](./design-ref/DESIGN.md) & [`SITE.md`](./design-ref/SITE.md)
 - **Read-Only Visual Reference Sheets**: [`.agents/design-ref/stitch_vr_vtuber_ui_kit/`](./design-ref/stitch_vr_vtuber_ui_kit/) (`ds-01`, `ds-02`, `ds-03`)
 - **Agent Skills**: [`.agents/skills/`](./skills/)
 - **Visual UI Inspection Guide**: [`.agents/guides/visual-ui-inspection.md`](./guides/visual-ui-inspection.md)

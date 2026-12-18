@@ -1,5 +1,7 @@
 # SITE.md — VRM VTuber Studio Architecture & Screen Constitution
 
+> ARCHIVE DE RÉFÉRENCE VISUELLE — En cas de divergence, `.agents/architecture.md` et `.agents/adr/*` font foi.
+
 ## 1. Project Identity & Rust Technical Stack
 
 * **Application Type:** Native 3D VRM (`0.x` & `1.0`) VTuber Broadcast & VR Overlay Studio.

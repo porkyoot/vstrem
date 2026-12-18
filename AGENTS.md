@@ -2,12 +2,20 @@
 
 ## Project-Specific Instructions
 
-- **Governance & Session Handoff**: Start every session by reading `.agents/README.md`, `.agents/architecture.md`, and `.agents/plans/master-roadmap.md`.
+- **Governance & Session Handoff**: Start every session by reading `.agents/adr/README.md`, `.agents/README.md`, `.agents/architecture.md`, and `.agents/plans/master-roadmap.md`.
 - **Mandatory Local Skills (`.agents/skills/`)**:
   - `.agents/skills/vstrem-4planes/SKILL.md` — Strict 4-plane separation (**Fond** Fluent i18n, **Mise en page** M3E left `NavRail` + `accesskit` WCAG 2.2, **Forme** Solarized CIELAB `L*a*b*` tokens, **Code** pure Functional Core `(State, Event) -> (State, SmallVec<Effect>)`).
   - `.agents/skills/tdd-mutants-100/SKILL.md` — Red-Green-Refactor TDD, `proptest`, and **100% `cargo-mutants` kill rate** on all pure crates before closing an issue.
 - **Reproducible Commands**: Always invoke tools via `mise exec -- task <target>` (`fmt`, `lint`, `audit`, `test`, `mutants`, `check`).
 - **Golden Rules**: Never hand-edit `garde.lock`, never weaken `garde-fou.toml`, never add `#[allow(...)]`, and never bypass Git hooks.
+- **Anti-Workaround Guardrails (`.agents/adr/0001`–`0007`)**:
+  - **ADR-0001**: Never mutate `Observed` (`tracked_blendshapes`) inside `tick`; use fixed `Copy` arrays for finite domains, never heap `BTreeMap`s at 60 Hz.
+  - **ADR-0002**: Close invariants via validated `newtype`s; never bypass Clippy with `format!(...).parse()`, `(0_u8..=255).find(...)`, or `format!("{x:?}")` (use IEEE-754 `to_bits`/`from_bits` or `const fn` `match`).
+  - **ADR-0003**: Keep `vstrem-domain`/`vstrem-core`/`vstrem-camd` free of UI/GPU; extract domain-named Deep Modules (never `*_aux`/`*_helpers`/`batch_*`) and `.wgsl` files.
+  - **ADR-0004**: Fail explicitly (`Disconnected`/`Err`) — zero Potemkin stubs (`pipewire=active`, fake `VrmMetadata`) and zero runtime `curl`/`ffmpeg` subprocesses.
+  - **ADR-0005**: Keep `pages`/`templates` out of `storybook/`; index `LayoutNode` (`Container`/`Box`/`TonalInspectorCard`) in one pass, key SDF uniforms per `WidgetId`, enforce `audit_layout_strict` + WCAG `>= 4.5:1`.
+  - **ADR-0006**: Never block the 60/120 Hz loop on IPC `.await` or unconsumed GPU readbacks; bind `127.0.0.1`, enforce `0o600` Unix sockets, and scrub logs (`scrub_sensitive_log_text`).
+  - **ADR-0007**: Zero tautological tests (`size_of`, literal field-echo) and zero `#[mutants::skip]` in pure crates; cover `tick` dynamics with multi-tick `proptest`s.
 
 <!-- >>> garde-fou managed >>> -->
 ## Garde-fou Managed Guardrails
@@ -53,9 +61,9 @@
 ### Architectural & Code Discipline
 
 - Respect **Functional Core, Imperative Shell**: isolate pure deterministic domain transformations from filesystem, network, and process side effects.
-- Enforce **SRP** (single responsibility per file and callable), **DRY** (extract genuine structural duplicates instead of renaming variables cosmetically), **KISS** (flat control flow, guard clauses, no nested ternaries or Law of Demeter property trains), and **YAGNI** (no speculative barrel `export *` or single-implementation interfaces).
-- Never silence or bypass static analysis: inline suppression comments, unjustified lint attributes, `TODO`/`FIXME` placeholders in production code, and `--no-verify` Git commits are strictly forbidden (`GF070`, `GF074`).
-- Every automated test must assert real observable behavior or algebraic invariants (`GF076`); assertion-free smoke stubs and constant tautologies are blocked.
+- Enforce **SRP** (single responsibility per file and callable — split by cohesive domain concepts, never create catch-all `*_aux.*`, `*_helper.*`, `*_helpers.*`, `*_util.*`, `*_utils.*`, `*_misc.*`, `*_tmp.*`, `*_temp.*`, or `*_batch_*.*` files in `Code`), **DRY** (extract genuine structural duplicates instead of renaming variables cosmetically), **KISS** (flat control flow, guard clauses, no nested ternaries or Law of Demeter property trains), and **YAGNI** (no speculative barrel `export *` or single-implementation interfaces).
+- Never silence or bypass static analysis: inline suppression comments, unjustified lint attributes, `#[mutants::skip]` in pure crates, `TODO`/`FIXME` placeholders in production code, and `--no-verify` Git commits are strictly forbidden (`GF070`, `GF074`).
+- Every automated test must assert real observable behavior or algebraic invariants by invoking domain functions/methods (`GF076`); assertion-free smoke stubs, constant/`size_of` tautologies, and struct-literal field-echo tests are blocked.
 
 ### Mandatory Verification Loop
 
@@ -72,13 +80,16 @@
 - **`Forme`**: stylesheets and themes (`styles/`, `tokens/`). Primitive `#hex`/`px`/`oklch` values live exclusively inside token files; component stylesheets consume `var(--token)` without `!important` (`GF061`).
 - **`Texte`**: pure plain-text `i18n` dictionaries (`locales/`), kept 100% key-symmetric across locales with zero HTML markup (`GF062`).
 - **`Contenus`**: editorial Markdown/MDX (`content/`, `courses/`, `docs/`) as Single Source of Truth, free of raw HTML, hooks, or stylesheet imports (`GF063`).
-- **`Asset`**: confined static media and sanitized SVGs (`assets/`, `public/`, `static/`) within `max_asset_bytes`, with zero broken links or unreferenced orphans (`GF064`).
+- **`Asset`**: confined static media and sanitized SVGs (`assets/`, `public/`, `static/`) within `max_asset_bytes` (checked across all Git-tracked media binaries including `.agents/**` and `docs/**` unless tracked via Git LFS in `.gitattributes`), with zero broken links or unreferenced orphans (`GF064`).
 
 ## Rust Quality Standards (Edition 2024)
 
 ### Safety, Error Handling & Idioms
 
 - Forbid `unsafe`, `.unwrap()`, `.expect()`, `panic!()`, `todo!()`, `unimplemented!()`, and `dbg!()` in both production modules and tests (`GF010`).
+- Forbid textual numeric casts (`format!(...).parse::<Num>()`, `.to_string().parse::<Num>()`, `RUST-TEXTUAL-NUMERIC-CAST`) and production Debug serialization (`format!("{x:?}")` outside `tracing::*`, `log::*`, `#[error(...)]`, `Err(...)`, and tests, `RUST-DEBUG-FORMAT-SERIALIZATION`, `GF080`).
+- Never spawn `Command::new("curl")` or `Command::new("wget")` in production `Code` (`RUST-FORBIDDEN-SUBPROCESS`), and isolate all `std::process::Command` / `tokio::process::Command` invocations inside adapters declared in `[architecture].process_allowed_globs` or `io_allowed_crates` (`RUST-UNSCOPED-COMMAND`, `GF080`).
+- Never neutralize mutation testing with `#[mutants::skip]` in pure crates (`GF070`; allowed only in authorized I/O adapters with an explicit `// mutants-skip-reason:` justification).
 - Propagate recoverable failures algebraically via `Result<T, E>` (or applicative `Validation<T, E>`) using `?`, and document `# Errors` on every fallible public item.
 - Prefer borrowed slices (`&str`, `&[T]`) over premature `.clone()`, deterministic `BTreeMap`/`BTreeSet` when output ordering matters, and small structs (`<= 2` booleans).
 - Keep `cargo clippy --workspace --all-targets --all-features -- -D warnings` at zero warnings without `#[allow(...)]`.
@@ -127,8 +138,8 @@
 
 ### Visual & Interactive Architecture
 
-- Enforce strict **Atomic Design** import direction: `atoms -> molecules -> organisms -> templates -> pages` (`GF072`); `atoms` and `molecules` must never import `api`, `services`, or `store` layers directly.
-- Define colors (`#hex`, `rgb/hsl/oklch/color-mix`, CSS Color 4 named colors), physical/pixel dimensions (`px`, `pt`, `cm`, `mm`, `in`), and `z-index` scales solely in `tokens/` (`forme_token_globs`), consuming `var(--token)` without raw `var(--x, #fff)` fallbacks (`CSS-FALLBACK-TOKEN-LEAK`), `#id` selectors (`CSS-NO-ID-SELECTOR`), `!important` (`CSS-NO-IMPORTANT`), runtime `@import` (`CSS-NO-AT-IMPORT`), or `transition: all` (`CSS-NO-TRANSITION-ALL`, `GF060`, `GF061`).
+- Enforce strict **Atomic Design** import direction across TS/JS and Rust modules (`atoms -> molecules -> organisms -> templates -> pages`, `GF072`): `atoms` and `molecules` must never import `api`, `services`, or `store`; production code outside `storybook`/`#[cfg(test)]` must never import `storybook`; and `pages*`/`templates*` must never be placed inside `storybook/`.
+- Define colors (`#hex`, `rgb/hsl/oklch/color-mix`, CSS Color 4 named colors, and Rust `Color32::from_*` / `Color::Rgb` / `wgpu::Color` via `FORME-RUST-TOKEN-LEAK`), physical/pixel dimensions (`px`, `pt`, `cm`, `mm`, `in`), and `z-index` scales solely in `tokens/` (`forme_token_globs`, `*-tokens`/`*-theme` crates, or declared `domains.forme_adapter_globs`), consuming `var(--token)` without raw `var(--x, #fff)` fallbacks (`CSS-FALLBACK-TOKEN-LEAK`), `#id` selectors (`CSS-NO-ID-SELECTOR`), `!important` (`CSS-NO-IMPORTANT`), runtime `@import` (`CSS-NO-AT-IMPORT`), or `transition: all` (`CSS-NO-TRANSITION-ALL`, `GF060`, `GF061`).
 - Sanitize `.svg` assets after XML entity decoding against DTD/XXE subsets (`XML-FORBID-DTD-XXE`), `<script>`/`<foreignObject>` (`SVG-DANGEROUS-ELEMENT`), `on*=` and SMIL `<set>`/`<animate*>` XSS (`SVG-EVENT-OR-SMIL-XSS`), and unsafe `href`/`<use>`/`<style>` rules (`SVG-UNSAFE-HREF-OR-USE`, `GF064`).
 - Guarantee static `a11y` (`GF066`): use `<button type="button">` instead of `<div onClick>`, supply `alt` on every `<img>`, and ensure icon-only buttons carry `aria-label`.
 
@@ -149,7 +160,7 @@
 
 ### Crate DAG & Visibility Rules
 
-- Maintain a strict acyclic dependency graph across crates and internal modules (`GF071`) enforced by `[[boundaries]]` (`GF072`).
+- Maintain a strict acyclic dependency graph across crates and internal modules (`GF071`) enforced by `[[boundaries]]` over both Rust `use` paths and member `Cargo.toml` `[dependencies]` (`GF072`).
 - Share dependency versions and strict `[workspace.lints]` at the workspace root `Cargo.toml`, and narrow internal helpers to `pub(crate)` or module-private visibility (`GF021`).
 
 ## Installed Agent Skills (`.agents/skills/`)

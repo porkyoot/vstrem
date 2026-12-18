@@ -1,11 +1,15 @@
 # `vstrem` — System Architecture Specification
 
+## 0. Normative Authority (Mandatory Session Start)
+
+Before modifying any code, token, or schema, every agent MUST read the Architecture Decision Records in [`.agents/adr/README.md`](./adr/README.md) (`ADR-0001`–`ADR-0007`). In case of any divergence between visual reference archives (`.agents/design-ref/`) and `.agents/architecture.md` or `.agents/adr/*`, `.agents/architecture.md` and `.agents/adr/*` are authoritative.
+
 ## 1. Architectural Philosophy: Core-First MVP, Functional Core & 4 Planes
 
 `vstrem` is a deterministic, ultra-lightweight 3D VRM VTuber engine for Linux/Wayland. Its engineering strategy follows **Core-First, GUI-Second** delivery:
 
 1. **Stage 1 — Complete Headless Core & Runtime First**: Deliver 100% of the pure Haskell-style simulation core (`vstrem-tokens`, `vstrem-domain`, `vstrem-core`), full control & observability planes (`vstrem-ipc`, `vstremctl` CLI/MCP, `ratatui`/`tui-logger` Solarized TUI), real VRM loading, OSC/gamepad/screen-color adapters, `wgpu` rendering to a transparent PipeWire `DMA-BUF` stream, and a minimal raw `--preview-window` output for visual verification — before building any complex GUI menus.
-2. **Stage 2 — 4-Plane Solarized M3 Expressive GUI & Safe-Stream Staging**: Layer a strict 4-plane graphical studio (`Fond` Fluent i18n / `Mise en page` `taffy` + `accesskit` / `Forme` `vstrem-tokens` + `vstrem-ui-theme` / `Peintre` `wgpu` SDF) governed by [`DESIGN.md`](./design-ref/design_system_specification_design_md.md) and [`SITE.md`](./design-ref/application_architecture_rust_map_site_md.md), offering **6 primary destinations / 14 logical views** with **Safe-Stream Staging** (`BroadcastStore<Config>` + Live PiP Monitor) and **Kitty-compatible TUI parity**, ergonomic on both Desktop and VR (`56px` min hit target + `64px` floating toolbars).
+2. **Stage 2 — 4-Plane Solarized M3 Expressive GUI & Safe-Stream Staging**: Layer a strict 4-plane graphical studio (`Fond` Fluent i18n / `Mise en page` `taffy` + `accesskit` / `Forme` `vstrem-tokens` + `vstrem-ui-theme` / `Peintre` `wgpu` SDF) governed by [`DESIGN.md`](./design-ref/DESIGN.md) and [`SITE.md`](./design-ref/SITE.md), offering **6 primary destinations / 14 logical views** with **Safe-Stream Staging** (`BroadcastStore<Config>` + Live PiP Monitor) and **Kitty-compatible TUI parity**, ergonomic on both Desktop and VR (`56px` min hit target + `64px` floating toolbars).
 3. **Stage 3 — Post-MVP Studio Extensions**: Advanced authoring plugins, OpenXR multi-overlay ergonomics, and extended community ecosystems on top of the proven core and 4-plane studio.
 
 Across all stages, three orthogonal architectural laws remain invariant:
@@ -17,7 +21,7 @@ Across all stages, three orthogonal architectural laws remain invariant:
   - **Forme** (`tokens/*.toml` + `vstrem-tokens` + `vstrem-ui-theme`): Solarized Dark/Light palette in **CIELAB `L*a*b*`** with tonal elevation (zero drop shadows), single variable font `Recursive` (`ui_casual` / `telemetry_mono`), and M3E dimensional/shape-morphing/spring tokens as Single Source of Truth. Zero hardcoded `#hex`.
   - **Code / Comportement** (`vstrem-core`): Pure Haskell-style state transition `(State, Event) -> (State, SmallVec<[Effect; N]>)` plus generic `BroadcastStore<Config>` separating `live` (PipeWire `DMA-BUF` + Live PiP) from `staged` (sandbox edits).
 - **Loi d'Anti-Overfit Stitch & Principe de Parcimonie (Rasoir d'Ockham)**:
-  - **Hiérarchie de vérité stricte** : `DESIGN.md` ([`design_system_specification_design_md.md`](./design-ref/design_system_specification_design_md.md)) > `SITE.md` ([`application_architecture_rust_map_site_md.md`](./design-ref/application_architecture_rust_map_site_md.md)) > `tokens/*.toml` > `stitch_vr_vtuber_ui_kit/*.html`.
+  - **Hiérarchie de vérité stricte** : `.agents/adr/*` & `.agents/architecture.md` > `DESIGN.md` ([`DESIGN.md`](./design-ref/DESIGN.md)) > `SITE.md` ([`SITE.md`](./design-ref/SITE.md)) > `tokens/*.toml` > `stitch_vr_vtuber_ui_kit/*.html`.
   - Le HTML généré par Google Stitch contient du bruit, des redondances et de petites incohérences visuelles : il sert UNIQUEMENT d'inspiration d'esprit et de composition générale. **Interdiction formelle** de sur-apprendre (*overfit*) ses valeurs en pixels arbitraires, ses duplications DOM ou ses styles inline.
   - **Principe de Parcimonie (Rasoir d'Ockham)** : Le code UI doit maximiser la réutilisation par composition algébrique. Un écran ne contient jamais de logique de rendu ni de géométrie ad-hoc : ce n'est qu'une description déclarative pure assemblant un jeu minimal et fini d'Atomes, Molécules et Organismes paramétriques.
 

@@ -10,14 +10,14 @@ Every module in `vstrem` belongs to **one and only one** architectural plane. Cr
 ## 0. Loi d'Anti-Overfit Stitch & Principe de Parcimonie (Rasoir d'Ockham)
 
 - **Hiérarchie de vérité stricte** :
-  `DESIGN.md` (`.agents/design-ref/design_system_specification_design_md.md`) > `SITE.md` (`.agents/design-ref/application_architecture_rust_map_site_md.md`) > `tokens/*.toml` > `stitch_vr_vtuber_ui_kit/*.html`.
+  `.agents/adr/*` & `.agents/architecture.md` > `DESIGN.md` (`.agents/design-ref/DESIGN.md`) > `SITE.md` (`.agents/design-ref/SITE.md`) > `tokens/*.toml` > `stitch_vr_vtuber_ui_kit/*.html`.
 - **Interdiction d'overfit Stitch** : Le HTML généré par Google Stitch contient du bruit, des redondances et de petites incohérences visuelles ; il sert **uniquement** d'inspiration d'esprit et de composition générale. Il est **formellement interdit** de copier ses valeurs en pixels arbitraires, ses duplications DOM ou ses styles inline.
 - **Principe de Parcimonie (Rasoir d'Ockham)** : Le code UI doit maximiser la réutilisation par composition algébrique. Un écran ne contient jamais de logique de rendu ni de géométrie ad-hoc : ce n'est qu'une description déclarative pure assemblant un jeu minimal et fini d'Atomes, Molécules et Organismes paramétriques.
 
 ## 1. Plane 1 — Fond (Content & i18n)
 
-- **Location**: `locales/*.ftl` (Project Fluent syntax, e.g., `locales/en-US.ftl`, `locales/fr-FR.ftl`).
-- **Rust interface**: strongly typed `I18nKey` enum (and optional typed Fluent arguments) in `vstrem-domain` / `vstrem-ui-layout`.
+- **Location**: `locales/*.ftl` (Project Fluent syntax, e.g., `locales/en-US.ftl`, `locales/fr-FR.ftl`) + `crates/vstrem-i18n` (`O(1)` `I18nKey`, `FluentLocalizer`, `TelemetryEvent -> I18nKey` projection).
+- **Rust interface**: strongly typed `I18nKey` enum in `vstrem-i18n` (and `vstrem-domain` / `vstrem-ui-layout` without pulling UI/OS dependencies into `vstrem-core`).
 - **Invariants**:
   - **Zero human-readable prose** inside `.rs` files (labels, button captions, tooltips, error explanations, accessible names).
   - 100% key symmetry across all locale `.ftl` files (`GF062`).
@@ -39,6 +39,7 @@ Every module in `vstrem` belongs to **one and only one** architectural plane. Cr
   - **Zero colors** (no RGB, no hex, no Lab values — only semantic role identifiers like `SurfaceRole::NavRail`).
   - **Zero raw pixel numbers** (all spacing, radii, and elevation reference semantic size/density tokens from `vstrem-tokens`).
   - **Zero I/O, zero GPU/windowing dependencies**: `vstrem-ui-layout` produces pure, diffable layout/accessibility trees testable headlessly.
+  - **Exhaustive `LayoutNode` traversal & `audit_layout_strict`**: every visitor (`Container`, `Box`, `TonalInspectorCard`, etc.) indexes `BTreeMap<WidgetId, &LayoutNode>` in a single pass, `pages`/`templates` stay outside `storybook/`, and `audit_layout_strict` must pass with **0 violations** in both `fr-FR` and `en-US`.
 
 ## 3. Plane 3 — Forme (Visual Tokens & Theme)
 
@@ -69,6 +70,8 @@ Every module in `vstrem` belongs to **one and only one** architectural plane. Cr
     6. Autonomous Stage FX Alerts (particles & animated props)
     7. Peripheral Rig (gamepad / keyboard-mouse)
 - **Invariants**:
+  - **Strict `Observed` vs `Derived` separation (ADR-0001)**: external observation buffers (`tracked_blendshapes`, OSC/peripheral inputs) are never mutated in place by `tick`; derived outputs (`resolve_effective_blendshapes`) are pure total projections, and finite domains use fixed `Copy` arrays instead of heap `BTreeMap`s at 60 Hz.
+  - **Zero textual numeric casts (ADR-0002)**: never use `format!(...).parse()`, `(0_u8..=255).find(...)`, or `format!("{x:?}")` for protocol/domain IDs — use O(1) IEEE-754 `to_bits`/`from_bits` or exhaustive `const fn` `match`.
   - **Zero I/O** (no `std::fs`, no `std::net`, no `std::env`, no stdout/stderr).
   - **Zero `async` / executors / threads**.
   - **Zero system clock calls** (`Instant::now()`, `SystemTime::now()` are forbidden; time enters strictly as explicit monotonic `DeltaTime` / `TickTimestamp` inside `DomainEvent`).
@@ -77,8 +80,9 @@ Every module in `vstrem` belongs to **one and only one** architectural plane. Cr
 
 ## Verification Checklist Before Committing
 
-- [ ] No human strings in `.rs`? All UI text uses `I18nKey` backed by `locales/*.ftl`.
+- [ ] No human strings in `.rs`? All UI text uses `I18nKey` via `vstrem-i18n` backed by `locales/*.ftl`.
+- [ ] `audit_layout_strict` reports 0 violations in `fr-FR` and `en-US`, and `pages`/`templates` are outside `storybook/`?
 - [ ] No colors or raw `px` literals in `vstrem-ui-layout`?
 - [ ] No hardcoded `#hex` in Rust? All colors originate from `tokens/*.toml` in CIELAB `L*a*b*`.
-- [ ] `vstrem-core` has zero `async`, zero I/O, zero `Instant::now()` / `SystemTime::now()`, and returns `(State, SmallVec<[Effect; N]>)`?
+- [ ] `vstrem-core` keeps `Observed` vs `Derived` strictly separated, has zero `format!(...).parse()`, zero `async`, zero I/O, zero `Instant::now()` / `SystemTime::now()`, and returns `(State, SmallVec<[Effect; N]>)`?
 - [ ] `garde check --staged --format agent` reports 0 violations?
