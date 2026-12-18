@@ -1,12 +1,14 @@
 //! Material Design 3 Expressive 35-shape polygon crop & tonal mesh renderer.
 
-use egui::epaint::{Mesh, PathShape, Vertex};
-use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, TextureId};
+use egui::epaint::PathShape;
+use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, Vec2};
+use vstrem_tokens::ThemePalette;
 use vstrem_ui_layout::{MaterialShape, sample_material_shape};
-use vstrem_ui_theme::ResolvedWidgetStyle;
+use vstrem_ui_theme::{ResolvedWidgetStyle, ThemeColor};
 
 use super::atom_icons::draw_focus_halo;
 use super::box_painter::to_color32;
+use super::m3_shapes::build_concave_shape_mesh;
 
 fn map_to_rect(pts: &[[f32; 2]], inner: Rect) -> Vec<Pos2> {
     pts.iter()
@@ -17,32 +19,6 @@ fn map_to_rect(pts: &[[f32; 2]], inner: Rect) -> Vec<Pos2> {
             )
         })
         .collect()
-}
-
-fn build_shape_mesh(screen_pts: &[Pos2], center: Pos2, fill: Color32, tint: Color32) -> Mesh {
-    let mut mesh = Mesh::with_texture(TextureId::default());
-    let n = screen_pts.len();
-    if n < 3 {
-        return mesh;
-    }
-    mesh.vertices.push(Vertex {
-        pos: center,
-        uv: Pos2::ZERO,
-        color: tint,
-    });
-    for &pos in screen_pts {
-        mesh.vertices.push(Vertex {
-            pos,
-            uv: Pos2::ZERO,
-            color: fill,
-        });
-    }
-    let count = u32::try_from(n).unwrap_or(0);
-    for i in 0..count {
-        let next = (i + 1) % count;
-        mesh.indices.extend_from_slice(&[0, 1 + i, 1 + next]);
-    }
-    mesh
 }
 
 /// Paints a cropped Material 3 Expressive [`MaterialShape`] silhouette with tonal mesh fill and stroke.
@@ -63,11 +39,7 @@ pub fn paint_shape_crop(
     );
     let screen_pts = map_to_rect(&poly, inner);
     let fill = to_color32(style.background, style.opacity);
-    let tint = to_color32(
-        style.focus_halo.map_or(style.background, |h| h.color),
-        (style.opacity * 0.85).clamp(0.0, 1.0),
-    );
-    let mesh = build_shape_mesh(&screen_pts, inner.center(), fill, tint);
+    let mesh = build_concave_shape_mesh(&screen_pts, fill);
     painter.add(egui::Shape::mesh(mesh));
 
     let border_col = style.focus_halo.map_or_else(
@@ -92,32 +64,102 @@ pub fn paint_shape_crop(
     );
 }
 
-/// Paints a rounded media thumbnail with focus halo and centered label.
-pub fn paint_thumbnail(
-    painter: &egui::Painter,
-    rect: Rect,
-    style: &ResolvedWidgetStyle,
-    label: &str,
-) {
+fn paint_alpha_checker(painter: &egui::Painter, rect: Rect, palette: &ThemePalette) {
+    let a = to_color32(ThemeColor::from_lab(palette.surface_alpha_checker_a), 1.0);
+    let b = to_color32(ThemeColor::from_lab(palette.surface_alpha_checker_b), 1.0);
+    let tile = 10.0_f32;
+    let clipped = painter.with_clip_rect(rect);
+    let cols = vstrem_tokens::f32_to_u8_round((rect.width() / tile).ceil());
+    let rows = vstrem_tokens::f32_to_u8_round((rect.height() / tile).ceil());
+    for r in 0..rows {
+        for c in 0..cols {
+            let color = if (r + c) % 2 == 0 { a } else { b };
+            let cell = Rect::from_min_size(
+                Pos2::new(
+                    f32::from(c).mul_add(tile, rect.min.x),
+                    f32::from(r).mul_add(tile, rect.min.y),
+                ),
+                Vec2::splat(tile),
+            );
+            clipped.rect_filled(cell, CornerRadius::ZERO, color);
+        }
+    }
+}
+
+/// Parameters for painting a [`vstrem_ui_layout::RoundedMediaThumbnail`].
+pub struct ThumbnailDraw<'a> {
+    pub style: &'a ResolvedWidgetStyle,
+    pub palette: &'a ThemePalette,
+    pub label: &'a str,
+}
+
+/// Paints a `18px` rounded media thumbnail with alpha checkerboard, centered silhouette, and bottom metadata pill.
+pub fn paint_thumbnail(painter: &egui::Painter, rect: Rect, thumb: &ThumbnailDraw<'_>) {
+    let style = thumb.style;
+    let palette = thumb.palette;
+    let label = thumb.label;
     let r = CornerRadius::same(18);
+    paint_alpha_checker(painter, rect.shrink(2.0), palette);
+    let sil_rect = Rect::from_center_size(
+        Pos2::new(rect.center().x, rect.center().y - 10.0),
+        Vec2::splat((rect.height() * 0.44).max(28.0)),
+    );
+    let poly = sample_material_shape(MaterialShape::Flower);
+    let sil_pts = map_to_rect(&poly, sil_rect);
+    let sil_col = to_color32(ThemeColor::from_lab(palette.primary_container), 0.9);
+    painter.add(egui::Shape::mesh(build_concave_shape_mesh(
+        &sil_pts, sil_col,
+    )));
+
+    let bar = Rect::from_min_max(
+        Pos2::new(rect.min.x + 2.0, rect.max.y - 30.0),
+        Pos2::new(rect.max.x - 2.0, rect.max.y - 2.0),
+    );
+    painter.rect_filled(
+        bar,
+        CornerRadius {
+            nw: 0,
+            ne: 0,
+            sw: 16,
+            se: 16,
+        },
+        to_color32(
+            ThemeColor::from_lab(palette.surface_container_highest),
+            0.92,
+        ),
+    );
+    let pill = Rect::from_min_max(
+        Pos2::new(bar.max.x - 46.0, bar.center().y - 9.0),
+        Pos2::new(bar.max.x - 4.0, bar.center().y + 9.0),
+    );
+    painter.rect_filled(
+        pill,
+        CornerRadius::same(9),
+        to_color32(ThemeColor::from_lab(palette.primary_container), 1.0),
+    );
+    painter.text(
+        pill.center(),
+        Align2::CENTER_CENTER,
+        "VRM 1.0",
+        FontId::monospace(8.5),
+        to_color32(ThemeColor::from_lab(palette.on_primary_container), 1.0),
+    );
+    let title_rect = Rect::from_min_max(
+        Pos2::new(bar.min.x + 6.0, bar.min.y),
+        Pos2::new(pill.min.x - 4.0, bar.max.y),
+    );
+    painter.with_clip_rect(title_rect).text(
+        Pos2::new(title_rect.min.x, bar.center().y),
+        Align2::LEFT_CENTER,
+        label,
+        FontId::proportional(10.5),
+        to_color32(ThemeColor::from_lab(palette.on_surface), style.opacity),
+    );
     let border = style
         .border
-        .map_or(Stroke::NONE, |b| Stroke::new(1.0, to_color32(b, 1.0)));
-    painter.rect(
-        rect,
-        r,
-        to_color32(style.background, style.opacity),
-        border,
-        StrokeKind::Inside,
-    );
+        .map_or(Stroke::NONE, |b| Stroke::new(1.5, to_color32(b, 1.0)));
+    painter.rect_stroke(rect, r, border, StrokeKind::Inside);
     draw_focus_halo(painter, rect, r, style);
-    painter.text(
-        rect.center(),
-        Align2::CENTER_CENTER,
-        label,
-        FontId::proportional(13.0),
-        to_color32(style.foreground, style.opacity),
-    );
 }
 
 #[cfg(test)]

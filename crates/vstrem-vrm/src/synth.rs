@@ -186,5 +186,15 @@ mod tests {
         assert!(glb.len() > 20);
         assert_eq!(&glb[0..4], b"glTF");
         assert_eq!(u32::from_le_bytes([glb[4], glb[5], glb[6], glb[7]]), 2);
+        let json_len = u32::from_le_bytes([glb[12], glb[13], glb[14], glb[15]]);
+        assert_eq!(json_len % 4, 0);
+        let bin_off = 20 + usize::try_from(json_len).unwrap_or(0);
+        let bin_len = u32::from_le_bytes([
+            glb[bin_off],
+            glb[bin_off + 1],
+            glb[bin_off + 2],
+            glb[bin_off + 3],
+        ]);
+        assert_eq!(bin_len % 4, 0);
     }
 }

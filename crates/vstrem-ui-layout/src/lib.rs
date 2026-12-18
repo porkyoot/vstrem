@@ -15,6 +15,7 @@ pub mod storybook;
 mod taffy_anatomy;
 mod taffy_box;
 mod taffy_leaf_style;
+mod taffy_measure;
 mod taffy_solve;
 mod taffy_specs;
 pub mod templates;

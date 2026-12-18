@@ -12,6 +12,7 @@ mod gpu_readback;
 mod gpu_types;
 mod material_expr;
 pub mod morph;
+mod mtoon_override;
 mod pipeline_set;
 pub mod pose;
 pub mod shaders;

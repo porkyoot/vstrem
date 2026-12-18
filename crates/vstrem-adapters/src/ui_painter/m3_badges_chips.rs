@@ -24,11 +24,11 @@ pub fn paint_anchored_badge(
         painter.rect_filled(
             pill,
             CornerRadius::same(16),
-            to_color32(ThemeColor::from_lab(palette.secondary_container), 1.0),
+            to_color32(ThemeColor::from_lab(palette.primary_container), 1.0),
         );
     }
     let icon_col = if item.selected {
-        palette.on_secondary_container
+        palette.on_primary_container
     } else {
         palette.on_surface_variant
     };
@@ -39,7 +39,7 @@ pub fn paint_anchored_badge(
         to_color32(ThemeColor::from_lab(icon_col), 1.0),
     );
     if let Some(ref badge) = item.badge {
-        let anchor = Pos2::new(icon_center.x + 12.0, icon_center.y - 9.0);
+        let anchor = Pos2::new(icon_center.x + 15.0, icon_center.y - 10.0);
         draw_m3_badge_overlay(painter, anchor, badge, palette);
     }
     let label_col = if item.selected {
@@ -59,7 +59,7 @@ pub fn paint_anchored_badge(
 /// Visual emphasis mode for M3 tonal pills (chips and connected button segments).
 #[derive(Clone, Copy)]
 pub enum PillTone {
-    /// Selected tonal fill (`secondary_container`).
+    /// Selected tonal fill (`primary_container`).
     Selected,
     /// Unselected flat chip (`surface_container_low` + `outline`).
     UnselectedFlat,
@@ -81,8 +81,8 @@ pub struct TonalPillStyle {
 pub fn tonal_pill_style(tone: PillTone, palette: &ThemePalette) -> TonalPillStyle {
     match tone {
         PillTone::Selected => TonalPillStyle {
-            fill: palette.secondary_container,
-            ink: palette.on_secondary_container,
+            fill: palette.primary_container,
+            ink: palette.on_primary_container,
             stroke: Stroke::NONE,
         },
         PillTone::UnselectedElevated => TonalPillStyle {

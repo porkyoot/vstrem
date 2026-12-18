@@ -228,7 +228,26 @@ mod tests {
         let medium = layout.resolve(&dims, ResponsiveBreakpoint::from_viewport(1024));
         let expanded = layout.resolve(&dims, ResponsiveBreakpoint::from_viewport(1440));
         assert!(compact.padding.left < medium.padding.left);
+        assert!(compact.padding.top < medium.padding.top);
+        assert!(compact.padding.right < medium.padding.right);
+        assert!(compact.padding.bottom < medium.padding.bottom);
         assert!(medium.padding.left < expanded.padding.left);
+        assert_eq!(
+            ResponsiveBreakpoint::from_viewport(899),
+            ResponsiveBreakpoint::Compact
+        );
+        assert_eq!(
+            ResponsiveBreakpoint::from_viewport(900),
+            ResponsiveBreakpoint::Medium
+        );
+        assert_eq!(
+            ResponsiveBreakpoint::from_viewport(1279),
+            ResponsiveBreakpoint::Medium
+        );
+        assert_eq!(
+            ResponsiveBreakpoint::from_viewport(1280),
+            ResponsiveBreakpoint::Expanded
+        );
         assert!((medium.margin.top - 8.0).abs() < 1e-4);
         assert!((expanded.gap - 18.4).abs() < 1e-4);
         Ok(())

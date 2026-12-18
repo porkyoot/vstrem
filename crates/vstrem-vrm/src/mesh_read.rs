@@ -203,6 +203,8 @@ mod tests {
         );
         let fallback = resolve_shade_color([1.0, 0.5, 0.25, 0.8], None);
         assert!((fallback[0] - 0.72).abs() < 1e-5);
+        assert!((fallback[1] - 0.36).abs() < 1e-5);
+        assert!((fallback[2] - 0.195).abs() < 1e-5);
         assert!((fallback[2] - 0.195).abs() < 1e-5);
         let explicit = resolve_shade_color([1.0, 0.5, 0.25, 0.8], Some([0.2, 0.3, 0.4]));
         assert_eq!(explicit, [0.2, 0.3, 0.4, 0.8]);

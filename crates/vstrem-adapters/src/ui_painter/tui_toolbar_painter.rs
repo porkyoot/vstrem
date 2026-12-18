@@ -148,11 +148,62 @@ pub fn paint_tui_toolbar(
 
 #[cfg(test)]
 mod tests {
-    use super::mono_font;
+    use egui::{Context, Pos2, RawInput, Rect, Shape, Vec2};
+    use vstrem_domain::ThemeMode;
+    use vstrem_i18n::{FluentLocalizer, I18nKey, UiLocale};
+    use vstrem_tokens::{M3eDimensions, PaletteTokens};
+    use vstrem_ui_layout::{
+        InteractionState, KittyCompatibleTuiLogTerminal, LayoutNode, TuiLogFilterLevel, WidgetId,
+        solve_layout,
+    };
+    use vstrem_ui_theme::{ResolvedTheme, StyledTree};
+
+    use super::{PaintFrame, paint_tui_toolbar};
 
     #[test]
-    fn mono_font_preserves_requested_size() {
-        let f = mono_font(12.0);
-        assert!((f.size - 12.0).abs() < f32::EPSILON);
+    fn paints_tui_toolbar_search_levels_and_action_pills() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
+        let term = KittyCompatibleTuiLogTerminal {
+            id: WidgetId(1),
+            label: I18nKey::NavSystem,
+            search_query: "pipewire".to_owned(),
+            filter_level: TuiLogFilterLevel::Warn,
+            header_lines: Vec::new(),
+            entries: Vec::new(),
+            state: InteractionState::Resting,
+        };
+        let node = LayoutNode::KittyCompatibleTuiLogTerminal(term.clone());
+        let solved = solve_layout(&node, &d, 1200, 700)?;
+        let theme = ResolvedTheme::resolve(ThemeMode::SolarizedDark, &p, &d);
+        let styled = StyledTree::from_layout(&node, theme, &d);
+        let loc = FluentLocalizer::load(UiLocale::EnUs);
+        let frame = PaintFrame {
+            root: &node,
+            solved: &solved,
+            styled: &styled,
+            localizer: &loc,
+            viewport_textures: super::super::events::ViewportTextures::default(),
+        };
+        let ctx = Context::default();
+        let mut out = ctx.run_ui(RawInput::default(), |ui| {
+            let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 96.0));
+            paint_tui_toolbar(ui.painter(), rect, &term, &frame);
+        });
+        out.textures_delta.clear();
+        let rect_count = out
+            .shapes
+            .iter()
+            .filter(|s| matches!(s.shape, Shape::Rect(_)))
+            .count();
+        let text_count = out
+            .shapes
+            .iter()
+            .filter(|s| matches!(s.shape, Shape::Text(_)))
+            .count();
+        // 1 search box + 6 level chips + 3 action pills = 10 rects and 10 texts
+        assert_eq!(rect_count, 10);
+        assert_eq!(text_count, 10);
+        Ok(())
     }
 }

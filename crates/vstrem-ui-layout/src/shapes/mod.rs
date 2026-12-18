@@ -122,20 +122,20 @@ mod tests {
             PointNRound::round(0.0, 1.0, 0.0),
         ];
         let sq_poly = sample_normalized_polygon(&sq);
-        assert_eq!(sq_poly.len(), 19);
+        assert_eq!(sq_poly.len(), 34);
         assert!((sq_poly[0][0] - 0.0).abs() < 1e-4);
         assert!((sq_poly[0][1] - 0.2).abs() < 1e-4);
-        assert!((sq_poly[3][0] - 0.072).abs() < 1e-3);
-        assert!((sq_poly[3][1] - 0.032).abs() < 1e-3);
-        assert!((sq_poly[5][0] - 0.2).abs() < 1e-4);
-        assert!((sq_poly[5][1] - 0.0).abs() < 1e-4);
-        assert!((sq_poly[18][0] - 0.0).abs() < 1e-4);
-        assert!((sq_poly[18][1] - 1.0).abs() < 1e-4);
+        assert!((sq_poly[5][0] - 0.05).abs() < 1e-3);
+        assert!((sq_poly[5][1] - 0.05).abs() < 1e-3);
+        assert!((sq_poly[10][0] - 0.2).abs() < 1e-4);
+        assert!((sq_poly[10][1] - 0.0).abs() < 1e-4);
+        assert!((sq_poly[33][0] - 0.0).abs() < 1e-4);
+        assert!((sq_poly[33][1] - 1.0).abs() < 1e-4);
     }
 
     #[test]
     fn rounded_polygon_handles_non_unit_edges_and_degeneracy() {
-        assert!(repeat_points(&[], 4, false).is_empty());
+        assert_eq!(repeat_points(&[], 4, false), Vec::new());
         let rect = [
             PointNRound::round(0.0, 0.0, 0.2),
             PointNRound::round(2.0, 0.0, 0.2),
@@ -143,14 +143,14 @@ mod tests {
             PointNRound::round(0.0, 4.0, 0.2),
         ];
         let rect_poly = sample_normalized_polygon(&rect);
-        assert_eq!(rect_poly.len(), 24);
+        assert_eq!(rect_poly.len(), 44);
         assert!(
             rect_poly
                 .iter()
                 .all(|p| p[0].is_finite() && p[1].is_finite())
         );
         assert!((rect_poly[0][1] - 0.05).abs() < 1e-3);
-        assert!((rect_poly[5][0] - rect_poly[0][0] - 0.05).abs() < 1e-3);
+        assert!((rect_poly[10][0] - rect_poly[0][0] - 0.05).abs() < 1e-3);
 
         let tiny = [
             PointNRound::round(0.0, 0.0, 0.5),
@@ -168,7 +168,7 @@ mod tests {
             PointNRound::round(0.5, 1.0, 0.2),
         ];
         let near_deg_poly = sample_normalized_polygon(&near_deg);
-        assert_eq!(near_deg_poly.len(), 14);
+        assert_eq!(near_deg_poly.len(), 24);
         assert!(
             near_deg_poly
                 .iter()
@@ -181,6 +181,6 @@ mod tests {
             PointNRound::round(1.0, 0.0, 0.2),
             PointNRound::round(0.5, 1.0, 0.2),
         ];
-        assert_eq!(sample_normalized_polygon(&boundary).len(), 24);
+        assert_eq!(sample_normalized_polygon(&boundary).len(), 44);
     }
 }

@@ -25,12 +25,12 @@ struct PillAction {
 fn paint_staging_pill(painter: &egui::Painter, action: PillAction, frame: &PaintFrame<'_>) {
     let p = &frame.styled.theme.palette;
     let bg = if action.primary {
-        p.primary
+        p.secondary
     } else {
         p.surface_container
     };
     let fg = if action.primary {
-        p.on_primary
+        p.on_secondary
     } else {
         p.on_surface
     };
@@ -53,15 +53,16 @@ fn paint_staging_pill(painter: &egui::Painter, action: PillAction, frame: &Paint
         action.icon,
         ink,
     );
+    let label = frame.localizer.get(action.label);
+    let label_galley = painter.layout_no_wrap(label.to_owned(), FontId::proportional(13.0), ink);
     let text_box = Rect::from_min_max(
-        Pos2::new(action.rect.min.x + 32.0, action.rect.min.y),
-        Pos2::new(action.rect.max.x - 8.0, action.rect.max.y),
+        Pos2::new(action.rect.min.x + 38.0, action.rect.min.y),
+        Pos2::new(action.rect.max.x - 12.0, action.rect.max.y),
     );
-    painter.with_clip_rect(text_box).text(
-        Pos2::new(text_box.min.x, action.rect.center().y),
-        Align2::LEFT_CENTER,
-        frame.localizer.get(action.label),
-        FontId::proportional(11.0),
+    let x = (action.rect.center().x - label_galley.size().x * 0.5).max(text_box.min.x);
+    painter.with_clip_rect(text_box).galley(
+        Pos2::new(x, action.rect.center().y - label_galley.size().y * 0.5),
+        label_galley,
         ink,
     );
 }
@@ -83,13 +84,30 @@ fn paint_staging_bar(
         ),
         StrokeKind::Inside,
     );
-    let left = Rect::from_min_max(
-        Pos2::new(rect.min.x + 6.0, rect.min.y + 8.0),
-        Pos2::new(rect.center().x - 12.0, rect.max.y - 8.0),
+    let count_w = if bar.pending_count > 0 { 42.0 } else { 0.0 };
+    let left_w = 96.0
+        + frame
+            .localizer
+            .get(I18nKey::StagingDiscardDraft)
+            .chars()
+            .count() as f32
+            * 7.0;
+    let right_w = 96.0
+        + frame
+            .localizer
+            .get(I18nKey::StagingCommitToLive)
+            .chars()
+            .count() as f32
+            * 7.0;
+    let gap = 12.0;
+    let start_x = rect.center().x - (left_w + right_w + count_w + gap * 2.0) * 0.5;
+    let left = Rect::from_min_size(
+        Pos2::new(start_x + count_w + gap, rect.min.y + 8.0),
+        Vec2::new(left_w, rect.height() - 16.0),
     );
-    let right = Rect::from_min_max(
-        Pos2::new(rect.center().x + 12.0, rect.min.y + 8.0),
-        Pos2::new(rect.max.x - 6.0, rect.max.y - 8.0),
+    let right = Rect::from_min_size(
+        Pos2::new(left.max.x + gap, rect.min.y + 8.0),
+        Vec2::new(right_w, rect.height() - 16.0),
     );
     paint_staging_pill(
         painter,
@@ -113,7 +131,12 @@ fn paint_staging_bar(
     );
     if bar.pending_count > 0 {
         let count = M3BadgeKind::LargeCount(bar.pending_count.to_string());
-        draw_m3_badge_overlay(painter, rect.center(), &count, p);
+        draw_m3_badge_overlay(
+            painter,
+            Pos2::new(start_x + 20.0, rect.center().y),
+            &count,
+            p,
+        );
     }
 }
 
@@ -139,14 +162,23 @@ fn paint_expression_tile(
         border,
         StrokeKind::Inside,
     );
-    let fill_w = (rect.width() - 16.0) * tile.live_intensity.get();
+    let fill_w = (rect.width() - 24.0) * tile.live_intensity.get();
+    let bar_bg = Rect::from_min_max(
+        Pos2::new(rect.min.x + 12.0, rect.max.y - 14.0),
+        Pos2::new(rect.max.x - 12.0, rect.max.y - 8.0),
+    );
+    painter.rect_filled(
+        bar_bg,
+        CornerRadius::same(3),
+        to_color32(ThemeColor::from_lab(p.surface_container), 1.0),
+    );
     let bar = Rect::from_min_size(
-        Pos2::new(rect.min.x + 8.0, rect.max.y - 10.0),
-        Vec2::new(fill_w.max(4.0), 4.0),
+        Pos2::new(rect.min.x + 12.0, rect.max.y - 14.0),
+        Vec2::new(fill_w.max(0.0), 6.0),
     );
     painter.rect_filled(
         bar,
-        CornerRadius::same(2),
+        CornerRadius::same(3),
         to_color32(ThemeColor::from_lab(p.secondary), 1.0),
     );
     if tile.live_detected {

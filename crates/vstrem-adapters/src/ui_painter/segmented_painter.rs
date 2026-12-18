@@ -10,18 +10,16 @@ use super::box_painter::to_color32;
 use super::events::PaintFrame;
 use super::m3_badges_chips::{PillTone, TonalPillStyle, tonal_pill_style};
 
-const fn connected_corners(idx: usize, count: usize, selected: bool) -> CornerRadius {
-    if selected {
-        return CornerRadius::same(28);
+const fn connected_corners(idx: usize, count: usize, pressed: bool) -> CornerRadius {
+    let outer = if pressed { 14 } else { 28 };
+    let inner = if pressed { 14 } else { 6 };
+    super::box_painter::CornerRadii {
+        nw: if idx == 0 { outer } else { inner },
+        ne: if idx + 1 == count { outer } else { inner },
+        se: if idx + 1 == count { outer } else { inner },
+        sw: if idx == 0 { outer } else { inner },
     }
-    let left = if idx == 0 { 28 } else { 8 };
-    let right = if idx + 1 == count { 28 } else { 8 };
-    CornerRadius {
-        nw: left,
-        sw: left,
-        ne: right,
-        se: right,
-    }
+    .egui()
 }
 
 fn paint_segment_text(painter: &egui::Painter, seg: Rect, item: &SegmentedItem, fg: egui::Color32) {
@@ -40,10 +38,16 @@ fn paint_connected_item(
     painter: &egui::Painter,
     seg: Rect,
     item: &SegmentedItem,
+    selected: bool,
     frame: &PaintFrame<'_>,
 ) {
     let palette = &frame.styled.theme.palette;
-    let fg = to_color32(ThemeColor::from_lab(palette.on_surface), 1.0);
+    let ink = if selected {
+        palette.on_primary_container
+    } else {
+        palette.on_surface
+    };
+    let fg = to_color32(ThemeColor::from_lab(ink), 1.0);
     draw_vector_icon(
         painter,
         Pos2::new(seg.min.x + 17.0, seg.center().y),
@@ -70,16 +74,32 @@ pub fn paint_connected_group(
     let count = group.items.len().max(1);
     let gap = 3.0_f32;
     let total_gap = gap * f32::from(u16::try_from(count.saturating_sub(1)).unwrap_or(0));
-    let seg_w =
+    let base_width =
         ((rect.width() - total_gap) / f32::from(u16::try_from(count).unwrap_or(1))).max(40.0);
+    let selected_extra = base_width * 0.15;
+    let seg_widths: Vec<f32> = group
+        .items
+        .iter()
+        .enumerate()
+        .map(|(idx, _)| {
+            base_width - selected_extra / count as f32
+                + if idx == group.selected_index {
+                    selected_extra
+                } else {
+                    0.0
+                }
+        })
+        .collect();
     let palette = &frame.styled.theme.palette;
+    let mut x0 = rect.min.x;
     for (idx, item) in group.items.iter().enumerate() {
-        let x0 = f32::from(u16::try_from(idx).unwrap_or(0)).mul_add(seg_w + gap, rect.min.x);
+        let seg_w = seg_widths[idx];
         let seg = Rect::from_min_size(
             Pos2::new(x0, rect.min.y + 4.0),
             Vec2::new(seg_w, rect.height() - 8.0),
         );
         let selected = idx == group.selected_index;
+        let pressed = selected && group.state == vstrem_ui_layout::InteractionState::Pressed;
         let tone = if selected {
             PillTone::Selected
         } else {
@@ -88,27 +108,29 @@ pub fn paint_connected_group(
         let sty: TonalPillStyle = tonal_pill_style(tone, palette);
         painter.rect(
             seg,
-            connected_corners(idx, count, selected),
+            connected_corners(idx, count, pressed),
             to_color32(ThemeColor::from_lab(sty.fill), 1.0),
             sty.stroke,
             StrokeKind::Inside,
         );
-        let drawn = SegmentedItem {
-            icon: if selected {
-                IconGlyph::Check
-            } else {
-                item.icon
-            },
-            ..*item
-        };
-        paint_connected_item(painter, seg, &drawn, frame);
+        paint_connected_item(painter, seg, item, selected, frame);
+        x0 += seg_w + gap;
     }
 }
 
-fn paint_chip_sep(painter: &egui::Painter, x: f32, bar: Rect, sep: SegmentedSeparator) {
+fn paint_chip_sep(
+    painter: &egui::Painter,
+    x: f32,
+    bar: Rect,
+    sep: SegmentedSeparator,
+    palette: &ThemePalette,
+) {
     match sep {
         SegmentedSeparator::Hairline => {
-            let stroke = Stroke::new(1.0, egui::Color32::from_gray(140));
+            let stroke = Stroke::new(
+                1.0,
+                to_color32(ThemeColor::from_lab(palette.outline_variant), 1.0),
+            );
             painter.line_segment(
                 [Pos2::new(x, bar.min.y + 6.0), Pos2::new(x, bar.max.y - 6.0)],
                 stroke,
@@ -118,7 +140,7 @@ fn paint_chip_sep(painter: &egui::Painter, x: f32, bar: Rect, sep: SegmentedSepa
             painter.circle_filled(
                 Pos2::new(x, bar.center().y),
                 2.5,
-                egui::Color32::from_gray(150),
+                to_color32(ThemeColor::from_lab(palette.outline), 1.0),
             );
         }
         SegmentedSeparator::SplitCut => {}
@@ -130,14 +152,32 @@ struct ChipSegDraw {
     seg: Rect,
     selected: bool,
     sep: SegmentedSeparator,
+    index: usize,
+    count: usize,
+}
+
+fn chip_corners(index: usize, count: usize, sep: SegmentedSeparator) -> CornerRadius {
+    let outer = if sep == SegmentedSeparator::SplitCut {
+        28
+    } else {
+        8
+    };
+    let inner = if sep == SegmentedSeparator::SplitCut {
+        6
+    } else {
+        0
+    };
+    super::box_painter::CornerRadii {
+        nw: if index == 0 { outer } else { inner },
+        ne: if index + 1 == count { outer } else { inner },
+        se: if index + 1 == count { outer } else { inner },
+        sw: if index == 0 { outer } else { inner },
+    }
+    .egui()
 }
 
 fn paint_chip_segment(painter: &egui::Painter, draw: ChipSegDraw, palette: &ThemePalette) {
-    let rounding = CornerRadius::same(if draw.sep == SegmentedSeparator::SplitCut {
-        6
-    } else {
-        8
-    });
+    let rounding = chip_corners(draw.index, draw.count, draw.sep);
     let outline = Stroke::new(1.0, to_color32(ThemeColor::from_lab(palette.outline), 1.0));
     if draw.selected {
         let fill = to_color32(ThemeColor::from_lab(palette.secondary_container), 1.0);
@@ -193,10 +233,10 @@ pub fn paint_segmented_chip(
         vstrem_ui_layout::SegmentedGroupKind::ExclusiveConnected => SegmentedSeparator::Hairline,
     };
     let palette = &frame.styled.theme.palette;
-    let bar = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 38.0));
+    let bar = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 48.0));
     let count = group.items.len().max(1);
     let gap: f32 = if sep == SegmentedSeparator::SplitCut {
-        4.0
+        3.0
     } else {
         0.0
     };
@@ -215,10 +255,12 @@ pub fn paint_segmented_chip(
             seg,
             selected: idx == group.selected_index,
             sep,
+            index: idx,
+            count,
         };
         paint_chip_item(painter, draw, item, frame);
         if idx > 0 {
-            paint_chip_sep(painter, x0, bar, sep);
+            paint_chip_sep(painter, x0, bar, sep, palette);
         }
     }
 }
@@ -228,12 +270,14 @@ mod tests {
     use super::connected_corners;
 
     #[test]
-    fn connected_group_corners_morph_selected_segment_to_full_pill() {
+    fn connected_group_keeps_inner_seams_even_when_selected() {
         let first = connected_corners(0, 3, false);
-        assert_eq!((first.nw, first.ne), (28, 8));
-        let sel = connected_corners(1, 3, true);
-        assert_eq!((sel.nw, sel.ne), (28, 28));
+        assert_eq!((first.nw, first.ne), (28, 6));
+        let selected = connected_corners(1, 3, false);
+        assert_eq!((selected.nw, selected.ne), (6, 6));
+        let pressed = connected_corners(1, 3, true);
+        assert_eq!((pressed.nw, pressed.ne), (14, 14));
         let last = connected_corners(2, 3, false);
-        assert_eq!((last.nw, last.ne), (8, 28));
+        assert_eq!((last.nw, last.ne), (6, 28));
     }
 }

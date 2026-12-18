@@ -103,7 +103,7 @@ const fn default_gravity() -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::Vrm10SpringExt;
+    use super::{Vrm0xSecondary, Vrm10SpringExt, convert_vrm0x_springs};
 
     #[test]
     fn converts_vrm10_spring_chains() -> Result<(), serde_json::Error> {
@@ -114,6 +114,24 @@ mod tests {
         assert_eq!(chains.len(), 1);
         assert_eq!(chains[0].name, "Hair");
         assert_eq!(chains[0].joint_nodes, vec![1, 2]);
+        Ok(())
+    }
+
+    #[test]
+    fn converts_vrm0x_springs_with_defaults_and_empty_filtering() -> Result<(), serde_json::Error> {
+        let sec: Vrm0xSecondary = serde_json::from_str(
+            r#"{"boneGroups":[
+                {"comment":"Empty","bones":[]},
+                {"comment":"   ","bones":[3,4]}
+            ]}"#,
+        )?;
+        let chains = convert_vrm0x_springs(Some(sec));
+        assert_eq!(chains.len(), 1);
+        assert_eq!(chains[0].name, "spring_1");
+        assert_eq!(chains[0].joint_nodes, vec![3, 4]);
+        assert!((chains[0].stiffness.get() - 0.5).abs() < 1e-6);
+        assert!((chains[0].drag_force.get() - 0.4).abs() < 1e-6);
+        assert!((chains[0].gravity_power.get() - 0.1).abs() < 1e-6);
         Ok(())
     }
 }

@@ -71,6 +71,7 @@ fn paint_control(
     if let Some(kind) = find_sdf_kind(frame.root, ctrl.id) {
         painter.add(super::sdf_callback::SdfPaintCallback { kind }.into_paint_callback(rect));
     } else if super::atom_painter::try_paint_atom(painter, rect, ctrl.id, frame)
+        || super::slider_molecule::paint_slider(painter, rect, ctrl.id, frame)
         || super::molecule_painter::try_paint_molecule(painter, rect, ctrl.id, frame)
         || super::organism_painter::try_paint_organism(painter, rect, ctrl.id, frame)
     {

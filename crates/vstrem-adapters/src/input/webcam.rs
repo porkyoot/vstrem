@@ -168,20 +168,33 @@ fn capture_rgba_loop(
 mod tests {
     use std::path::Path;
 
-    use super::{CameraDeviceInfo, list_capture_cameras_from};
+    use super::list_capture_cameras_from;
 
     #[test]
-    fn returns_empty_when_sysfs_dir_does_not_exist() {
+    fn lists_and_sorts_sysfs_cameras_numerically() -> Result<(), Box<dyn std::error::Error>> {
         let missing = Path::new("/nonexistent_vstrem_sysfs_dir");
-        assert_eq!(
-            list_capture_cameras_from(missing, missing),
-            Vec::<CameraDeviceInfo>::new()
-        );
-        let info = CameraDeviceInfo {
-            device_path: "/dev/video10".to_owned(),
-            label: "Phone Camera".to_owned(),
-        };
-        assert_eq!(info.device_path, "/dev/video10");
-        assert_eq!(info.label, "Phone Camera");
+        assert_eq!(list_capture_cameras_from(missing, missing).len(), 0);
+
+        let root = std::env::temp_dir().join(format!("vstrem_webcam_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let sysfs = root.join("sysfs");
+        let dev = root.join("dev");
+        std::fs::create_dir_all(sysfs.join("video10"))?;
+        std::fs::create_dir_all(sysfs.join("video2"))?;
+        std::fs::create_dir_all(sysfs.join("video99"))?;
+        std::fs::create_dir_all(&dev)?;
+        std::fs::write(sysfs.join("video10/name"), "  Phone Camera \n")?;
+        std::fs::write(sysfs.join("video2/name"), "")?;
+        std::fs::write(dev.join("video10"), b"")?;
+        std::fs::write(dev.join("video2"), b"")?;
+
+        let cams = list_capture_cameras_from(&sysfs, &dev);
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(cams.len(), 2);
+        assert_eq!(cams[0].label, "video2");
+        assert_eq!(cams[1].label, "Phone Camera");
+        assert!(cams[0].device_path.ends_with("video2"));
+        assert!(cams[1].device_path.ends_with("video10"));
+        Ok(())
     }
 }

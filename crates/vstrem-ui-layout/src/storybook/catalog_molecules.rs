@@ -1,6 +1,6 @@
 //! Storybook layout builders for Chapter `02 — Molecules`.
 
-use vstrem_i18n::I18nKey;
+use vstrem_i18n::{FaceI18nKey, I18nKey, PageI18nKey};
 
 use super::fixtures::StoryFixtureState;
 use crate::molecules::{
@@ -12,8 +12,13 @@ use crate::roles::{
 };
 use crate::tree::{LayoutNode, StackDirection};
 
-const fn make_slider(id: u64, kind: SliderKind, state: InteractionState) -> LayoutNode {
-    let mut slider = SliderMolecule::new(WidgetId(id), I18nKey::SliderValueRole, kind);
+const fn make_slider(
+    id: u64,
+    label: I18nKey,
+    kind: SliderKind,
+    state: InteractionState,
+) -> LayoutNode {
+    let mut slider = SliderMolecule::new(WidgetId(id), label, kind);
     slider.state = state;
     LayoutNode::Slider(slider)
 }
@@ -22,19 +27,23 @@ fn default_notches() -> Vec<NotchSpec> {
     vec![
         NotchSpec {
             icon: IconGlyph::AspectRatio,
-            caption: I18nKey::NavLive,
+            caption: I18nKey::Page(PageI18nKey::Ratio21x9),
         },
         NotchSpec {
-            icon: IconGlyph::Wind,
-            caption: I18nKey::NavAmbiance,
+            icon: IconGlyph::AspectRatio,
+            caption: I18nKey::Page(PageI18nKey::Ratio16x9),
         },
         NotchSpec {
-            icon: IconGlyph::Light,
-            caption: I18nKey::NavFace,
+            icon: IconGlyph::AspectRatio,
+            caption: I18nKey::Page(PageI18nKey::Ratio4x3),
         },
         NotchSpec {
-            icon: IconGlyph::Particles,
-            caption: I18nKey::NavPropsFx,
+            icon: IconGlyph::AspectRatio,
+            caption: I18nKey::Page(PageI18nKey::Ratio1x1),
+        },
+        NotchSpec {
+            icon: IconGlyph::AspectRatio,
+            caption: I18nKey::Page(PageI18nKey::Ratio9x16),
         },
     ]
 }
@@ -51,6 +60,7 @@ pub fn build_molecules_sliders(
         children: vec![
             make_slider(
                 2001,
+                I18nKey::Page(PageI18nKey::LiveCameraZoom),
                 SliderKind::VrStepperHorizontal {
                     value: fixture.slider_value,
                 },
@@ -58,14 +68,16 @@ pub fn build_molecules_sliders(
             ),
             make_slider(
                 2003,
+                I18nKey::Page(PageI18nKey::LiveAspectRatio),
                 SliderKind::DiscreteNotchedIcon {
-                    selected_index: fixture.selected_notch.min(3),
+                    selected_index: fixture.selected_notch.min(4),
                     notches: default_notches(),
                 },
                 st,
             ),
             make_slider(
                 2004,
+                I18nKey::Face(FaceI18nKey::RuleJawOpen),
                 SliderKind::GhostThresholdComparator {
                     live_value: fixture.live_wave_value,
                     rule: fixture.threshold_rule,
@@ -74,6 +86,7 @@ pub fn build_molecules_sliders(
             ),
             make_slider(
                 2002,
+                I18nKey::Page(PageI18nKey::LiveCameraZoom),
                 SliderKind::VrStepperVertical {
                     value: fixture.slider_value,
                 },
@@ -148,22 +161,27 @@ pub fn build_molecules_expression_staging(
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let st = forced.unwrap_or(InteractionState::Resting);
-    let active_tile = LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
-        id: WidgetId(2201),
-        label: I18nKey::ExpressionLiveDetected,
-        live_intensity: fixture.live_wave_value,
-        live_detected: fixture.live_detected,
-        is_edit_target: true,
-    });
-    let resting_tile = LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
-        id: WidgetId(2202),
-        label: I18nKey::ExpressionEditTarget,
-        live_intensity: fixture.slider_value,
-        live_detected: false,
-        is_edit_target: false,
+    let tiles = [
+        (2201, false, false),
+        (2202, true, false),
+        (2203, false, true),
+        (2204, true, true),
+    ]
+    .map(|(id, detected, target)| {
+        LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
+            id: WidgetId(id),
+            label: if detected {
+                I18nKey::ExpressionLiveDetected
+            } else {
+                I18nKey::ExpressionEditTarget
+            },
+            live_intensity: fixture.live_wave_value,
+            live_detected: detected,
+            is_edit_target: target,
+        })
     });
     let commit_bar = LayoutNode::StagingCommitBar(StagingCommitBar {
-        id: WidgetId(2203),
+        id: WidgetId(2205),
         pending_count: fixture.staged_diff_count,
         state: st,
     });
@@ -171,7 +189,21 @@ pub fn build_molecules_expression_staging(
         id: WidgetId(2200),
         direction: StackDirection::Column,
         surface: SurfaceRole::InspectorCard,
-        children: vec![active_tile, resting_tile, commit_bar],
+        children: vec![
+            LayoutNode::Container {
+                id: WidgetId(2210),
+                direction: StackDirection::Row,
+                surface: SurfaceRole::Canvas,
+                children: tiles[..2].to_vec(),
+            },
+            LayoutNode::Container {
+                id: WidgetId(2211),
+                direction: StackDirection::Row,
+                surface: SurfaceRole::Canvas,
+                children: tiles[2..].to_vec(),
+            },
+            commit_bar,
+        ],
     }
 }
 
@@ -198,10 +230,18 @@ mod tests {
                 matches!(
                     c,
                     LayoutNode::Slider(s)
-                        if matches!(&s.kind, SliderKind::DiscreteNotchedIcon { notches, .. } if notches.len() == 4)
+                        if matches!(&s.kind, SliderKind::DiscreteNotchedIcon { notches, .. } if notches.len() == 5)
                 )
             });
             assert!(has_notches);
+            let notch_count = children.iter().find_map(|node| match node {
+                LayoutNode::Slider(slider) => match &slider.kind {
+                    SliderKind::DiscreteNotchedIcon { notches, .. } => Some(notches.len()),
+                    _ => None,
+                },
+                _ => None,
+            });
+            assert_eq!(notch_count, Some(5));
         }
         if let LayoutNode::Container { children, .. } = build_molecules_segmented(&fix, None) {
             assert_eq!(children.len(), 4);

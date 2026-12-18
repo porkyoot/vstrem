@@ -18,7 +18,7 @@ fn c32(color: ThemeColor) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 
-const fn f32_to_u32(val: f32) -> u32 {
+fn f32_to_u32(val: f32) -> u32 {
     vstrem_tokens::f32_to_u32_round_clamped(val.clamp(320.0, 4096.0), 4096)
 }
 

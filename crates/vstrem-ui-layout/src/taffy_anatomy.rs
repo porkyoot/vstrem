@@ -93,7 +93,11 @@ fn slider_style(slider: &SliderBuildSpec<'_>) -> Style {
         } else {
             taffy::FlexDirection::Row
         },
-        align_items: taffy::AlignItems::CENTER,
+        align_items: if vertical {
+            taffy::AlignItems::STRETCH
+        } else {
+            taffy::AlignItems::CENTER
+        },
         align_self: Some(taffy::AlignSelf::STRETCH),
         size: taffy::Size {
             width: if vertical {
@@ -122,13 +126,22 @@ fn build_slider_node(
     anatomy: &mut BTreeMap<WidgetId, BTreeSet<AnatomyPart>>,
 ) -> Result<NodeId, taffy::TaffyError> {
     let hit = slider.dims.split_stage.vr_min_hit_target;
-    let label_leaf = tree.new_leaf(slider_sub_leaf(hit, false))?;
-    let track_leaf = tree.new_leaf(slider_sub_leaf(hit, true))?;
-    let secondary_leaf = tree.new_leaf(slider_sub_leaf(hit, false))?;
-    let node_id = tree.new_with_children(
-        slider_style(slider),
-        &[label_leaf, track_leaf, secondary_leaf],
-    )?;
+    let horizontal = !matches!(
+        slider.kind,
+        SliderKind::VrStepperVertical { .. } | SliderKind::DiscreteNotchedIcon { .. }
+    );
+    let children = if horizontal {
+        let heading = tree.new_leaf(slider_sub_leaf(hit, false))?;
+        let controls = tree.new_leaf(slider_sub_leaf(hit, true))?;
+        [heading, controls, tree.new_leaf(Style::default())?]
+    } else {
+        [
+            tree.new_leaf(slider_sub_leaf(hit, false))?,
+            tree.new_leaf(slider_sub_leaf(hit, true))?,
+            tree.new_leaf(slider_sub_leaf(hit, false))?,
+        ]
+    };
+    let node_id = tree.new_with_children(slider_style(slider), &children)?;
     let secondary_part = match slider.kind {
         SliderKind::DiscreteNotchedIcon { .. } => AnatomyPart::SliderNotches,
         _ => AnatomyPart::SliderSteppers,

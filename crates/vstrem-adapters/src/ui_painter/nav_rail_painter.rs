@@ -91,11 +91,11 @@ fn paint_rail_dest(
     let icon_pos = Pos2::new(slot.rect.center().x, slot.cy - 6.0);
     if slot.active {
         let pill = Rect::from_center_size(icon_pos, Vec2::new(56.0, 28.0));
-        let fill = to_color32(ThemeColor::from_lab(p.secondary_container), 1.0);
+        let fill = to_color32(ThemeColor::from_lab(p.primary_container), 1.0);
         painter.rect_filled(pill, CornerRadius::same(14), fill);
     }
     let col = if slot.active {
-        p.on_secondary_container
+        p.on_primary_container
     } else {
         p.on_surface_variant
     };
@@ -173,10 +173,54 @@ pub fn paint_nav_rail(
 
 #[cfg(test)]
 mod tests {
-    use super::RAIL_DESTS;
+    use egui::{Pos2, Rect, Shape, Vec2};
+    use vstrem_domain::{NavDestination, RailShellState, StudioRoute};
+    use vstrem_ui_layout::{LayoutNode, StudioNavRail, WidgetId};
+
+    use super::{RAIL_DESTS, paint_nav_rail};
+    use crate::ui_painter::events::run_headless_paint;
+
+    fn run_rail_paint(
+        route: StudioRoute,
+        vcam: bool,
+    ) -> Result<Vec<Shape>, Box<dyn std::error::Error>> {
+        let rail = StudioNavRail {
+            id: WidgetId(1),
+            shell: RailShellState {
+                route,
+                virtual_camera_enabled: vcam,
+                ..RailShellState::default()
+            },
+        };
+        let node = LayoutNode::StudioNavRail(rail);
+        run_headless_paint(&node, |painter, frame| {
+            let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(88.0, 600.0));
+            paint_nav_rail(painter, rect, &rail, frame);
+        })
+    }
 
     #[test]
-    fn nav_rail_covers_all_six_studio_destinations() {
-        assert_eq!(RAIL_DESTS.len(), 6);
+    fn nav_rail_paints_all_six_destinations_and_active_pill()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let shapes_live = run_rail_paint(StudioRoute::LiveStudio, true)?;
+        let shapes_face = run_rail_paint(StudioRoute::default_for(NavDestination::Face), false)?;
+        let text_count = shapes_live
+            .iter()
+            .filter(|s| matches!(s, Shape::Text(_)))
+            .count();
+        assert!(text_count >= RAIL_DESTS.len());
+        assert!(
+            shapes_live
+                .iter()
+                .filter(|s| matches!(s, Shape::Rect(_)))
+                .count()
+                >= 3
+        );
+        assert_ne!(
+            format!("{shapes_live:?}"),
+            format!("{shapes_face:?}"),
+            "changing active route and virtual camera must alter painted shapes"
+        );
+        Ok(())
     }
 }

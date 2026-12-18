@@ -88,18 +88,65 @@ where
 
 #[cfg(test)]
 mod tests {
+    use gltf::image::{Data, Format};
+
     use super::decode_image_to_rgba8;
 
     #[test]
-    fn expands_rgb8_and_r8g8_images_to_rgba8() {
-        let img = gltf::image::Data {
+    fn expands_8bit_images_to_rgba8() {
+        let rgb8 = Data {
             pixels: vec![10, 20, 30, 40, 50, 60],
-            format: gltf::image::Format::R8G8B8,
+            format: Format::R8G8B8,
             width: 2,
             height: 1,
         };
-        if let Some(t) = decode_image_to_rgba8(&img) {
-            assert_eq!(t.rgba, vec![10, 20, 30, 255, 40, 50, 60, 255]);
-        }
+        assert_eq!(
+            decode_image_to_rgba8(&rgb8).map(|t| t.rgba),
+            Some(vec![10, 20, 30, 255, 40, 50, 60, 255])
+        );
+        let r8 = Data {
+            pixels: vec![77],
+            format: Format::R8,
+            width: 1,
+            height: 1,
+        };
+        assert_eq!(
+            decode_image_to_rgba8(&r8).map(|t| t.rgba),
+            Some(vec![77, 77, 77, 255])
+        );
+        let r8g8 = Data {
+            pixels: vec![12, 200],
+            format: Format::R8G8,
+            width: 1,
+            height: 1,
+        };
+        assert_eq!(
+            decode_image_to_rgba8(&r8g8).map(|t| t.rgba),
+            Some(vec![12, 12, 12, 200])
+        );
+    }
+
+    #[test]
+    fn expands_16bit_images_to_rgba8() {
+        let rgb16 = Data {
+            pixels: vec![0, 11, 0, 22, 0, 33],
+            format: Format::R16G16B16,
+            width: 1,
+            height: 1,
+        };
+        assert_eq!(
+            decode_image_to_rgba8(&rgb16).map(|t| t.rgba),
+            Some(vec![11, 22, 33, 255])
+        );
+        let sixteen_rgba = Data {
+            pixels: vec![0, 1, 0, 2, 0, 3, 0, 4],
+            format: Format::R16G16B16A16,
+            width: 1,
+            height: 1,
+        };
+        assert_eq!(
+            decode_image_to_rgba8(&sixteen_rgba).map(|t| t.rgba),
+            Some(vec![1, 2, 3, 4])
+        );
     }
 }

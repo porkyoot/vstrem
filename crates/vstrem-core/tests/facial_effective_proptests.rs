@@ -91,4 +91,39 @@ proptest! {
         prop_assert!(eff_after.get(ArkitBlendshape::CheekSquintLeft).get() < 1e-6);
         prop_assert!(eff_after.get(ArkitBlendshape::CheekSquintRight).get() < 1e-6);
     }
+
+    #[test]
+    fn ocular_and_expression_converge_without_drift_over_many_ticks(
+        eye_x in -1.0_f32..=1.0_f32,
+        eye_y in -1.0_f32..=1.0_f32,
+        jaw in 0.0_f32..=1.0_f32,
+        ticks in 60_usize..90_usize,
+    ) {
+        let mut state = AppState::default();
+        let Ok(dt) = DeltaTime::new(1.0 / 60.0) else {
+            return Err(TestCaseError::fail("invalid dt"));
+        };
+        for (param, value) in [
+            (VrcftParam::EyeLeftX, eye_x),
+            (VrcftParam::EyeRightX, eye_x),
+            (VrcftParam::EyeY, eye_y),
+            (VrcftParam::JawOpen, jaw),
+        ] {
+            (state, _) = reduce(&state, AppEvent::SetVrcftParam { param, value });
+        }
+        for _ in 0..ticks {
+            (state, _) = reduce(&state, AppEvent::Tick(dt));
+        }
+        let settled_left = state.motion.left_eye_rotation;
+        let settled_right = state.motion.right_eye_rotation;
+        let settled_emotion = state.expression.current_emotion_weight.get();
+        for _ in 0..10 {
+            (state, _) = reduce(&state, AppEvent::Tick(dt));
+        }
+        prop_assert!(state.motion.left_eye_rotation.is_normalized());
+        prop_assert!(state.motion.right_eye_rotation.is_normalized());
+        prop_assert!((state.motion.left_eye_rotation.dot(settled_left).abs() - 1.0).abs() < 1e-3);
+        prop_assert!((state.motion.right_eye_rotation.dot(settled_right).abs() - 1.0).abs() < 1e-3);
+        prop_assert!((state.expression.current_emotion_weight.get() - settled_emotion).abs() < 1e-4);
+    }
 }

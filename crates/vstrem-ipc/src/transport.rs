@@ -114,7 +114,7 @@ async fn read_bounded_line(stream: &mut UnixStream) -> Result<Vec<u8>, IpcError>
 mod tests {
     use tokio::net::UnixStream;
 
-    use super::{read_request_frame, write_response_frame};
+    use super::{MAX_FRAME_BYTES, read_bounded_line, read_request_frame, write_response_frame};
     use crate::error::IpcError;
     use crate::framing::encode_request;
     use crate::protocol::{IpcCommand, IpcRequest};
@@ -135,6 +135,26 @@ mod tests {
             message: "ok".to_owned(),
         };
         write_response_frame(&mut server, &resp).await?;
+
+        let (mut tx1, mut rx1) = UnixStream::pair()?;
+        let w1 = tokio::spawn(async move {
+            let mut exact = vec![b'x'; MAX_FRAME_BYTES - 1];
+            exact.push(b'\n');
+            tx1.write_all(&exact).await
+        });
+        let line = read_bounded_line(&mut rx1).await?;
+        assert_eq!(line.len(), MAX_FRAME_BYTES);
+        let _ = w1.await;
+
+        let (mut tx2, mut rx2) = UnixStream::pair()?;
+        let w2 = tokio::spawn(async move {
+            let too_big = vec![b'y'; MAX_FRAME_BYTES + 1];
+            let _ = tx2.write_all(&too_big).await;
+        });
+        let err = read_bounded_line(&mut rx2).await;
+        assert!(matches!(err, Err(IpcError::PayloadTooLarge { .. })));
+        drop(rx2);
+        let _ = w2.await;
         Ok(())
     }
 

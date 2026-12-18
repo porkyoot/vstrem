@@ -62,7 +62,7 @@ pub fn draw_vector_icon(painter: &egui::Painter, center: Pos2, icon: IconGlyph, 
     }
 }
 
-/// Draws an optional Solarized Cyan VR focus halo around `rect`.
+/// Draws an optional Solarized Cyan VR focus halo around `rect` (`2px` ring at `3px` external gap).
 pub fn draw_focus_halo(
     painter: &egui::Painter,
     rect: Rect,
@@ -70,9 +70,10 @@ pub fn draw_focus_halo(
     style: &ResolvedWidgetStyle,
 ) {
     if let Some(halo) = style.focus_halo {
+        let halo_r = CornerRadius::same(rounding.nw.saturating_add(3));
         painter.rect_stroke(
             rect.expand(halo.width_px + 1.0),
-            rounding,
+            halo_r,
             Stroke::new(halo.width_px, to_color32(halo.color, 1.0)),
             StrokeKind::Outside,
         );
@@ -120,25 +121,50 @@ struct SwitchThumb {
     fill: LabColor,
 }
 
-/// Paints an M3 Expressive [`vstrem_ui_layout::UnambiguousSwitch`] with thumb icon.
-pub fn paint_switch(painter: &egui::Painter, rect: Rect, checked: bool, palette: &ThemePalette) {
-    let track = Rect::from_center_size(rect.center(), Vec2::new(56.0, 32.0));
-    let (track_bg, track_stroke) = if checked {
+/// Parameters for painting an [`vstrem_ui_layout::UnambiguousSwitch`].
+pub struct SwitchDraw<'a> {
+    pub checked: bool,
+    pub label: &'a str,
+    pub style: &'a ResolvedWidgetStyle,
+    pub palette: &'a ThemePalette,
+}
+
+/// Paints an M3 Expressive [`vstrem_ui_layout::UnambiguousSwitch`] with external label, `52x32` track, and thumb icon.
+pub fn paint_switch(painter: &egui::Painter, rect: Rect, sw: &SwitchDraw<'_>) {
+    let op = sw.style.opacity;
+    let palette = sw.palette;
+    let track = Rect::from_center_size(
+        Pos2::new(rect.max.x - 30.0, rect.center().y),
+        Vec2::new(52.0, 32.0),
+    );
+    let label_rect = Rect::from_min_max(
+        Pos2::new(rect.min.x + 8.0, rect.min.y),
+        Pos2::new((track.min.x - 10.0).max(rect.min.x + 24.0), rect.max.y),
+    );
+    painter.with_clip_rect(label_rect).text(
+        Pos2::new(label_rect.min.x, rect.center().y),
+        Align2::LEFT_CENTER,
+        sw.label,
+        FontId::proportional(15.0),
+        to_color32(ThemeColor::from_lab(palette.on_surface), op),
+    );
+    let (track_bg, track_stroke) = if sw.checked {
         (palette.primary, Stroke::NONE)
     } else {
         (
             palette.surface_container_highest,
-            Stroke::new(2.0, to_color32(ThemeColor::from_lab(palette.outline), 1.0)),
+            Stroke::new(2.0, to_color32(ThemeColor::from_lab(palette.outline), op)),
         )
     };
     painter.rect(
         track,
         CornerRadius::same(16),
-        to_color32(ThemeColor::from_lab(track_bg), 1.0),
+        to_color32(ThemeColor::from_lab(track_bg), op),
         track_stroke,
         StrokeKind::Inside,
     );
-    let thumb = if checked {
+    draw_focus_halo(painter, track, CornerRadius::same(16), sw.style);
+    let thumb = if sw.checked {
         SwitchThumb {
             x: track.max.x - 16.0,
             radius: 12.0,
@@ -155,10 +181,10 @@ pub fn paint_switch(painter: &egui::Painter, rect: Rect, checked: bool, palette:
     painter.circle_filled(
         pos,
         thumb.radius,
-        to_color32(ThemeColor::from_lab(thumb.fill), 1.0),
+        to_color32(ThemeColor::from_lab(thumb.fill), op),
     );
-    if checked {
-        let check_col = to_color32(ThemeColor::from_lab(palette.primary), 1.0);
+    if sw.checked {
+        let check_col = to_color32(ThemeColor::from_lab(palette.primary), op);
         draw_vector_icon(painter, pos, IconGlyph::Check, check_col);
     }
 }
@@ -203,7 +229,7 @@ mod tests {
     use vstrem_ui_layout::{DecoratorButtonVariant, IconGlyph, InteractionState};
     use vstrem_ui_theme::{ResolvedTheme, resolve_button_style};
 
-    use super::{paint_comparator, paint_icon_button, paint_switch};
+    use super::{SwitchDraw, paint_comparator, paint_icon_button, paint_switch};
 
     #[test]
     fn paints_icon_switch_and_comparator_headlessly() -> Result<(), vstrem_tokens::TokenError> {
@@ -220,8 +246,26 @@ mod tests {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             let r = Rect::from_min_size(Pos2::ZERO, Vec2::new(56.0, 56.0));
             paint_icon_button(ui.painter(), r, IconGlyph::Play, &style);
-            paint_switch(ui.painter(), r, true, &theme.palette);
-            paint_switch(ui.painter(), r, false, &theme.palette);
+            paint_switch(
+                ui.painter(),
+                r,
+                &SwitchDraw {
+                    checked: true,
+                    label: "Cam",
+                    style: &style,
+                    palette: &theme.palette,
+                },
+            );
+            paint_switch(
+                ui.painter(),
+                r,
+                &SwitchDraw {
+                    checked: false,
+                    label: "Cam",
+                    style: &style,
+                    palette: &theme.palette,
+                },
+            );
             paint_comparator(ui.painter(), r, ThresholdComparator::GreaterOrEqual, &style);
         });
         assert_ne!(out.shapes.len(), 0);

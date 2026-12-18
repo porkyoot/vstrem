@@ -159,7 +159,7 @@ const fn default_one() -> f32 {
     1.0
 }
 const fn default_scale() -> [f32; 2] {
-    [1.0, 1.0]
+    [1.0; 2]
 }
 
 #[cfg(test)]
@@ -176,11 +176,15 @@ mod tests {
                     "preset": {
                         "happy": {
                             "isBinary": true,
+                            "morphTargetBinds": [
+                                { "node": 0, "index": 1 }
+                            ],
                             "textureTransformBinds": [
-                                { "material": 2, "scale": [0.25, 0.5], "offset": [0.5, 0.0] }
+                                { "material": 2, "offset": [0.5, 0.0] }
                             ],
                             "materialColorBinds": [
-                                { "material": 2, "type": "color", "targetValue": [1.0, 0.8, 0.8, 1.0] }
+                                { "material": 2, "type": "color", "targetValue": [1.0, 0.8, 0.8, 1.0] },
+                                { "material": 2, "type": "shadeColor", "targetValue": [0.4, 0.5, 0.6, 1.0] }
                             ]
                         }
                     },
@@ -197,11 +201,16 @@ mod tests {
         assert_eq!(parts.expressions.len(), 2);
         let happy = &parts.expressions[0];
         assert!(happy.is_binary);
+        assert_eq!(happy.morph_binds[0].weight, 1.0);
         assert_eq!(happy.texture_transform_binds[0].material_index, 2);
-        assert_eq!(happy.texture_transform_binds[0].scale, [0.25, 0.5]);
+        assert_eq!(happy.texture_transform_binds[0].scale, [1.0, 1.0]);
         assert_eq!(
             happy.material_color_binds[0].channel,
             MaterialColorChannel::BaseColor
+        );
+        assert_eq!(
+            happy.material_color_binds[1].channel,
+            MaterialColorChannel::ShadeColor
         );
         assert_eq!(parts.expressions[1].name, "scarfWink");
         Ok(())

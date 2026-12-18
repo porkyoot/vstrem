@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
 use egui::{
-    Align2, Color32, ColorImage, CornerRadius, FontId, Id, Pos2, Rect, Stroke, StrokeKind,
-    TextureHandle, TextureOptions, Vec2,
+    Color32, ColorImage, CornerRadius, FontId, Id, Pos2, Rect, Stroke, StrokeKind, TextureHandle,
+    TextureOptions, Vec2,
 };
 use vstrem_ui_layout::{MaterialSymbolSpec, rasterize_svg_alpha};
 use vstrem_ui_theme::ResolvedWidgetStyle;
@@ -124,11 +124,24 @@ pub fn paint_material_icon_card(
         spec.style.slug(),
         spec.axes_segment()
     );
-    painter.with_clip_rect(rect.shrink(4.0)).text(
-        Pos2::new(rect.center().x, rect.max.y - 18.0),
-        Align2::CENTER_CENTER,
-        caption,
-        FontId::monospace(8.5),
+    let mut job = egui::text::LayoutJob {
+        halign: egui::Align::Center,
+        ..Default::default()
+    };
+    job.append(
+        &caption,
+        0.0,
+        egui::TextFormat {
+            font_id: FontId::monospace(9.0),
+            color: fg,
+            line_height: Some(13.5),
+            ..Default::default()
+        },
+    );
+    let galley = painter.ctx().fonts_mut(|f| f.layout_job(job));
+    painter.with_clip_rect(rect.shrink(4.0)).galley(
+        Pos2::new(rect.center().x, rect.max.y - 34.0),
+        galley,
         fg,
     );
 }

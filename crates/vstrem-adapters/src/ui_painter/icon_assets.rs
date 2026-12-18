@@ -2,8 +2,8 @@
 
 const EMBEDDED_SVGS: &[(&str, &str)] = &[
     (
-        "assets/icons/outlined/home/default_24px.svg",
-        include_str!("../../../../assets/icons/outlined/home/default_24px.svg"),
+        "assets/icons/rounded/accessibility_new/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/accessibility_new/fill1_24px.svg"),
     ),
     (
         "assets/icons/rounded/add/fill1_24px.svg",
@@ -42,12 +42,20 @@ const EMBEDDED_SVGS: &[(&str, &str)] = &[
         include_str!("../../../../assets/icons/rounded/check/fill1_24px.svg"),
     ),
     (
+        "assets/icons/rounded/chevron_left/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/chevron_left/fill1_24px.svg"),
+    ),
+    (
         "assets/icons/rounded/chevron_right/fill1_24px.svg",
         include_str!("../../../../assets/icons/rounded/chevron_right/fill1_24px.svg"),
     ),
     (
         "assets/icons/rounded/close/fill1_24px.svg",
         include_str!("../../../../assets/icons/rounded/close/fill1_24px.svg"),
+    ),
+    (
+        "assets/icons/rounded/content_copy/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/content_copy/fill1_24px.svg"),
     ),
     (
         "assets/icons/rounded/dark_mode/fill1_24px.svg",
@@ -74,6 +82,10 @@ const EMBEDDED_SVGS: &[(&str, &str)] = &[
         include_str!("../../../../assets/icons/rounded/light_mode/fill1_24px.svg"),
     ),
     (
+        "assets/icons/rounded/orbit/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/orbit/fill1_24px.svg"),
+    ),
+    (
         "assets/icons/rounded/palette/wght600grad200fill1_24px.svg",
         include_str!("../../../../assets/icons/rounded/palette/wght600grad200fill1_24px.svg"),
     ),
@@ -98,6 +110,10 @@ const EMBEDDED_SVGS: &[(&str, &str)] = &[
         include_str!("../../../../assets/icons/rounded/rocket_launch/fill1_24px.svg"),
     ),
     (
+        "assets/icons/rounded/search/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/search/fill1_24px.svg"),
+    ),
+    (
         "assets/icons/rounded/settings/default_24px.svg",
         include_str!("../../../../assets/icons/rounded/settings/default_24px.svg"),
     ),
@@ -114,6 +130,14 @@ const EMBEDDED_SVGS: &[(&str, &str)] = &[
         include_str!("../../../../assets/icons/rounded/terminal/fill1_24px.svg"),
     ),
     (
+        "assets/icons/rounded/tune/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/tune/fill1_24px.svg"),
+    ),
+    (
+        "assets/icons/rounded/upload/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/upload/fill1_24px.svg"),
+    ),
+    (
         "assets/icons/rounded/videocam/default_24px.svg",
         include_str!("../../../../assets/icons/rounded/videocam/default_24px.svg"),
     ),
@@ -122,8 +146,16 @@ const EMBEDDED_SVGS: &[(&str, &str)] = &[
         include_str!("../../../../assets/icons/rounded/videocam/fill1_24px.svg"),
     ),
     (
-        "assets/icons/sharp/home/default_24px.svg",
-        include_str!("../../../../assets/icons/sharp/home/default_24px.svg"),
+        "assets/icons/rounded/visibility/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/visibility/fill1_24px.svg"),
+    ),
+    (
+        "assets/icons/rounded/water_drop/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/water_drop/fill1_24px.svg"),
+    ),
+    (
+        "assets/icons/rounded/wb_sunny/fill1_24px.svg",
+        include_str!("../../../../assets/icons/rounded/wb_sunny/fill1_24px.svg"),
     ),
 ];
 

@@ -43,7 +43,7 @@ proptest! {
                 prop_assert!(false);
                 return Ok(());
             };
-            prop_assert!(res.report.is_clean(), "story {} failed X-Ray: {:?}", story.id, res.report);
+            prop_assert!(res.is_strict_clean(), "story {} failed strict audit: {:?}", story.id, res);
             prop_assert!(res.a11y_node_count >= res.report.control_count);
         }
     }

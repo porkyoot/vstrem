@@ -37,9 +37,9 @@ pub const fn f32_to_u32_trunc(val: f32) -> u32 {
 ///
 /// Returns `0` for `NaN` or values `< 0.5`, and clamps `+Inf` or values `>= 2^32` to `max`.
 #[must_use]
-pub const fn f32_to_u32_round_clamped(val: f32, max: u32) -> u32 {
+pub fn f32_to_u32_round_clamped(val: f32, max: u32) -> u32 {
     let rounded = f32_to_u32_round_saturated(val);
-    if rounded > max { max } else { rounded }
+    rounded.min(max)
 }
 
 const fn f32_to_u32_round_saturated(val: f32) -> u32 {

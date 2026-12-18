@@ -24,8 +24,8 @@ secondary = { l = 59.68, a = -23.62, b = 62.64 }
 on_secondary = { l = 15.46, a = -9.35, b = -11.09 }
 secondary_container = { l = 26.31, a = -16.56, b = 32.11 }
 on_secondary_container = { l = 92.0, a = -1.16, b = 9.96 }
-tertiary = { l = 49.62, a = 65.76, b = -5.82 }
-on_tertiary = { l = 15.46, a = -9.35, b = -11.09 }
+tertiary = { l = 47.0, a = 65.76, b = -5.82 }
+on_tertiary = { l = 96.96, a = -0.81, b = 9.97 }
 tertiary_container = { l = 19.8, a = 29.85, b = -7.19 }
 on_tertiary_container = { l = 92.0, a = -1.16, b = 9.96 }
 warning = { l = 59.63, a = 6.71, b = 64.61 }

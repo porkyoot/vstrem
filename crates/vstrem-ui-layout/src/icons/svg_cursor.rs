@@ -159,19 +159,50 @@ pub fn flatten_cubic(pts: [[f32; 2]; 4], out: &mut Vec<[f32; 2]>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{PathCursor, flatten_cubic, flatten_quad};
+    use super::{PathCursor, SvgViewBox, flatten_cubic, flatten_quad, parse_svg_viewbox};
 
     #[test]
-    fn tokenizes_packed_svg_numbers_and_flattens_beziers() {
-        let mut cur = PathCursor::new("M10-20.5,30.25");
+    fn parses_viewbox_and_tokenizes_packed_svg_numbers() {
+        assert_eq!(
+            parse_svg_viewbox(r#"<svg viewBox="10,-20,200,100">"#),
+            SvgViewBox {
+                min_x: 10.0,
+                min_y: -20.0,
+                width: 200.0,
+                height: 100.0,
+            }
+        );
+        assert_eq!(
+            parse_svg_viewbox(r#"<svg viewBox="0 0 0 100">"#),
+            SvgViewBox::default()
+        );
+        assert_eq!(
+            parse_svg_viewbox(r#"<svg viewBox="0 0 100 0">"#),
+            SvgViewBox::default()
+        );
+        let mut cur = PathCursor::new("M+10-20.5,30.25");
+        assert!(cur.has_more());
         assert_eq!(cur.take_cmd(), Some(b'M'));
         assert_eq!(cur.next_pair(), Some([10.0, -20.5]));
         assert_eq!(cur.next_f32(), Some(30.25));
+        assert!(!cur.has_more());
         assert!(cur.next_f32().is_none());
-        let mut pts = Vec::new();
-        flatten_quad([0.0, 0.0], [0.5, 1.0], [1.0, 0.0], &mut pts);
-        assert_eq!(pts.len(), 8);
-        flatten_cubic([[0.0, 0.0], [0.3, 1.0], [0.7, 1.0], [1.0, 0.0]], &mut pts);
-        assert_eq!(pts.len(), 16);
+    }
+
+    #[test]
+    fn flattens_quad_and_cubic_beziers_accurately() {
+        let mut q = Vec::new();
+        flatten_quad([0.0, 0.0], [0.5, 1.0], [1.0, 0.0], &mut q);
+        assert_eq!(q.len(), 8);
+        assert!((q[1][0] - 0.25).abs() < 1e-5 && (q[1][1] - 0.375).abs() < 1e-5);
+        assert!((q[3][0] - 0.5).abs() < 1e-5 && (q[3][1] - 0.5).abs() < 1e-5);
+        assert!((q[7][0] - 1.0).abs() < 1e-5 && (q[7][1] - 0.0).abs() < 1e-5);
+
+        let mut c = Vec::new();
+        flatten_cubic([[0.0, 0.0], [0.2, 1.0], [0.8, 1.0], [1.0, 0.0]], &mut c);
+        assert_eq!(c.len(), 8);
+        assert!((c[1][0] - 0.2125).abs() < 1e-4 && (c[1][1] - 0.5625).abs() < 1e-4);
+        assert!((c[3][0] - 0.5).abs() < 1e-5 && (c[3][1] - 0.75).abs() < 1e-5);
+        assert!((c[7][0] - 1.0).abs() < 1e-5 && (c[7][1] - 0.0).abs() < 1e-5);
     }
 }

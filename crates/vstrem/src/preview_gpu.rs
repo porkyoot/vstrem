@@ -174,15 +174,27 @@ fn encode_blit_pass(
 #[cfg(test)]
 mod tests {
     use super::PreviewConfig;
+    use crate::preview_viewport::{compute_aspect_viewport, compute_pip_viewport};
 
     #[test]
-    fn preview_config_clamps_dimensions_cleanly() {
+    fn preview_config_viewports_preserve_aspect_and_place_pip_inside_surface() {
         let cfg = PreviewConfig {
-            width: 640,
-            height: 480,
+            width: 1280,
+            height: 720,
             camera_device: None,
         };
-        assert_eq!(cfg.width.max(1), 640);
-        assert_eq!(cfg.height.max(1), 480);
+        let main = compute_aspect_viewport(1920, 1080, cfg.width, cfg.height);
+        assert!((main.width - 1920.0).abs() < 1.0);
+        assert!((main.height - 1080.0).abs() < 1.0);
+
+        let portrait = compute_aspect_viewport(800, 1200, cfg.width, cfg.height);
+        assert!(portrait.width <= 800.0);
+        assert!(portrait.height < 1200.0);
+        assert!(portrait.y > 0.0);
+
+        let pip = compute_pip_viewport(cfg.width, cfg.height);
+        assert!(pip.x > 0.0 && pip.y > 0.0);
+        assert!(pip.x + pip.width <= 1280.0);
+        assert!(pip.y + pip.height <= 720.0);
     }
 }

@@ -5,9 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use vstrem_i18n::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
+use super::atoms::M3ChipKind;
 use super::layout_box::SurfaceBounds;
 use super::molecules::SliderKind;
 use super::roles::{AnatomyPart, ControlBounds, MediaAspect, WidgetId};
+use super::taffy_measure::{count_to_f32, estimate_raw_text_px, hug_key_text_px};
 use super::tree::LayoutNode;
 
 /// Result of solving a [`LayoutNode`] tree against a viewport and [`M3eDimensions`].
@@ -36,18 +38,16 @@ pub struct LeafSpec {
     pub label: I18nKey,
 }
 
-fn count_to_f32(n: usize) -> f32 {
-    f32::from(u16::try_from(n).unwrap_or(u16::MAX))
-}
-
 fn spec_atom_controls(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
     match node {
         LayoutNode::DecoratorButton(b) => {
-            Some(org_spec(b.id, OrgBox::new(hit * 3.5, hit, hit), b.label))
+            let w = 80.0 + hug_key_text_px(b.label, 15.0);
+            Some(org_spec(b.id, OrgBox::new(w, hit, hit), b.label))
         }
         LayoutNode::IconButton(b) => Some(org_spec(b.id, OrgBox::new(hit, hit, hit), b.label)),
         LayoutNode::UnambiguousSwitch(s) => {
-            Some(org_spec(s.id, OrgBox::new(hit * 2.0, hit, hit), s.label))
+            let w = (88.0 + hug_key_text_px(s.label, 15.0)).max(hit * 3.6);
+            Some(org_spec(s.id, OrgBox::new(w, hit, hit), s.label))
         }
         LayoutNode::ComparatorButton(c) => Some(org_spec(
             c.id,
@@ -55,7 +55,18 @@ fn spec_atom_controls(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
             c.accessible_label(),
         )),
         LayoutNode::MaterialChip(c) => {
-            Some(org_spec(c.id, OrgBox::new(hit * 3.55, hit, hit), c.label))
+            let icon_w = if c.icon.is_some() || c.kind == M3ChipKind::Filter {
+                32.0
+            } else {
+                0.0
+            };
+            let close_w = if c.kind == M3ChipKind::Input {
+                24.0
+            } else {
+                0.0
+            };
+            let w = (32.0 + icon_w + close_w + hug_key_text_px(c.label, 15.0)).max(hit * 1.8);
+            Some(org_spec(c.id, OrgBox::new(w, hit, hit), c.label))
         }
         _ => None,
     }
@@ -64,14 +75,20 @@ fn spec_atom_controls(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
 fn spec_atom_media(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
     match node {
         LayoutNode::RoundedMediaThumbnail(t) => {
-            let w = match t.aspect {
-                MediaAspect::Ratio16x9 => hit * 3.0,
-                MediaAspect::Square1x1 => hit * 2.0,
+            let min_w = hug_key_text_px(t.label, 10.5) + 64.0;
+            let (w, th) = match t.aspect {
+                MediaAspect::Ratio16x9 => (min_w.max(hit * 3.4), hit * 2.0),
+                MediaAspect::Square1x1 => {
+                    let side = min_w.max(hit * 2.9);
+                    (side, side)
+                }
             };
-            Some(org_spec(t.id, OrgBox::new(w, hit * 2.0, hit), t.label))
+            Some(org_spec(t.id, OrgBox::new(w, th, hit), t.label))
         }
         LayoutNode::TelemetryBadge(b) => {
-            Some(org_spec(b.id, OrgBox::new(hit * 4.8, hit, hit), b.label))
+            let val_px = estimate_raw_text_px(&b.value_text, 15.0).max(52.0);
+            let w = (52.0 + hug_key_text_px(b.label, 15.0) + val_px).max(hit * 3.2);
+            Some(org_spec(b.id, OrgBox::new(w, hit, hit), b.label))
         }
         LayoutNode::AnchoredBadge(b) => Some(org_spec(
             b.id,
@@ -80,12 +97,12 @@ fn spec_atom_media(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
         )),
         LayoutNode::ShapeCrop(s) => Some(org_spec(
             s.id,
-            OrgBox::new(hit * 1.5, hit * 1.5, hit),
+            OrgBox::new(hit * 1.66, hit * 1.55, hit),
             s.label,
         )),
         LayoutNode::MaterialIcon(m) => Some(org_spec(
             m.id,
-            OrgBox::new(hit * 2.4, hit * 1.6, hit),
+            OrgBox::new(hit * 3.0, hit * 1.85, hit),
             m.label,
         )),
         _ => None,
@@ -117,7 +134,7 @@ pub fn spec_molecule(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
         }
         LayoutNode::SegmentedGroup(g) => Some(LeafSpec {
             id: g.id,
-            width: hit * 1.65 * count_to_f32(g.items.len().max(2)),
+            width: hit * 1.65 * count_to_f32(g.items.len().max(2)), 
             height: hit,
             min_hit_height: hit,
             label: g.role_label,
@@ -202,7 +219,7 @@ pub fn spec_organism(node: &LayoutNode, dims: &M3eDimensions) -> Option<LeafSpec
         )),
         LayoutNode::StageViewportSlot(s) => Some(org_spec(
             s.id,
-            OrgBox::new(hit * 6.5, hit * 4.0, hit),
+            OrgBox::new(hit * 6.5, hit * 8.0, hit),
             s.label,
         )),
         LayoutNode::KittyCompatibleTuiLogTerminal(t) => Some(org_spec(

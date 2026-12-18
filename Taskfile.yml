@@ -31,9 +31,12 @@ tasks:
       - cargo nextest run --workspace --all-targets --all-features
 
   mutants:
-    desc: Run mutation testing requiring 0 surviving mutants (100% kill rate)
+    desc: Run mutation testing on all pure crates requiring 0 surviving mutants (100% kill rate)
     cmds:
-      - cargo mutants --output mutants.out --no-shuffle
+      - >-
+        cargo mutants -j 4 --output mutants.out --no-shuffle
+        -p vstrem-tokens -p vstrem-i18n -p vstrem-domain -p vstrem-vrm
+        -p vstrem-core -p vstrem-ipc -p vstrem-ui-layout -p vstrem-ui-theme
 
   check:staged:
     desc: Run fast incremental Garde-fou check on staged Git changes
@@ -41,12 +44,13 @@ tasks:
       - garde check --staged --format agent
 
   check:
-    desc: Run full quality gate (fmt, lint, audit, test)
+    desc: Run full quality gate (fmt, lint, audit, test, storybook:verify)
     cmds:
       - task: fmt
       - task: lint
       - task: audit
       - task: test
+      - task: storybook:verify
 
   fetch:sample:
     desc: Download the official VRM 1.0 Seed-san.vrm sample to /tmp/Seed-san.vrm

@@ -1,6 +1,7 @@
 //! Analytical oracle and multi-joint tests for `vstrem_core::spring::SpringBoneSolver`.
 
 use glam::{Mat4, Quat, Vec3};
+use proptest::prelude::*;
 use vstrem_core::spring::{SpringBoneSolver, SpringJointDesc};
 use vstrem_domain::{UnitFloat, WindPhysicsState};
 
@@ -97,4 +98,49 @@ fn spring_solver_handles_teleported_parent_zero_length_dir() {
     };
     let r1 = eps_solver.step(&[Mat4::IDENTITY], &eps_wind, (1.0 / 120.0) - 5e-7);
     assert_ne!(r1[0].1, Quat::IDENTITY);
+}
+
+proptest! {
+    #[test]
+    fn spring_solver_remains_finite_and_normalized_under_erratic_dt(
+        dts in prop::collection::vec(
+            prop_oneof![
+                0.0_f32..=1.0_f32,
+                -0.5_f32..0.0_f32,
+                Just(f32::NAN),
+                Just(f32::INFINITY),
+                Just(f32::NEG_INFINITY),
+            ],
+            1..24,
+        ),
+        wx in -20.0_f32..=20.0_f32,
+        wy in -20.0_f32..=20.0_f32,
+        wz in -20.0_f32..=20.0_f32,
+    ) {
+        let j0 = SpringJointDesc {
+            parent_node: 0,
+            rest_dir: Vec3::new(0.0, 0.0, 1.0),
+            bone_length: 0.4,
+            stiffness: UnitFloat::clamped(0.75),
+            drag_force: UnitFloat::clamped(0.35),
+            gravity_power: UnitFloat::clamped(0.6),
+        };
+        let mut solver = SpringBoneSolver::from_topology([j0]);
+        let world = [Mat4::from_translation(Vec3::new(0.0, 1.2, 0.0))];
+        let wind = WindPhysicsState {
+            enabled: true,
+            current_wind_force: Vec3::new(wx, wy, wz),
+            gravity_scale: UnitFloat::ONE,
+            spring_damping: UnitFloat::clamped(0.5),
+            spring_stiffness_scale: UnitFloat::ONE,
+            ..WindPhysicsState::default()
+        };
+        for dt in dts {
+            let out = solver.step(&world, &wind, dt);
+            prop_assert_eq!(out.len(), 1);
+            let q = out[0].1;
+            prop_assert!(q.is_finite());
+            prop_assert!(q.is_normalized());
+        }
+    }
 }

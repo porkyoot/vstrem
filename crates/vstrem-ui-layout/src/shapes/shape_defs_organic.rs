@@ -163,10 +163,17 @@ mod tests {
 
     #[test]
     fn resolves_all_18_organic_and_cookie_shapes() {
+        let mut neg_count = 0_usize;
+        let mut total_pts = 0_usize;
         for &shape in &MaterialShape::ALL[17..] {
-            let pts = organic_shape_points(shape);
-            assert!(pts.is_some_and(|v| v.len() >= 3));
+            if let Some(v) = organic_shape_points(shape) {
+                assert!(v.len() >= 3);
+                total_pts += v.len();
+                neg_count += v.iter().filter(|p| p.x < 0.0 || p.y < 0.0).count();
+            }
         }
+        assert_eq!(neg_count, 68);
+        assert!(total_pts >= 100);
         assert!(organic_shape_points(MaterialShape::Circle).is_none());
     }
 }

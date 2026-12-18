@@ -177,7 +177,7 @@ pub fn sample_normalized_polygon(points: &[PointNRound]) -> Vec<[f32; 2]> {
     normalize_polyline(&raw)
 }
 
-const CORNER_ARC_STEPS: u8 = 5;
+const CORNER_ARC_STEPS: u8 = 10;
 
 fn append_rounded_corner(
     prev: PointNRound,

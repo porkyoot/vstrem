@@ -89,6 +89,7 @@ fn svg_path_parser_and_rasterizer_handle_all_commands_and_winding() {
     );
     let paths = extract_svg_paths(custom_svg);
     assert_eq!(paths.len(), 2);
+    assert_eq!(paths[1], "m30 30 h40 v40 h-40 z");
     let c0 = parse_svg_path_contours(paths[0], vb);
     let c1 = parse_svg_path_contours(paths[1], vb);
     assert_eq!(c0.len(), 1);
@@ -99,4 +100,21 @@ fn svg_path_parser_and_rasterizer_handle_all_commands_and_winding() {
     assert!(alpha[12 * 24 + 4] > 180);
     assert!(rasterize_contours_alpha(&[], 8).iter().all(|&a| a == 0));
     assert_eq!(rasterize_contours_alpha(&c0, 0).len(), 0);
+
+    let offset_vb = SvgViewBox {
+        min_x: 100.0,
+        min_y: 200.0,
+        width: 100.0,
+        height: 100.0,
+    };
+    let rel_and_smooth = parse_svg_path_contours(
+        "M100 200 l20 40 C120 260 140 280 150 280 S180 260 190 240",
+        offset_vb,
+    );
+    assert_eq!(rel_and_smooth.len(), 1);
+    let pts = &rel_and_smooth[0];
+    assert!((pts[0][0] - 0.0).abs() < 1e-4 && (pts[0][1] - 0.0).abs() < 1e-4);
+    assert!((pts[1][0] - 0.2).abs() < 1e-4 && (pts[1][1] - 0.4).abs() < 1e-4);
+    assert!((pts[9][0] - 0.5).abs() < 1e-4 && (pts[9][1] - 0.8).abs() < 1e-4);
+    assert!((pts[13][0] - 0.7).abs() < 1e-2 && (pts[13][1] - 0.675).abs() < 1e-2);
 }

@@ -58,8 +58,8 @@ fn populates_anatomy_for_slider() -> Result<(), Box<dyn std::error::Error>> {
     let mut anatomy = BTreeMap::new();
     let slider_spec = LeafSpec {
         id: WidgetId(2),
-        width: 112.0,
-        height: 56.0,
+        width: 224.0,
+        height: 80.0,
         min_hit_height: 56.0,
         label: I18nKey::AtomSwitchRole,
     };
@@ -127,7 +127,7 @@ fn exact_taffy_specs_scale_with_hit() -> Result<(), Box<dyn std::error::Error>> 
         checked: false,
         state: InteractionState::Resting,
     });
-    assert!((spec_atom(&sw, hit).ok_or("sw")?.width - hit * 2.0).abs() < 1e-4);
+    assert!(spec_atom(&sw, hit).ok_or("sw")?.width >= hit * 3.6);
 
     let notched = LayoutNode::Slider(SliderMolecule::new(
         WidgetId(12),
@@ -143,7 +143,15 @@ fn exact_taffy_specs_scale_with_hit() -> Result<(), Box<dyn std::error::Error>> 
             selected_index: 0,
         },
     ));
-    assert!((spec_molecule(&notched, hit).ok_or("notched")?.width - hit * 4.0).abs() < 1e-4);
+    assert!(
+        f32::mul_add(
+            hit,
+            -4.0,
+            spec_molecule(&notched, hit).ok_or("notched")?.width
+        )
+        .abs()
+            < 1e-4
+    );
 
     let h_sl = LayoutNode::Slider(SliderMolecule::new(
         WidgetId(13),
@@ -152,7 +160,7 @@ fn exact_taffy_specs_scale_with_hit() -> Result<(), Box<dyn std::error::Error>> 
             value: UnitFloat::clamped(0.5),
         },
     ));
-    assert!((spec_molecule(&h_sl, hit).ok_or("h_sl")?.width - hit * 4.0).abs() < 1e-4);
+    assert!(f32::mul_add(hit, -4.0, spec_molecule(&h_sl, hit).ok_or("h_sl")?.width).abs() < 1e-4);
 
     let st = LayoutNode::StageViewportSlot(StageViewportSlot {
         id: WidgetId(14),
@@ -161,7 +169,7 @@ fn exact_taffy_specs_scale_with_hit() -> Result<(), Box<dyn std::error::Error>> 
         overlay_mode: StageOverlayMode::default(),
     });
     let st_spec = spec_organism(&st, &dims).ok_or("st")?;
-    assert!((st_spec.width - hit * 6.5).abs() < 1e-4);
-    assert!((st_spec.height - hit * 4.0).abs() < 1e-4);
+    assert!(f32::mul_add(hit, -6.5, st_spec.width).abs() < 1e-4);
+    assert_eq!(st_spec.height, 224.0);
     Ok(())
 }

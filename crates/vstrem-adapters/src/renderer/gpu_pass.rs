@@ -5,13 +5,14 @@ use super::gpu_pipelines::{MeshPipelineKind, VrmPipelineSet};
 use super::gpu_readback::OffscreenTargets;
 use super::material_expr::{ResolvedMaterialState, resolve_material_overrides};
 use super::morph::{MorphTargetFilter, resolve_facial_mesh_morph_weights};
+use super::mtoon_override::apply_studio_mtoon_overrides;
 use super::pose::compute_skin_palette;
 use super::uniforms::{
     BonePaletteUniform, CameraUniformInput, MaterialUniformInput, MorphWeightsUniform,
     build_scene_uniforms,
 };
 use crate::vrm::{LoadedVrmAsset, MToonMaterialParams, MaterialAlphaMode, UvTransform};
-use vstrem_domain::{AppState, MToonShaderParams, ShaderPipelineMode};
+use vstrem_domain::AppState;
 
 /// VRM mesh draw inputs for [`encode_offscreen_pass`].
 pub struct VrmPassInput<'a> {
@@ -180,54 +181,27 @@ fn upload_single_mesh(queue: &wgpu::Queue, mesh: &GpuMesh, frame: &MeshPaletteFr
     );
 }
 
-struct ToonShadingFactors {
-    toony: f32,
-    shift: f32,
-    gi_eq: f32,
-}
-
-fn apply_studio_mtoon_overrides(
-    base: crate::vrm::MToonMaterialParams,
-    studio: &MToonShaderParams,
-) -> crate::vrm::MToonMaterialParams {
-    let mult = if studio.emissive_multiplier.is_finite() {
-        studio.emissive_multiplier.max(0.0)
-    } else {
-        1.0
-    };
-    let factors = match studio.pipeline {
-        ShaderPipelineMode::Unlit => ToonShadingFactors {
-            toony: 0.0,
-            shift: 1.0,
-            gi_eq: 1.0,
-        },
-        ShaderPipelineMode::MToon1 | ShaderPipelineMode::LilToonStyle => ToonShadingFactors {
-            toony: studio.shade_toony.get(),
-            shift: studio.shade_shift.get(),
-            gi_eq: base.gi_equalization,
-        },
-    };
-    crate::vrm::MToonMaterialParams {
-        shading_toony: factors.toony,
-        shading_shift: factors.shift,
-        gi_equalization: factors.gi_eq,
-        rim_fresnel_power: (studio.rim_fresnel_power.get() * 10.0).max(0.01),
-        rim_lift: studio.rim_lift.get(),
-        rim_lighting_mix: (base.rim_lighting_mix * studio.rim_intensity.get() * 2.0)
-            .clamp(0.0, 1.0),
-        emissive_factor: [
-            base.emissive_factor[0] * mult,
-            base.emissive_factor[1] * mult,
-            base.emissive_factor[2] * mult,
-        ],
-        ..base
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use glam::{Mat4, Vec3};
+    use vstrem_domain::AppState;
+
+    use super::build_particle_scene;
+    use crate::renderer::uniforms::CameraUniformInput;
+
     #[test]
-    fn offscreen_pass_module_compiles() {
-        assert_eq!(std::mem::size_of::<u32>(), 4);
+    fn builds_particle_scene_uniforms_with_blend_alpha() {
+        let state = AppState::default();
+        let cam = CameraUniformInput {
+            view_proj: Mat4::IDENTITY,
+            eye: Vec3::new(0.0, 1.4, 1.6),
+            target: Vec3::new(0.0, 1.35, 0.0),
+        };
+        let u = build_particle_scene(cam, &state);
+        assert_eq!(u.base_color, [1.0; 4]);
+        assert_eq!(u.shade_color, [0.6, 0.6, 0.7, 1.0]);
+        assert_eq!(u.camera_pos, [0.0, 1.4, 1.6, 1.0]);
+        assert!((u.uv_rot_alpha[2] + 1.0).abs() < f32::EPSILON);
+        assert!((u.uv_rot_alpha[3] - 0.0).abs() < f32::EPSILON);
     }
 }

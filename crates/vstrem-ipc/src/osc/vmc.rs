@@ -165,10 +165,10 @@ fn arg_f32(msg: &OscMessage, index: usize) -> Option<f32> {
 
 #[cfg(test)]
 mod tests {
-    use rosc::{OscMessage, OscType};
+    use rosc::{OscMessage, OscPacket, OscType};
     use vstrem_domain::{AppEvent, VrcftParam};
 
-    use super::decode_vmc_message;
+    use super::{decode_vmc_message, decode_vrcft_and_vmc_packet};
 
     #[test]
     fn decodes_basic_ft_v2_jaw_open() {
@@ -182,6 +182,10 @@ mod tests {
                 param: VrcftParam::JawOpen,
                 value: 0.5,
             })
+        );
+        assert_eq!(
+            decode_vrcft_and_vmc_packet(&OscPacket::Message(msg), 42).len(),
+            1
         );
     }
 }

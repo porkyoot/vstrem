@@ -122,8 +122,9 @@ mod tests {
             rasterize_contours_alpha(&[vec![[0.1, 0.1], [0.6, 0.1], [0.6, 0.6], [0.1, 0.6]]], 1),
             vec![68]
         );
-        assert!(
-            rasterize_contours_alpha(&[vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]], 0).is_empty()
+        assert_eq!(
+            rasterize_contours_alpha(&[vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]], 0),
+            Vec::<u8>::new()
         );
         assert_eq!(mask[4 * 20 + 10], 255);
 

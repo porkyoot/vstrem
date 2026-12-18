@@ -21,14 +21,14 @@ pub fn draw_m3_badge_overlay(
     let cutout = to_color32(ThemeColor::from_lab(palette.surface_container), 1.0);
     match kind {
         M3BadgeKind::SmallDot => {
-            painter.circle_filled(anchor, 5.5, cutout);
+            painter.circle_filled(anchor, 6.0, cutout);
             painter.circle_filled(anchor, 4.0, fill_col);
         }
         M3BadgeKind::LargeCount(text) => {
             let chars = u16::try_from(text.chars().count().clamp(1, 4)).unwrap_or(1);
             let width = f32::from(chars).mul_add(6.5, 10.0).max(18.0);
             let pill = Rect::from_center_size(anchor, Vec2::new(width, 16.0));
-            painter.rect_filled(pill.expand(1.5), CornerRadius::same(9), cutout);
+            painter.rect_filled(pill.expand(2.0), CornerRadius::same(10), cutout);
             painter.rect_filled(pill, CornerRadius::same(8), fill_col);
             painter.text(
                 pill.center(),
@@ -80,7 +80,7 @@ fn resolve_badge_text(badge: &TelemetryBadge, frame: &PaintFrame<'_>) -> String 
     )
 }
 
-/// Paints a [`TelemetryBadge`] with status dot, localized label, and tabular value pill.
+/// Paints a compact passive [`TelemetryBadge`] (`32px` visual pill) with status dot, localized label, and tabular value pill.
 pub fn paint_telemetry_badge(
     painter: &egui::Painter,
     rect: Rect,
@@ -88,20 +88,24 @@ pub fn paint_telemetry_badge(
     frame: &PaintFrame<'_>,
 ) {
     let palette = &frame.styled.theme.palette;
-    paint_badge_shell(painter, rect, badge.active, palette);
-    let pill_w = 72.0_f32.min(rect.width() * 0.34);
+    let badge_rect = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 32.0));
+    paint_badge_shell(painter, badge_rect, badge.active, palette);
+    let pill_w = 72.0_f32.min(badge_rect.width() * 0.34);
     let pill_rect = Rect::from_min_max(
-        Pos2::new(rect.max.x - pill_w - 8.0, rect.center().y - 14.0),
-        Pos2::new(rect.max.x - 8.0, rect.center().y + 14.0),
+        Pos2::new(
+            badge_rect.max.x - pill_w - 6.0,
+            badge_rect.center().y - 11.0,
+        ),
+        Pos2::new(badge_rect.max.x - 6.0, badge_rect.center().y + 11.0),
     );
     let (pill_fill, pill_ink) = if badge.active {
-        (palette.secondary_container, palette.on_secondary_container)
+        (palette.primary_container, palette.on_primary_container)
     } else {
         (palette.tertiary_container, palette.on_tertiary_container)
     };
     painter.rect_filled(
         pill_rect,
-        CornerRadius::same(14),
+        CornerRadius::same(11),
         to_color32(ThemeColor::from_lab(pill_fill), 1.0),
     );
     let pill_text = resolve_badge_text(badge, frame);
@@ -113,11 +117,11 @@ pub fn paint_telemetry_badge(
         to_color32(ThemeColor::from_lab(pill_ink), 1.0),
     );
     let label_rect = Rect::from_min_max(
-        Pos2::new(rect.min.x + 30.0, rect.min.y),
-        Pos2::new(pill_rect.min.x - 6.0, rect.max.y),
+        Pos2::new(badge_rect.min.x + 30.0, badge_rect.min.y),
+        Pos2::new(pill_rect.min.x - 6.0, badge_rect.max.y),
     );
     painter.with_clip_rect(label_rect).text(
-        Pos2::new(label_rect.min.x, rect.center().y),
+        Pos2::new(label_rect.min.x, badge_rect.center().y),
         Align2::LEFT_CENTER,
         frame.localizer.get(badge.label),
         FontId::proportional(13.0),

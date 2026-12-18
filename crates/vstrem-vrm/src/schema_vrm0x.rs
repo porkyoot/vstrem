@@ -180,24 +180,30 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::Vrm0xExt;
+    use crate::types::MaterialColorChannel;
 
     #[test]
     fn converts_vrm0x_schema_and_uv_material_values() -> Result<(), serde_json::Error> {
-        let json = r#"{"meta":{"title":"Legacy"},"blendShapeMaster":{"blendShapeGroups":[{"presetName":"Joy","isBinary":true,"materialValues":[{"materialName":"ScarfMat","propertyName":"_MainTex_ST","targetValue":[0.25,0.5,0.25,0.0]}]}]}}"#;
+        let json = r#"{"meta":{"title":"Legacy"},"blendShapeMaster":{"blendShapeGroups":[{"presetName":"Joy","isBinary":true,"binds":[{"mesh":0,"index":1,"weight":50.0},{"mesh":0,"index":2}],"materialValues":[{"materialName":"ScarfMat","propertyName":"_MainTex_ST","targetValue":[0.25,0.5,0.25,0.25]},{"materialName":"ScarfMat","propertyName":"_Color","targetValue":[1.0,0.5,0.25,1.0]},{"materialName":"ScarfMat","propertyName":"_ShadeColor","targetValue":[0.2,0.3,0.4,1.0]}]}]}}"#;
         let ext: Vrm0xExt = serde_json::from_str(json)?;
         let mut mats = BTreeMap::new();
         mats.insert("ScarfMat".to_owned(), 3);
         let parts = ext.into_parts(&mats);
         assert_eq!(parts.name, "Legacy");
-        assert_eq!(parts.expressions[0].name, "happy");
-        assert!(parts.expressions[0].is_binary);
+        let joy = &parts.expressions[0];
+        assert_eq!(joy.name, "happy");
+        assert!(joy.is_binary);
+        assert!((joy.morph_binds[0].weight - 0.5).abs() < 1e-6);
+        assert!((joy.morph_binds[1].weight - 1.0).abs() < 1e-6);
+        assert_eq!(joy.texture_transform_binds[0].material_index, 3);
+        assert_eq!(joy.texture_transform_binds[0].offset, [0.25, 0.25]);
         assert_eq!(
-            parts.expressions[0].texture_transform_binds[0].material_index,
-            3
+            joy.material_color_binds[0].channel,
+            MaterialColorChannel::BaseColor
         );
         assert_eq!(
-            parts.expressions[0].texture_transform_binds[0].offset,
-            [0.25, 0.5]
+            joy.material_color_binds[1].channel,
+            MaterialColorChannel::ShadeColor
         );
         Ok(())
     }

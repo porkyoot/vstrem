@@ -76,16 +76,20 @@ fn icon_row(
     }
 }
 
-/// Builds a 3-row parameterized Google Material Symbols showcase (roundness, fill, weight, grade).
+/// Builds a 3-row parameterized Google Material Symbols Rounded showcase (catalog, fill, weight, grade).
 pub fn build_atoms_material_icons(
     _fixture: &StoryFixtureState,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
     let styles = vec![
-        MaterialSymbolSpec::new("home").with_style(MaterialSymbolStyle::Outlined),
         MaterialSymbolSpec::new("home").with_style(MaterialSymbolStyle::Rounded),
-        MaterialSymbolSpec::new("home").with_style(MaterialSymbolStyle::Sharp),
+        MaterialSymbolSpec::new("search")
+            .with_style(MaterialSymbolStyle::Rounded)
+            .with_filled(true),
+        MaterialSymbolSpec::new("water_drop")
+            .with_style(MaterialSymbolStyle::Rounded)
+            .with_filled(true),
         MaterialSymbolSpec::new("videocam").with_style(MaterialSymbolStyle::Rounded),
         MaterialSymbolSpec::new("settings").with_style(MaterialSymbolStyle::Rounded),
     ];
@@ -124,7 +128,8 @@ pub fn build_atoms_material_icons(
 mod tests {
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
-    use super::build_atoms_material_shapes;
+    use super::{build_atoms_material_icons, build_atoms_material_shapes};
+    use crate::roles::WidgetId;
     use crate::storybook::fixtures::{StoryFixtureState, StoryPreset};
     use crate::tree::LayoutNode;
 
@@ -137,6 +142,42 @@ mod tests {
             return Ok(());
         };
         assert_eq!(children.len(), 5);
+        if let LayoutNode::Container {
+            id, children: r0, ..
+        } = &children[0]
+        {
+            assert_eq!(*id, WidgetId(1480));
+            if let LayoutNode::ShapeCrop(s) = &r0[0] {
+                assert_eq!(s.id, WidgetId(1401));
+            }
+            if let LayoutNode::ShapeCrop(s) = &r0[1] {
+                assert_eq!(s.id, WidgetId(1402));
+            }
+        }
+        if let LayoutNode::Container {
+            id, children: r1, ..
+        } = &children[1]
+        {
+            assert_eq!(*id, WidgetId(1481));
+            if let LayoutNode::ShapeCrop(s) = &r1[0] {
+                assert_eq!(s.id, WidgetId(1411));
+            }
+        }
+        let LayoutNode::Container {
+            children: icon_rows,
+            ..
+        } = build_atoms_material_icons(&fix, None)
+        else {
+            return Ok(());
+        };
+        if let LayoutNode::Container { children: ir0, .. } = &icon_rows[0] {
+            if let LayoutNode::MaterialIcon(m) = &ir0[0] {
+                assert_eq!(m.id, WidgetId(1511));
+            }
+            if let LayoutNode::MaterialIcon(m) = &ir0[1] {
+                assert_eq!(m.id, WidgetId(1512));
+            }
+        }
         Ok(())
     }
 }

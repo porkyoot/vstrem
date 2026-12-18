@@ -89,19 +89,22 @@ pub fn init_studio_gpu(
     })
 }
 
+fn should_render_staged_pass(route: StudioRoute) -> bool {
+    !route.is_direct_live() && route != StudioRoute::SystemTelemetryTui
+}
+
 /// Renders the `live` VRM pass (always fed to `PipeWire` + `LivePiP`) and optional `staged` pass.
 pub fn update_vrm_viewports(gpu: &mut StudioGpu, params: VrmPassParams<'_>) -> ViewportTextures {
     if let Some(asset) = params.new_vrm {
         gpu.vrm_renderer.load_avatar(asset);
     }
     render_live_vrm_pass(gpu, params.live, params.dt_s);
-    let main_id =
-        if !params.route.is_direct_live() && params.route != StudioRoute::SystemTelemetryTui {
-            render_staged_vrm_pass(gpu, params.staged, params.dt_s);
-            gpu.staged_tex.as_ref().map(TextureHandle::id)
-        } else {
-            gpu.live_tex.as_ref().map(TextureHandle::id)
-        };
+    let main_id = if should_render_staged_pass(params.route) {
+        render_staged_vrm_pass(gpu, params.staged, params.dt_s);
+        gpu.staged_tex.as_ref().map(TextureHandle::id)
+    } else {
+        gpu.live_tex.as_ref().map(TextureHandle::id)
+    };
     ViewportTextures {
         main: main_id,
         live_pip: gpu.live_tex.as_ref().map(TextureHandle::id),
@@ -178,14 +181,25 @@ pub fn present_studio_ui(
 
 #[cfg(test)]
 mod tests {
-    use super::StudioConfig;
+    use vstrem_domain::{NavDestination, StudioRoute};
+
+    use super::should_render_staged_pass;
 
     #[test]
-    fn studio_config_preserves_dimensions() {
-        let cfg = StudioConfig {
-            width: 1280,
-            height: 720,
-        };
-        assert_eq!((cfg.width, cfg.height), (1280, 720));
+    fn staged_pass_skips_live_and_system_tui_routes() {
+        assert!(!should_render_staged_pass(StudioRoute::LiveStudio));
+        assert!(!should_render_staged_pass(StudioRoute::SystemTelemetryTui));
+        assert!(should_render_staged_pass(StudioRoute::default_for(
+            NavDestination::Avatar
+        )));
+        assert!(should_render_staged_pass(StudioRoute::default_for(
+            NavDestination::Face
+        )));
+        assert!(should_render_staged_pass(StudioRoute::default_for(
+            NavDestination::Ambiance
+        )));
+        assert!(should_render_staged_pass(StudioRoute::default_for(
+            NavDestination::PropsFx
+        )));
     }
 }

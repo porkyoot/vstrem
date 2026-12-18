@@ -157,10 +157,28 @@ mod tests {
 
     #[test]
     fn resolves_all_17_geometric_shapes() {
+        let mut neg_count = 0_usize;
+        let mut weighted_sum = 0.0_f32;
         for &shape in &MaterialShape::ALL[..17] {
             let pts = geometric_shape_points(shape);
-            assert!(pts.is_some_and(|v| v.len() >= 3));
+            assert!(pts.as_ref().is_some_and(|v| v.len() >= 3));
+            if let Some(v) = pts {
+                neg_count += v.iter().filter(|p| p.x < 0.0 || p.y < 0.0).count();
+                weighted_sum += v
+                    .iter()
+                    .enumerate()
+                    .map(|(i, p)| {
+                        (f32::from(u16::try_from(i).unwrap_or(0)) + 1.0)
+                            * f32::mul_add(p.y, 0.7, p.x * 1.3)
+                    })
+                    .sum::<f32>();
+            }
         }
+        assert_eq!(neg_count, 30);
+        assert!(
+            (weighted_sum - 609.454_35).abs() < 1e-2,
+            "sum={weighted_sum}"
+        );
         assert!(geometric_shape_points(MaterialShape::Heart).is_none());
     }
 }

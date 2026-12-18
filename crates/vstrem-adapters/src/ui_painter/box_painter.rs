@@ -4,6 +4,26 @@ use egui::{Pos2, Rect};
 use vstrem_ui_layout::{LayoutNode, SliderKind, WidgetId};
 use vstrem_ui_theme::{ResolvedWidgetStyle, StyledTree, ThemeColor};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CornerRadii {
+    pub nw: u8,
+    pub ne: u8,
+    pub se: u8,
+    pub sw: u8,
+}
+
+impl CornerRadii {
+    #[must_use]
+    pub const fn egui(self) -> egui::CornerRadius {
+        egui::CornerRadius {
+            nw: self.nw,
+            ne: self.ne,
+            se: self.se,
+            sw: self.sw,
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct GhostWave {
     pub live: f32,
@@ -74,9 +94,10 @@ pub fn draw_styled_box(
     });
     painter.rect(rect, rounding, fill, stroke, egui::StrokeKind::Inside);
     if let Some(halo) = style.focus_halo {
+        let halo_r = egui::CornerRadius::same(rounding.nw.saturating_add(3));
         painter.rect_stroke(
-            rect.expand(halo.width_px),
-            rounding,
+            rect.expand(halo.width_px + 1.0),
+            halo_r,
             egui::Stroke::new(halo.width_px, to_color32(halo.color, 1.0)),
             egui::StrokeKind::Outside,
         );

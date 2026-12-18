@@ -176,7 +176,7 @@ fn clamp_roi(roi: Option<FaceRoi>, src_w: u32, src_h: u32) -> FaceRoi {
     }
 }
 
-const fn f32_to_u32_clamped(val: f32, max_val: u32) -> u32 {
+fn f32_to_u32_clamped(val: f32, max_val: u32) -> u32 {
     vstrem_tokens::f32_to_u32_round_clamped(val, max_val)
 }
 

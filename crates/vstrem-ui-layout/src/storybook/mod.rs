@@ -2,6 +2,7 @@
 
 mod catalog;
 mod catalog_atoms;
+mod catalog_atoms_media;
 mod catalog_chapters;
 mod catalog_entries;
 mod catalog_molecules;

@@ -1,6 +1,5 @@
 //! `Recursive` variable font configuration for `egui` (`ui_casual` & `telemetry_mono`).
 
-use std::path::Path;
 use std::sync::Arc;
 
 use egui::{Context, FontData, FontDefinitions, FontFamily};
@@ -11,24 +10,10 @@ pub const FONT_UI_CASUAL: &str = "RecursiveUiCasual";
 /// Monospace telemetry & Kitty TUI font family name.
 pub const FONT_TELEMETRY_MONO: &str = "RecursiveTelemetryMono";
 
-const PROPORTIONAL_FALLBACKS: &[&str] = &[
-    "/usr/share/fonts/TTF/DejaVuSans.ttf",
-    "/usr/share/fonts/Adwaita/AdwaitaSans-Regular.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-];
-
-const MONO_FALLBACKS: &[&str] = &[
-    "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
-    "/usr/share/fonts/Adwaita/AdwaitaMono-Regular.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-];
-
-fn load_first_existing(paths: &[&str]) -> Option<Vec<u8>> {
-    paths
-        .iter()
-        .find(|p| Path::new(p).is_file())
-        .and_then(|p| std::fs::read(p).ok())
-}
+const EMBEDDED_CASUAL_OTF: &[u8] =
+    include_bytes!("../../../../assets/fonts/RecursiveSansCslSt-Regular.otf");
+const EMBEDDED_MONO_OTF: &[u8] =
+    include_bytes!("../../../../assets/fonts/RecursiveMonoCslSt-Regular.otf");
 
 fn register_font(defs: &mut FontDefinitions, name: &str, family: FontFamily, bytes: Vec<u8>) {
     defs.font_data
@@ -39,7 +24,7 @@ fn register_font(defs: &mut FontDefinitions, name: &str, family: FontFamily, byt
         .insert(0, name.to_owned());
 }
 
-/// Configures `egui` font definitions with `Recursive` variable font bytes (or crisp system TTF fallbacks).
+/// Configures `egui` font definitions with `Recursive` variable font bytes (or embedded static `Casual`/`Mono` OTFs).
 pub fn configure_recursive_fonts(
     ctx: &Context,
     recursive_ttf: Option<&[u8]>,
@@ -61,12 +46,18 @@ pub fn configure_recursive_fonts(
             bytes.to_vec(),
         );
     } else {
-        if let Some(prop) = load_first_existing(PROPORTIONAL_FALLBACKS) {
-            register_font(&mut defs, FONT_UI_CASUAL, FontFamily::Proportional, prop);
-        }
-        if let Some(mono) = load_first_existing(MONO_FALLBACKS) {
-            register_font(&mut defs, FONT_TELEMETRY_MONO, FontFamily::Monospace, mono);
-        }
+        register_font(
+            &mut defs,
+            FONT_UI_CASUAL,
+            FontFamily::Proportional,
+            EMBEDDED_CASUAL_OTF.to_vec(),
+        );
+        register_font(
+            &mut defs,
+            FONT_TELEMETRY_MONO,
+            FontFamily::Monospace,
+            EMBEDDED_MONO_OTF.to_vec(),
+        );
     }
     ctx.set_fonts(defs);
 }

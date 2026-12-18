@@ -149,6 +149,27 @@ mod tests {
         }))?;
         assert_eq!(parsed.metadata.version, VrmVersion::Vrm10);
         assert_eq!(parsed.metadata.name, "UnitTestVrm");
+
+        let vrm0x = parse_vrm_extensions(&json!({
+            "nodes": [{"name": "HairRoot"}, {"name": "  "}],
+            "materials": [{"name": "MatA"}, {"name": "MatB"}],
+            "extensions": { "VRM": {
+                "meta": { "title": "Legacy" },
+                "blendShapeMaster": { "blendShapeGroups": [{
+                    "presetName": "Joy",
+                    "materialValues": [{"materialName": "MatB", "propertyName": "_Color", "targetValue": [1.0, 0.0, 0.0, 1.0]}]
+                }] },
+                "secondaryAnimation": { "boneGroups": [{ "comment": "Hair", "bones": [0, 1] }] }
+            } }
+        }))?;
+        assert_eq!(
+            vrm0x.expression_bindings[0].material_color_binds[0].material_index,
+            1
+        );
+        assert_eq!(
+            vrm0x.metadata.spring_chains[0].bone_names,
+            vec!["HairRoot", "node_1"]
+        );
         Ok(())
     }
 }

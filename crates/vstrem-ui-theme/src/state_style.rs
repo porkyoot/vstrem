@@ -116,6 +116,38 @@ const fn button_colors(palette: &ThemePalette, variant: DecoratorButtonVariant) 
     }
 }
 
+fn button_state_colors(
+    palette: &ThemePalette,
+    variant: DecoratorButtonVariant,
+    state: InteractionState,
+) -> ButtonColors {
+    let colors = button_colors(palette, variant);
+    if matches!(variant, DecoratorButtonVariant::Outlined)
+        && matches!(
+            state,
+            InteractionState::Hovered | InteractionState::VrFocused
+        )
+    {
+        return ButtonColors {
+            bg: palette.surface_container_highest,
+            fg: palette.on_surface,
+            border: colors.border,
+        };
+    }
+    if !matches!(variant, DecoratorButtonVariant::Outlined) && state == InteractionState::Hovered {
+        let delta = if colors.bg.l() < 50.0 { 5.0 } else { -5.0 };
+        let l = (colors.bg.l() + delta).clamp(0.0, 100.0);
+        let shifted =
+            vstrem_tokens::LabColor::new(l, colors.bg.a(), colors.bg.b()).unwrap_or(colors.bg);
+        return ButtonColors {
+            bg: shifted,
+            fg: colors.fg,
+            border: colors.border,
+        };
+    }
+    colors
+}
+
 /// Resolves a [`DecoratorButtonVariant`] and [`InteractionState`] into a [`ResolvedWidgetStyle`].
 #[must_use]
 pub fn resolve_button_style(
@@ -124,24 +156,10 @@ pub fn resolve_button_style(
     variant: DecoratorButtonVariant,
     state: InteractionState,
 ) -> ResolvedWidgetStyle {
-    let colors = button_colors(palette, variant);
-    let hovered = matches!(
-        state,
-        InteractionState::Hovered | InteractionState::VrFocused
-    );
-    let background = ThemeColor::from_lab(if hovered {
-        palette.surface_container_highest
-    } else {
-        colors.bg
-    });
-    let foreground = ThemeColor::from_lab(if hovered {
-        palette.on_surface
-    } else {
-        colors.fg
-    });
+    let colors = button_state_colors(palette, variant, state);
     ResolvedWidgetStyle {
-        background,
-        foreground,
+        background: ThemeColor::from_lab(colors.bg),
+        foreground: ThemeColor::from_lab(colors.fg),
         border: colors.border.map(ThemeColor::from_lab),
         focus_halo: resolve_focus_halo(palette, state),
         corner_radius_px: resolve_corner_radius(dims, state, 1.0),

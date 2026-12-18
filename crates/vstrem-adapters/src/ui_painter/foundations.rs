@@ -18,7 +18,7 @@ fn to_color32(lab: LabColor) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 
-const fn palette_swatches(styled: &StyledTree) -> [SwatchSpec; 8] {
+const fn palette_swatches(styled: &StyledTree) -> [SwatchSpec; 14] {
     let p = &styled.theme.palette;
     [
         SwatchSpec {
@@ -27,8 +27,23 @@ const fn palette_swatches(styled: &StyledTree) -> [SwatchSpec; 8] {
             fg: p.on_surface,
         },
         SwatchSpec {
+            name: "surface_container_low",
+            bg: p.surface_container_low,
+            fg: p.on_surface,
+        },
+        SwatchSpec {
             name: "surface_container",
             bg: p.surface_container,
+            fg: p.on_surface,
+        },
+        SwatchSpec {
+            name: "surface_container_high",
+            bg: p.surface_container_high,
+            fg: p.on_surface,
+        },
+        SwatchSpec {
+            name: "surface_container_highest",
+            bg: p.surface_container_highest,
             fg: p.on_surface,
         },
         SwatchSpec {
@@ -37,14 +52,29 @@ const fn palette_swatches(styled: &StyledTree) -> [SwatchSpec; 8] {
             fg: p.on_primary,
         },
         SwatchSpec {
+            name: "primary_container",
+            bg: p.primary_container,
+            fg: p.on_primary_container,
+        },
+        SwatchSpec {
             name: "secondary",
             bg: p.secondary,
             fg: p.on_secondary,
         },
         SwatchSpec {
+            name: "secondary_container",
+            bg: p.secondary_container,
+            fg: p.on_secondary_container,
+        },
+        SwatchSpec {
             name: "tertiary",
             bg: p.tertiary,
             fg: p.on_tertiary,
+        },
+        SwatchSpec {
+            name: "tertiary_container",
+            bg: p.tertiary_container,
+            fg: p.on_tertiary_container,
         },
         SwatchSpec {
             name: "warning",
@@ -69,7 +99,7 @@ fn paint_swatches(ui: &mut Ui, styled: &StyledTree) {
     ui.horizontal_wrapped(|ui| {
         for sw in palette_swatches(styled) {
             let ratio = contrast_ratio(sw.fg, sw.bg);
-            let (rect, _) = ui.allocate_exact_size(Vec2::new(192.0, 74.0), egui::Sense::hover());
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(158.0, 62.0), egui::Sense::hover());
             ui.painter().rect(
                 rect,
                 CornerRadius::same(12),
@@ -89,7 +119,7 @@ fn paint_swatches(ui: &mut Ui, styled: &StyledTree) {
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
                 text,
-                FontId::monospace(11.0),
+                FontId::monospace(10.0),
                 to_color32(sw.fg),
             );
         }

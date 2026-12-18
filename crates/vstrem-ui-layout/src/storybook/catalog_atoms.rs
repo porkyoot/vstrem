@@ -1,225 +1,209 @@
-//! Storybook layout builders for Chapters `00 — Foundations`, `01 — Atoms`, and `04 — Pages Sandbox`.
+//! Storybook layout builders for `atoms/decorator-buttons` and `atoms/icon-switch-comparator`.
 
+use vstrem_domain::{ThresholdComparator, UnitFloat};
 use vstrem_i18n::I18nKey;
 
+pub use super::catalog_atoms_media::build_atoms_media_badges;
 use super::fixtures::StoryFixtureState;
-use crate::atoms::{
-    AnchoredBadge, ComparatorButton, DecoratorButton, IconButton, M3BadgeKind, M3ChipKind,
-    MaterialChip, TelemetryBadge, UnambiguousSwitch,
-};
+use crate::atoms::{ComparatorButton, DecoratorButton, IconButton, UnambiguousSwitch};
 use crate::layout_box::{BoxLayout, EdgeInsets};
+use crate::molecules::{SliderKind, SliderMolecule};
 use crate::roles::{DecoratorButtonVariant, IconGlyph, InteractionState, SurfaceRole, WidgetId};
 use crate::tree::{LayoutNode, StackDirection};
 
-struct ButtonSpec {
-    id: u64,
-    variant: DecoratorButtonVariant,
-    icon: IconGlyph,
-    default_state: InteractionState,
-}
-
-const fn stack(
-    id: u64,
-    direction: StackDirection,
-    surface: SurfaceRole,
-    children: Vec<LayoutNode>,
-) -> LayoutNode {
-    LayoutNode::Container {
-        id: WidgetId(id),
-        direction,
-        surface,
-        children,
-    }
-}
+const ALL_STATES: [InteractionState; 5] = [
+    InteractionState::Resting,
+    InteractionState::Hovered,
+    InteractionState::VrFocused,
+    InteractionState::Pressed,
+    InteractionState::Disabled,
+];
 
 pub fn build_atoms_buttons(
     _fixture: &StoryFixtureState,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
-    let specs = [
-        ButtonSpec {
-            id: 1101,
-            variant: DecoratorButtonVariant::PrimaryFilled,
-            icon: IconGlyph::Play,
-            default_state: InteractionState::Resting,
-        },
-        ButtonSpec {
-            id: 1102,
-            variant: DecoratorButtonVariant::SecondaryTonal,
-            icon: IconGlyph::Commit,
-            default_state: InteractionState::Hovered,
-        },
-        ButtonSpec {
-            id: 1103,
-            variant: DecoratorButtonVariant::TertiaryExpressive,
-            icon: IconGlyph::Particles,
-            default_state: InteractionState::Pressed,
-        },
-        ButtonSpec {
-            id: 1104,
-            variant: DecoratorButtonVariant::Outlined,
-            icon: IconGlyph::Discard,
-            default_state: InteractionState::VrFocused,
-        },
+    let variants = [
+        (
+            DecoratorButtonVariant::PrimaryFilled,
+            IconGlyph::Play,
+            I18nKey::NavLive,
+        ),
+        (
+            DecoratorButtonVariant::SecondaryTonal,
+            IconGlyph::Commit,
+            I18nKey::NavAvatar,
+        ),
+        (
+            DecoratorButtonVariant::TertiaryExpressive,
+            IconGlyph::Particles,
+            I18nKey::NavFace,
+        ),
+        (
+            DecoratorButtonVariant::Outlined,
+            IconGlyph::Discard,
+            I18nKey::NavSystem,
+        ),
     ];
-    let children = specs
+    let rows = variants
         .into_iter()
-        .map(|s| {
-            LayoutNode::DecoratorButton(DecoratorButton {
-                id: WidgetId(s.id),
-                label: I18nKey::AtomButtonRole,
-                icon: s.icon,
-                variant: s.variant,
-                state: forced.unwrap_or(s.default_state),
-            })
+        .enumerate()
+        .map(|(r, (variant, icon, label))| {
+            let children = ALL_STATES
+                .into_iter()
+                .enumerate()
+                .map(|(c, st)| {
+                    let id = 1101 + u64::try_from(r * 10 + c).unwrap_or(0);
+                    LayoutNode::DecoratorButton(DecoratorButton {
+                        id: WidgetId(id),
+                        label,
+                        icon,
+                        variant,
+                        state: forced.unwrap_or(st),
+                    })
+                })
+                .collect();
+            LayoutNode::Box {
+                id: WidgetId(1150 + u64::try_from(r).unwrap_or(0)),
+                direction: StackDirection::Row,
+                surface: SurfaceRole::InspectorCard,
+                layout: BoxLayout::default()
+                    .with_padding(EdgeInsets::symmetric(12.0, 10.0))
+                    .with_gap(12.0),
+                children,
+            }
         })
         .collect();
-    stack(
-        1100,
-        StackDirection::Row,
-        SurfaceRole::InspectorCard,
-        children,
-    )
+    LayoutNode::Container {
+        id: WidgetId(1100),
+        direction: StackDirection::Column,
+        surface: SurfaceRole::Canvas,
+        children: rows,
+    }
+}
+
+fn controls_icon_row(fixture: &StoryFixtureState, forced: Option<InteractionState>) -> LayoutNode {
+    LayoutNode::Box {
+        id: WidgetId(1210),
+        direction: StackDirection::Row,
+        surface: SurfaceRole::InspectorCard,
+        layout: BoxLayout::default()
+            .with_padding(EdgeInsets::symmetric(14.0, 12.0))
+            .with_gap(14.0),
+        children: vec![
+            LayoutNode::IconButton(IconButton {
+                id: WidgetId(1201),
+                label: I18nKey::ShellVirtualCamera,
+                icon: IconGlyph::Camera,
+                state: forced.unwrap_or(InteractionState::Resting),
+            }),
+            LayoutNode::IconButton(IconButton {
+                id: WidgetId(1204),
+                label: I18nKey::NavAmbiance,
+                icon: IconGlyph::Wind,
+                state: forced.unwrap_or(InteractionState::Hovered),
+            }),
+            LayoutNode::IconButton(IconButton {
+                id: WidgetId(1205),
+                label: I18nKey::NavFace,
+                icon: IconGlyph::Face,
+                state: forced.unwrap_or(InteractionState::VrFocused),
+            }),
+            LayoutNode::IconButton(IconButton {
+                id: WidgetId(1206),
+                label: I18nKey::NavPropsFx,
+                icon: IconGlyph::Particles,
+                state: forced.unwrap_or(InteractionState::Pressed),
+            }),
+            LayoutNode::ComparatorButton(ComparatorButton {
+                id: WidgetId(1203),
+                comparator: fixture.threshold_rule.comparator,
+                state: forced.unwrap_or(InteractionState::Resting),
+            }),
+            LayoutNode::ComparatorButton(ComparatorButton {
+                id: WidgetId(1207),
+                comparator: ThresholdComparator::LessOrEqual,
+                state: forced.unwrap_or(InteractionState::VrFocused),
+            }),
+        ],
+    }
+}
+
+fn controls_switch_row(forced: Option<InteractionState>) -> LayoutNode {
+    LayoutNode::Box {
+        id: WidgetId(1220),
+        direction: StackDirection::Row,
+        surface: SurfaceRole::InspectorCard,
+        layout: BoxLayout::default()
+            .with_padding(EdgeInsets::symmetric(14.0, 12.0))
+            .with_gap(14.0),
+        children: vec![
+            LayoutNode::UnambiguousSwitch(UnambiguousSwitch {
+                id: WidgetId(1202),
+                label: I18nKey::AtomSwitchRole,
+                checked: false,
+                state: forced.unwrap_or(InteractionState::Resting),
+            }),
+            LayoutNode::UnambiguousSwitch(UnambiguousSwitch {
+                id: WidgetId(1221),
+                label: I18nKey::ShellVirtualCamera,
+                checked: true,
+                state: forced.unwrap_or(InteractionState::VrFocused),
+            }),
+            LayoutNode::UnambiguousSwitch(UnambiguousSwitch {
+                id: WidgetId(1222),
+                label: I18nKey::AtomSwitchRole,
+                checked: false,
+                state: forced.unwrap_or(InteractionState::Disabled),
+            }),
+        ],
+    }
+}
+
+fn controls_slider_row(forced: Option<InteractionState>) -> LayoutNode {
+    let mut focused_slider = SliderMolecule::new(
+        WidgetId(1232),
+        I18nKey::SliderValueRole,
+        SliderKind::VrStepperHorizontal {
+            value: UnitFloat::new(0.35).unwrap_or(UnitFloat::ZERO),
+        },
+    );
+    focused_slider.state = forced.unwrap_or(InteractionState::VrFocused);
+    LayoutNode::Box {
+        id: WidgetId(1230),
+        direction: StackDirection::Row,
+        surface: SurfaceRole::InspectorCard,
+        layout: BoxLayout::default()
+            .with_padding(EdgeInsets::symmetric(14.0, 12.0))
+            .with_gap(16.0),
+        children: vec![
+            LayoutNode::Slider(SliderMolecule::new(
+                WidgetId(1231),
+                I18nKey::SliderValueRole,
+                SliderKind::VrStepperHorizontal {
+                    value: UnitFloat::new(0.65).unwrap_or(UnitFloat::ZERO),
+                },
+            )),
+            LayoutNode::Slider(focused_slider),
+        ],
+    }
 }
 
 pub fn build_atoms_controls(
     fixture: &StoryFixtureState,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
-    let state = forced.unwrap_or(InteractionState::Resting);
-    let icon_btn = IconButton {
-        id: WidgetId(1201),
-        label: I18nKey::ShellVirtualCamera,
-        icon: IconGlyph::Camera,
-        state,
-    };
-    let switch = UnambiguousSwitch {
-        id: WidgetId(1202),
-        label: I18nKey::AtomSwitchRole,
-        checked: fixture.switch_checked,
-        state,
-    };
-    let comparator = ComparatorButton {
-        id: WidgetId(1203),
-        comparator: fixture.threshold_rule.comparator,
-        state,
-    };
-    stack(
-        1200,
-        StackDirection::Row,
-        SurfaceRole::InspectorCard,
-        vec![
-            LayoutNode::IconButton(icon_btn),
-            LayoutNode::UnambiguousSwitch(switch),
-            LayoutNode::ComparatorButton(comparator),
-        ],
-    )
-}
-
-fn build_badge_showcase_row(fixture: &StoryFixtureState, state: InteractionState) -> LayoutNode {
     LayoutNode::Box {
-        id: WidgetId(1310),
-        direction: StackDirection::Row,
-        surface: SurfaceRole::InspectorCard,
-        layout: BoxLayout::default()
-            .with_padding(EdgeInsets::symmetric(16.0, 12.0))
-            .with_gap(16.0),
-        children: vec![
-            LayoutNode::AnchoredBadge(AnchoredBadge {
-                id: WidgetId(1311),
-                icon: IconGlyph::Camera,
-                label: I18nKey::NavLive,
-                badge: Some(M3BadgeKind::LargeCount("99+".to_owned())),
-                selected: true,
-                state,
-            }),
-            LayoutNode::AnchoredBadge(AnchoredBadge {
-                id: WidgetId(1312),
-                icon: IconGlyph::Face,
-                label: I18nKey::NavFace,
-                badge: Some(M3BadgeKind::LargeCount("10".to_owned())),
-                selected: false,
-                state,
-            }),
-            LayoutNode::AnchoredBadge(AnchoredBadge {
-                id: WidgetId(1313),
-                icon: IconGlyph::System,
-                label: I18nKey::NavSystem,
-                badge: Some(M3BadgeKind::SmallDot),
-                selected: false,
-                state,
-            }),
-            LayoutNode::TelemetryBadge(TelemetryBadge {
-                id: WidgetId(1314),
-                label: I18nKey::StatusPipeWireLive,
-                value_text: format!("{} FPS", fixture.fps),
-                value_template: None,
-                active: fixture.shell.virtual_camera_enabled,
-            }),
-        ],
-    }
-}
-
-fn build_chip_showcase_row(state: InteractionState) -> LayoutNode {
-    LayoutNode::Box {
-        id: WidgetId(1320),
-        direction: StackDirection::Row,
-        surface: SurfaceRole::InspectorCard,
-        layout: BoxLayout::default()
-            .with_padding(EdgeInsets::symmetric(16.0, 12.0))
-            .with_gap(12.0),
-        children: vec![
-            LayoutNode::MaterialChip(MaterialChip {
-                id: WidgetId(1321),
-                label: I18nKey::NavLive,
-                icon: Some(IconGlyph::Camera),
-                kind: M3ChipKind::Filter,
-                selected: true,
-                state,
-            }),
-            LayoutNode::MaterialChip(MaterialChip {
-                id: WidgetId(1322),
-                label: I18nKey::NavAmbiance,
-                icon: Some(IconGlyph::Ambiance),
-                kind: M3ChipKind::Filter,
-                selected: false,
-                state,
-            }),
-            LayoutNode::MaterialChip(MaterialChip {
-                id: WidgetId(1323),
-                label: I18nKey::NavFace,
-                icon: Some(IconGlyph::Face),
-                kind: M3ChipKind::Input,
-                selected: false,
-                state,
-            }),
-            LayoutNode::MaterialChip(MaterialChip {
-                id: WidgetId(1324),
-                label: I18nKey::NavPropsFx,
-                icon: Some(IconGlyph::Particles),
-                kind: M3ChipKind::Assist,
-                selected: false,
-                state,
-            }),
-        ],
-    }
-}
-
-pub fn build_atoms_media_badges(
-    fixture: &StoryFixtureState,
-    forced: Option<InteractionState>,
-) -> LayoutNode {
-    let state = forced.unwrap_or(InteractionState::Resting);
-    LayoutNode::Box {
-        id: WidgetId(1300),
+        id: WidgetId(1200),
         direction: StackDirection::Column,
         surface: SurfaceRole::Canvas,
         layout: BoxLayout::default()
             .with_padding(EdgeInsets::all(8.0))
-            .with_gap(16.0),
+            .with_gap(14.0),
         children: vec![
-            build_badge_showcase_row(fixture, state),
-            build_chip_showcase_row(state),
+            controls_icon_row(fixture, forced),
+            controls_switch_row(forced),
+            controls_slider_row(forced),
         ],
     }
 }

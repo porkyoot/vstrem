@@ -1,6 +1,6 @@
 //! Material Design 3 Expressive atom painters (Buttons, Badges, Thumbnails, and `ShapeCrop` dispatch).
 
-use egui::{Align2, FontId, Pos2, Rect, StrokeKind};
+use egui::{FontId, Pos2, Rect, StrokeKind};
 use vstrem_tokens::ThemePalette;
 use vstrem_ui_layout::{self as layout, LayoutNode, WidgetId};
 
@@ -26,19 +26,22 @@ fn paint_decorator_button(ctx: &AtomCtx<'_>, btn: &layout::DecoratorButton, labe
     atom_icons::draw_focus_halo(ctx.painter, ctx.rect, rounding, ctx.style);
 
     let fg = to_color32(ctx.style.foreground, ctx.style.opacity);
-    let icon_pos = Pos2::new(ctx.rect.min.x + 24.0, ctx.rect.center().y);
+    let galley = ctx
+        .painter
+        .layout_no_wrap(label.to_owned(), FontId::proportional(15.0), fg);
+    let total_w = 20.0 + 8.0 + galley.size().x;
+    let start_x = total_w
+        .mul_add(-0.5, ctx.rect.center().x)
+        .max(ctx.rect.min.x + 20.0);
+    let icon_pos = Pos2::new(start_x + 10.0, ctx.rect.center().y);
     atom_icons::draw_vector_icon(ctx.painter, icon_pos, btn.icon, fg);
-    let text_rect = Rect::from_min_max(
-        Pos2::new(ctx.rect.min.x + 40.0, ctx.rect.min.y),
-        Pos2::new(ctx.rect.max.x - 14.0, ctx.rect.max.y),
+    let text_pos = Pos2::new(
+        start_x + 28.0,
+        galley.size().y.mul_add(-0.5, ctx.rect.center().y),
     );
-    ctx.painter.with_clip_rect(text_rect).text(
-        Pos2::new(text_rect.min.x, ctx.rect.center().y),
-        Align2::LEFT_CENTER,
-        label,
-        FontId::proportional(15.0),
-        fg,
-    );
+    ctx.painter
+        .with_clip_rect(ctx.rect.shrink(8.0))
+        .galley(text_pos, galley, fg);
 }
 
 const fn control_atom_id(node: &LayoutNode) -> Option<WidgetId> {
@@ -86,8 +89,17 @@ fn paint_control_atom(ctx: &AtomCtx<'_>, node: &LayoutNode, frame: &PaintFrame<'
         LayoutNode::IconButton(layout::IconButton { icon, .. }) => {
             atom_icons::paint_icon_button(ctx.painter, ctx.rect, *icon, ctx.style);
         }
-        LayoutNode::UnambiguousSwitch(layout::UnambiguousSwitch { checked, .. }) => {
-            atom_icons::paint_switch(ctx.painter, ctx.rect, *checked, ctx.palette);
+        LayoutNode::UnambiguousSwitch(sw) => {
+            atom_icons::paint_switch(
+                ctx.painter,
+                ctx.rect,
+                &atom_icons::SwitchDraw {
+                    checked: sw.checked,
+                    label: frame.localizer.get(sw.label),
+                    style: ctx.style,
+                    palette: ctx.palette,
+                },
+            );
         }
         LayoutNode::ComparatorButton(layout::ComparatorButton { comparator, .. }) => {
             atom_icons::paint_comparator(ctx.painter, ctx.rect, *comparator, ctx.style);
@@ -118,8 +130,11 @@ fn paint_media_atom(ctx: &AtomCtx<'_>, node: &LayoutNode, frame: &PaintFrame<'_>
             shape_crop::paint_thumbnail(
                 ctx.painter,
                 ctx.rect,
-                ctx.style,
-                frame.localizer.get(*label),
+                &shape_crop::ThumbnailDraw {
+                    style: ctx.style,
+                    palette: ctx.palette,
+                    label: frame.localizer.get(*label),
+                },
             );
         }
         _ => return false,

@@ -114,7 +114,7 @@ const fn accent_text_checks(p: &ThemePalette) -> [ContrastCheck; 8] {
             "on_tertiary/tertiary",
             p.on_tertiary,
             p.tertiary,
-            WCAG_AA_UI_MIN,
+            WCAG_AA_TEXT_MIN,
         ),
         ContrastCheck::new(
             "on_tertiary_container/tertiary_container",

@@ -215,15 +215,33 @@ impl HeadlessUiRenderer {
 
 #[cfg(test)]
 mod tests {
-    use super::SnapshotConfig;
+    use egui::Context;
+
+    use super::{HeadlessUiRenderer, SnapshotConfig};
 
     #[test]
-    fn snapshot_config_stores_dimensions() {
-        let cfg = SnapshotConfig {
-            width: 800,
-            height: 600,
+    fn headless_renderer_rejects_zero_dimensions_and_renders_rgba() -> Result<(), String> {
+        let Ok(mut renderer) = HeadlessUiRenderer::new() else {
+            return Ok(());
+        };
+        let ctx = Context::default();
+        let zero = SnapshotConfig {
+            width: 0,
+            height: 16,
             clear_rgba: [0.0, 0.0, 0.0, 1.0],
         };
-        assert_eq!((cfg.width, cfg.height), (800, 600));
+        assert!(renderer.render_rgba(&ctx, zero, |_| {}).is_err());
+
+        let cfg = SnapshotConfig {
+            width: 16,
+            height: 16,
+            clear_rgba: [0.0, 0.0, 0.0, 1.0],
+        };
+        let rgba = renderer.render_rgba(&ctx, cfg, |ui| {
+            ui.label("Snapshot");
+        })?;
+        assert_eq!(rgba.len(), 16 * 16 * 4);
+        assert!(rgba.as_chunks::<4>().0.iter().all(|px| px[3] == 255));
+        Ok(())
     }
 }

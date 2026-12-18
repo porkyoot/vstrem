@@ -68,10 +68,10 @@ pub fn eval_recipe(recipe: ShapeRecipe) -> Vec<PointNRound> {
             scale_y,
         } => {
             let repeated = repeat_points(points, reps, mirroring);
-            if (scale_y - 1.0).abs() > 1e-4 {
-                transform_points(&repeated, 1.0, scale_y, 0.0)
-            } else {
+            if (scale_y - 1.0).abs() == 0.0 {
                 repeated
+            } else {
+                transform_points(&repeated, 1.0, scale_y, 0.0)
             }
         }
     }
@@ -95,15 +95,17 @@ mod tests {
             .len(),
             4
         );
-        assert_eq!(
-            eval_recipe(ShapeRecipe::Rect {
-                w: 1.0,
-                h: 1.0,
-                radii: [0.1; 4],
-            })
-            .len(),
-            4
-        );
+        let rect = eval_recipe(ShapeRecipe::Rect {
+            w: 2.0,
+            h: 1.0,
+            radii: [0.1; 4],
+        });
+        assert_eq!(rect.len(), 4);
+        assert!((rect[0].x - 1.5).abs() < 1e-5);
+        assert!((rect[0].y - 1.0).abs() < 1e-5);
+        assert!((rect[2].x + 0.5).abs() < 1e-5);
+        assert!((rect[2].y - 0.0).abs() < 1e-5);
+
         assert_eq!(
             eval_recipe(ShapeRecipe::Star {
                 peaks: 5,
@@ -115,15 +117,20 @@ mod tests {
             10
         );
         assert_eq!(eval_recipe(ShapeRecipe::Raw(RAW)).len(), 2);
-        assert_eq!(
-            eval_recipe(ShapeRecipe::Repeat {
-                points: RAW,
-                reps: 2,
-                mirroring: false,
-                scale_y: 0.8,
-            })
-            .len(),
-            4
-        );
+        let scaled = eval_recipe(ShapeRecipe::Repeat {
+            points: RAW,
+            reps: 2,
+            mirroring: false,
+            scale_y: 0.5,
+        });
+        assert_eq!(scaled.len(), 4);
+        assert!((scaled[0].y - 0.25).abs() < 1e-5);
+        let unscaled = eval_recipe(ShapeRecipe::Repeat {
+            points: RAW,
+            reps: 2,
+            mirroring: false,
+            scale_y: 1.0,
+        });
+        assert!((unscaled[0].y - 0.0).abs() < 1e-5);
     }
 }
