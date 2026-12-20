@@ -41,7 +41,7 @@ fn expected_sizes(dims: &M3eDimensions) -> Vec<ExpSize> {
         ExpSize::new(12, insp_w, h),
         ExpSize::new(13, 300.0, h),
         ExpSize::new(14, insp_w, h),
-        ExpSize::new(15, dims.split_stage.nav_rail_width, h * 6.0),
+        ExpSize::new(15, dims.split_stage.nav_rail_width, 780.0),
         ExpSize::new(16, tb_h * 2.0, tb_h),
         ExpSize::new(17, tb_h, tb_h * 2.0),
         ExpSize::new(18, h * 3.5, h * 2.0),

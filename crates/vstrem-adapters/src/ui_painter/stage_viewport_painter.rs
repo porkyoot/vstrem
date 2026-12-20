@@ -10,7 +10,7 @@ use super::stage_guides_painter::{
     GuideCtx, paint_ambiance_guides, paint_face_guides, paint_props_fx_guides,
 };
 
-fn paint_checkerboard(painter: &egui::Painter, rect: Rect, frame: &PaintFrame<'_>) {
+pub fn paint_checkerboard(painter: &egui::Painter, rect: Rect, frame: &PaintFrame<'_>) {
     let p = &frame.styled.theme.palette;
     let col_a = to_color32(ThemeColor::from_lab(p.surface_alpha_checker_a), 1.0);
     let col_b = to_color32(ThemeColor::from_lab(p.surface_alpha_checker_b), 1.0);

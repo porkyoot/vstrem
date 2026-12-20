@@ -52,9 +52,9 @@ fn map_disc_pointer_to_lab(px: f32, py_down: f32, current: LabColor) -> Option<L
         return LabColor::new(frac * 100.0, current.a(), current.b()).ok();
     }
     if r < 0.67 {
-        let scale = if r > 0.65 { 0.65 / r } else { 1.0 };
-        let a_star = ((px * scale) / 0.65) * 100.0;
-        let b_star = ((py_down * scale) / 0.65) * 100.0;
+        let scale = if r > 0.66 { 0.66 / r } else { 1.0 };
+        let a_star = ((px * scale) / 0.66) * 110.0;
+        let b_star = ((py_down * scale) / 0.66) * 110.0;
         return LabColor::new(current.l(), a_star, b_star).ok();
     }
     None
@@ -63,7 +63,7 @@ fn map_disc_pointer_to_lab(px: f32, py_down: f32, current: LabColor) -> Option<L
 pub fn l_star_to_ring_pos(center: Pos2, half: f32, l_star: f32) -> Pos2 {
     let frac = (l_star / 100.0).clamp(0.0, 1.0);
     let rad = frac.mul_add(300.0, 30.0) * (PI / 180.0);
-    let ring_r = half * 0.84;
+    let ring_r = half * 0.85;
     Pos2::new(
         ring_r.mul_add(-rad.sin(), center.x),
         ring_r.mul_add(rad.cos(), center.y),
@@ -71,9 +71,9 @@ pub fn l_star_to_ring_pos(center: Pos2, half: f32, l_star: f32) -> Pos2 {
 }
 
 pub fn ab_to_disc_pos(center: Pos2, half: f32, lab: LabColor) -> Pos2 {
-    let disc_r = half * 0.65;
-    let nx = (lab.a() / 100.0).clamp(-1.0, 1.0);
-    let ny = (lab.b() / 100.0).clamp(-1.0, 1.0);
+    let disc_r = half * 0.66;
+    let nx = (lab.a() / 110.0).clamp(-1.0, 1.0);
+    let ny = (lab.b() / 110.0).clamp(-1.0, 1.0);
     let len = nx.hypot(ny);
     let (cx, cy) = if len > 1.0 {
         (nx / len, ny / len)

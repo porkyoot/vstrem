@@ -13,6 +13,7 @@ pub mod pointer;
 pub mod props;
 pub mod reducer;
 pub mod spring;
+pub mod spring_response;
 pub mod stage_diff;
 pub mod stage_fx;
 pub mod staging;

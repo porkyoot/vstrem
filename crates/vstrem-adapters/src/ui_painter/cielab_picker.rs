@@ -1,12 +1,11 @@
 //! Interactive Material Design 3 Expressive CIELAB radial color picker painter.
 
-use egui::{
-    Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2,
-};
+use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
 use vstrem_tokens::LabColor;
 use vstrem_ui_theme::{StyledTree, ThemeColor};
 
 use super::cielab_geom::{PickerColors, ab_to_disc_pos, handle_disc_input, l_star_to_ring_pos};
+use super::cielab_swatch::paint_swatch_and_readout;
 use super::events::UiInteractionEvent;
 use super::sdf_callback::SdfPaintCallback;
 use super::sdf_shaders::SdfShaderKind;
@@ -38,101 +37,41 @@ fn paint_reticles(painter: &egui::Painter, disc_rect: Rect, staged: LabColor, st
     );
 }
 
-fn paint_readout_text(
-    painter: &egui::Painter,
-    card_rect: Rect,
-    staged: LabColor,
-    styled: &StyledTree,
-) {
-    let srgb = staged.to_srgb8();
-    let readout = format!(
-        "L*{:.0} a*{:.0} b*{:.0}  #{:02X}{:02X}{:02X}",
-        staged.l(),
-        staged.a(),
-        staged.b(),
-        srgb.r,
-        srgb.g,
-        srgb.b
-    );
-    painter.text(
-        Pos2::new(card_rect.center().x, card_rect.max.y - 17.0),
-        Align2::CENTER_CENTER,
-        readout,
-        FontId::monospace(12.0),
-        c32(ThemeColor::from_lab(styled.theme.palette.on_surface), 255),
-    );
-}
-
-fn paint_swatch_and_readout(
-    ui: &Ui,
-    card_rect: Rect,
-    colors: PickerColors,
-    styled: &StyledTree,
-) -> Option<UiInteractionEvent> {
-    let painter = ui.painter();
-    let swatch_rect = Rect::from_min_max(
-        Pos2::new(card_rect.min.x + 14.0, card_rect.max.y - 62.0),
-        Pos2::new(card_rect.max.x - 14.0, card_rect.max.y - 34.0),
-    );
-    let mid_x = swatch_rect.center().x;
-    let live_half = Rect::from_min_max(swatch_rect.min, Pos2::new(mid_x, swatch_rect.max.y));
-    let staged_half = Rect::from_min_max(Pos2::new(mid_x, swatch_rect.min.y), swatch_rect.max);
-    let left_r = CornerRadius {
-        nw: 14,
-        sw: 14,
-        ne: 2,
-        se: 2,
-    };
-    let right_r = CornerRadius {
-        nw: 2,
-        sw: 2,
-        ne: 14,
-        se: 14,
-    };
-    painter.rect_filled(live_half, left_r, lab_c32(colors.live));
-    painter.rect_filled(staged_half, right_r, lab_c32(colors.staged));
-    painter.rect_stroke(
-        swatch_rect,
-        CornerRadius::same(14),
-        Stroke::new(
-            1.0,
-            c32(
-                ThemeColor::from_lab(styled.theme.palette.outline_variant),
-                255,
+fn paint_card_chrome(ui: &Ui, rect: Rect, compact: bool, styled: &StyledTree) {
+    if !compact {
+        ui.painter().rect(
+            rect,
+            CornerRadius::same(24),
+            c32(styled.theme.surfaces.level2_card, 255),
+            Stroke::new(
+                1.0,
+                c32(
+                    ThemeColor::from_lab(styled.theme.palette.outline_variant),
+                    255,
+                ),
             ),
-        ),
-        StrokeKind::Inside,
-    );
-    paint_readout_text(painter, card_rect, colors.staged, styled);
-    let reset_resp = ui.interact(
-        live_half,
-        ui.make_persistent_id(egui::IdSalt::new((colors.id.0, "reset_live"))),
-        Sense::click(),
-    );
-    reset_resp
-        .clicked()
-        .then_some(UiInteractionEvent::ColorPicked(colors.id, colors.live))
+            StrokeKind::Inside,
+        );
+    }
 }
 
-/// Paints the M3 Expressive CIELAB radial color picker card and handles ring/disc drag & scroll.
+/// Paints the M3 Expressive CIELAB radial color picker card (`Compact` or `Full`) and handles drag & scroll.
 pub fn paint_cielab_picker(
     ui: &Ui,
     rect: Rect,
     colors: PickerColors,
     styled: &StyledTree,
 ) -> Option<UiInteractionEvent> {
-    let palette = &styled.theme.palette;
-    let surfaces = &styled.theme.surfaces;
-    ui.painter().rect(
-        rect,
-        CornerRadius::same(24),
-        c32(surfaces.level2_card, 255),
-        Stroke::new(1.0, c32(ThemeColor::from_lab(palette.outline_variant), 255)),
-        StrokeKind::Inside,
-    );
-    let disc_side = (rect.width() - 28.0).min(rect.height() - 82.0).max(80.0);
+    let compact = rect.height() < 180.0 || rect.width() < 180.0;
+    paint_card_chrome(ui, rect, compact, styled);
+    let footer_h = if compact { 8.0 } else { 86.0 };
+    let pad = if compact { 4.0_f32 } else { 14.0_f32 };
+    let disc_side = pad
+        .mul_add(-2.0, rect.width())
+        .min(rect.height() - footer_h)
+        .max(64.0);
     let disc_rect = Rect::from_center_size(
-        Pos2::new(rect.center().x, disc_side.mul_add(0.5, rect.min.y + 14.0)),
+        Pos2::new(rect.center().x, disc_side.mul_add(0.5, rect.min.y + pad)),
         Vec2::splat(disc_side),
     );
     let resp = ui.interact(
@@ -141,10 +80,11 @@ pub fn paint_cielab_picker(
         Sense::click_and_drag(),
     );
     if resp.hovered() {
+        let primary = c32(ThemeColor::from_lab(styled.theme.palette.primary), 255);
         ui.painter().rect_stroke(
             rect.expand(2.0),
             CornerRadius::same(24),
-            Stroke::new(2.0, c32(ThemeColor::from_lab(palette.primary), 255)),
+            Stroke::new(2.0, primary),
             StrokeKind::Outside,
         );
     }
@@ -155,8 +95,12 @@ pub fn paint_cielab_picker(
         .into_paint_callback(disc_rect),
     );
     paint_reticles(ui.painter(), disc_rect, colors.staged, styled);
-    handle_disc_input(ui, &resp, disc_rect, colors)
-        .or_else(|| paint_swatch_and_readout(ui, rect, colors, styled))
+    let input_ev = handle_disc_input(ui, &resp, disc_rect, colors);
+    if compact {
+        input_ev
+    } else {
+        input_ev.or_else(|| paint_swatch_and_readout(ui, rect, colors, styled))
+    }
 }
 
 #[cfg(test)]

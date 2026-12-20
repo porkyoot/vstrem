@@ -7,6 +7,7 @@ use vstrem_ui_theme::ThemeColor;
 
 use super::box_painter::to_color32;
 use super::events::PaintFrame;
+use super::tui_header_painter::paint_tui_header_box;
 use super::tui_toolbar_painter::{mono_font, paint_tui_toolbar};
 
 fn level_color(level: TuiLogFilterLevel, frame: &PaintFrame<'_>) -> Color32 {
@@ -86,28 +87,14 @@ pub fn paint_kitty_tui_terminal(
     paint_tui_toolbar(painter, rect, term, frame);
 
     let clipped = painter.with_clip_rect(rect.shrink2(egui::Vec2::new(12.0, 8.0)));
-    let mut y = rect.min.y + 78.0;
-    let header_ink = to_color32(ThemeColor::from_lab(p.primary), 1.0);
-    for line in &term.header_lines {
-        if y + 16.0 > rect.max.y {
-            break;
-        }
-        clipped.text(
-            Pos2::new(rect.min.x + 16.0, y),
-            Align2::LEFT_TOP,
-            line,
-            mono_font(12.0),
-            header_ink,
-        );
-        y += 17.0;
-    }
+    let start_y = paint_tui_header_box(&clipped, rect, &term.header_lines, frame);
     let sel_bg = to_color32(ThemeColor::from_lab(p.surface_container_high), 1.0);
     paint_log_entries(
         &clipped,
         term,
         LogDrawCtx {
             rect,
-            start_y: y + 6.0,
+            start_y,
             sel_bg,
             frame,
         },
@@ -136,7 +123,7 @@ mod tests {
             label: vstrem_i18n::I18nKey::ViewSystemLogs,
             search_query: String::new(),
             filter_level: TuiLogFilterLevel::All,
-            header_lines: vec!["╭───╮".to_owned()],
+            header_lines: vec!["╭───╮".to_owned(), "│ VRM: test ▁▃█ │".to_owned()],
             entries: vec![TuiLogEntry {
                 level: TuiLogFilterLevel::Info,
                 line: "INFO ok".to_owned(),

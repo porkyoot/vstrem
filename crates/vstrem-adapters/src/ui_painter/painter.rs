@@ -5,7 +5,6 @@ use vstrem_ui_layout as layout;
 
 use super::box_painter;
 use super::events::{PaintFrame, UiInteractionEvent};
-use super::sdf_shaders::SdfShaderKind;
 
 fn bounds_to_rect(b: &layout::ControlBounds, origin: egui::Pos2) -> Rect {
     Rect::from_min_size(
@@ -14,24 +13,59 @@ fn bounds_to_rect(b: &layout::ControlBounds, origin: egui::Pos2) -> Rect {
     )
 }
 
-fn find_sdf_kind(node: &layout::LayoutNode, target: layout::WidgetId) -> Option<SdfShaderKind> {
+fn find_layout_node<'a, T>(
+    node: &'a layout::LayoutNode,
+    pick: &impl Fn(&'a layout::LayoutNode) -> Option<T>,
+) -> Option<T> {
+    if let Some(found) = pick(node) {
+        return Some(found);
+    }
     match node {
         layout::LayoutNode::Container { children, .. }
         | layout::LayoutNode::Box { children, .. } => {
-            children.iter().find_map(|c| find_sdf_kind(c, target))
+            children.iter().find_map(|c| find_layout_node(c, pick))
         }
         layout::LayoutNode::TonalInspectorCard(card) => {
-            card.children.iter().find_map(|c| find_sdf_kind(c, target))
+            card.children.iter().find_map(|c| find_layout_node(c, pick))
         }
-        layout::LayoutNode::CielabRadialColorPicker(p) if p.id == target => {
-            Some(SdfShaderKind::CielabRadialPicker)
+        _ => None,
+    }
+}
+
+fn find_orbital_sphere(
+    node: &layout::LayoutNode,
+    target: layout::WidgetId,
+) -> Option<&layout::OrbitalDirectionSphere> {
+    find_layout_node(node, &|n| match n {
+        layout::LayoutNode::OrbitalDirectionSphere(o) if o.id == target => Some(o),
+        _ => None,
+    })
+}
+
+fn find_spring_editor(
+    node: &layout::LayoutNode,
+    target: layout::WidgetId,
+) -> Option<&layout::SpringSpeedCurveEditor> {
+    find_layout_node(node, &|n| match n {
+        layout::LayoutNode::SpringSpeedCurveEditor(s) if s.id == target => Some(s),
+        _ => None,
+    })
+}
+
+fn find_card_title(
+    node: &layout::LayoutNode,
+    target: layout::WidgetId,
+) -> Option<vstrem_i18n::I18nKey> {
+    match node {
+        layout::LayoutNode::Container { children, .. }
+        | layout::LayoutNode::Box { children, .. } => {
+            children.iter().find_map(|c| find_card_title(c, target))
         }
-        layout::LayoutNode::OrbitalDirectionSphere(o) if o.id == target => {
-            Some(SdfShaderKind::OrbitalDirectionSphere)
-        }
-        layout::LayoutNode::SpringSpeedCurveEditor(c) if c.id == target => {
-            Some(SdfShaderKind::SpringSpeedCurve)
-        }
+        layout::LayoutNode::TonalInspectorCard(card) if card.id == target => Some(card.title),
+        layout::LayoutNode::TonalInspectorCard(card) => card
+            .children
+            .iter()
+            .find_map(|c| find_card_title(c, target)),
         _ => None,
     }
 }
@@ -50,7 +84,7 @@ fn paint_surfaces(painter: &egui::Painter, origin: egui::Pos2, frame: &PaintFram
         let Some(style) = frame.styled.styles.get(&surf.id) else {
             continue;
         };
-        let r = egui::CornerRadius::same(20);
+        let r = egui::CornerRadius::same(24);
         painter.rect(
             rect,
             r,
@@ -58,6 +92,23 @@ fn paint_surfaces(painter: &egui::Painter, origin: egui::Pos2, frame: &PaintFram
             egui::Stroke::new(1.0, outline),
             egui::StrokeKind::Inside,
         );
+        if let Some(title_key) = find_card_title(frame.root, surf.id)
+            && !frame.solved.controls.iter().any(|c| {
+                c.y >= surf.y && c.y < surf.y + 28.0 && c.x >= surf.x && c.x < surf.x + surf.width
+            })
+        {
+            let ink = box_painter::to_color32(
+                vstrem_ui_theme::ThemeColor::from_lab(palette.on_surface),
+                1.0,
+            );
+            painter.text(
+                egui::Pos2::new(rect.min.x + 18.0, rect.min.y + 12.0),
+                egui::Align2::LEFT_TOP,
+                frame.localizer.get(title_key),
+                egui::FontId::proportional(15.0),
+                ink,
+            );
+        }
     }
 }
 
@@ -67,8 +118,10 @@ fn paint_control(
     ctrl: &layout::ControlBounds,
     frame: &PaintFrame<'_>,
 ) {
-    if let Some(kind) = find_sdf_kind(frame.root, ctrl.id) {
-        painter.add(super::sdf_callback::SdfPaintCallback { kind }.into_paint_callback(rect));
+    if let Some(sphere) = find_orbital_sphere(frame.root, ctrl.id) {
+        super::orbital_sphere_painter::paint_orbital_sphere(painter, rect, sphere, frame);
+    } else if let Some(editor) = find_spring_editor(frame.root, ctrl.id) {
+        super::spring_curve_painter::paint_spring_curve_editor(painter, rect, editor, frame);
     } else if super::atom_painter::try_paint_atom(painter, rect, ctrl.id, frame)
         || super::slider_molecule::paint_slider(painter, rect, ctrl.id, frame)
         || super::molecule_painter::try_paint_molecule(painter, rect, ctrl.id, frame)

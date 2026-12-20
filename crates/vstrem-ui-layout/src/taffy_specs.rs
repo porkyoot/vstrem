@@ -139,7 +139,7 @@ pub fn spec_organism(node: &LayoutNode, dims: &M3eDimensions) -> Option<LeafSpec
     let hit = dims.split_stage.vr_min_hit_target;
     match node {
         LayoutNode::StudioNavRail(r) => {
-            let b = OrgBox::new(dims.split_stage.nav_rail_width, hit * 6.0, hit);
+            let b = OrgBox::new(dims.split_stage.nav_rail_width, 780.0, hit);
             Some(org_spec(r.id, b, I18nKey::NavLive))
         }
         LayoutNode::FloatingToolbar(tb) => {

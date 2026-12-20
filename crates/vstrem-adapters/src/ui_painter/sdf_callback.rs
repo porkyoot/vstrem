@@ -10,20 +10,11 @@ use egui_wgpu::wgpu::{
     TextureFormat, VertexState,
 };
 use egui_wgpu::{Callback, CallbackResources, CallbackTrait};
-use vstrem_tokens::LabColor;
 use vstrem_ui_layout::LayoutNode;
 use vstrem_ui_theme::{ResolvedTheme, ThemeColor};
 
 use super::sdf_shaders::{SDF_WGSL_SOURCE, SdfShaderKind, SdfUniforms};
-
-fn find_picker_lab(node: &LayoutNode) -> Option<LabColor> {
-    match node {
-        LayoutNode::Container { children, .. } => children.iter().find_map(find_picker_lab),
-        LayoutNode::TonalInspectorCard(card) => card.children.iter().find_map(find_picker_lab),
-        LayoutNode::CielabRadialColorPicker(p) => Some(p.staged_color),
-        _ => None,
-    }
-}
+use super::sdf_uniforms::build_sdf_uniforms;
 
 const ALL_KINDS: [SdfShaderKind; 4] = [
     SdfShaderKind::AlphaCheckerboard,
@@ -154,24 +145,9 @@ impl SdfRenderResources {
 
     /// Synchronizes all 4 SDF uniform slots with the active [`ResolvedTheme`] and layout state.
     pub fn sync_from_layout(&self, queue: &Queue, root: &LayoutNode, theme: &ResolvedTheme) {
-        let primary = ThemeColor::from_lab(theme.palette.primary);
-        let picker_lab = find_picker_lab(root).unwrap_or(theme.palette.primary);
         for (idx, kind) in ALL_KINDS.into_iter().enumerate() {
             let kind_f32 = f32::from(u8::try_from(idx).unwrap_or(0));
-            let params = match kind {
-                SdfShaderKind::CielabRadialPicker => {
-                    [picker_lab.l(), picker_lab.a(), picker_lab.b(), kind_f32]
-                }
-                SdfShaderKind::OrbitalDirectionSphere => [0.45, 0.35, 0.0, kind_f32],
-                SdfShaderKind::SpringSpeedCurve => [320.0, 0.80, 0.0, kind_f32],
-                SdfShaderKind::AlphaCheckerboard => [16.0, 0.0, 0.0, kind_f32],
-            };
-            let uniforms = SdfUniforms {
-                color_a: theme.surfaces.checker_a.to_linear_rgba(1.0),
-                color_b: theme.surfaces.checker_b.to_linear_rgba(1.0),
-                accent: primary.to_linear_rgba(1.0),
-                params,
-            };
+            let uniforms = build_sdf_uniforms(kind, root, theme, kind_f32);
             self.write_uniforms(queue, kind, &uniforms);
         }
     }

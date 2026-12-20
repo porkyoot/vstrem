@@ -1,16 +1,55 @@
 //! Material Design 3 Expressive organism dispatcher (`StudioNavRail`, `FloatingToolbar`, `LivePiP`).
 
-use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, Vec2};
-use vstrem_i18n::{FluentValue, I18nKey};
-use vstrem_ui_layout::{FloatingToolbar, LayoutNode, LivePiPMonitorFrame, WidgetId};
+use egui::{CornerRadius, Pos2, Rect, Stroke, StrokeKind, Vec2};
+use vstrem_ui_layout::{FloatingToolbar, IconGlyph, LayoutNode, WidgetId};
 use vstrem_ui_theme::ThemeColor;
 
 use super::atom_icons::draw_vector_icon;
 use super::box_painter::to_color32;
 use super::events::PaintFrame;
+use super::live_pip_painter::paint_live_pip;
 use super::nav_rail_painter::paint_nav_rail;
+use super::sdf_callback::SdfPaintCallback;
+use super::sdf_shaders::SdfShaderKind;
 use super::stage_viewport_painter::paint_stage_viewport_slot;
 use super::tui_terminal_painter::paint_kitty_tui_terminal;
+
+#[derive(Clone, Copy)]
+struct ToolbarItemSpec {
+    center: Pos2,
+    icon: IconGlyph,
+    use_sphere: bool,
+}
+
+fn paint_toolbar_item(painter: &egui::Painter, spec: ToolbarItemSpec, frame: &PaintFrame<'_>) {
+    if spec.use_sphere {
+        let sphere_rect = Rect::from_center_size(spec.center, Vec2::splat(48.0));
+        painter.add(
+            SdfPaintCallback {
+                kind: SdfShaderKind::OrbitalDirectionSphere,
+            }
+            .into_paint_callback(sphere_rect),
+        );
+        return;
+    }
+    let p = &frame.styled.theme.palette;
+    let btn_bg = to_color32(ThemeColor::from_lab(p.surface_container_high), 1.0);
+    painter.circle(
+        spec.center,
+        24.0,
+        btn_bg,
+        Stroke::new(
+            1.0,
+            to_color32(ThemeColor::from_lab(p.outline_variant), 0.55),
+        ),
+    );
+    draw_vector_icon(
+        painter,
+        spec.center,
+        spec.icon,
+        to_color32(ThemeColor::from_lab(p.on_surface), 1.0),
+    );
+}
 
 fn paint_floating_toolbar(
     painter: &egui::Painter,
@@ -30,6 +69,7 @@ fn paint_floating_toolbar(
         StrokeKind::Inside,
     );
     let count = tb.items.len().max(1);
+    let is_camera_vertical = !tb.horizontal && count >= 3;
     for (idx, item) in tb.items.iter().enumerate() {
         let frac = (f32::from(u16::try_from(idx).unwrap_or(0)) + 0.5)
             / f32::from(u16::try_from(count).unwrap_or(1));
@@ -38,79 +78,13 @@ fn paint_floating_toolbar(
         } else {
             Pos2::new(rect.center().x, rect.height().mul_add(frac, rect.min.y))
         };
-        let bg = to_color32(ThemeColor::from_lab(p.surface_container_high), 1.0);
-        painter.circle_filled(center, 22.0, bg);
-        let fg = to_color32(ThemeColor::from_lab(p.on_surface), 1.0);
-        draw_vector_icon(painter, center, item.icon, fg);
+        let spec = ToolbarItemSpec {
+            center,
+            icon: item.icon,
+            use_sphere: is_camera_vertical && idx == 1,
+        };
+        paint_toolbar_item(painter, spec, frame);
     }
-}
-
-fn paint_pip_crosshair(painter: &egui::Painter, rect: Rect, grid: Stroke) {
-    let cx = rect.center().x;
-    let cy = rect.center().y;
-    painter.line_segment(
-        [
-            Pos2::new(cx, rect.min.y + 12.0),
-            Pos2::new(cx, rect.max.y - 12.0),
-        ],
-        grid,
-    );
-    painter.line_segment(
-        [
-            Pos2::new(rect.min.x + 12.0, cy),
-            Pos2::new(rect.max.x - 12.0, cy),
-        ],
-        grid,
-    );
-}
-
-fn paint_live_pip(
-    painter: &egui::Painter,
-    rect: Rect,
-    pip: &LivePiPMonitorFrame,
-    frame: &PaintFrame<'_>,
-) {
-    let p = &frame.styled.theme.palette;
-    let bg = to_color32(ThemeColor::from_lab(p.surface_container_lowest), 1.0);
-    let border = Stroke::new(
-        1.5,
-        to_color32(ThemeColor::from_lab(p.outline_variant), 1.0),
-    );
-    painter.rect(rect, CornerRadius::same(20), bg, border, StrokeKind::Inside);
-    if let Some(tex_id) = frame.viewport_textures.live_pip {
-        let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
-        painter.image(tex_id, rect.shrink(2.0), uv, egui::Color32::WHITE);
-    }
-    let grid = Stroke::new(
-        1.0,
-        to_color32(ThemeColor::from_lab(p.outline_variant), 0.35),
-    );
-    paint_pip_crosshair(painter, rect, grid);
-    let badge = Rect::from_min_size(
-        Pos2::new(rect.min.x + 12.0, rect.min.y + 12.0),
-        Vec2::new(98.0, 24.0),
-    );
-    let (pill_fill, pill_ink) = if pip.active {
-        (p.secondary_container, p.on_secondary_container)
-    } else {
-        (p.error, p.on_error)
-    };
-    painter.rect_filled(
-        badge,
-        CornerRadius::same(12),
-        to_color32(ThemeColor::from_lab(pill_fill), 1.0),
-    );
-    let pip_text = frame.localizer.format_with_args(
-        I18nKey::PipLiveFpsBadge,
-        &[("fps", FluentValue::from(pip.fps))],
-    );
-    painter.text(
-        badge.center(),
-        Align2::CENTER_CENTER,
-        pip_text,
-        FontId::monospace(10.5),
-        to_color32(ThemeColor::from_lab(pill_ink), 1.0),
-    );
 }
 
 fn find_organism(root: &LayoutNode, target: WidgetId) -> Option<&LayoutNode> {
