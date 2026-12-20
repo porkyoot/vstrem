@@ -1,6 +1,5 @@
 //! Helper pods, `2x2` grids, and toolbars for `screen-01-live-studio`.
 
-use vstrem_domain::SphericalDirection;
 use vstrem_i18n::{I18nKey, PageI18nKey, SystemI18nKey};
 
 use crate::molecules::{SegmentedItem, SliderKind, SliderMolecule};
@@ -69,7 +68,7 @@ pub fn build_env_pod(props: &StudioViewProps, state: InteractionState) -> Layout
             LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
                 id: WidgetId(5132),
                 label: I18nKey::OrbitalElevationLabel,
-                direction: SphericalDirection::new(-0.65, 0.55),
+                direction: props.key_light_direction,
                 variant: OrbitalSphereVariant::Mini,
                 icon: Some(IconGlyph::Light),
                 state,

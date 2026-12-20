@@ -9,6 +9,8 @@ use vstrem_domain::{AppEffect, AppEvent, AppState, AttachedProp, AvatarAssetPath
 use vstrem_ipc::{IpcResponse, RuntimeMetrics, TelemetryLogEntry};
 use vstrem_telemetry::{DaemonLogRing, LogLevel, TelemetryReloadHandle};
 
+use crate::actor_vrm_async::apply_loaded_vrm_asset;
+
 pub fn build_auto_toggle_prop(state: &AppState, id: String) -> AppEvent {
     if let Some(existing) = state.props.props.get(&id) {
         AppEvent::ToggleProp {
@@ -99,14 +101,7 @@ fn handle_vrm_load(
     let fs_path = Path::new(path.as_str());
     match load_vrm_file(fs_path) {
         Ok(asset) => {
-            let metadata = asset.metadata.clone();
-            *pending_vrm = Some(asset);
-            let ev = AppEvent::AvatarLoaded {
-                path: path.clone(),
-                metadata,
-            };
-            drop(dispatch_realtime_event(store, ev));
-            tracing::info!(path = path.as_str(), "vrm_avatar_loaded");
+            apply_loaded_vrm_asset(store, pending_vrm, path, asset);
             Ok(())
         }
         Err(err) => {
@@ -159,6 +154,29 @@ fn parse_telemetry_level(level: &str) -> Option<LogLevel> {
         "warn" => Some(LogLevel::Warn),
         "error" => Some(LogLevel::Error),
         _ => None,
+    }
+}
+
+pub fn handle_stage_commit(
+    store: &mut BroadcastStore<AppState>,
+    pending_vrm: &mut Option<LoadedVrmAsset>,
+) -> IpcResponse {
+    let effects = store.apply_staging(vstrem_domain::StagingAction::CommitToLive);
+    let count = effects.len();
+    if let Err(err) = execute_actor_effects(store, pending_vrm, &effects) {
+        tracing::warn!(error = %err, "stage_commit_effect_failed");
+    }
+    IpcResponse::Ack {
+        applied_events: count,
+        message: "stage_committed".to_owned(),
+    }
+}
+
+pub fn handle_stage_discard(store: &mut BroadcastStore<AppState>) -> IpcResponse {
+    drop(store.apply_staging(vstrem_domain::StagingAction::DiscardDraft));
+    IpcResponse::Ack {
+        applied_events: 0,
+        message: "stage_discarded".to_owned(),
     }
 }
 

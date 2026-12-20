@@ -1,8 +1,20 @@
 //! Shared GPU renderer configuration, output frame, texture upload, and blit bind-group helpers.
 
+use vstrem_domain::ShaderDebugView;
 use wgpu::util::DeviceExt;
 
 use crate::vrm::VrmTexture;
+
+/// Per-pass visual options separating `LiveTarget` from `StagedTarget` diagnostics & turntable.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RenderPassOptions {
+    /// Diagnostic `MToon` view (`FullRender` for `LiveTarget`; `IsolateRim`/`IsolateShadow` for `Staged`).
+    pub debug_view: ShaderDebugView,
+    /// Additional turntable presentation yaw in radians (`screen-02` `StagedTarget` only).
+    pub turntable_yaw_rad: f32,
+    /// Selects the independent `StagedTarget` `SpringBoneSolver` instead of the `LiveTarget` solver.
+    pub use_staged_springs: bool,
+}
 
 /// Creates an initialized `wgpu::Buffer` from a raw byte slice.
 #[must_use]

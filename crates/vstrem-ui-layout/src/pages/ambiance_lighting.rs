@@ -35,7 +35,7 @@ const LIGHT_SOURCES: &[SegmentedItem] = &[
 
 fn screen_10_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     vec![
-        exclusive_group(6001, LIGHT_SOURCES, props.selected_segment),
+        exclusive_group(6001, LIGHT_SOURCES, props.lighting_source_index),
         LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
             id: WidgetId(6004),
             live_color: props.live_color,
@@ -46,13 +46,13 @@ fn screen_10_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
         slider_h(
             6006,
             akey(AmbianceI18nKey::LightMainKeyStrength),
-            props.slider_value,
+            props.key_light_strength,
             state,
         ),
         slider_h(
             6007,
             akey(AmbianceI18nKey::LightAmbientFillPower),
-            props.live_wave_value,
+            props.ambient_fill_power,
             state,
         ),
     ]
@@ -68,7 +68,7 @@ pub fn build_screen_10_ambiance_cielab_lighting(
     let light_dir_sphere = LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
         id: WidgetId(6005),
         label: I18nKey::OrbitalSphereRole,
-        direction: props.orbital_direction,
+        direction: props.key_light_direction,
         variant: OrbitalSphereVariant::Full,
         icon: Some(IconGlyph::Light),
         state,

@@ -57,8 +57,10 @@ pub use {
     pointer::{PointerDensityMode, PointerPressPhase, PointerState},
     primitives::{DeltaTime, FovDegrees, SignedUnitFloat, UnitFloat},
     rng::RngState,
-    shader::{MToonShaderParams, ShaderPipelineMode},
-    shell::{PipAnchorCorner, RailShellState, StagingAction, ThemeMode},
+    shader::{MToonShaderParams, MToonShaderPreset, ShaderPipelineMode},
+    shell::{
+        PipAnchorCorner, RailShellState, ShaderDebugView, StagingAction, ThemeMode, TurntableState,
+    },
     spring1d::Spring1D,
     stage::{
         AttachedProp, AttachedPropState, PropSlot, StageFxInstance, StageFxKind, StageFxState,

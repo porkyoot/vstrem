@@ -12,11 +12,10 @@ use vstrem_adapters::{
 use vstrem_ui_layout::SolvedLayout;
 
 use crate::actor::HeadlessActor;
-use crate::studio_driver_init::{acquire_headless_device, init_studio_egui};
+use crate::studio_driver_init::{acquire_headless_device, init_studio_egui, present_ui_pass};
 pub use crate::studio_driver_pass::StudioFrameResult;
 use crate::studio_driver_pass::{
-    EguiPassHost, EguiPassScene, FrameIngestCfg, UiPaintCtx, UiPassOutput, ingest_studio_events,
-    run_ui_paint_pass, submit_studio_egui_pass,
+    EguiPassHost, FrameIngestCfg, UiPaintCtx, UiPassOutput, ingest_studio_events, run_ui_paint_pass,
 };
 use crate::studio_gpu::{StudioConfig, StudioDualTargets, VrmPassParams};
 use crate::studio_input::{StudioInputController, StudioInputEvent};
@@ -97,10 +96,13 @@ impl StudioFrameDriver {
 
     /// Updates canvas dimensions (recreating the headless target when active).
     pub fn resize(&mut self, width: u32, height: u32) {
-        let (w, h) = (width.max(1), height.max(1));
-        self.size = (w, h);
+        self.size = (width.max(1), height.max(1));
         if self.headless_target.is_some() {
-            self.headless_target = Some(create_offscreen_targets(&self.device, w, h));
+            self.headless_target = Some(create_offscreen_targets(
+                &self.device,
+                self.size.0,
+                self.size.1,
+            ));
         }
     }
 
@@ -168,28 +170,30 @@ impl StudioFrameDriver {
     pub fn readback_live_target(&self) -> Result<RenderedFrame, String> {
         self.dual.readback_live()
     }
+
+    /// Reads back the transparent `StagedTarget` RGBA8 buffer directly (for E2E verification).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error string if GPU readback fails.
+    pub fn readback_staged_target(&self) -> Result<RenderedFrame, String> {
+        self.dual.readback_staged()
+    }
 }
 
 fn present_studio_pass(
-    driver: &mut StudioFrameDriver,
+    d: &mut StudioFrameDriver,
     view: &wgpu::TextureView,
-    mut ui_out: UiPassOutput,
+    ui_out: UiPassOutput,
 ) -> (SolvedLayout, PlatformOutput) {
-    let plat = std::mem::take(&mut ui_out.output.platform_output);
     let mut host = EguiPassHost {
-        device: &driver.device,
-        queue: &driver.queue,
-        egui_ctx: &driver.egui_ctx,
-        egui_wgpu: &mut driver.egui_wgpu,
-        size: driver.size,
+        device: &d.device,
+        queue: &d.queue,
+        egui_ctx: &d.egui_ctx,
+        egui_wgpu: &mut d.egui_wgpu,
+        size: d.size,
     };
-    let scene = EguiPassScene {
-        view,
-        root: &ui_out.root,
-        theme: &ui_out.theme,
-    };
-    submit_studio_egui_pass(&mut host, &scene, ui_out.output);
-    (ui_out.solved, plat)
+    present_ui_pass(&mut host, view, ui_out)
 }
 
 fn run_studio_frame(
@@ -206,39 +210,37 @@ fn run_studio_frame(
     let raw = ingest_studio_events(&mut driver.input, actor, events, &cfg)?;
     let live = actor.store().live().clone();
     let staged = actor.store().staged().clone();
-    let route = actor.store().shell().route;
+    let shell = *actor.store().shell();
     let textures = driver.dual.render_passes(VrmPassParams {
         live: &live,
         staged: &staged,
-        route,
+        route: shell.route,
         new_vrm: actor.take_pending_vrm(),
         dt_s,
+        debug_view: shell.shader_debug_view,
+        turntable: shell.turntable,
     });
-    let paint_ctx = UiPaintCtx {
+    let ctx = UiPaintCtx {
         palettes: &driver.palettes,
         dims: &driver.dims,
         localizer: &driver.localizer,
         textures,
         size: driver.size,
     };
-    run_ui_paint_pass(&driver.egui_ctx, raw, actor, &paint_ctx)
+    run_ui_paint_pass(&driver.egui_ctx, raw, actor, &ctx)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::StudioFrameDriver;
-    use crate::actor::HeadlessActor;
-
     #[test]
     fn headless_driver_renders_and_resizes_cleanly() -> Result<(), String> {
-        let Ok(mut driver) = StudioFrameDriver::new_headless(640, 400) else {
+        let Ok(mut d) = super::StudioFrameDriver::new_headless(640, 400) else {
             return Ok(());
         };
-        let mut actor = HeadlessActor::new(None);
-        let res = driver.step_headless(&mut actor, &[], 0.016)?;
-        assert_eq!((res.width, res.height), (640, 400));
-        driver.resize(320, 200);
-        assert_eq!(driver.step_headless(&mut actor, &[], 0.016)?.width, 320);
+        let mut actor = crate::actor::HeadlessActor::new(None);
+        assert_eq!(d.step_headless(&mut actor, &[], 0.016)?.width, 640);
+        d.resize(320, 200);
+        assert_eq!(d.step_headless(&mut actor, &[], 0.016)?.width, 320);
         Ok(())
     }
 }

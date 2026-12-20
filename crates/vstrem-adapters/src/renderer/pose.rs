@@ -127,10 +127,12 @@ fn apply_humanoid_motion(
     ] {
         apply_bone_char_rot(ctx, local_rot, bone, delta);
     }
-    for (bone, delta) in
-        compute_apose_arm_deltas(ctx.asset, ctx.rest_world, &state.peripheral_rig.ik_targets)
-    {
-        apply_bone_char_rot(ctx, local_rot, bone, delta);
+    if state.system.auto_normalize_tpose {
+        for (bone, delta) in
+            compute_apose_arm_deltas(ctx.asset, ctx.rest_world, &state.peripheral_rig.ik_targets)
+        {
+            apply_bone_char_rot(ctx, local_rot, bone, delta);
+        }
     }
     for (&bone, offset) in &state.bone_offsets {
         if offset.euler_offset_rad.is_finite() {

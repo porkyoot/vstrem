@@ -11,16 +11,59 @@ pub struct CalibQuad {
     pub normal: [f32; 3],
 }
 
-/// Front neutral light-gray (`L* ≈ 78`) torso/face quad.
-pub const FRONT_QUADS: [CalibQuad; 1] = [CalibQuad {
-    verts: [
-        [-0.20, 0.15, 0.20],
-        [0.20, 0.15, 0.20],
-        [0.20, 0.75, 0.20],
-        [-0.20, 0.75, 0.20],
-    ],
-    normal: [0.0, 0.0, 1.0],
-}];
+/// Front neutral light-gray (`L* ≈ 78`) beveled torso/face quads (left `-X` & right `+X` facets).
+pub const FRONT_QUADS: [CalibQuad; 2] = [
+    CalibQuad {
+        verts: [
+            [-0.20, 0.15, 0.17],
+            [0.00, 0.15, 0.24],
+            [0.00, 0.75, 0.24],
+            [-0.20, 0.75, 0.17],
+        ],
+        normal: [-0.5, 0.0, 0.866_025_4],
+    },
+    CalibQuad {
+        verts: [
+            [0.00, 0.15, 0.24],
+            [0.20, 0.15, 0.17],
+            [0.20, 0.75, 0.17],
+            [0.00, 0.75, 0.24],
+        ],
+        normal: [0.5, 0.0, 0.866_025_4],
+    },
+];
+
+/// Builds morph position deltas for the 8 vertices of [`FRONT_QUADS`] (`happy`, `aa`, `blinkLeft`, `blinkRight`).
+#[must_use]
+pub fn front_morph_deltas() -> [[[f32; 3]; 8]; 4] {
+    let base: [[[f32; 3]; 4]; 4] = [
+        [
+            [0.0, 0.02, 0.0],
+            [0.04, 0.04, 0.0],
+            [0.04, 0.04, 0.0],
+            [-0.04, 0.04, 0.0],
+        ],
+        [
+            [0.0, -0.05, 0.0],
+            [0.0, -0.05, 0.0],
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+        ],
+        [
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+            [0.0, -0.03, 0.0],
+            [0.0, 0.0, 0.0],
+        ],
+        [
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+            [0.0, -0.03, 0.0],
+        ],
+    ];
+    base.map(|q| [q[0], q[1], q[2], q[3], q[0], q[1], q[2], q[3]])
+}
 
 /// Left vivid Red marker (`-X` side panel + symmetric front-left wing).
 pub const LEFT_QUADS: [CalibQuad; 2] = [
@@ -135,6 +178,44 @@ pub fn build_calibration_extensions() -> Value {
     })
 }
 
+/// Builds `nodes` and `materials` glTF JSON arrays for the asymmetric calibration VRM.
+#[must_use]
+pub fn build_calibration_nodes_and_materials() -> (Value, Value) {
+    let nodes = json!([
+        { "name": "Hips", "translation": [0.0, 0.9, 0.0], "children": [1] },
+        { "name": "Spine", "translation": [0.0, 0.15, 0.0], "children": [2] },
+        { "name": "Chest", "translation": [0.0, 0.2, 0.0], "children": [3, 5, 6] },
+        { "name": "Neck", "translation": [0.0, 0.15, 0.0], "children": [4] },
+        { "name": "Head", "translation": [0.0, 0.12, 0.0], "children": [8] },
+        { "name": "LeftHand", "translation": [-0.35, -0.1, 0.1] },
+        { "name": "RightHand", "translation": [0.35, -0.1, 0.1] },
+        { "name": "BodyMesh", "mesh": 0, "skin": 0 },
+        { "name": "HairTip", "translation": [0.0, 0.22, 0.0] }
+    ]);
+    let materials = json!([
+        { "name": "FrontGray", "pbrMetallicRoughness": { "baseColorFactor": [0.55, 0.55, 0.55, 1.0] } },
+        { "name": "LeftRed", "pbrMetallicRoughness": { "baseColorFactor": [0.95, 0.04, 0.04, 1.0] } },
+        { "name": "RightBlue", "pbrMetallicRoughness": { "baseColorFactor": [0.04, 0.10, 0.95, 1.0] } },
+        { "name": "BackYellow", "pbrMetallicRoughness": { "baseColorFactor": [0.96, 0.90, 0.04, 1.0] } },
+        { "name": "TopCyanHair", "pbrMetallicRoughness": { "baseColorFactor": [0.04, 0.88, 0.95, 1.0] } }
+    ]);
+    (nodes, materials)
+}
+
+/// Computes axis-aligned `(min, max)` bounds for a non-empty `Vec3` slice.
+#[must_use]
+pub fn vec3_bounds(items: &[[f32; 3]]) -> Option<([f32; 3], [f32; 3])> {
+    let first = *items.first()?;
+    let (mut mn, mut mx) = (first, first);
+    for p in items.iter().skip(1) {
+        for c in 0..3 {
+            mn[c] = mn[c].min(p[c]);
+            mx[c] = mx[c].max(p[c]);
+        }
+    }
+    Some((mn, mx))
+}
+
 #[cfg(test)]
 mod tests {
     use super::{BACK_QUADS, FRONT_QUADS, HAIR_QUADS, LEFT_QUADS, RIGHT_QUADS};
@@ -151,6 +232,7 @@ mod tests {
             let len_sq: f32 = q.normal.iter().map(|v| v * v).sum();
             assert!((len_sq - 1.0).abs() < 1e-5);
         }
+        assert!(FRONT_QUADS[0].normal[0] < 0.0 && FRONT_QUADS[1].normal[0] > 0.0);
         assert!(FRONT_QUADS[0].verts[0][0] < 0.0 && FRONT_QUADS[0].verts[3][0] < 0.0);
         assert!(LEFT_QUADS[0].normal[0] < 0.0);
         assert!(LEFT_QUADS[0].verts.iter().all(|v| v[0] < 0.0));

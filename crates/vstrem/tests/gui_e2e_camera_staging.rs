@@ -1,17 +1,22 @@
 //! Headless `1600x1000` Studio E2E visual + mouse/keyboard tests (`206a`).
 
+#[path = "e2e_harness/camera.rs"]
+mod camera;
 mod e2e_harness;
 
 use std::path::PathBuf;
 
+use camera::{
+    capture_live_orbit_and_portrait_panels, control_pixel_rect, drag_viewport, measure_preset_area,
+    send_trembling_vr_click,
+};
 use e2e_harness::filmstrip::{FilmstripPanel, write_contact_sheet};
 use e2e_harness::pixels::{
-    PixelRect, analyze_region_colors, control_pixel_rect, count_opaque_pixels, region_mean_diff,
+    PixelRect, analyze_region_colors, count_opaque_pixels, region_mean_diff,
 };
 use e2e_harness::{
-    E2E_H, E2E_W, capture_live_orbit_and_portrait_panels, click_at, control_center, control_point,
-    drag_viewport, find_control, init_calibration_studio, measure_preset_area, press_key,
-    send_trembling_vr_click, settle_frames,
+    E2E_H, E2E_W, click_at, control_center, control_point, find_control, init_calibration_studio,
+    press_key, settle_frames,
 };
 use glam::Vec2;
 use vstrem::actor::HeadlessActor;

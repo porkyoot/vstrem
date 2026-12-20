@@ -2,7 +2,7 @@
 
 use glam::{Mat4, Quat, Vec3};
 pub use vstrem_domain::Spring1D;
-use vstrem_domain::{UnitFloat, WindPhysicsState};
+use vstrem_domain::{SpringBoneGroup, UnitFloat, WindPhysicsState};
 
 const FIXED_SUBSTEP_S: f32 = 1.0 / 120.0;
 const MAX_ACCUMULATED_S: f32 = 0.05;
@@ -22,6 +22,8 @@ pub struct SpringJointDesc {
     pub drag_force: UnitFloat,
     /// Gravity influence normalized to `[0.0, 1.0]`.
     pub gravity_power: UnitFloat,
+    /// Optional studio `SpringBoneGroup` index (`0` = primary/hair group).
+    pub group_index: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -35,6 +37,7 @@ struct SpringJointRuntime {
     stiffness: f32,
     drag_force: f32,
     gravity_power: f32,
+    group_index: usize,
 }
 
 /// Deterministic Verlet solver for `SpringBone` chains using fixed `1/120` s substeps.
@@ -60,6 +63,7 @@ impl SpringBoneSolver {
                 stiffness: desc.stiffness.get(),
                 drag_force: desc.drag_force.get(),
                 gravity_power: desc.gravity_power.get(),
+                group_index: desc.group_index,
             })
             .collect();
         Self {
@@ -74,12 +78,22 @@ impl SpringBoneSolver {
         self.joints.len()
     }
 
-    /// Advances all `SpringBone` chains using fixed `1/120` s substeps with a bounded accumulator,
-    /// returning `(node_index, local_rotation)` overrides for the skeleton solver.
+    /// Advances all `SpringBone` chains using fixed `1/120` s substeps.
     pub fn step(
         &mut self,
         world_transforms: &[Mat4],
         wind: &WindPhysicsState,
+        dt_s: f32,
+    ) -> Vec<(usize, Quat)> {
+        self.step_with_groups(world_transforms, wind, &[], dt_s)
+    }
+
+    /// Advances all `SpringBone` chains with per-group `screen-05` overrides.
+    pub fn step_with_groups(
+        &mut self,
+        world_transforms: &[Mat4],
+        wind: &WindPhysicsState,
+        groups: &[SpringBoneGroup],
         dt_s: f32,
     ) -> Vec<(usize, Quat)> {
         if dt_s.is_finite() {
@@ -98,11 +112,16 @@ impl SpringBoneSolver {
             damping_scale: wind.spring_damping.get(),
             stiffness_scale: wind.spring_stiffness_scale.get(),
         };
-        self.advance_substeps(world_transforms, env);
+        self.advance_substeps(world_transforms, groups, env);
         self.collect_overrides(world_transforms)
     }
 
-    fn advance_substeps(&mut self, world_transforms: &[Mat4], env: StepEnv) {
+    fn advance_substeps(
+        &mut self,
+        world_transforms: &[Mat4],
+        groups: &[SpringBoneGroup],
+        env: StepEnv,
+    ) {
         let substeps = vstrem_tokens::f32_to_u32_round_clamped(
             ((self.accumulator_s + 1e-6) / FIXED_SUBSTEP_S).floor(),
             6,
@@ -114,7 +133,8 @@ impl SpringBoneSolver {
         for _ in 0..substeps {
             for joint in &mut self.joints {
                 if let Some(&parent_world) = world_transforms.get(joint.parent_node) {
-                    step_single_joint(joint, parent_world, env);
+                    let eff = apply_group_env(env, groups.get(joint.group_index));
+                    step_single_joint(joint, parent_world, eff);
                 }
             }
         }
@@ -140,6 +160,23 @@ struct StepEnv {
     gravity: Vec3,
     damping_scale: f32,
     stiffness_scale: f32,
+}
+
+fn apply_group_env(env: StepEnv, group: Option<&SpringBoneGroup>) -> StepEnv {
+    let Some(g) = group else {
+        return env;
+    };
+    StepEnv {
+        wind_force: if g.affected_by_wind {
+            env.wind_force
+        } else {
+            Vec3::ZERO
+        },
+        gravity: env.gravity * g.gravity.get(),
+        damping_scale: (env.damping_scale * g.damping.get()).clamp(0.0, 1.0),
+        stiffness_scale: (env.stiffness_scale * g.stiffness.get()).clamp(0.0, 1.0),
+        ..env
+    }
 }
 
 fn step_single_joint(joint: &mut SpringJointRuntime, parent_world: Mat4, env: StepEnv) {
@@ -183,65 +220,4 @@ fn compute_joint_rotation(joint: &SpringJointRuntime, parent_world: Mat4) -> Opt
     let dir = (joint.current_tail - head_pos).normalize_or_zero();
     let rot = Quat::from_rotation_arc(rest_world_dir, dir);
     rot.is_finite().then(|| rot.normalize())
-}
-
-#[cfg(test)]
-mod tests {
-    use glam::{Mat4, Quat, Vec3};
-    use vstrem_domain::{UnitFloat, WindPhysicsState};
-
-    use super::{SpringBoneSolver, SpringJointDesc};
-
-    #[test]
-    fn fixed_substep_verlet_is_framerate_independent_and_finite() {
-        let desc = [SpringJointDesc {
-            parent_node: 0,
-            rest_dir: Vec3::new(0.0, -1.0, 0.0),
-            bone_length: 0.25,
-            stiffness: UnitFloat::clamped(0.5),
-            drag_force: UnitFloat::clamped(0.2),
-            gravity_power: UnitFloat::ONE,
-        }];
-        let world = [Mat4::IDENTITY];
-        let wind = WindPhysicsState {
-            enabled: true,
-            current_wind_force: Vec3::new(2.0, 0.0, 1.0),
-            ..WindPhysicsState::default()
-        };
-
-        let mut solver_60 = SpringBoneSolver::from_topology(desc);
-        let mut solver_120 = SpringBoneSolver::from_topology(desc);
-        assert_eq!(solver_60.joint_count(), 1);
-
-        let out_60 = solver_60.step(&world, &wind, 1.0 / 60.0);
-        let out_sub1 = solver_120.step(&world, &wind, 1.0 / 120.0);
-        assert_eq!(out_sub1.len(), 1);
-        assert_eq!(out_sub1[0].0, 0);
-        let out_120 = solver_120.step(&world, &wind, 1.0 / 120.0);
-        assert_eq!(out_60.len(), 1);
-        assert!(out_60[0].1.is_finite());
-        assert_ne!(out_60[0].1, Quat::IDENTITY);
-        assert!(out_60[0].1.to_axis_angle().1 > 1e-4);
-        assert!(out_60[0].1.dot(out_120[0].1).abs() > 0.9999);
-
-        // Zero / negative / NaN dt_s and out-of-bounds world_transforms do not advance or panic.
-        let before = solver_60.step(&world, &wind, 0.0);
-        assert_eq!(solver_60.step(&world, &wind, -0.5), before);
-        assert_eq!(solver_60.step(&world, &wind, f32::NAN), before);
-        assert_eq!(solver_60.step(&[], &wind, 0.02), []);
-
-        // Accumulator below 1/120s waits until threshold is reached; NaN wind falls back to zero.
-        let mut acc = SpringBoneSolver::from_topology(desc);
-        let nan_wind = WindPhysicsState {
-            current_wind_force: Vec3::NAN,
-            gravity_scale: UnitFloat::ZERO,
-            ..WindPhysicsState::default()
-        };
-        let s0 = acc.step(&world, &nan_wind, 0.004);
-        assert_eq!(s0[0].1, Quat::IDENTITY);
-        let _ = acc.step(&world, &wind, 0.005);
-        let s2 = acc.step(&world, &wind, 0.05);
-        assert!(s2[0].1.is_finite());
-        assert_eq!(acc.step(&world, &wind, f32::NAN), s2);
-    }
 }

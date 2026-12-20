@@ -196,10 +196,12 @@ pub fn run_ui_paint_pass(
         captured = vstrem_adapters::ui_painter::paint_styled_region(ui, Pos2::ZERO, &frame);
     });
     if !captured.is_empty() {
-        drop(crate::studio_events::dispatch_studio_ui_events(
-            actor.store_mut(),
-            &captured,
-        ));
+        let effects = crate::studio_events::dispatch_studio_ui_events(actor.store_mut(), &captured);
+        for effect in effects {
+            if let vstrem_domain::AppEffect::LoadVrmFromDisk(path) = effect {
+                actor.async_vrm.spawn_load(path);
+            }
+        }
     }
     Ok(UiPassOutput {
         root,

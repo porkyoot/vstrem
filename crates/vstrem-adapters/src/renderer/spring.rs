@@ -10,7 +10,7 @@ use crate::vrm::LoadedVrmAsset;
 #[must_use]
 pub fn spring_solver_from_asset(asset: &LoadedVrmAsset) -> SpringBoneSolver {
     let mut topology = Vec::new();
-    for chain in &asset.spring_chains {
+    for (chain_idx, chain) in asset.spring_chains.iter().enumerate() {
         for pair in chain.joint_nodes.windows(2) {
             let parent_node = pair[0];
             let child_node = pair[1];
@@ -29,6 +29,7 @@ pub fn spring_solver_from_asset(asset: &LoadedVrmAsset) -> SpringBoneSolver {
                 stiffness: chain.stiffness,
                 drag_force: chain.drag_force,
                 gravity_power: chain.gravity_power,
+                group_index: chain_idx,
             });
         }
     }

@@ -56,22 +56,21 @@ fn shader_pipeline_chip(mode: ShaderPipelineMode) -> LayoutNode {
 }
 
 fn shader_preset_chips() -> LayoutNode {
-    crate::templates::inspector_row(
+    let chip = |id, key, icon, sel| t::filter_chip(id, akey(key), icon, sel);
+    t::grid_2x2(
         6105,
-        4.0,
-        vec![
-            crate::templates::filter_chip(
+        [6123, 6124],
+        r::SurfaceRole::InspectorCard,
+        [
+            chip(
                 6106,
-                akey(AmbianceI18nKey::ShaderPresetAnimeCel),
+                AmbianceI18nKey::ShaderPresetAnimeCel,
                 Some(IconGlyph::Ambiance),
                 true,
             ),
-            crate::templates::filter_chip(
-                6107,
-                akey(AmbianceI18nKey::ShaderPresetSoftPastel),
-                None,
-                false,
-            ),
+            chip(6107, AmbianceI18nKey::ShaderPresetSoftPastel, None, false),
+            chip(6108, AmbianceI18nKey::ShaderPresetBackRim, None, false),
+            chip(6109, AmbianceI18nKey::ShaderPresetNightGlow, None, false),
         ],
     )
 }
@@ -192,7 +191,7 @@ pub fn build_screen_11_ambiance_mtoon_shader(
                     vstrem_domain::AmbianceSubView::MToonShader,
                     state,
                 )),
-                top_right: Some(viewport_isolate_chip(props.selected_segment)),
+                top_right: Some(viewport_isolate_chip(props.shell.shader_debug_view.index())),
                 right_center: None,
                 bottom_center: None,
             },

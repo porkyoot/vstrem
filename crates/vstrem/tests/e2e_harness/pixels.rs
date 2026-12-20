@@ -1,7 +1,5 @@
 //! Pixel color classification and region diffing for headless Studio E2E tests.
 
-use vstrem_ui_layout::ControlBounds;
-
 /// Pixel region rectangle in integer pixel coordinates.
 #[derive(Debug, Clone, Copy)]
 pub struct PixelRect {
@@ -19,22 +17,6 @@ pub struct ColorStats {
     pub yellow: usize,
     pub cyan: usize,
     pub non_bg: usize,
-}
-
-/// Converts a solved control into a clamped [`PixelRect`] with optional inset.
-pub fn control_pixel_rect(ctrl: ControlBounds, inset: f32, bounds: (u32, u32)) -> PixelRect {
-    let x0 = vstrem_tokens::f32_to_u32_round_clamped((ctrl.x + inset).max(0.0), bounds.0);
-    let y0 = vstrem_tokens::f32_to_u32_round_clamped((ctrl.y + inset).max(0.0), bounds.1);
-    let x1 =
-        vstrem_tokens::f32_to_u32_round_clamped((ctrl.x + ctrl.width - inset).max(0.0), bounds.0);
-    let y1 =
-        vstrem_tokens::f32_to_u32_round_clamped((ctrl.y + ctrl.height - inset).max(0.0), bounds.1);
-    PixelRect {
-        x0: x0.min(x1),
-        y0: y0.min(y1),
-        x1: x1.max(x0),
-        y1: y1.max(y0),
-    }
 }
 
 /// Counts vivid Red, Blue, Yellow, and Cyan pixels inside `region` of an RGBA8 buffer.
@@ -67,7 +49,7 @@ const fn is_vivid_yellow(px: &[u8]) -> bool {
     px[0] > 150 && px[1] > 140 && px[2] < 85
 }
 
-const fn is_vivid_cyan(px: &[u8]) -> bool {
+pub const fn is_vivid_cyan(px: &[u8]) -> bool {
     px[1] > 145 && px[2] > 150 && px[0] < 95
 }
 

@@ -7,6 +7,7 @@ use vstrem_i18n::I18nKey;
 
 use crate::storybook_routes::next_route_for_key;
 use crate::studio_events_pages::{route_page_click, route_page_scroll};
+use crate::studio_events_sliders::{route_ambiance_slider_set, route_core_page_slider_set};
 use crate::studio_events_types::{PageAction, apply_store_edit};
 
 /// Dispatches a batch of [`UiInteractionEvent`]s against a [`BroadcastStore<AppState>`],
@@ -77,13 +78,18 @@ fn route_orbital_drag(
             delta_yaw: d_az,
             delta_pitch: d_el,
         }),
-        5131 => apply_store_edit(store, |st| {
+        5131 | 5904 => apply_store_edit(store, |st| {
+            let az = std::f32::consts::FRAC_PI_2 - st.wind.direction_rad + d_az;
             st.wind.direction_rad =
-                (st.wind.direction_rad + d_az).rem_euclid(std::f32::consts::TAU);
+                (std::f32::consts::FRAC_PI_2 - az).rem_euclid(std::f32::consts::TAU);
         }),
-        5132 => apply_store_edit(store, |st| {
-            let dir = glam::Quat::from_rotation_y(d_az) * st.lighting.key_light.direction;
-            st.lighting.key_light.direction = dir.normalize_or_zero();
+        5132 | 6005 => apply_store_edit(store, |st| {
+            let cur = vstrem_domain::SphericalDirection::from_vec3(st.lighting.key_light.direction);
+            let next = vstrem_domain::SphericalDirection::new(
+                cur.azimuth_rad + d_az,
+                cur.elevation_rad + d_el,
+            );
+            st.lighting.key_light.direction = next.to_unit_vec3();
         }),
         _ => PageAction::Unhandled,
     }
@@ -104,6 +110,16 @@ fn dispatch_slider_drag(
         return dispatch_event(store, AppEvent::CameraZoom(target_dist - cur))
             .into_iter()
             .collect();
+    }
+    let direct = match key {
+        I18nKey::Ambiance(a) => route_ambiance_slider_set(store, a, val),
+        I18nKey::Page(p) => route_core_page_slider_set(store, p, val),
+        _ => PageAction::Unhandled,
+    };
+    match direct {
+        PageAction::Event(app_ev) => return dispatch_event(store, app_ev).into_iter().collect(),
+        PageAction::Applied => return Vec::new(),
+        PageAction::Unhandled => {}
     }
     let delta = (val - 0.5) * 0.1;
     if let PageAction::Event(app_ev) = route_page_scroll(store, key, delta) {

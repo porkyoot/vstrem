@@ -8,18 +8,17 @@ use super::gpu_init::request_best_adapter;
 use super::gpu_mesh::{
     GpuMesh, MeshUploadCtx, OwnedUniformBuffers, create_uniform_buffers, upload_gpu_mesh,
 };
-use super::gpu_pass::{
-    MeshPaletteFrame, ParticlePassInput, VrmPassInput, build_particle_scene, encode_offscreen_pass,
-    upload_mesh_palettes,
-};
+use super::gpu_pass::{OffscreenSubmitCtx, submit_offscreen_frame};
 use super::gpu_pipelines::{VrmPipelineSet, create_particle_pipeline, create_vrm_pipeline_set};
 use super::gpu_readback::{OffscreenTargets, create_offscreen_targets, readback_offscreen_rgba};
 use super::gpu_types::{
-    RenderConfig, RenderedFrame, create_init_buf, create_linear_sampler, create_particle_bind_group,
+    RenderConfig, RenderPassOptions, RenderedFrame, create_linear_sampler,
+    create_particle_bind_group,
 };
+use super::gpu_upload::{MeshPaletteFrame, build_particle_scene, upload_mesh_palettes};
 use super::pose::{compute_camera_matrices, compute_posed_world_transforms};
 use super::spring::{SpringBoneSolver, spring_solver_from_asset};
-use super::uniforms::{CameraUniformInput, build_particle_instances};
+use super::uniforms::CameraUniformInput;
 use crate::error::AdapterError;
 use crate::vrm::LoadedVrmAsset;
 
@@ -37,6 +36,7 @@ pub struct VrmRenderer {
     asset: Option<LoadedVrmAsset>,
     gpu_meshes: Vec<GpuMesh>,
     spring_solver: SpringBoneSolver,
+    staged_spring_solver: SpringBoneSolver,
 }
 
 impl VrmRenderer {
@@ -86,12 +86,14 @@ impl VrmRenderer {
             asset: None,
             gpu_meshes: Vec::new(),
             spring_solver: SpringBoneSolver::default(),
+            staged_spring_solver: SpringBoneSolver::default(),
         }
     }
 
-    /// Uploads a [`LoadedVrmAsset`] to the GPU and resets the `SpringBone` solver.
+    /// Uploads a [`LoadedVrmAsset`] to the GPU and resets both `SpringBone` solvers.
     pub fn load_avatar(&mut self, asset: LoadedVrmAsset) {
         self.spring_solver = spring_solver_from_asset(&asset);
+        self.staged_spring_solver = self.spring_solver.clone();
         let ctx = MeshUploadCtx {
             device: &self.device,
             queue: &self.queue,
@@ -129,15 +131,30 @@ impl VrmRenderer {
     pub fn render_offscreen(&mut self, state: &AppState, dt_s: f32) {
         let aspect = f32::from(u16::try_from(self.targets.width).unwrap_or(1280))
             / f32::from(u16::try_from(self.targets.height).unwrap_or(720)).max(1.0);
-        upload_frame_uniforms(self, state, dt_s, aspect);
+        let ctx = FrameUploadCtx {
+            dt_s,
+            aspect,
+            opts: RenderPassOptions::default(),
+        };
+        upload_frame_uniforms(self, state, ctx);
         encode_and_submit(self, &self.targets, state);
     }
 
-    /// Renders one frame of the active VRM avatar + `StageFx` particles into an arbitrary
-    /// external [`OffscreenTargets`] (used for zero-copy dual-pass `Live` vs `Staged` viewports).
+    /// Renders one frame into an external [`OffscreenTargets`] with default (`FullRender`) options.
     pub fn render_to_target(&mut self, targets: &OffscreenTargets, state: &AppState, dt_s: f32) {
+        self.render_to_target_with_options(targets, state, dt_s, RenderPassOptions::default());
+    }
+
+    /// Renders one frame into an external [`OffscreenTargets`] with explicit [`RenderPassOptions`].
+    pub fn render_to_target_with_options(
+        &mut self,
+        targets: &OffscreenTargets,
+        state: &AppState,
+        dt_s: f32,
+        opts: RenderPassOptions,
+    ) {
         let aspect = state.camera.aspect_ratio.ratio();
-        upload_frame_uniforms(self, state, dt_s, aspect);
+        upload_frame_uniforms(self, state, FrameUploadCtx { dt_s, aspect, opts });
         encode_and_submit(self, targets, state);
     }
 
@@ -158,43 +175,33 @@ impl VrmRenderer {
 }
 
 fn encode_and_submit(renderer: &VrmRenderer, targets: &OffscreenTargets, state: &AppState) {
-    let particles = build_particle_instances(state);
-    let particle_buf = (!particles.is_empty()).then(|| {
-        create_init_buf(
-            &renderer.device,
-            "stage_fx_particles",
-            bytemuck::cast_slice(&particles),
-            wgpu::BufferUsages::VERTEX,
-        )
-    });
-    let mut encoder = renderer
-        .device
-        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("vstrem_offscreen_enc"),
-        });
-    encode_offscreen_pass(
-        &mut encoder,
-        targets,
-        &VrmPassInput {
-            pipelines: &renderer.vrm_pipelines,
-            meshes: &renderer.gpu_meshes,
-        },
-        &ParticlePassInput {
-            pipeline: &renderer.particle_pipeline,
-            bind_group: &renderer.particle_bg,
-            buffer: particle_buf.as_ref(),
-            count: u32::try_from(particles.len()).unwrap_or(0),
-        },
-    );
-    renderer.queue.submit(std::iter::once(encoder.finish()));
+    let ctx = OffscreenSubmitCtx {
+        pipelines: &renderer.vrm_pipelines,
+        meshes: &renderer.gpu_meshes,
+        particle_pipeline: &renderer.particle_pipeline,
+        particle_bg: &renderer.particle_bg,
+        state,
+    };
+    submit_offscreen_frame(&renderer.device, &renderer.queue, targets, &ctx);
 }
 
-fn upload_frame_uniforms(renderer: &mut VrmRenderer, state: &AppState, dt_s: f32, aspect: f32) {
-    let (view_proj, eye) = compute_camera_matrices(&state.camera, aspect);
+#[derive(Clone, Copy)]
+struct FrameUploadCtx {
+    dt_s: f32,
+    aspect: f32,
+    opts: RenderPassOptions,
+}
+
+fn upload_frame_uniforms(renderer: &mut VrmRenderer, state: &AppState, ctx: FrameUploadCtx) {
+    let mut cam_state = state.camera;
+    if ctx.opts.turntable_yaw_rad.is_finite() {
+        cam_state.yaw_rad += ctx.opts.turntable_yaw_rad;
+    }
+    let (view_proj, eye) = compute_camera_matrices(&cam_state, ctx.aspect);
     let cam = CameraUniformInput {
         view_proj,
         eye,
-        target: state.camera.target,
+        target: cam_state.target,
     };
     let particle_scene = build_particle_scene(cam, state);
     renderer.queue.write_buffer(
@@ -204,13 +211,20 @@ fn upload_frame_uniforms(renderer: &mut VrmRenderer, state: &AppState, dt_s: f32
     );
     if let Some(asset) = &renderer.asset {
         let base_world = compute_posed_world_transforms(asset, state, &[]);
-        let springs = renderer.spring_solver.step(&base_world, &state.wind, dt_s);
+        let solver = if ctx.opts.use_staged_springs {
+            &mut renderer.staged_spring_solver
+        } else {
+            &mut renderer.spring_solver
+        };
+        let springs =
+            solver.step_with_groups(&base_world, &state.wind, &state.spring_groups, ctx.dt_s);
         let final_world = compute_posed_world_transforms(asset, state, &springs);
         let frame = MeshPaletteFrame {
             asset,
             world_transforms: &final_world,
             camera: cam,
             state,
+            debug_view: ctx.opts.debug_view,
         };
         upload_mesh_palettes(&renderer.queue, &renderer.gpu_meshes, &frame);
     }

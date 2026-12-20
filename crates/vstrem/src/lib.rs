@@ -2,6 +2,7 @@
 
 pub mod actor;
 mod actor_ops;
+mod actor_vrm_async;
 mod egui_wgpu_init;
 mod egui_wgpu_present;
 pub mod runtime;
@@ -17,6 +18,7 @@ pub mod studio_events;
 mod studio_events_ambiance;
 mod studio_events_face;
 mod studio_events_pages;
+mod studio_events_sliders;
 mod studio_events_types;
 pub mod studio_gpu;
 pub mod studio_input;

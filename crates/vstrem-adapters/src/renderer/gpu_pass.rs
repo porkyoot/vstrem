@@ -1,41 +1,71 @@
 //! Offscreen `wgpu` VRM + particle render pass encoder.
 
+use vstrem_domain::AppState;
+
 use super::gpu_mesh::GpuMesh;
 use super::gpu_pipelines::{MeshPipelineKind, VrmPipelineSet};
 use super::gpu_readback::OffscreenTargets;
-use super::material_expr::{ResolvedMaterialState, resolve_material_overrides};
-use super::morph::{MorphTargetFilter, resolve_facial_mesh_morph_weights};
-use super::mtoon_override::apply_studio_mtoon_overrides;
-use super::pose::compute_skin_palette;
-use super::uniforms::{
-    BonePaletteUniform, CameraUniformInput, MaterialUniformInput, MorphWeightsUniform,
-    build_scene_uniforms,
-};
-use crate::vrm::{LoadedVrmAsset, MToonMaterialParams, MaterialAlphaMode, UvTransform};
-use vstrem_domain::AppState;
+use super::gpu_types::create_init_buf;
+use super::uniforms::build_particle_instances;
 
-/// VRM mesh draw inputs for [`encode_offscreen_pass`].
-pub struct VrmPassInput<'a> {
-    /// All 4 VRM `MToon` `(depth_write, cull_mode)` pipeline variants.
+struct VrmPassInput<'a> {
+    pipelines: &'a VrmPipelineSet,
+    meshes: &'a [GpuMesh],
+}
+
+struct ParticlePassInput<'a> {
+    pipeline: &'a wgpu::RenderPipeline,
+    bind_group: &'a wgpu::BindGroup,
+    buffer: Option<&'a wgpu::Buffer>,
+    count: u32,
+}
+
+/// Borrowed pipeline/mesh/state bundle for [`submit_offscreen_frame`].
+pub struct OffscreenSubmitCtx<'a> {
     pub pipelines: &'a VrmPipelineSet,
-    /// Uploaded GPU meshes to draw in render-queue order.
     pub meshes: &'a [GpuMesh],
+    pub particle_pipeline: &'a wgpu::RenderPipeline,
+    pub particle_bg: &'a wgpu::BindGroup,
+    pub state: &'a AppState,
 }
 
-/// Particle draw inputs for [`encode_offscreen_pass`].
-pub struct ParticlePassInput<'a> {
-    /// Particle render pipeline.
-    pub pipeline: &'a wgpu::RenderPipeline,
-    /// Particle scene uniform bind group.
-    pub bind_group: &'a wgpu::BindGroup,
-    /// Optional instanced particle vertex buffer.
-    pub buffer: Option<&'a wgpu::Buffer>,
-    /// Number of particle instances to draw.
-    pub count: u32,
+/// Uploads `StageFx` particles, encodes VRM + particle passes onto `targets`, and submits to `queue`.
+pub fn submit_offscreen_frame(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    targets: &OffscreenTargets,
+    pass_ctx: &OffscreenSubmitCtx<'_>,
+) {
+    let particles = build_particle_instances(pass_ctx.state);
+    let particle_buf = (!particles.is_empty()).then(|| {
+        create_init_buf(
+            device,
+            "stage_fx_particles",
+            bytemuck::cast_slice(&particles),
+            wgpu::BufferUsages::VERTEX,
+        )
+    });
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("vstrem_offscreen_enc"),
+    });
+    encode_offscreen_pass(
+        &mut encoder,
+        targets,
+        &VrmPassInput {
+            pipelines: pass_ctx.pipelines,
+            meshes: pass_ctx.meshes,
+        },
+        &ParticlePassInput {
+            pipeline: pass_ctx.particle_pipeline,
+            bind_group: pass_ctx.particle_bg,
+            buffer: particle_buf.as_ref(),
+            count: u32::try_from(particles.len()).unwrap_or(0),
+        },
+    );
+    queue.submit(std::iter::once(encoder.finish()));
 }
 
-/// Encodes the VRM `MToon` mesh pass and autonomous `StageFx` particle pass onto `targets`.
-pub fn encode_offscreen_pass(
+fn encode_offscreen_pass(
     encoder: &mut wgpu::CommandEncoder,
     targets: &OffscreenTargets,
     vrm: &VrmPassInput<'_>,
@@ -89,119 +119,14 @@ fn draw_vrm_meshes<'a>(pass: &mut wgpu::RenderPass<'a>, vrm: &VrmPassInput<'a>) 
     }
 }
 
-/// Frame context for [`upload_mesh_palettes`].
-pub struct MeshPaletteFrame<'a> {
-    /// Loaded VRM asset owning all skin definitions.
-    pub asset: &'a LoadedVrmAsset,
-    /// Posed world-space node transforms.
-    pub world_transforms: &'a [glam::Mat4],
-    /// Camera view-projection and eye position.
-    pub camera: CameraUniformInput,
-    /// Current application state (CIELAB lighting).
-    pub state: &'a AppState,
-}
-
-/// Builds the scene uniform block for the `StageFxSystem` particle billboard pass.
-#[must_use]
-pub fn build_particle_scene(
-    camera: CameraUniformInput,
-    state: &AppState,
-) -> super::uniforms::SceneUniforms {
-    build_scene_uniforms(
-        camera,
-        &state.lighting,
-        MaterialUniformInput {
-            base_color: [1.0; 4],
-            shade_color: [0.6, 0.6, 0.7, 1.0],
-            mtoon: MToonMaterialParams::default(),
-            uv_transform: UvTransform::default(),
-            alpha_mode: MaterialAlphaMode::Blend,
-        },
-    )
-}
-
-/// Uploads per-mesh scene uniforms (colors, UV transforms, `morph_meta`), morph weights,
-/// and skinning palettes.
-pub fn upload_mesh_palettes(queue: &wgpu::Queue, meshes: &[GpuMesh], frame: &MeshPaletteFrame<'_>) {
-    for mesh in meshes {
-        upload_single_mesh(queue, mesh, frame);
-    }
-}
-
-fn upload_single_mesh(queue: &wgpu::Queue, mesh: &GpuMesh, frame: &MeshPaletteFrame<'_>) {
-    let resolved_mat = resolve_material_overrides(
-        &frame.state.expression,
-        &frame.asset.expression_bindings,
-        mesh.material_index,
-        ResolvedMaterialState {
-            base_color: mesh.base_color,
-            shade_color: mesh.shade_color,
-            uv_transform: mesh.base_uv_transform,
-        },
-    );
-    let mat = MaterialUniformInput {
-        base_color: resolved_mat.base_color,
-        shade_color: resolved_mat.shade_color,
-        mtoon: apply_studio_mtoon_overrides(mesh.mtoon, &frame.state.mtoon),
-        uv_transform: resolved_mat.uv_transform,
-        alpha_mode: mesh.alpha_mode,
-    };
-    let mut scene_u = build_scene_uniforms(frame.camera, &frame.state.lighting, mat);
-    scene_u.morph_meta = [mesh.vertex_count, mesh.target_count, 0, 0];
-    queue.write_buffer(&mesh.scene_buf, 0, bytemuck::bytes_of(&scene_u));
-
-    let morph_w = resolve_facial_mesh_morph_weights(
-        &frame.state.facial,
-        &frame.state.expression,
-        &frame.asset.expression_bindings,
-        MorphTargetFilter {
-            version: frame.asset.metadata.version,
-            node_index: mesh.node_index,
-            mesh_index: mesh.mesh_index,
-        },
-    );
-    queue.write_buffer(
-        &mesh.morph_buf,
-        0,
-        bytemuck::bytes_of(&MorphWeightsUniform::from_weights(&morph_w)),
-    );
-
-    let mut palette = compute_skin_palette(frame.asset, mesh.skin_index, frame.world_transforms);
-    if mesh.skin_index.is_none()
-        && let Some(node_idx) = mesh.node_index
-        && let Some(&world) = frame.world_transforms.get(node_idx)
-        && world.is_finite()
-    {
-        palette[0] = world;
-    }
-    queue.write_buffer(
-        &mesh.bone_buf,
-        0,
-        bytemuck::bytes_of(&BonePaletteUniform::from_mats(&palette)),
-    );
-}
-
 #[cfg(test)]
 mod tests {
-    use glam::{Mat4, Vec3};
     use vstrem_domain::AppState;
 
-    use super::build_particle_scene;
-    use crate::renderer::uniforms::CameraUniformInput;
+    use crate::renderer::uniforms::build_particle_instances;
 
     #[test]
-    fn builds_particle_scene_uniforms_with_blend_alpha() {
-        let state = AppState::default();
-        let cam = CameraUniformInput {
-            view_proj: Mat4::IDENTITY,
-            eye: Vec3::new(0.0, 1.4, 1.6),
-            target: Vec3::new(0.0, 1.35, 0.0),
-        };
-        let u = build_particle_scene(cam, &state);
-        assert_eq!(u.base_color, [1.0; 4]);
-        assert_eq!(u.shade_color, [0.6, 0.6, 0.7, 1.0]);
-        assert_eq!(u.camera_pos, [0.0, 1.4, 1.6, 1.0]);
-        assert!((u.uv_rot_alpha[2] + 1.0).abs() < f32::EPSILON);
-        assert!((u.uv_rot_alpha[3] - 0.0).abs() < f32::EPSILON);
+    fn empty_stage_fx_produces_zero_particle_instances() {
+        assert!(build_particle_instances(&AppState::default()).is_empty());
     }
 }

@@ -10,6 +10,7 @@ mod gpu_pass;
 mod gpu_pipelines;
 mod gpu_readback;
 mod gpu_types;
+mod gpu_upload;
 mod material_expr;
 pub mod morph;
 mod mtoon_override;
@@ -28,7 +29,7 @@ pub use self::gpu_init::{
 pub use self::gpu_readback::{
     OffscreenTargets, aligned_rgba_bytes_per_row, create_offscreen_targets, readback_offscreen_rgba,
 };
-pub use self::gpu_types::{RenderConfig, RenderedFrame};
+pub use self::gpu_types::{RenderConfig, RenderPassOptions, RenderedFrame};
 pub use self::morph::{MAX_MORPH_TARGETS, expression_weight_for_name, resolve_morph_weights};
 pub use self::pipeline_set::PreviewBlitResources;
 pub use self::pose::{

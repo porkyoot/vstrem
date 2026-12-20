@@ -2,8 +2,9 @@
 
 use vstrem_domain::{
     AmbianceSubView, FaceSubView, GhostThreshold, MToonShaderParams, ParticleFxPreset,
-    PipAnchorCorner, RailShellState, ShaderPipelineMode, SignedUnitFloat, SphericalDirection,
-    StudioRoute, SystemRuntimeConfig, ThemeMode, ThresholdComparator, UnitFloat, VramTextureCap,
+    PipAnchorCorner, RailShellState, ShaderDebugView, ShaderPipelineMode, SignedUnitFloat,
+    SphericalDirection, StudioRoute, SystemRuntimeConfig, ThemeMode, ThresholdComparator,
+    TurntableState, UnitFloat, VramTextureCap,
 };
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
@@ -16,6 +17,8 @@ const fn base_shell() -> RailShellState {
         inspector_collapsed: false,
         theme_mode: ThemeMode::SolarizedDark,
         pip_anchor_corner: PipAnchorCorner::BottomRight,
+        shader_debug_view: ShaderDebugView::FullRender,
+        turntable: TurntableState::Paused,
     }
 }
 

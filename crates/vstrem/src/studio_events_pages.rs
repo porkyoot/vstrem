@@ -13,6 +13,7 @@ use crate::studio_events_ambiance::{
     spawn_fx_action,
 };
 use crate::studio_events_face::{route_face_click, route_face_scroll};
+use crate::studio_events_sliders::{route_turntable_and_spring_click, sync_first_spring_group};
 use crate::studio_events_types::{PageAction, apply_store_edit};
 
 const ASPECT_CYCLE: [AspectRatioPreset; 5] = [
@@ -127,18 +128,11 @@ fn route_core_page_toggle(store: &mut BroadcastStore<AppState>, p: PageI18nKey) 
         }
         PageI18nKey::LiveCameraProjection => PageAction::Event(AppEvent::ToggleCameraProjection),
         PageI18nKey::LiveAutoScreenSync => toggle_screen_sync(store),
-        PageI18nKey::SpringAffectedByWind => {
-            apply_store_edit(store, |st| st.wind.enabled = !st.wind.enabled)
-        }
-        PageI18nKey::SpringTriggerTestGust => apply_store_edit(store, |st| {
-            st.wind.enabled = true;
-            st.wind.gust_strength = UnitFloat::clamped(0.85);
-        }),
         PageI18nKey::BoneResetSelected | PageI18nKey::BoneResetAll => {
             PageAction::Event(AppEvent::RecalibratePose)
         }
         PageI18nKey::BoneMirrorSymmetry => toggle_mirror_symmetry(store),
-        _ => PageAction::Unhandled,
+        other => route_turntable_and_spring_click(store, other),
     }
 }
 
@@ -190,12 +184,19 @@ fn route_core_page_scroll(
         }
         PageI18nKey::LiveCameraZoom => PageAction::Event(AppEvent::CameraZoom(-delta * 2.0)),
         PageI18nKey::SpringStiffness => apply_store_edit(store, |st| {
-            let next = st.wind.spring_stiffness_scale.get() + delta;
-            st.wind.spring_stiffness_scale = UnitFloat::clamped(next);
+            let next = UnitFloat::clamped(st.wind.spring_stiffness_scale.get() + delta);
+            st.wind.spring_stiffness_scale = next;
+            sync_first_spring_group(st);
         }),
-        PageI18nKey::SpringDamping | PageI18nKey::SpringGravity => apply_store_edit(store, |st| {
-            let next = st.wind.gust_strength.get() + delta;
-            st.wind.gust_strength = UnitFloat::clamped(next);
+        PageI18nKey::SpringDamping => apply_store_edit(store, |st| {
+            let next = UnitFloat::clamped(st.wind.spring_damping.get() + delta);
+            st.wind.spring_damping = next;
+            sync_first_spring_group(st);
+        }),
+        PageI18nKey::SpringGravity => apply_store_edit(store, |st| {
+            let next = UnitFloat::clamped(st.wind.gravity_scale.get() + delta);
+            st.wind.gravity_scale = next;
+            sync_first_spring_group(st);
         }),
         PageI18nKey::BoneOffsetX | PageI18nKey::BoneOffsetY | PageI18nKey::BoneOffsetZ => {
             let mut offset = default_arm_offset(store);

@@ -8,7 +8,6 @@ const PANEL_W: u32 = 800;
 const PANEL_H: u32 = 500;
 const HEADER_H: u32 = 28;
 const COLS: u32 = 3;
-const ROWS: u32 = 2;
 
 /// One captured `1600x1000` RGBA8 frame paired with a short uppercase caption.
 pub struct FilmstripPanel<'a> {
@@ -113,16 +112,19 @@ impl Canvas {
     }
 }
 
-/// Writes a 3x2 labeled contact sheet PNG juxtaposing 6 captured Studio E2E frames.
-pub fn write_contact_sheet(path: &Path, panels: &[FilmstripPanel<'_>; 6]) -> Result<(), String> {
+/// Writes a labeled contact sheet PNG juxtaposing captured Studio E2E frames (`3x2` for 6, `4x2` for 8).
+pub fn write_contact_sheet(path: &Path, panels: &[FilmstripPanel<'_>]) -> Result<(), String> {
+    let cols = if panels.len() == 8 { 4 } else { COLS };
+    let count_u32 = u32::try_from(panels.len()).unwrap_or(1).max(1);
+    let rows = count_u32.div_ceil(cols);
     let cell_h = PANEL_H + HEADER_H;
-    let out_w = PANEL_W * COLS;
-    let out_h = cell_h * ROWS;
+    let out_w = PANEL_W * cols;
+    let out_h = cell_h * rows;
     let mut canvas = Canvas::new(out_w, out_h, [0, 43, 54, 255]);
     for (idx, panel) in panels.iter().enumerate() {
         let idx_u32 = u32::try_from(idx).unwrap_or(0);
-        let ox = (idx_u32 % COLS) * PANEL_W;
-        let oy = (idx_u32 / COLS) * cell_h;
+        let ox = (idx_u32 % cols) * PANEL_W;
+        let oy = (idx_u32 / cols) * cell_h;
         canvas.fill_rect(
             CanvasRect {
                 x: ox,

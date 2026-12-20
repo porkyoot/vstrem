@@ -2,7 +2,7 @@
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
-use vstrem_domain::LightingState;
+use vstrem_domain::{LightingState, ShaderDebugView};
 use vstrem_tokens::LabColor;
 
 pub use super::uniforms_gpu::{
@@ -106,6 +106,10 @@ pub struct MaterialUniformInput {
     pub uv_transform: UvTransform,
     /// glTF 2.0 / VRM 1.0 alpha blending mode.
     pub alpha_mode: MaterialAlphaMode,
+    /// Diagnostic viewport isolation mode (`FullRender`, `IsolateRim`, `IsolateShadow`).
+    pub debug_view: ShaderDebugView,
+    /// Forces flat unlit shading (zero directional toon gradient).
+    pub unlit: bool,
 }
 
 fn lab_to_linear_vec4(lab: LabColor, w: f32) -> [f32; 4] {
@@ -133,6 +137,20 @@ fn pack_uv_rot_alpha(uv: UvTransform, alpha_mode: MaterialAlphaMode) -> [f32; 4]
     [uv.rotation.cos(), uv.rotation.sin(), cutoff, opaque]
 }
 
+const fn pack_mtoon_params(mt: MToonMaterialParams, debug_view: ShaderDebugView) -> [f32; 4] {
+    let debug_mode = match debug_view {
+        ShaderDebugView::FullRender => 0.0,
+        ShaderDebugView::IsolateRim => 1.0,
+        ShaderDebugView::IsolateShadow => 2.0,
+    };
+    [
+        mt.shading_toony,
+        mt.shading_shift,
+        mt.gi_equalization,
+        debug_mode,
+    ]
+}
+
 /// Builds [`SceneUniforms`] from [`LightingState`], camera matrices, and `MToon` material inputs.
 #[must_use]
 pub fn build_scene_uniforms(
@@ -145,12 +163,14 @@ pub fn build_scene_uniforms(
     let (cam_right, cam_up) = camera_matcap_basis(camera.eye, camera.target);
     let mt = material.mtoon;
     let uv = material.uv_transform;
+    let unlit_flag = if material.unlit { 1.0 } else { 0.0 };
+    let eff_ambient = vstrem_core::lighting::effective_ambient(lighting);
     SceneUniforms {
         view_proj: camera.view_proj.to_cols_array_2d(),
         camera_pos: [camera.eye.x, camera.eye.y, camera.eye.z, 1.0],
         cam_right,
         cam_up,
-        ambient_color: lab_to_linear_vec4(lighting.ambient_color, lighting.ambient_intensity.get()),
+        ambient_color: lab_to_linear_vec4(eff_ambient, lighting.ambient_intensity.get()),
         key_dir_intensity: [
             key_dir.x,
             key_dir.y,
@@ -168,9 +188,14 @@ pub fn build_scene_uniforms(
         base_color: material.base_color,
         shade_color: material.shade_color,
         emissive_factor: pad_rgb(mt.emissive_factor),
-        mtoon_params: [mt.shading_toony, mt.shading_shift, mt.gi_equalization, 0.0],
+        mtoon_params: pack_mtoon_params(mt, material.debug_view),
         mtoon_rim_color: pad_rgb(mt.rim_color),
-        mtoon_rim_params: [mt.rim_fresnel_power, mt.rim_lift, mt.rim_lighting_mix, 0.0],
+        mtoon_rim_params: [
+            mt.rim_fresnel_power,
+            mt.rim_lift,
+            mt.rim_lighting_mix,
+            unlit_flag,
+        ],
         matcap_factor: pad_rgb(mt.matcap_factor),
         uv_transform: [uv.scale[0], uv.scale[1], uv.offset[0], uv.offset[1]],
         uv_rot_alpha: pack_uv_rot_alpha(uv, material.alpha_mode),
@@ -202,6 +227,8 @@ mod tests {
                 mtoon: MToonMaterialParams::default(),
                 uv_transform: UvTransform::default(),
                 alpha_mode: MaterialAlphaMode::Opaque,
+                debug_view: vstrem_domain::ShaderDebugView::FullRender,
+                unlit: false,
             },
         );
         assert!(u.ambient_color[3] > 0.0);

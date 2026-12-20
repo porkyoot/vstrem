@@ -1,10 +1,31 @@
 //! Headless `wgpu` device acquisition and `egui-wgpu` renderer initialization for Studio.
 
-use egui::Context;
+use egui::{Context, PlatformOutput};
 use egui_wgpu::{Renderer as EguiWgpuRenderer, RendererOptions};
 use vstrem_adapters::ui_painter::{SdfRenderResources, configure_recursive_fonts};
 use vstrem_adapters::{block_on_wgpu, request_best_adapter};
 use vstrem_tokens::TypographyTokens;
+use vstrem_ui_layout::SolvedLayout;
+
+use crate::studio_driver_pass::{
+    EguiPassHost, EguiPassScene, UiPassOutput, submit_studio_egui_pass,
+};
+
+/// Submits one `egui-wgpu` frame pass onto `view` and returns the solved layout + platform output.
+pub fn present_ui_pass(
+    host: &mut EguiPassHost<'_>,
+    view: &wgpu::TextureView,
+    mut ui_out: UiPassOutput,
+) -> (SolvedLayout, PlatformOutput) {
+    let plat = std::mem::take(&mut ui_out.output.platform_output);
+    let scene = EguiPassScene {
+        view,
+        root: &ui_out.root,
+        theme: &ui_out.theme,
+    };
+    submit_studio_egui_pass(host, &scene, ui_out.output);
+    (ui_out.solved, plat)
+}
 
 /// Creates the `egui::Context` and `egui_wgpu::Renderer` with `Recursive` fonts and SDF resources.
 #[must_use]

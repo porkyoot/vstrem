@@ -48,19 +48,19 @@ fn screen_05_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
         slider_h(
             5506,
             pkey(PageI18nKey::SpringStiffness),
-            props.slider_value,
+            props.spring_stiffness,
             state,
         ),
         slider_h(
             5507,
             pkey(PageI18nKey::SpringDamping),
-            props.live_wave_value,
+            props.spring_damping,
             state,
         ),
         slider_h(
             5508,
             pkey(PageI18nKey::SpringGravity),
-            props.threshold_rule.threshold,
+            props.spring_gravity,
             state,
         ),
         switch_atom(

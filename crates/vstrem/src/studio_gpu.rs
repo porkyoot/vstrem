@@ -7,9 +7,10 @@ use egui_wgpu::Renderer as EguiWgpuRenderer;
 use vstrem_adapters::ui_painter::ViewportTextures;
 use vstrem_adapters::{
     LoadedVrmAsset, OffscreenTargets, PipeWireConfig, PipeWireVideoSink, RenderConfig,
-    RenderedFrame, VrmRenderer, create_offscreen_targets, readback_offscreen_rgba,
+    RenderPassOptions, RenderedFrame, VrmRenderer, create_offscreen_targets,
+    readback_offscreen_rgba,
 };
-use vstrem_domain::{AppState, StudioRoute};
+use vstrem_domain::{AppState, AvatarSubView, ShaderDebugView, StudioRoute, TurntableState};
 
 /// Configuration for the full 14-screen M3E Studio window (`--preview-window` / `--studio`).
 #[derive(Debug, Clone, Copy)]
@@ -32,6 +33,10 @@ pub struct VrmPassParams<'a> {
     pub new_vrm: Option<LoadedVrmAsset>,
     /// Elapsed frame delta in seconds.
     pub dt_s: f32,
+    /// Diagnostic `MToon` view applied exclusively to `StagedTarget` (never `LiveTarget`).
+    pub debug_view: ShaderDebugView,
+    /// Pedestal turntable presentation state (`screen-02` `StagedTarget` only).
+    pub turntable: TurntableState,
 }
 
 /// Dual offscreen `wgpu` targets (`Live` + `Staged`) registered zero-copy into `egui_wgpu`.
@@ -42,6 +47,7 @@ pub struct StudioDualTargets {
     live_tex_id: TextureId,
     staged_tex_id: TextureId,
     pipewire_sink: PipeWireVideoSink,
+    turntable_yaw_rad: f32,
 }
 
 impl StudioDualTargets {
@@ -88,6 +94,7 @@ impl StudioDualTargets {
             live_tex_id,
             staged_tex_id,
             pipewire_sink,
+            turntable_yaw_rad: 0.0,
         }
     }
 
@@ -114,8 +121,28 @@ impl StudioDualTargets {
             self.submit_live_to_pipewire();
         }
         let main_id = if should_render_staged_pass(params.route) {
-            self.vrm_renderer
-                .render_to_target(&self.staged_target, params.staged, params.dt_s);
+            let is_library = params.route == StudioRoute::Avatar(AvatarSubView::Library);
+            if is_library && params.dt_s.is_finite() && params.dt_s > 0.0 {
+                let vel = params.turntable.angular_velocity_rad_s();
+                self.turntable_yaw_rad = vel
+                    .mul_add(params.dt_s, self.turntable_yaw_rad)
+                    .rem_euclid(std::f32::consts::TAU);
+            }
+            let staged_opts = RenderPassOptions {
+                debug_view: params.debug_view,
+                turntable_yaw_rad: if is_library {
+                    self.turntable_yaw_rad
+                } else {
+                    0.0
+                },
+                use_staged_springs: true,
+            };
+            self.vrm_renderer.render_to_target_with_options(
+                &self.staged_target,
+                params.staged,
+                params.dt_s,
+                staged_opts,
+            );
             self.staged_tex_id
         } else {
             self.live_tex_id
@@ -136,6 +163,20 @@ impl StudioDualTargets {
             self.vrm_renderer.device(),
             self.vrm_renderer.queue(),
             &self.live_target,
+        )
+        .map_err(|e| e.to_string())
+    }
+
+    /// Reads back the transparent `StagedTarget` RGBA8 buffer on demand (for E2E verification).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error string if GPU staging buffer mapping fails.
+    pub fn readback_staged(&self) -> Result<RenderedFrame, String> {
+        readback_offscreen_rgba(
+            self.vrm_renderer.device(),
+            self.vrm_renderer.queue(),
+            &self.staged_target,
         )
         .map_err(|e| e.to_string())
     }

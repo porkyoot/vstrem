@@ -2,14 +2,15 @@
 
 use vstrem_adapters::LoadedVrmAsset;
 use vstrem_core::{BroadcastStore, dispatch_realtime_event};
-use vstrem_domain::{AppEffect, AppEvent, AppState, DeltaTime, StagingAction};
+use vstrem_domain::{AppEffect, AppEvent, AppState, DeltaTime};
 use vstrem_ipc::{IpcRequest, IpcResponse, RuntimeMetrics, TranslatedCommand, translate_command};
 use vstrem_telemetry::{DaemonLogRing, FrameMetricsRing, TelemetryReloadHandle};
 
 use crate::actor_ops::{
     apply_live_events, apply_log_level, build_auto_toggle_prop, build_telemetry_feed,
-    execute_actor_effects,
+    execute_actor_effects, handle_stage_commit, handle_stage_discard,
 };
+use crate::actor_vrm_async::AsyncVrmLoader;
 
 /// Central headless actor bridging `vstrem-ipc`, OSC, peripherals, and Studio UI to `BroadcastStore<AppState>`.
 pub struct HeadlessActor {
@@ -19,6 +20,7 @@ pub struct HeadlessActor {
     reload_handle: Option<TelemetryReloadHandle>,
     log_ring: DaemonLogRing,
     pending_vrm: Option<LoadedVrmAsset>,
+    pub(crate) async_vrm: AsyncVrmLoader,
 }
 
 impl HeadlessActor {
@@ -35,6 +37,7 @@ impl HeadlessActor {
             reload_handle,
             log_ring,
             pending_vrm: None,
+            async_vrm: AsyncVrmLoader::default(),
         }
     }
 
@@ -73,6 +76,8 @@ impl HeadlessActor {
 
     /// Advances the deterministic core simulation by `dt_s` seconds and updates FPS metrics.
     pub fn tick(&mut self, dt_s: f32) {
+        self.async_vrm
+            .poll_completed(&mut self.store, &mut self.pending_vrm);
         let Ok(dt) = DeltaTime::new(dt_s) else {
             return;
         };
@@ -145,29 +150,6 @@ impl HeadlessActor {
                 run_live_ipc_events(&mut self.store, &mut self.pending_vrm, events, "applied")
             }
         }
-    }
-}
-
-fn handle_stage_commit(
-    store: &mut BroadcastStore<AppState>,
-    pending_vrm: &mut Option<LoadedVrmAsset>,
-) -> IpcResponse {
-    let effects = store.apply_staging(StagingAction::CommitToLive);
-    let count = effects.len();
-    if let Err(err) = execute_actor_effects(store, pending_vrm, &effects) {
-        tracing::warn!(error = %err, "stage_commit_effect_failed");
-    }
-    IpcResponse::Ack {
-        applied_events: count,
-        message: "stage_committed".to_owned(),
-    }
-}
-
-fn handle_stage_discard(store: &mut BroadcastStore<AppState>) -> IpcResponse {
-    drop(store.apply_staging(StagingAction::DiscardDraft));
-    IpcResponse::Ack {
-        applied_events: 0,
-        message: "stage_discarded".to_owned(),
     }
 }
 

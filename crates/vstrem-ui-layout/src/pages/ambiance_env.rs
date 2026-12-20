@@ -104,7 +104,7 @@ fn screen_09_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
         w::slider_h(
             5906,
             akey(AmbianceI18nKey::WindTurbulence),
-            props.live_wave_value,
+            props.wind_turbulence,
             state,
         ),
     ];

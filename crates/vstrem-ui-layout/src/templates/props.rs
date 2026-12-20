@@ -33,8 +33,24 @@ pub struct StudioViewProps {
     pub switch_checked: bool,
     /// Whether live expression detection is currently triggered.
     pub live_detected: bool,
-    /// 3D orbital direction for `OrbitalDirectionSphere`.
+    /// 3D orbital direction for Wind `OrbitalDirectionSphere`.
     pub orbital_direction: SphericalDirection,
+    /// 3D orbital direction for Key Light `OrbitalDirectionSphere` (`screen-01`, `screen-10`).
+    pub key_light_direction: SphericalDirection,
+    /// Main key light intensity (`screen-10`).
+    pub key_light_strength: UnitFloat,
+    /// Ambient fill power (`screen-10`).
+    pub ambient_fill_power: UnitFloat,
+    /// Active light source segment (`0` = Fixed CIELAB, `1` = Auto Screen).
+    pub lighting_source_index: usize,
+    /// Wind turbulence / gust strength (`screen-09`).
+    pub wind_turbulence: UnitFloat,
+    /// `SpringBone` stiffness slider value (`screen-05`).
+    pub spring_stiffness: UnitFloat,
+    /// `SpringBone` damping slider value (`screen-05`).
+    pub spring_damping: UnitFloat,
+    /// `SpringBone` gravity slider value (`screen-05`).
+    pub spring_gravity: UnitFloat,
     /// Live CIELAB color for `CielabRadialColorPicker`.
     pub live_color: LabColor,
     /// Staged CIELAB color for `CielabRadialColorPicker`.
@@ -59,6 +75,30 @@ const fn aspect_notch(aspect: AspectRatioPreset) -> usize {
     }
 }
 
+fn default_threshold_rule(staged: &AppState) -> GhostThreshold {
+    staged
+        .expression_thresholds
+        .values()
+        .next()
+        .copied()
+        .unwrap_or(GhostThreshold {
+            comparator: ThresholdComparator::GreaterOrEqual,
+            threshold: UnitFloat::clamped(0.5),
+            disable_blink_while_active: false,
+        })
+}
+
+fn default_spring_spec() -> SpringSpec {
+    M3eDimensions::embedded().map_or(
+        SpringSpec {
+            stiffness: 380.0,
+            damping_ratio: 0.85,
+            allow_overshoot: false,
+        },
+        |d| d.springs.spatial_spring_default,
+    )
+}
+
 impl StudioViewProps {
     /// Constructs [`StudioViewProps`] from `BroadcastStore<AppState>` live & staged snapshots.
     #[must_use]
@@ -68,17 +108,10 @@ impl StudioViewProps {
         shell: &RailShellState,
         staged_diff_count: usize,
     ) -> Self {
-        let threshold_rule = staged
-            .expression_thresholds
-            .values()
-            .next()
-            .copied()
-            .unwrap_or(GhostThreshold {
-                comparator: ThresholdComparator::GreaterOrEqual,
-                threshold: UnitFloat::clamped(0.5),
-                disable_blink_while_active: false,
-            });
+        let threshold_rule = default_threshold_rule(staged);
         let live_wave_value = live.expression.current_emotion_weight;
+        let active_group = staged.spring_groups.first();
+        let sync_active = !matches!(staged.lighting.screen_sync, ScreenColorSync::Off);
         Self {
             shell: *shell,
             staged_diff_count,
@@ -87,20 +120,25 @@ impl StudioViewProps {
             threshold_rule,
             slider_value: staged.wind.speed,
             selected_notch: aspect_notch(live.camera.aspect_ratio),
-            selected_segment: 0,
-            switch_checked: !matches!(staged.lighting.screen_sync, ScreenColorSync::Off),
+            selected_segment: shell.shader_debug_view.index(),
+            switch_checked: sync_active,
             live_detected: threshold_rule.is_triggered(live_wave_value),
-            orbital_direction: SphericalDirection::new(staged.wind.direction_rad, 0.25),
+            orbital_direction: SphericalDirection::new(
+                core::f32::consts::FRAC_PI_2 - staged.wind.direction_rad,
+                0.25,
+            ),
+            key_light_direction: SphericalDirection::from_vec3(staged.lighting.key_light.direction),
+            key_light_strength: staged.lighting.key_light.intensity,
+            ambient_fill_power: staged.lighting.ambient_intensity,
+            lighting_source_index: usize::from(sync_active),
+            wind_turbulence: staged.wind.gust_strength,
+            spring_stiffness: active_group
+                .map_or(staged.wind.spring_stiffness_scale, |g| g.stiffness),
+            spring_damping: active_group.map_or(staged.wind.spring_damping, |g| g.damping),
+            spring_gravity: active_group.map_or(staged.wind.gravity_scale, |g| g.gravity),
             live_color: live.lighting.key_light.color,
             staged_color: staged.lighting.key_light.color,
-            spring: M3eDimensions::embedded().map_or(
-                SpringSpec {
-                    stiffness: 380.0,
-                    damping_ratio: 0.85,
-                    allow_overshoot: false,
-                },
-                |d| d.springs.spatial_spring_default,
-            ),
+            spring: default_spring_spec(),
             mtoon: staged.mtoon,
             particles: ParticleFxPreset::default(),
             system: staged.system,
@@ -148,6 +186,7 @@ mod tests {
         app.lighting.screen_sync = ScreenColorSync::Active {
             blend: UnitFloat::ONE,
         };
+        app.wind.direction_rad = 0.5;
         for (preset, expected_notch) in [
             (AspectRatioPreset::Ultrawide21x9, 0),
             (AspectRatioPreset::Widescreen16x9, 1),
@@ -159,6 +198,10 @@ mod tests {
             let mapped = StudioViewProps::from_app_state(&app, &app, &RailShellState::default(), 0);
             assert_eq!(mapped.selected_notch, expected_notch);
             assert!(mapped.switch_checked);
+            assert!(
+                (mapped.orbital_direction.azimuth_rad - (core::f32::consts::FRAC_PI_2 - 0.5)).abs()
+                    < 1e-5
+            );
         }
 
         let def = StudioViewProps::default_with_tokens(&palettes, &dims);

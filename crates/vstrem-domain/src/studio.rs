@@ -45,6 +45,16 @@ impl SphericalDirection {
         let (sin_az, cos_az) = self.azimuth_rad.sin_cos();
         Vec3::new(cos_el * sin_az, sin_el, cos_el * cos_az)
     }
+
+    /// Converts a 3D direction vector into sanitized spherical coordinates `(azimuth, elevation)`.
+    #[must_use]
+    pub fn from_vec3(v: Vec3) -> Self {
+        let unit = v.normalize_or_zero();
+        if unit == Vec3::ZERO {
+            return Self::default();
+        }
+        Self::new(unit.x.atan2(unit.z), unit.y.clamp(-1.0, 1.0).asin())
+    }
 }
 
 /// Mathematical trigger operator for Ghost-Threshold comparator sliders (`≥` vs `≤`).
@@ -166,6 +176,19 @@ mod tests {
         let bad = SphericalDirection::new(f32::NAN, f32::INFINITY);
         assert!((bad.azimuth_rad).abs() < f32::EPSILON);
         assert!((bad.elevation_rad).abs() < f32::EPSILON);
+
+        let rt = SphericalDirection::new(-0.8, 0.45);
+        let back = SphericalDirection::from_vec3(rt.to_unit_vec3());
+        assert!((back.azimuth_rad - rt.azimuth_rad).abs() < 1e-5);
+        assert!((back.elevation_rad - rt.elevation_rad).abs() < 1e-5);
+        assert_eq!(
+            SphericalDirection::from_vec3(Vec3::ZERO),
+            SphericalDirection::default()
+        );
+        assert_eq!(
+            SphericalDirection::from_vec3(Vec3::NAN),
+            SphericalDirection::default()
+        );
     }
 
     #[test]

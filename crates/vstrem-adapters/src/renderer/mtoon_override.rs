@@ -10,6 +10,19 @@ struct ToonShadingFactors {
     gi_eq: f32,
 }
 
+fn resolve_studio_rim_color(base: [f32; 3], rim_scale: f32) -> [f32; 3] {
+    if base.iter().any(|&c| c > 1e-4) {
+        let s = rim_scale * 2.0;
+        [
+            (base[0] * s).clamp(0.0, 2.0),
+            (base[1] * s).clamp(0.0, 2.0),
+            (base[2] * s).clamp(0.0, 2.0),
+        ]
+    } else {
+        [rim_scale, rim_scale, rim_scale]
+    }
+}
+
 /// Applies Studio `MToonShaderParams` overrides on top of base VRM material parameters.
 #[must_use]
 pub(super) fn apply_studio_mtoon_overrides(
@@ -27,20 +40,26 @@ pub(super) fn apply_studio_mtoon_overrides(
             shift: 1.0,
             gi_eq: 1.0,
         },
-        ShaderPipelineMode::MToon1 | ShaderPipelineMode::LilToonStyle => ToonShadingFactors {
+        ShaderPipelineMode::LilToonStyle => ToonShadingFactors {
+            toony: studio.shade_toony.get().mul_add(0.85, 0.15).clamp(0.0, 1.0),
+            shift: studio.shade_shift.get(),
+            gi_eq: (base.gi_equalization * 0.5).clamp(0.0, 1.0),
+        },
+        ShaderPipelineMode::MToon1 => ToonShadingFactors {
             toony: studio.shade_toony.get(),
             shift: studio.shade_shift.get(),
             gi_eq: base.gi_equalization,
         },
     };
+    let rim_scale = studio.rim_intensity.get();
     MToonMaterialParams {
         shading_toony: factors.toony,
         shading_shift: factors.shift,
         gi_equalization: factors.gi_eq,
+        rim_color: resolve_studio_rim_color(base.rim_color, rim_scale),
         rim_fresnel_power: (studio.rim_fresnel_power.get() * 10.0).max(0.01),
         rim_lift: studio.rim_lift.get(),
-        rim_lighting_mix: (base.rim_lighting_mix * studio.rim_intensity.get() * 2.0)
-            .clamp(0.0, 1.0),
+        rim_lighting_mix: (base.rim_lighting_mix * rim_scale * 2.0).clamp(0.0, 1.0),
         emissive_factor: [
             base.emissive_factor[0] * mult,
             base.emissive_factor[1] * mult,
