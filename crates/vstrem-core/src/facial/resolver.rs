@@ -1,11 +1,15 @@
 //! Capability-aware VRM morph resolver, viseme synthesis, and anti-clipping energy conservation.
 
+use std::collections::BTreeMap;
+
 use vstrem_domain::{
     ArkitBlendshape, BlendshapeArray, EmotionPreset, ExpressionState, FacialRigCapability,
-    TrackingProfile, UnifiedFacialState,
+    GhostThreshold, TrackingProfile, UnifiedFacialState,
 };
 
-use super::effective::resolve_effective_blendshapes;
+use super::effective::{
+    resolve_effective_blendshapes, resolve_effective_blendshapes_with_thresholds,
+};
 
 /// Resolved mesh-safe VRM 0.x/1.0 preset expression weights after bilabial occlusion,
 /// vowel budget normalization (`aa + ih + ou + ee + oh <= 1.0`), and eyelid orthogonality.
@@ -80,19 +84,33 @@ where
 }
 
 /// Resolves mesh-safe standard VRM preset weights from [`UnifiedFacialState`] + [`ExpressionState`].
-///
-/// Guarantees:
-/// - Bilabial seal occlusion (`MouthClosed`) suppresses `aa` / open vowels.
-/// - `aa + ih + ou + ee + oh <= 1.0` (prevents mouth mesh tearing).
-/// - Per-eye eyelid closure `blink + happy_eye_close + squint <= 1.0` (prevents eyelid clipping).
 #[must_use]
 pub fn resolve_vrm_presets(
     facial: &UnifiedFacialState,
     expr: &ExpressionState,
 ) -> ResolvedVrmPresets {
     let effective = resolve_effective_blendshapes(expr, facial);
-    let vowels = compute_vrm_vowels(facial, &effective);
-    let (blink_left, blink_right) = compute_eyelid_blinks(facial, expr, &effective);
+    resolve_vrm_presets_from_effective(facial, expr, &effective)
+}
+
+/// Resolves mesh-safe VRM preset weights while enforcing active `screen-06` Ghost-Threshold rules.
+#[must_use]
+pub fn resolve_vrm_presets_with_thresholds(
+    facial: &UnifiedFacialState,
+    expr: &ExpressionState,
+    thresholds: &BTreeMap<EmotionPreset, GhostThreshold>,
+) -> ResolvedVrmPresets {
+    let effective = resolve_effective_blendshapes_with_thresholds(expr, facial, thresholds);
+    resolve_vrm_presets_from_effective(facial, expr, &effective)
+}
+
+fn resolve_vrm_presets_from_effective(
+    facial: &UnifiedFacialState,
+    expr: &ExpressionState,
+    effective: &BlendshapeArray,
+) -> ResolvedVrmPresets {
+    let vowels = compute_vrm_vowels(facial, effective);
+    let (blink_left, blink_right) = compute_eyelid_blinks(facial, expr, effective);
     let avg_x = f32::midpoint(facial.eye_left_x.get(), facial.eye_right_x.get());
     let avg_y = f32::midpoint(facial.eye_left_y.get(), facial.eye_right_y.get());
     ResolvedVrmPresets {
@@ -223,5 +241,8 @@ mod tests {
         assert!(res.blink_left + 0.65 + 0.2 <= 1.0 + 1e-5);
         facial.mouth_closed = UnitFloat::ONE;
         assert!(resolve_vrm_presets(&facial, &expr).aa < 1e-5);
+        facial.mouth_closed = UnitFloat::ZERO;
+        let rules = std::collections::BTreeMap::new();
+        assert!(super::resolve_vrm_presets_with_thresholds(&facial, &expr, &rules).ou > 0.1);
     }
 }

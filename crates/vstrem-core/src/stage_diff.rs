@@ -92,9 +92,26 @@ impl StageDiff for AppState {
             self.bone_offsets != other.bone_offsets,
             self.spring_groups != other.spring_groups,
             self.expression_thresholds != other.expression_thresholds,
+            tracking_tuning_differs(&self.tracking_tuning, &other.tracking_tuning),
+            self.particle_preset != other.particle_preset,
         ];
         checks.into_iter().filter(|changed| *changed).count()
     }
+}
+
+fn tracking_tuning_differs(
+    a: &vstrem_domain::TrackingTuning,
+    b: &vstrem_domain::TrackingTuning,
+) -> bool {
+    a.osc_channels != b.osc_channels
+        || a.kalman_smoothing != b.kalman_smoothing
+        || a.gaze_mode != b.gaze_mode
+        || !f32_eq(a.transition_stiffness, b.transition_stiffness)
+        || !f32_eq(a.transition_damping, b.transition_damping)
+        || a.selected_bone != b.selected_bone
+        || a.bone_mirror_symmetry != b.bone_mirror_symmetry
+        || a.transition_loop_active != b.transition_loop_active
+        || !vec3_eq(a.gaze_target, b.gaze_target)
 }
 
 impl StageDiff for WindPhysicsState {
@@ -192,5 +209,34 @@ mod tests {
         m2.pipeline = ShaderPipelineMode::Unlit;
         m2.emissive_multiplier = 2.0;
         assert_eq!(m1.diff_count(&m2), 2);
+    }
+
+    #[test]
+    fn stage_diff_counts_every_tracking_tuning_field() {
+        let base = AppState::default();
+        let cases: [fn(&mut AppState); 9] = [
+            |s| {
+                s.tracking_tuning.osc_channels = s
+                    .tracking_tuning
+                    .osc_channels
+                    .toggle(vstrem_domain::OscChannel::Body);
+            },
+            |s| s.tracking_tuning.kalman_smoothing = UnitFloat::ONE,
+            |s| s.tracking_tuning.gaze_mode = vstrem_domain::GazeMode::Cursor,
+            |s| s.tracking_tuning.transition_stiffness = 500.0,
+            |s| s.tracking_tuning.transition_damping = 0.5,
+            |s| s.tracking_tuning.selected_bone = vstrem_domain::HumanoidBone::Head,
+            |s| s.tracking_tuning.bone_mirror_symmetry = false,
+            |s| s.tracking_tuning.transition_loop_active = true,
+            |s| s.tracking_tuning.gaze_target.x = 0.5,
+        ];
+        for mutate in cases {
+            let mut next = base.clone();
+            mutate(&mut next);
+            assert_eq!(base.diff_count(&next), 1);
+        }
+        let mut p = base.clone();
+        p.particle_preset.emission.rate_per_sec = 42.0;
+        assert_eq!(base.diff_count(&p), 1);
     }
 }

@@ -146,7 +146,7 @@ pub fn paint_tui_toolbar(
     paint_action_pills(painter, rect, frame);
 }
 
-/// Resolves clicks on the 6 TUI log filter level chips (`ALL..ERROR`).
+/// Resolves clicks on the 6 TUI log filter level chips (`ALL..ERROR`) and 3 export action pills.
 pub(super) fn interact_tui_filter_chips(
     term: &KittyCompatibleTuiLogTerminal,
     rect: Rect,
@@ -167,6 +167,19 @@ pub(super) fn interact_tui_filter_chips(
             return Some(UiInteractionEvent::TuiFilterSelected(term.id, lvl));
         }
         cx += 59.0;
+    }
+    let actions = [
+        (SystemI18nKey::TuiCopySelected, 118.0),
+        (SystemI18nKey::TuiCopyAll, 102.0),
+        (SystemI18nKey::TuiExportScrubbed, 200.0),
+    ];
+    let mut ax = rect.max.x - 12.0;
+    for (key, w) in actions.into_iter().rev() {
+        let pill = Rect::from_min_size(Pos2::new(ax - w, rect.min.y + 44.0), Vec2::new(w, 24.0));
+        if pill.contains(pos) {
+            return Some(UiInteractionEvent::Clicked(term.id, I18nKey::System(key)));
+        }
+        ax -= w + 6.0;
     }
     None
 }

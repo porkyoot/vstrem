@@ -62,14 +62,48 @@ pub struct ParticleInstance {
 /// Converts active `StageFxInstance` items from `AppState` into GPU [`ParticleInstance`] records.
 #[must_use]
 pub fn build_particle_instances(state: &AppState) -> Vec<ParticleInstance> {
-    state.stage_fx.active.iter().map(particle_from_fx).collect()
+    let app = &state.particle_preset.appearance;
+    let max_ttl = (state.particle_preset.emission.lifetime_s * 1000.0).clamp(250.0, 10_000.0);
+    state
+        .stage_fx
+        .active
+        .iter()
+        .map(|fx| particle_from_fx(fx, app, max_ttl))
+        .collect()
 }
 
-fn particle_from_fx(fx: &StageFxInstance) -> ParticleInstance {
-    let alpha = (f32::from(u16::try_from(fx.ttl_ms).unwrap_or(1_000)) / 1_000.0).clamp(0.15, 0.95);
-    let lin = fx.tint.to_linear_srgb();
+fn particle_from_fx(
+    fx: &StageFxInstance,
+    app: &vstrem_domain::ParticleAppearanceModule,
+    max_ttl_ms: f32,
+) -> ParticleInstance {
+    let rem = f32::from(u16::try_from(fx.ttl_ms).unwrap_or(u16::MAX));
+    let life_t = (1.0 - (rem / max_ttl_ms)).clamp(0.0, 1.0);
+    let alpha = (rem / 600.0).clamp(0.25, 0.96);
+    let size_n = app
+        .start_size
+        .get()
+        .mul_add(1.0 - life_t, app.end_size.get() * life_t);
+    let radius = size_n.mul_add(0.08, 0.045);
+    let lab = match app.color_mode {
+        vstrem_domain::ParticleColorMode::Fixed(c) => c,
+        vstrem_domain::ParticleColorMode::OverTime { start, end } => {
+            let l = start.l().mul_add(1.0 - life_t, end.l() * life_t);
+            let a = start.a().mul_add(1.0 - life_t, end.a() * life_t);
+            let b = start.b().mul_add(1.0 - life_t, end.b() * life_t);
+            vstrem_tokens::LabColor::new(l, a, b).unwrap_or(start)
+        }
+        vstrem_domain::ParticleColorMode::Random { a, b } => {
+            if fx.id.is_multiple_of(2) {
+                a
+            } else {
+                b
+            }
+        }
+    };
+    let lin = lab.to_linear_srgb();
     ParticleInstance {
-        pos_size: [fx.position.x, fx.position.y, fx.position.z, 0.045],
+        pos_size: [fx.position.x, fx.position.y, fx.position.z, radius],
         color: [lin.r * alpha, lin.g * alpha, lin.b * alpha, alpha],
     }
 }

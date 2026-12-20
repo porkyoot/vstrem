@@ -42,16 +42,6 @@ pub struct ViewportDragState {
 }
 
 impl ViewportDragState {
-    /// Creates an idle [`ViewportDragState`].
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            mode: ViewportDragMode::None,
-            last_pos: None,
-            last_click_ms: None,
-        }
-    }
-
     /// Returns `true` when an orbit or pan drag is active.
     #[must_use]
     pub const fn is_active(&self) -> bool {
@@ -200,7 +190,7 @@ mod tests {
     #[test]
     fn orbit_drag_cancels_double_click_and_moves_yaw() {
         let mut store = BroadcastStore::new(AppState::default());
-        let mut drag = ViewportDragState::new();
+        let mut drag = ViewportDragState::default();
         drop(drag.begin(
             &mut store,
             ViewportPress {

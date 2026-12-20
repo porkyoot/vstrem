@@ -21,6 +21,10 @@ pub enum PropSlot {
     Desk,
 }
 
+const fn default_prop_scale() -> f32 {
+    1.0
+}
+
 /// A single 3D prop attached to an avatar bone or desk slot.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AttachedProp {
@@ -32,6 +36,9 @@ pub struct AttachedProp {
     pub local_offset: Vec3,
     /// Local orientation relative to the anchor bone.
     pub local_rotation: Quat,
+    /// Uniform scale factor (`0.1..=4.0`, default `1.0`).
+    #[serde(default = "default_prop_scale")]
+    pub scale: f32,
     /// Whether the prop is currently rendered.
     pub visible: bool,
 }
@@ -98,12 +105,13 @@ impl Default for StageFxState {
 
 #[cfg(test)]
 mod tests {
-    use super::{AttachedPropState, StageFxState};
+    use super::{AttachedPropState, StageFxState, default_prop_scale};
 
     #[test]
     fn default_props_and_stage_fx_have_bounded_budget() {
         let props = AttachedPropState::default();
         assert!(props.props.is_empty());
+        assert!((default_prop_scale() - 1.0).abs() < f32::EPSILON);
 
         let fx = StageFxState::default();
         assert_eq!(fx.active.len(), 0);

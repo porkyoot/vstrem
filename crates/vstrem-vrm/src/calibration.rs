@@ -2,10 +2,12 @@
 
 use serde_json::{Value, json};
 
+use super::calibration_limbs::{
+    HEAD_VISOR_QUADS, LEFT_ARM_QUADS, RIGHT_ARM_QUADS, calibration_joint_ibm, vec3_bounds,
+};
 use super::calibration_mesh::{
     BACK_QUADS, CalibQuad, FRONT_QUADS, HAIR_QUADS, LEFT_QUADS, RIGHT_QUADS,
     build_calibration_extensions, build_calibration_nodes_and_materials, front_morph_deltas,
-    vec3_bounds,
 };
 use super::synth::pack_glb;
 
@@ -98,21 +100,16 @@ impl GlbBuilder {
     }
 
     fn push_ibms(&mut self) -> usize {
-        let mut raw = Vec::with_capacity(8 * 64);
-        for slot in 0..8_u8 {
-            let mat = if slot == 4 {
-                glam::Mat4::from_translation(glam::Vec3::new(0.0, -0.62, 0.0))
-            } else {
-                glam::Mat4::IDENTITY
-            };
-            for col in mat.to_cols_array() {
+        let mut raw = Vec::with_capacity(10 * 64);
+        for slot in 0..10_u8 {
+            for col in calibration_joint_ibm(slot).to_cols_array() {
                 raw.extend_from_slice(&col.to_le_bytes());
             }
         }
-        self.push_bytes(&raw, 5126, 8, "MAT4")
+        self.push_bytes(&raw, 5126, 10, "MAT4")
     }
 
-    fn push_quads(&mut self, quads: &[CalibQuad], mat: usize) {
+    fn push_quads(&mut self, quads: &[CalibQuad], mat: usize, joint_slot: u8) {
         let mut pos = Vec::with_capacity(quads.len() * 4);
         let mut norm = Vec::with_capacity(quads.len() * 4);
         let mut idx = Vec::with_capacity(quads.len() * 6);
@@ -124,7 +121,7 @@ impl GlbBuilder {
         }
         let pos_acc = self.push_vec3(&pos, true);
         let norm_acc = self.push_vec3(&norm, false);
-        let (joints, weights) = self.push_skin_attrs(pos.len(), if mat == 4 { 4 } else { 0 });
+        let (joints, weights) = self.push_skin_attrs(pos.len(), joint_slot);
         let idx_acc = self.push_indices(&idx);
         let morphs = if mat == 0 {
             front_morph_deltas()
@@ -150,11 +147,14 @@ impl GlbBuilder {
 #[must_use]
 pub fn build_asymmetric_calibration_vrm() -> Vec<u8> {
     let mut b = GlbBuilder::new();
-    b.push_quads(&FRONT_QUADS, 0);
-    b.push_quads(&LEFT_QUADS, 1);
-    b.push_quads(&RIGHT_QUADS, 2);
-    b.push_quads(&BACK_QUADS, 3);
-    b.push_quads(&HAIR_QUADS, 4);
+    b.push_quads(&FRONT_QUADS, 0, 0);
+    b.push_quads(&LEFT_QUADS, 1, 0);
+    b.push_quads(&RIGHT_QUADS, 2, 0);
+    b.push_quads(&BACK_QUADS, 3, 0);
+    b.push_quads(&HAIR_QUADS, 4, 4);
+    b.push_quads(&LEFT_ARM_QUADS, 5, 5);
+    b.push_quads(&RIGHT_ARM_QUADS, 5, 6);
+    b.push_quads(&HEAD_VISOR_QUADS, 6, 4);
     let ibm_acc = b.push_ibms();
     let mut json_bytes = build_calibration_json(&b, ibm_acc).to_string().into_bytes();
     while !json_bytes.len().is_multiple_of(4) {
@@ -191,7 +191,7 @@ fn build_calibration_json(b: &GlbBuilder, ibm_acc: usize) -> Value {
         "scene": 0,
         "scenes": [{ "nodes": [0, 7] }],
         "nodes": nodes,
-        "skins": [{ "joints": [0, 1, 2, 3, 4, 5, 6, 8], "inverseBindMatrices": ibm_acc }],
+        "skins": [{ "joints": [0, 1, 2, 3, 4, 9, 10, 5, 6, 8], "inverseBindMatrices": ibm_acc }],
         "meshes": [{ "name": "CalibrationAvatar", "primitives": primitives }],
         "materials": materials,
         "buffers": [{ "byteLength": b.bin.len() }],
@@ -215,7 +215,7 @@ mod tests {
         assert_eq!(json_len % 4, 0);
         let asset = load_vrm_bytes(&bytes)?;
         assert_eq!(asset.metadata.name, "AsymmetricCalibrationVrm");
-        assert_eq!(asset.meshes.len(), 5);
+        assert_eq!(asset.meshes.len(), 8);
         for morph in ["happy", "aa", "blinkLeft", "blinkRight"] {
             assert!(asset.metadata.available_morphs.contains(morph));
         }

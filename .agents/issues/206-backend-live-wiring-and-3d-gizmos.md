@@ -2,7 +2,7 @@
 
 - **Milestone**: [`E2-gui-split-stage-mvp.md`](../milestones/E2-gui-split-stage-mvp.md)
 - **Stage / Phase**: Étape 2 — Phase 2.6
-- **Status**: `OPEN`
+- **Status**: `DONE`
 - **Skills**: `vstrem-4planes`, `tdd-mutants-100`, `rust-best-practices`, `garde-fou`
 
 ## Goal
@@ -11,5 +11,5 @@ Brancher l'interface 4-plans complète sur le runtime réel (`crates/vstrem/src/
 
 ## Acceptance Criteria
 
-- [ ] Double rendu `wgpu` Live/Staged fonctionnel sans perturbation du flux PipeWire `DMA-BUF` pendant l'édition sandbox.
-- [ ] `mise exec -- task check` et `cargo mutants` sur les réducteurs purs à 100%.
+- [x] Double rendu `wgpu` Live/Staged fonctionnel sans perturbation du flux PipeWire `DMA-BUF` pendant l'édition sandbox (`206a`..`206d`).
+- [x] `mise exec -- task verify:e2e-visual` et `cargo mutants` sur les réducteurs/raycast purs à 100%.

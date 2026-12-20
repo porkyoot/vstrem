@@ -48,6 +48,7 @@ mod tests {
                 slot: PropSlot::Head,
                 local_offset: Vec3::ZERO,
                 local_rotation: Quat::IDENTITY,
+                scale: 1.0,
                 visible: true,
             },
         );
@@ -58,6 +59,7 @@ mod tests {
                 slot: PropSlot::Desk,
                 local_offset: Vec3::ZERO,
                 local_rotation: Quat::IDENTITY,
+                scale: 1.0,
                 visible: true,
             },
         );
@@ -68,6 +70,7 @@ mod tests {
                 slot: PropSlot::Head,
                 local_offset: Vec3::Y,
                 local_rotation: Quat::IDENTITY,
+                scale: 1.0,
                 visible: true,
             },
         );

@@ -4,6 +4,7 @@ mod cards;
 mod props;
 mod shell;
 mod subnav;
+mod tracking_props;
 mod widgets;
 mod workspace;
 
@@ -17,6 +18,7 @@ pub use shell::{
     build_shell_layout_with_workspace, build_staged_screen,
 };
 pub use subnav::{ToolbarIconSpec, aspect_ratio_bar, avatar_subnav, icon_toolbar_org};
+pub use tracking_props::{TrackingViewProps, bone_rad_to_slider, format_osc_badge};
 pub use widgets::{
     BtnSpec, badge, chip_row_4, dec_btn, exclusive_group, filter_chip, ghost_slider, inspector_row,
     seg_group, seg_item, slider_h, subnav_group, switch_atom,

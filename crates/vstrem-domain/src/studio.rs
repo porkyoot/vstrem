@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use super::primitives::UnitFloat;
 pub use super::shader::MToonShaderParams;
+pub use super::tracking::{GazeMode, OscChannelMask, TrackingTuning};
 use super::vrm::HumanoidBone;
 
 /// Shared 3D orbital direction `(azimuth_rad, elevation_rad)` reused across Camera, Wind, Light & Particles.

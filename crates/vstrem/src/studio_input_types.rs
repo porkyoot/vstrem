@@ -74,6 +74,8 @@ pub enum StudioKey {
     Tab,
     /// `Space` key (activates focused UI control).
     Space,
+    /// `Backspace` key (edits TUI search query).
+    Backspace,
 }
 
 /// Key press paired with active modifier bitmask.
@@ -115,6 +117,8 @@ pub enum StudioInputEvent {
     },
     /// Key pressed with active modifier flags.
     KeyDown(StudioKeyPress),
+    /// Printable character typed (forwarded to `egui::Event::Text` for TUI search bar).
+    TextChar(char),
     /// Updated modifier state.
     ModifiersChanged(StudioModifiers),
 }
@@ -127,6 +131,8 @@ pub struct InputStepCtx<'a> {
     pub solved: &'a vstrem_ui_layout::SolvedLayout,
     /// `egui` raw input accumulator for the current frame.
     pub raw: &'a mut egui::RawInput,
+    /// Active 3D gizmo world origin for `screen-04`, `07`, `12` (`None` on other routes).
+    pub gizmo_origin: Option<glam::Vec3>,
 }
 
 /// Parameter object for [`push_egui_btn`].
@@ -162,6 +168,7 @@ const KEY_TABLE: &[(winit::keyboard::KeyCode, StudioKey)] = {
         (KeyCode::Escape, StudioKey::Escape),
         (KeyCode::Tab, StudioKey::Tab),
         (KeyCode::Space, StudioKey::Space),
+        (KeyCode::Backspace, StudioKey::Backspace),
     ]
 };
 
@@ -172,6 +179,17 @@ pub fn winit_key_to_studio_key(key: winit::keyboard::PhysicalKey) -> Option<Stud
         return None;
     };
     KEY_TABLE.iter().find(|(k, _)| *k == code).map(|(_, s)| *s)
+}
+
+/// Appends a Backspace key event to `raw` (for TUI search bar editing).
+pub fn push_egui_backspace(raw: &mut egui::RawInput, mods: StudioModifiers) {
+    raw.events.push(egui::Event::Key {
+        key: egui::Key::Backspace,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: mods.to_egui(),
+    });
 }
 
 /// Appends an `egui::Event::PointerButton` to `raw`.

@@ -12,7 +12,7 @@ use super::facial::{FacialRigCapability, TrackingProfile, VrcftParam};
 use super::motion::OscStatus;
 use super::peripheral::{PeripheralMode, PeripheralRigState};
 use super::stage::{AttachedProp, StageFxKind};
-use super::vrm::{AvatarAssetPath, VrmMetadata};
+use super::vrm::{AvatarAssetPath, HumanoidBone, VrmMetadata};
 
 /// Pure domain event fed into `vstrem_core::reduce(&AppState, AppEvent)`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -175,6 +175,27 @@ pub enum AppEvent {
         /// Ghost-Threshold comparator rule.
         rule: super::studio::GhostThreshold,
     },
+    /// Update active OSC input channel filter mask (`screen-03`).
+    SetOscChannelMask(super::studio::OscChannelMask),
+    /// Update Kalman / 1-Euro smoothing strength in `[0.0, 1.0]` (`screen-03`).
+    SetKalmanSmoothing(super::primitives::UnitFloat),
+    /// Select active eye-gaze control mode (`screen-07`).
+    SetGazeMode(super::studio::GazeMode),
+    /// Configure expression transition spring stiffness and damping ratio (`screen-08`).
+    SetExpressionSpring {
+        /// Spring stiffness in `[60.0, 800.0]`.
+        stiffness: f32,
+        /// Spring damping ratio in `[0.2, 1.8]`.
+        damping_ratio: f32,
+    },
+    /// Toggle the `screen-08` expression transition test loop.
+    ToggleTransitionLoop,
+    /// Select the active humanoid bone in the offset editor (`screen-04`).
+    SelectBoneOffset(HumanoidBone),
+    /// Reset the Euler offset for a single humanoid bone (and its mirror twin if symmetric).
+    ResetBoneOffset(HumanoidBone),
+    /// Reset all humanoid bone Euler offsets back to zero (`screen-04`).
+    ResetAllBoneOffsets,
 }
 
 /// Pure domain telemetry event emitted by `vstrem-core` for the Imperative Shell.

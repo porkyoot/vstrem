@@ -1,6 +1,6 @@
 //! Declarative composition for Destination 3 — `Face` (`screen-07-face-eyes-blink`).
 
-use vstrem_domain::{FaceSubView, StudioRoute, UnitFloat};
+use vstrem_domain::{AutoBlinkMode, FaceSubView, StudioRoute, WinkState};
 use vstrem_i18n::{FaceI18nKey, I18nKey};
 
 use super::face_tracking::face_subnav;
@@ -24,6 +24,7 @@ const GAZE_MODES: &[SegmentedItem] = &[
 ];
 
 fn blink_and_clamp_nodes(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
+    let tr = &props.tracking;
     vec![
         slider_h(
             5709,
@@ -40,25 +41,26 @@ fn blink_and_clamp_nodes(props: &StudioViewProps, state: InteractionState) -> Ve
         ghost_slider(
             5711,
             fkey(FaceI18nKey::ClampBlinkLeft),
-            props.live_wave_value,
+            tr.blink_left_live,
             props.threshold_rule,
         ),
         ghost_slider(
             5712,
             fkey(FaceI18nKey::ClampBlinkRight),
-            props.slider_value,
+            tr.blink_right_live,
             props.threshold_rule,
         ),
         ghost_slider(
             5713,
             fkey(FaceI18nKey::ClampLookUpDown),
-            UnitFloat::clamped(0.42),
+            tr.eye_y_live,
             props.threshold_rule,
         ),
     ]
 }
 
 fn screen_07_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
+    let tr = &props.tracking;
     let switches = inspector_row(
         5706,
         8.0,
@@ -66,25 +68,20 @@ fn screen_07_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
             switch_atom(
                 5707,
                 fkey(FaceI18nKey::AutoNaturalBlink),
-                props.switch_checked,
+                tr.auto_blink == AutoBlinkMode::Enabled,
                 state,
             ),
             switch_atom(
                 5708,
                 fkey(FaceI18nKey::IndependentWinkLock),
-                !props.switch_checked,
+                tr.wink != WinkState::None,
                 state,
             ),
         ],
     );
     let mut nodes = vec![
-        exclusive_group(5701, GAZE_MODES, props.selected_segment),
-        slider_h(
-            5705,
-            fkey(FaceI18nKey::PupilClamp),
-            props.slider_value,
-            state,
-        ),
+        exclusive_group(5701, GAZE_MODES, tr.gaze_mode.index()),
+        slider_h(5705, fkey(FaceI18nKey::PupilClamp), tr.eye_dilation, state),
         switches,
     ];
     nodes.extend(blink_and_clamp_nodes(props, state));

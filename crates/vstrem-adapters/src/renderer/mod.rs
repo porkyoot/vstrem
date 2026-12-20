@@ -3,6 +3,11 @@
 mod apose;
 mod camera_mat;
 mod expr_names;
+mod gizmo_anchors;
+mod gizmo_overlays;
+mod gizmo_pipeline;
+pub mod gizmo_primitives;
+pub mod gizmo_scene;
 pub mod gpu;
 mod gpu_init;
 mod gpu_mesh;
@@ -21,6 +26,10 @@ pub mod spring;
 pub mod uniforms;
 mod uniforms_gpu;
 
+pub use self::gizmo_scene::{
+    BONE_GIZMO_RADIUS_M, PROP_GIZMO_AXIS_LEN_M, active_prop_world_center, resolve_bone_world,
+    resolve_prop_anchor_world,
+};
 pub use self::gpu::VrmRenderer;
 pub use self::gpu_init::{
     AcquiredGpuDevice, acquire_gpu_device_blocking, block_on_wgpu, build_surface_config,

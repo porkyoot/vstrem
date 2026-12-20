@@ -5,6 +5,8 @@ pub mod camera;
 pub mod environment;
 pub mod expression;
 pub mod facial;
+pub mod gizmo;
+pub mod gizmo_drag;
 pub mod lighting;
 pub mod motion;
 pub mod peripheral;
@@ -20,6 +22,7 @@ pub mod staging;
 pub mod staging_dispatch;
 pub mod studio;
 pub mod tracking;
+mod tracking_tuning;
 
 pub use reducer::reduce;
 pub use stage_diff::StageDiff;

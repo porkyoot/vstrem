@@ -1,6 +1,6 @@
 # Milestone E2 — Étape 2 : Interface Graphique Solarized M3 Expressive & Safe-Stream Staging (4 Plans)
 
-- **Status**: `IN-PROGRESS`
+- **Status**: `Completed`
 - **Phases & Issues**:
   - **Phase 2.0**: [`200-design-constitution-and-staging-core.md`](../issues/200-design-constitution-and-staging-core.md) (`DONE`)
   - **Phase 2.1**: [`201-atomic-design-primitives.md`](../issues/201-atomic-design-primitives.md) (`DONE`)
@@ -11,7 +11,16 @@
   - **Phase 2.5-A**: [`205a-honest-xray-and-visual-diff.md`](../issues/205a-honest-xray-and-visual-diff.md) (`DONE`)
   - **Phase 2.5-B1**: [`205b1-m3e-quarks-and-atoms-parity.md`](../issues/205b1-m3e-quarks-and-atoms-parity.md) (`DONE`)
   - **Phase 2.5-B2**: [`205b2-m3e-molecules-composition.md`](../issues/205b2-m3e-molecules-composition.md) (`DONE`)
-  - **Phase 2.6**: [`206-backend-live-wiring-and-3d-gizmos.md`](../issues/206-backend-live-wiring-and-3d-gizmos.md) (`NEXT`)
+  - **Phase 2.5-B3**: [`205b3-organisms-wgsl-and-kitty-tui.md`](../issues/205b3-organisms-wgsl-and-kitty-tui.md) (`DONE`)
+  - **Phase 2.5-C**: [`205c-zlayer-shell-and-14-screens-parity.md`](../issues/205c-zlayer-shell-and-14-screens-parity.md) (`DONE`)
+  - **Phase 2.5-D1**: [`205d1-clipping-fixes-and-thirds-grid.md`](../issues/205d1-clipping-fixes-and-thirds-grid.md) (`DONE`)
+  - **Phase 2.5-D2**: [`205d2-cielab-rounded-caps-and-mini-live-pods.md`](../issues/205d2-cielab-rounded-caps-and-mini-live-pods.md) (`DONE`)
+  - **Phase 2.5-D3**: [`205d3-storybook-live-dynamic-interactions.md`](../issues/205d3-storybook-live-dynamic-interactions.md) (`DONE`)
+  - **Phase 2.6-A**: [`206a-core-dual-viewport-and-input-e2e.md`](../issues/206a-core-dual-viewport-and-input-e2e.md) (`DONE`)
+  - **Phase 2.6-B**: [`206b-appearance-cielab-mtoon-and-physics.md`](../issues/206b-appearance-cielab-mtoon-and-physics.md) (`DONE`)
+  - **Phase 2.6-C**: [`206c-live-tracking-thresholds-and-rig.md`](../issues/206c-live-tracking-thresholds-and-rig.md) (`DONE`)
+  - **Phase 2.6-D**: [`206d-3d-gizmos-particles-system-and-final-qa.md`](../issues/206d-3d-gizmos-particles-system-and-final-qa.md) (`DONE`)
+  - **Phase 2.6**: [`206-backend-live-wiring-and-3d-gizmos.md`](../issues/206-backend-live-wiring-and-3d-gizmos.md) (`DONE`)
 
 ## Objectives
 

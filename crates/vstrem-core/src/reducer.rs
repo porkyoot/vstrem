@@ -5,7 +5,7 @@ use vstrem_domain::{AppEffect, AppEvent, AppState, DeltaTime, TelemetryEvent};
 
 use super::{
     avatar, camera, environment, expression, facial, lighting, motion, peripheral, pointer, props,
-    stage_fx, studio,
+    stage_fx, studio, tracking_tuning,
 };
 
 /// Pure Haskell-style state transition for the `vstrem` Functional Core.
@@ -64,6 +64,7 @@ fn reduce_tick(state: &mut AppState, dt: DeltaTime) {
 
     camera::tick(&mut state.camera, frame_ms, state.reduced_motion);
     motion::tick(&mut state.motion, seconds, state.reduced_motion);
+    tracking_tuning::tick_transition_loop(state, seconds);
     expression::tick(
         &mut state.expression,
         &mut state.rng,
@@ -79,6 +80,9 @@ fn reduce_tick(state: &mut AppState, dt: DeltaTime) {
 }
 
 fn apply_subsystem_event(state: &mut AppState, event: AppEvent) {
+    if !tracking_tuning::osc_channel_allows(state, &event) {
+        return;
+    }
     let Some(event) = route_camera_event(state, event) else {
         return;
     };

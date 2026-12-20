@@ -7,8 +7,8 @@ use vstrem_ipc::{IpcRequest, IpcResponse, RuntimeMetrics, TranslatedCommand, tra
 use vstrem_telemetry::{DaemonLogRing, FrameMetricsRing, TelemetryReloadHandle};
 
 use crate::actor_ops::{
-    apply_live_events, apply_log_level, build_auto_toggle_prop, build_telemetry_feed,
-    execute_actor_effects, handle_stage_commit, handle_stage_discard,
+    TuiConsoleState, apply_live_events, apply_log_level, build_auto_toggle_prop,
+    build_telemetry_feed, execute_actor_effects, handle_stage_commit, handle_stage_discard,
 };
 use crate::actor_vrm_async::AsyncVrmLoader;
 
@@ -16,11 +16,16 @@ use crate::actor_vrm_async::AsyncVrmLoader;
 pub struct HeadlessActor {
     pub(crate) store: BroadcastStore<AppState>,
     metrics: RuntimeMetrics,
-    ring: FrameMetricsRing,
+    pub(crate) ring: FrameMetricsRing,
     reload_handle: Option<TelemetryReloadHandle>,
     log_ring: DaemonLogRing,
     pending_vrm: Option<LoadedVrmAsset>,
     pub(crate) async_vrm: AsyncVrmLoader,
+    osc_window_s: f32,
+    pub(crate) osc_window_pkts: u32,
+    pub(crate) osc_pkt_per_s: u32,
+    /// Interactive filter, search query, and scrubbed export buffer for `screen-14`.
+    pub tui: TuiConsoleState,
 }
 
 impl HeadlessActor {
@@ -38,6 +43,10 @@ impl HeadlessActor {
             log_ring,
             pending_vrm: None,
             async_vrm: AsyncVrmLoader::default(),
+            osc_window_s: 0.0,
+            osc_window_pkts: 0,
+            osc_pkt_per_s: 0,
+            tui: TuiConsoleState::default(),
         }
     }
 
@@ -88,12 +97,19 @@ impl HeadlessActor {
         self.ring.push(dt_s * 1000.0);
         self.metrics.frame_time_ms = self.ring.average_frame_ms();
         self.metrics.fps = self.ring.average_fps();
+        self.osc_window_s += dt_s;
+        if self.osc_window_s >= 1.0 {
+            self.osc_pkt_per_s = self.osc_window_pkts;
+            self.osc_window_pkts = 0;
+            self.osc_window_s = 0.0;
+        }
     }
 
     /// Applies an external domain event (OSC/VMC/VRCFT, gamepad, `evdev`, screen color, or preview camera).
     pub fn apply_external_event(&mut self, event: AppEvent, from_osc: bool) {
         if from_osc {
             self.metrics.osc_packets_total = self.metrics.osc_packets_total.saturating_add(1);
+            self.osc_window_pkts = self.osc_window_pkts.saturating_add(1);
         }
         let effects = dispatch_realtime_event(&mut self.store, event);
         if let Err(err) = execute_actor_effects(&mut self.store, &mut self.pending_vrm, &effects) {
@@ -206,13 +222,13 @@ mod tests {
             actor.store_mut(),
             AppEvent::SetReducedMotion(true),
         ));
-        assert!(!actor.store().live().reduced_motion);
-        assert!(actor.store().staged().reduced_motion);
+        assert!(!actor.store().live().reduced_motion && actor.store().staged().reduced_motion);
 
         let head = glam::Quat::from_rotation_y(0.25);
         actor.apply_external_event(AppEvent::SetHeadRotation(head), true);
         assert_eq!(actor.store().live().motion.osc_head_target, head);
         assert_eq!(actor.store().staged().motion.osc_head_target, head);
+        assert_eq!(actor.osc_window_pkts, 1);
 
         assert!(matches!(
             actor.handle_request(IpcRequest::new(IpcCommand::StageCommit)),

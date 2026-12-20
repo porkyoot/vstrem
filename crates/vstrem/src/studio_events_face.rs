@@ -2,8 +2,8 @@
 
 use vstrem_core::BroadcastStore;
 use vstrem_domain::{
-    AppEvent, AppState, AutoBlinkMode, EmotionPreset, GhostThreshold, ThresholdComparator,
-    TrackingProfile, UnitFloat, WinkState,
+    AppEvent, AppState, AutoBlinkMode, EmotionPreset, GazeMode, GhostThreshold,
+    ThresholdComparator, UnitFloat, VrcftParam, WinkState,
 };
 use vstrem_i18n::FaceI18nKey;
 
@@ -24,32 +24,113 @@ pub fn route_face_click(store: &BroadcastStore<AppState>, f: FaceI18nKey) -> Pag
         FaceI18nKey::CalibrateNeutral => PageAction::Event(AppEvent::RecalibratePose),
         FaceI18nKey::AutoNaturalBlink => toggle_auto_blink(store),
         FaceI18nKey::IndependentWinkLock => cycle_wink(store),
-        FaceI18nKey::GazeMicroSaccades => PageAction::Event(AppEvent::SetTrackingSaccades(
-            !store.staged().facial.saccades_enabled,
-        )),
-        FaceI18nKey::GazeCamera => {
-            PageAction::Event(AppEvent::SetTrackingProfile(TrackingProfile::Lifelike))
+        FaceI18nKey::GazeCamera => PageAction::Event(AppEvent::SetGazeMode(GazeMode::Camera)),
+        FaceI18nKey::GazeCursor => PageAction::Event(AppEvent::SetGazeMode(GazeMode::Cursor)),
+        FaceI18nKey::GazeMicroSaccades => {
+            PageAction::Event(AppEvent::SetGazeMode(GazeMode::MicroSaccades))
         }
-        FaceI18nKey::GazeCursor => {
-            PageAction::Event(AppEvent::SetTrackingProfile(TrackingProfile::Cinematic))
+        FaceI18nKey::DisableBlinkExpr => {
+            let prev = rule_for(store, EmotionPreset::Surprised, 0.55);
+            PageAction::Event(AppEvent::SetExpressionThreshold {
+                preset: EmotionPreset::Surprised,
+                rule: GhostThreshold {
+                    disable_blink_while_active: !prev.disable_blink_while_active,
+                    ..prev
+                },
+            })
         }
+        FaceI18nKey::TestTransitionLoop => PageAction::Event(AppEvent::ToggleTransitionLoop),
         _ => PageAction::Unhandled,
     }
 }
 
-fn scroll_threshold(store: &BroadcastStore<AppState>, delta: f32) -> PageAction {
-    let prev = store
+/// Toggles the `≥` / `≤` comparator on a `screen-06` Ghost-Threshold slider (`5608` or `5609`).
+pub fn toggle_ghost_comparator(store: &BroadcastStore<AppState>, widget_id: u64) -> PageAction {
+    let (preset, fallback) = if widget_id == 5609 {
+        (EmotionPreset::Surprised, 0.55)
+    } else {
+        (EmotionPreset::Happy, 0.50)
+    };
+    let prev = rule_for(store, preset, fallback);
+    PageAction::Event(AppEvent::SetExpressionThreshold {
+        preset,
+        rule: GhostThreshold {
+            comparator: prev.comparator.toggle(),
+            ..prev
+        },
+    })
+}
+
+/// Applies an absolute normalized `[0.0, 1.0]` slider drag on `Face` screens (`06`..`08`).
+pub fn route_face_slider_set(
+    store: &BroadcastStore<AppState>,
+    f: FaceI18nKey,
+    val: f32,
+) -> PageAction {
+    let unit = UnitFloat::clamped(val);
+    match f {
+        FaceI18nKey::RuleJawOpen => {
+            let prev = rule_for(store, EmotionPreset::Surprised, 0.55);
+            PageAction::Event(AppEvent::SetExpressionThreshold {
+                preset: EmotionPreset::Surprised,
+                rule: GhostThreshold {
+                    threshold: unit,
+                    ..prev
+                },
+            })
+        }
+        FaceI18nKey::RuleBrowInnerUp | FaceI18nKey::GlobalSensitivity => {
+            let prev = rule_for(store, EmotionPreset::Happy, 0.50);
+            PageAction::Event(AppEvent::SetExpressionThreshold {
+                preset: EmotionPreset::Happy,
+                rule: GhostThreshold {
+                    threshold: unit,
+                    ..prev
+                },
+            })
+        }
+        FaceI18nKey::PupilClamp => PageAction::Event(AppEvent::SetVrcftParam {
+            param: VrcftParam::EyeDilation,
+            value: unit.get(),
+        }),
+        FaceI18nKey::AttackStiffness => PageAction::Event(AppEvent::SetExpressionSpring {
+            stiffness: unit.get().mul_add(540.0, 60.0),
+            damping_ratio: store.staged().tracking_tuning.transition_damping,
+        }),
+        FaceI18nKey::ReleaseDamping => PageAction::Event(AppEvent::SetExpressionSpring {
+            stiffness: store.staged().tracking_tuning.transition_stiffness,
+            damping_ratio: unit.get().mul_add(1.6, 0.2),
+        }),
+        _ => PageAction::Unhandled,
+    }
+}
+
+fn rule_for(
+    store: &BroadcastStore<AppState>,
+    preset: EmotionPreset,
+    fallback: f32,
+) -> GhostThreshold {
+    store
         .staged()
         .expression_thresholds
-        .get(&EmotionPreset::Happy)
+        .get(&preset)
         .copied()
-        .unwrap_or(GhostThreshold {
+        .unwrap_or_else(|| GhostThreshold {
             comparator: ThresholdComparator::GreaterOrEqual,
-            threshold: UnitFloat::clamped(0.5),
+            threshold: UnitFloat::clamped(fallback),
             disable_blink_while_active: false,
-        });
+        })
+}
+
+fn scroll_threshold(
+    store: &BroadcastStore<AppState>,
+    preset: EmotionPreset,
+    fallback: f32,
+    delta: f32,
+) -> PageAction {
+    let prev = rule_for(store, preset, fallback);
     PageAction::Event(AppEvent::SetExpressionThreshold {
-        preset: EmotionPreset::Happy,
+        preset,
         rule: GhostThreshold {
             threshold: UnitFloat::clamped(prev.threshold.get() + delta),
             ..prev
@@ -87,10 +168,12 @@ pub fn route_face_scroll(
     delta: f32,
 ) -> PageAction {
     match f {
+        FaceI18nKey::RuleJawOpen => scroll_threshold(store, EmotionPreset::Surprised, 0.55, delta),
         FaceI18nKey::GlobalSensitivity
         | FaceI18nKey::RuleBrowInnerUp
-        | FaceI18nKey::RuleJawOpen
-        | FaceI18nKey::DisableBlinkExpr => scroll_threshold(store, delta),
+        | FaceI18nKey::DisableBlinkExpr => {
+            scroll_threshold(store, EmotionPreset::Happy, 0.50, delta)
+        }
         FaceI18nKey::BlinkInterval
         | FaceI18nKey::BlinkSpeed
         | FaceI18nKey::ClampBlinkLeft

@@ -2,11 +2,75 @@
 
 use vstrem_core::BroadcastStore;
 use vstrem_domain::{
-    AppEvent, AppState, SignedUnitFloat, SpringBoneGroup, TurntableState, UnitFloat,
+    AppEvent, AppState, HumanoidBone, OscChannel, SignedUnitFloat, SpringBoneGroup,
+    SymmetricBoneOffset, TurntableState, UnitFloat,
 };
 use vstrem_i18n::{AmbianceI18nKey, PageI18nKey};
 
 use crate::studio_events_types::{PageAction, apply_store_edit};
+
+const EDITABLE_BONES: [HumanoidBone; 5] = [
+    HumanoidBone::LeftUpperArm,
+    HumanoidBone::LeftLowerArm,
+    HumanoidBone::Head,
+    HumanoidBone::Spine,
+    HumanoidBone::LeftHand,
+];
+
+fn next_editable_bone(current: HumanoidBone) -> HumanoidBone {
+    let idx = EDITABLE_BONES
+        .iter()
+        .position(|&b| b == current)
+        .unwrap_or(0);
+    EDITABLE_BONES[(idx + 1) % EDITABLE_BONES.len()]
+}
+
+/// Returns the active selected bone offset (or zero default with current mirror symmetry).
+pub fn current_bone_offset(store: &BroadcastStore<AppState>) -> SymmetricBoneOffset {
+    let bone = store.staged().tracking_tuning.selected_bone;
+    let mirror = store.staged().tracking_tuning.bone_mirror_symmetry;
+    store
+        .staged()
+        .bone_offsets
+        .get(&bone)
+        .copied()
+        .unwrap_or(SymmetricBoneOffset {
+            bone,
+            euler_offset_rad: glam::Vec3::ZERO,
+            mirror_symmetry: mirror,
+        })
+}
+
+/// Routes `screen-03` OSC channel toggles and `screen-04` bone selector/reset/mirror clicks.
+pub fn route_osc_and_bone_click(store: &BroadcastStore<AppState>, p: PageI18nKey) -> PageAction {
+    let mask = store.staged().tracking_tuning.osc_channels;
+    match p {
+        PageI18nKey::OscChannelBody => {
+            PageAction::Event(AppEvent::SetOscChannelMask(mask.toggle(OscChannel::Body)))
+        }
+        PageI18nKey::OscChannelHands => {
+            PageAction::Event(AppEvent::SetOscChannelMask(mask.toggle(OscChannel::Hands)))
+        }
+        PageI18nKey::OscChannelFace => {
+            PageAction::Event(AppEvent::SetOscChannelMask(mask.toggle(OscChannel::Face)))
+        }
+        PageI18nKey::BoneSelectorTitle => PageAction::Event(AppEvent::SelectBoneOffset(
+            next_editable_bone(store.staged().tracking_tuning.selected_bone),
+        )),
+        PageI18nKey::BoneResetSelected => PageAction::Event(AppEvent::ResetBoneOffset(
+            store.staged().tracking_tuning.selected_bone,
+        )),
+        PageI18nKey::BoneResetAll => PageAction::Event(AppEvent::ResetAllBoneOffsets),
+        PageI18nKey::BoneMirrorSymmetry => {
+            let prev = current_bone_offset(store);
+            PageAction::Event(AppEvent::SetBoneOffset(SymmetricBoneOffset {
+                mirror_symmetry: !prev.mirror_symmetry,
+                ..prev
+            }))
+        }
+        _ => PageAction::Unhandled,
+    }
+}
 
 /// Applies an absolute normalized `[0.0, 1.0]` slider drag on `Ambiance` screens (`09`..`11`).
 pub fn route_ambiance_slider_set(
@@ -91,6 +155,29 @@ pub fn route_core_page_slider_set(
             st.wind.gravity_scale = unit;
             sync_first_spring_group(st);
         }),
+        PageI18nKey::KalmanSmoothingTitle => PageAction::Event(AppEvent::SetKalmanSmoothing(unit)),
+        PageI18nKey::BoneOffsetX | PageI18nKey::BoneOffsetY | PageI18nKey::BoneOffsetZ => {
+            let bone = store.staged().tracking_tuning.selected_bone;
+            let mirror = store.staged().tracking_tuning.bone_mirror_symmetry;
+            let mut offset =
+                store
+                    .staged()
+                    .bone_offsets
+                    .get(&bone)
+                    .copied()
+                    .unwrap_or(SymmetricBoneOffset {
+                        bone,
+                        euler_offset_rad: glam::Vec3::ZERO,
+                        mirror_symmetry: mirror,
+                    });
+            let rad = (unit.get() - 0.5) * core::f32::consts::PI;
+            match p {
+                PageI18nKey::BoneOffsetX => offset.euler_offset_rad.x = rad,
+                PageI18nKey::BoneOffsetY => offset.euler_offset_rad.y = rad,
+                _ => offset.euler_offset_rad.z = rad,
+            }
+            PageAction::Event(AppEvent::SetBoneOffset(offset))
+        }
         _ => PageAction::Unhandled,
     }
 }

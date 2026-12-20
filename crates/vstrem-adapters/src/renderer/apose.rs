@@ -8,14 +8,22 @@ use crate::vrm::LoadedVrmAsset;
 /// Target A-pose arm angle below horizontal (`~47 deg`) for a relaxed stance clear of chubby torsos.
 const TARGET_APOSE_DROP_RAD: f32 = 0.82;
 
-/// Computes character-space delta rotations for `(LeftUpperArm, RightUpperArm, LeftLowerArm, RightLowerArm)`
-/// that bring any VRM 0.x / 1.0 T-pose (or partial A-pose) into a natural ~38° A-pose without torso clipping.
+fn arm_drop_delta(cur_drop: f32, hand_y: f32) -> f32 {
+    (hand_y
+        .mul_add(-0.6, TARGET_APOSE_DROP_RAD)
+        .clamp(0.15, 0.95)
+        - cur_drop)
+        .clamp(-0.9, 0.9)
+}
+
+/// Computes character-space delta rotations for arms and hands from A-pose normalization
+/// plus anonymized keyboard/mouse/gamepad `HandIkTargets`.
 #[must_use]
 pub fn compute_apose_arm_deltas(
     asset: &LoadedVrmAsset,
     rest_world: &[Mat4],
     ik: &HandIkTargets,
-) -> [(HumanoidBone, Quat); 4] {
+) -> [(HumanoidBone, Quat); 6] {
     let l_cur = rest_arm_drop_rad(
         asset,
         rest_world,
@@ -28,28 +36,28 @@ pub fn compute_apose_arm_deltas(
         HumanoidBone::RightUpperArm,
         HumanoidBone::RightLowerArm,
     );
-    let l_delta = (ik
-        .left_hand
-        .y
-        .mul_add(-0.6, TARGET_APOSE_DROP_RAD)
-        .clamp(0.15, 0.95)
-        - l_cur)
-        .clamp(-0.9, 0.9);
-    let r_delta = (ik
-        .right_hand
-        .y
-        .mul_add(-0.6, TARGET_APOSE_DROP_RAD)
-        .clamp(0.15, 0.95)
-        - r_cur)
-        .clamp(-0.9, 0.9);
+    let l_delta = arm_drop_delta(l_cur, ik.left_hand.y);
+    let r_delta = arm_drop_delta(r_cur, ik.right_hand.y);
+    let l_yaw = (ik.left_hand.x * 0.85).clamp(-0.45, 0.45);
+    let r_yaw = (ik.right_hand.x * 0.85).clamp(-0.45, 0.45);
     let l_elbow = ik.left_hand.z.mul_add(0.35, 0.10).clamp(-0.2, 1.2);
     let r_elbow = ik.right_hand.z.mul_add(0.35, 0.10).clamp(-0.2, 1.2);
+    let l_curl = ik.left_finger_curl.get() * 0.35;
+    let r_curl = ik.right_finger_curl.get() * 0.35;
 
     [
-        (HumanoidBone::LeftUpperArm, Quat::from_rotation_z(-l_delta)),
-        (HumanoidBone::RightUpperArm, Quat::from_rotation_z(r_delta)),
+        (
+            HumanoidBone::LeftUpperArm,
+            (Quat::from_rotation_y(l_yaw) * Quat::from_rotation_z(-l_delta)).normalize(),
+        ),
+        (
+            HumanoidBone::RightUpperArm,
+            (Quat::from_rotation_y(r_yaw) * Quat::from_rotation_z(r_delta)).normalize(),
+        ),
         (HumanoidBone::LeftLowerArm, Quat::from_rotation_y(-l_elbow)),
         (HumanoidBone::RightLowerArm, Quat::from_rotation_y(r_elbow)),
+        (HumanoidBone::LeftHand, Quat::from_rotation_x(l_curl)),
+        (HumanoidBone::RightHand, Quat::from_rotation_x(r_curl)),
     ]
 }
 

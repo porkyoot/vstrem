@@ -2,14 +2,11 @@
 
 use vstrem_core::BroadcastStore;
 use vstrem_domain::{
-    AppEvent, AppState, AttachedProp, MToonShaderPreset, PropSlot, ScreenColorSync,
-    ShaderDebugView, ShaderPipelineMode, SignedUnitFloat, StageFxKind, SystemRuntimeConfig,
-    UnitFloat, VramTextureCap,
+    AppEvent, AppState, MToonShaderPreset, ScreenColorSync, ShaderDebugView, ShaderPipelineMode,
+    SignedUnitFloat, SystemRuntimeConfig, UnitFloat, VramTextureCap,
 };
-use vstrem_i18n::{AmbianceI18nKey, PropsFxI18nKey, SystemI18nKey};
-use vstrem_tokens::TelemetryTokens;
+use vstrem_i18n::{AmbianceI18nKey, SystemI18nKey};
 
-use crate::actor_ops::build_auto_toggle_prop;
 use crate::studio_events_types::{PageAction, apply_store_edit};
 
 pub fn route_ambiance_click(
@@ -152,50 +149,34 @@ fn scroll_mtoon(store: &BroadcastStore<AppState>, a: AmbianceI18nKey, delta: f32
     PageAction::Event(AppEvent::SetMToonParams(mtoon))
 }
 
-pub fn route_props_click(store: &BroadcastStore<AppState>, p: PropsFxI18nKey) -> PageAction {
-    match p {
-        PropsFxI18nKey::PropsThumbGlasses => toggle_staged_prop(store, "glasses"),
-        PropsFxI18nKey::PropsThumbHeadphones => toggle_staged_prop(store, "headphones"),
-        PropsFxI18nKey::PropsThumbMic => toggle_staged_prop(store, "mic"),
-        PropsFxI18nKey::PropsThumbPlushie => toggle_staged_prop(store, "plushie"),
-        PropsFxI18nKey::PropsAnchorRightHand => upsert_anchor_prop(PropSlot::RightHand),
-        PropsFxI18nKey::PropsAnchorHead => upsert_anchor_prop(PropSlot::Head),
-        PropsFxI18nKey::FxTestBurstReplay | PropsFxI18nKey::FxPresetConfetti => {
-            spawn_fx_action(StageFxKind::Confetti)
-        }
-        PropsFxI18nKey::FxPresetSoapBubbles => spawn_fx_action(StageFxKind::FloatingEmote),
-        PropsFxI18nKey::FxPresetStarAura => spawn_fx_action(StageFxKind::Sparkles),
-        _ => PageAction::Unhandled,
-    }
-}
+const FPS_CAPS: [(SystemI18nKey, u16); 3] = [
+    (SystemI18nKey::Fps60, 60),
+    (SystemI18nKey::Fps90, 90),
+    (SystemI18nKey::Fps120, 120),
+];
 
-fn toggle_staged_prop(store: &BroadcastStore<AppState>, id: &str) -> PageAction {
-    PageAction::Event(build_auto_toggle_prop(store.staged(), id.to_owned()))
-}
-
-fn upsert_anchor_prop(slot: PropSlot) -> PageAction {
-    PageAction::Event(AppEvent::UpsertProp(AttachedProp {
-        id: "active_prop".to_owned(),
-        slot,
-        local_offset: glam::Vec3::ZERO,
-        local_rotation: glam::Quat::IDENTITY,
-        visible: true,
-    }))
-}
+const VRAM_CAPS: [(SystemI18nKey, VramTextureCap); 3] = [
+    (SystemI18nKey::VramNative, VramTextureCap::Native),
+    (SystemI18nKey::Vram2K, VramTextureCap::Cap2K),
+    (SystemI18nKey::Vram4K, VramTextureCap::Cap4K),
+];
 
 pub fn route_system_click(store: &mut BroadcastStore<AppState>, sys: SystemI18nKey) -> PageAction {
+    if let Some((_, cap)) = FPS_CAPS.iter().find(|(k, _)| *k == sys) {
+        return edit_system(store, |s| s.target_fps_cap = *cap);
+    }
+    if let Some((_, cap)) = VRAM_CAPS.iter().find(|(k, _)| *k == sys) {
+        return edit_system(store, |s| s.vram_cap = *cap);
+    }
     match sys {
-        SystemI18nKey::Fps60 => edit_system(store, |s| s.target_fps_cap = 60),
-        SystemI18nKey::Fps90 => edit_system(store, |s| s.target_fps_cap = 90),
-        SystemI18nKey::Fps120 => edit_system(store, |s| s.target_fps_cap = 120),
-        SystemI18nKey::VramNative => edit_system(store, |s| s.vram_cap = VramTextureCap::Native),
-        SystemI18nKey::Vram2K => edit_system(store, |s| s.vram_cap = VramTextureCap::Cap2K),
-        SystemI18nKey::Vram4K => edit_system(store, |s| s.vram_cap = VramTextureCap::Cap4K),
         SystemI18nKey::SafeguardAutoNormalizeTPose => {
             edit_system(store, |s| s.auto_normalize_tpose = !s.auto_normalize_tpose)
         }
         SystemI18nKey::SafeguardStrictVrm1License => {
             edit_system(store, |s| s.strict_vrm1_license = !s.strict_vrm1_license)
+        }
+        SystemI18nKey::PortOscIn | SystemI18nKey::PortOscOut | SystemI18nKey::PortIpcWs => {
+            route_system_port_edit(store, sys, 1)
         }
         SystemI18nKey::ActionPurgeShaderCache => {
             tracing::info!("shader_cache_purged");
@@ -205,19 +186,36 @@ pub fn route_system_click(store: &mut BroadcastStore<AppState>, sys: SystemI18nK
     }
 }
 
+/// Routes staged port increment/decrement edits on `screen-14` (`OSC In`, `OSC Out`, `IPC`).
+pub fn route_system_port_edit(
+    store: &mut BroadcastStore<AppState>,
+    sys: SystemI18nKey,
+    step: i32,
+) -> PageAction {
+    match sys {
+        SystemI18nKey::PortOscIn => {
+            edit_system(store, |s| s.osc_in_port = step_port(s.osc_in_port, step))
+        }
+        SystemI18nKey::PortOscOut => {
+            edit_system(store, |s| s.osc_out_port = step_port(s.osc_out_port, step))
+        }
+        SystemI18nKey::PortIpcWs => {
+            edit_system(store, |s| s.ipc_ws_port = step_port(s.ipc_ws_port, step))
+        }
+        _ => PageAction::Unhandled,
+    }
+}
+
+fn step_port(port: u16, step: i32) -> u16 {
+    let next = i32::from(port).saturating_add(step).clamp(1024, 65_535);
+    u16::try_from(next).unwrap_or(port)
+}
+
 fn edit_system(
     store: &mut BroadcastStore<AppState>,
     mutate: impl FnOnce(&mut SystemRuntimeConfig),
 ) -> PageAction {
     apply_store_edit(store, |st| mutate(&mut st.system))
-}
-
-pub fn spawn_fx_action(kind: StageFxKind) -> PageAction {
-    PageAction::Event(AppEvent::SpawnStageFx {
-        kind,
-        tint: TelemetryTokens::solarized_dark().warn,
-        ttl_ms: 3_000,
-    })
 }
 
 #[cfg(test)]

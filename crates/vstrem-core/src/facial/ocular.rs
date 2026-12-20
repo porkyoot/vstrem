@@ -4,7 +4,7 @@
 //! and vergence-safe eye bones.
 
 use glam::{EulerRot, Quat};
-use vstrem_domain::{AppState, ArkitBlendshape, TrackingProfile, UnitFloat};
+use vstrem_domain::{AppState, ArkitBlendshape, GazeMode, TrackingProfile, UnitFloat};
 
 use super::envelope::{EnvelopeTau, asymmetric_envelope};
 
@@ -133,20 +133,28 @@ struct EyeGazeAngles {
 
 fn apply_vergence_safe_eye_bones(state: &mut AppState) {
     let live_gaze = state.facial.gaze_silence_ms < SACCADE_TIMEOUT_MS;
-    let angles = if live_gaze {
-        EyeGazeAngles {
+    let angles = match state.tracking_tuning.gaze_mode {
+        GazeMode::Cursor => {
+            let cursor = state.peripheral_rig.mouse_position;
+            EyeGazeAngles {
+                left_x: cursor.x.clamp(-1.0, 1.0) * MAX_EYE_YAW_RAD,
+                right_x: cursor.x.clamp(-1.0, 1.0) * MAX_EYE_YAW_RAD,
+                left_y: -cursor.y.clamp(-1.0, 1.0) * MAX_EYE_PITCH_RAD,
+                right_y: -cursor.y.clamp(-1.0, 1.0) * MAX_EYE_PITCH_RAD,
+            }
+        }
+        GazeMode::Camera if live_gaze => EyeGazeAngles {
             left_x: state.facial.eye_left_x.get() * MAX_EYE_YAW_RAD,
             right_x: state.facial.eye_right_x.get() * MAX_EYE_YAW_RAD,
             left_y: state.facial.eye_left_y.get() * MAX_EYE_PITCH_RAD,
             right_y: state.facial.eye_right_y.get() * MAX_EYE_PITCH_RAD,
-        }
-    } else {
-        EyeGazeAngles {
+        },
+        GazeMode::MicroSaccades | GazeMode::Camera => EyeGazeAngles {
             left_x: state.facial.saccade_offset_x,
             right_x: state.facial.saccade_offset_x,
             left_y: state.facial.saccade_offset_y,
             right_y: state.facial.saccade_offset_y,
-        }
+        },
     };
     let (left_yaw, right_yaw) = clamp_vergence(angles.left_x, angles.right_x);
     state.motion.left_eye_rotation =
@@ -188,5 +196,25 @@ mod tests {
         assert!(wide > 0.1);
         let (lx, rx) = clamp_vergence(-0.4, 0.4);
         assert!((rx - lx) <= 0.021);
+
+        state.tracking_tuning.gaze_mode = vstrem_domain::GazeMode::Cursor;
+        state.peripheral_rig.mouse_position = glam::Vec2::new(0.5, -0.5);
+        tick_ocular_dynamics(&mut state, 16);
+        let (yaw_l, pitch_l, _) = state.motion.left_eye_rotation.to_euler(glam::EulerRot::YXZ);
+        let (yaw_r, pitch_r, _) = state
+            .motion
+            .right_eye_rotation
+            .to_euler(glam::EulerRot::YXZ);
+        assert!((yaw_l - 0.21).abs() < 1e-3 && (yaw_r - 0.21).abs() < 1e-3);
+        assert!((pitch_l + 0.15).abs() < 1e-3 && (pitch_r + 0.15).abs() < 1e-3);
+        state.peripheral_rig.mouse_position = glam::Vec2::new(-2.0, 2.0);
+        tick_ocular_dynamics(&mut state, 16);
+        let (yl2, pl2, _) = state.motion.left_eye_rotation.to_euler(glam::EulerRot::YXZ);
+        let (yr2, pr2, _) = state
+            .motion
+            .right_eye_rotation
+            .to_euler(glam::EulerRot::YXZ);
+        assert!((yl2 + 0.42).abs() < 1e-3 && (yr2 + 0.42).abs() < 1e-3);
+        assert!((pl2 - 0.30).abs() < 1e-3 && (pr2 - 0.30).abs() < 1e-3);
     }
 }

@@ -5,6 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+accesskit.workspace = true
+accesskit_winit.workspace = true
 clap.workspace = true
 egui.workspace = true
 egui-wgpu.workspace = true

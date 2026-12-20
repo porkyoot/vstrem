@@ -10,8 +10,8 @@ use crate::roles::{
 };
 use crate::templates::{
     BtnSpec, StagedRouteMeta, StagedScreenParts, StudioViewProps, avatar_subnav,
-    build_staged_screen, dec_btn, seg_group, slider_h, switch_atom, templated_badge,
-    tonal_module_card,
+    bone_rad_to_slider, build_staged_screen, dec_btn, seg_group, slider_h, switch_atom,
+    templated_badge, tonal_module_card,
 };
 use crate::tree::LayoutNode;
 
@@ -66,11 +66,13 @@ fn gizmo_mode_group(selected_segment: usize) -> LayoutNode {
 }
 
 fn screen_04_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
+    let off = props.tracking.bone_offset_rad;
+    let delta_deg = format!("{:+.1}", off[2].to_degrees());
     vec![
         switch_atom(
             5401,
             pkey(PageI18nKey::BoneMirrorSymmetry),
-            props.switch_checked,
+            props.tracking.bone_mirror_symmetry,
             state,
         ),
         gizmo_mode_group(props.selected_segment),
@@ -78,24 +80,24 @@ fn screen_04_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
             5405,
             pkey(PageI18nKey::BoneSelectorTitle),
             pkey(PageI18nKey::BoneOffsetReadout),
-            &[("base", "0.0"), ("delta", "4.5")],
+            &[("base", "0.0"), ("delta", &delta_deg)],
         ),
         slider_h(
             5406,
             pkey(PageI18nKey::BoneOffsetX),
-            props.slider_value,
+            bone_rad_to_slider(off[0]),
             state,
         ),
         slider_h(
             5407,
             pkey(PageI18nKey::BoneOffsetY),
-            props.live_wave_value,
+            bone_rad_to_slider(off[1]),
             state,
         ),
         slider_h(
             5408,
             pkey(PageI18nKey::BoneOffsetZ),
-            props.threshold_rule.threshold,
+            bone_rad_to_slider(off[2]),
             state,
         ),
         screen_04_resets(state),

@@ -23,6 +23,7 @@ pub fn build_auto_toggle_prop(state: &AppState, id: String) -> AppEvent {
             slot: PropSlot::Desk,
             local_offset: Vec3::ZERO,
             local_rotation: Quat::IDENTITY,
+            scale: 1.0,
             visible: true,
         })
     }
@@ -177,6 +178,53 @@ pub fn handle_stage_discard(store: &mut BroadcastStore<AppState>) -> IpcResponse
     IpcResponse::Ack {
         applied_events: 0,
         message: "stage_discarded".to_owned(),
+    }
+}
+
+/// UI state for the `screen-14` Kitty-compatible TUI log terminal.
+#[derive(Debug, Clone, Default)]
+pub struct TuiConsoleState {
+    /// Active severity filter chip (`All`..`Error`).
+    pub filter: vstrem_ui_layout::TuiLogFilterLevel,
+    /// Live Regex/substring search query.
+    pub search: String,
+    /// Last exported scrubbed log text (`Export / Copy Scrubbed`).
+    pub last_scrubbed_export: String,
+}
+
+impl TuiConsoleState {
+    /// Exports retained logs scrubbed via [`vstrem_telemetry::scrub_sensitive_log_text`].
+    pub fn export_scrubbed(&mut self, ring: &DaemonLogRing) -> String {
+        let txt = ring.export_scrubbed_text();
+        self.last_scrubbed_export.clone_from(&txt);
+        txt
+    }
+
+    /// Applies `screen-14` TUI filter/search/export events and returns text to copy if requested.
+    pub fn apply_ui_events(
+        &mut self,
+        ring: &DaemonLogRing,
+        events: &[vstrem_adapters::ui_painter::UiInteractionEvent],
+    ) -> Option<String> {
+        use vstrem_adapters::ui_painter::UiInteractionEvent as Ev;
+        use vstrem_i18n::{I18nKey, SystemI18nKey as Sys};
+        let mut copy = None;
+        for ev in events {
+            match ev {
+                Ev::TuiFilterSelected(_, lvl) => self.filter = *lvl,
+                Ev::TuiSearchChanged(_, q) => self.search.clone_from(q),
+                Ev::Clicked(
+                    _,
+                    I18nKey::System(
+                        Sys::TuiExportScrubbed | Sys::TuiCopyAll | Sys::TuiCopySelected,
+                    ),
+                ) => {
+                    copy = Some(self.export_scrubbed(ring));
+                }
+                _ => {}
+            }
+        }
+        copy
     }
 }
 

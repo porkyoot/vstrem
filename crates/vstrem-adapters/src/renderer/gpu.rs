@@ -4,21 +4,18 @@ use std::sync::Arc;
 
 use vstrem_domain::AppState;
 
+use super::gizmo_pipeline::OverlayPipelineSet;
+use super::gizmo_scene::{GizmoSceneCtx, build_gizmo_vertices, build_prop_vertices};
 use super::gpu_init::request_best_adapter;
 use super::gpu_mesh::{
     GpuMesh, MeshUploadCtx, OwnedUniformBuffers, create_uniform_buffers, upload_gpu_mesh,
 };
 use super::gpu_pass::{OffscreenSubmitCtx, submit_offscreen_frame};
-use super::gpu_pipelines::{VrmPipelineSet, create_particle_pipeline, create_vrm_pipeline_set};
+use super::gpu_pipelines::{VrmPipelineSet, create_vrm_pipeline_set};
 use super::gpu_readback::{OffscreenTargets, create_offscreen_targets, readback_offscreen_rgba};
-use super::gpu_types::{
-    RenderConfig, RenderPassOptions, RenderedFrame, create_linear_sampler,
-    create_particle_bind_group,
-};
-use super::gpu_upload::{MeshPaletteFrame, build_particle_scene, upload_mesh_palettes};
-use super::pose::{compute_camera_matrices, compute_posed_world_transforms};
+use super::gpu_types::{RenderConfig, RenderPassOptions, RenderedFrame, create_linear_sampler};
+use super::gpu_upload::{FrameUploadCtx, SceneUploadTarget, upload_scene_and_pose};
 use super::spring::{SpringBoneSolver, spring_solver_from_asset};
-use super::uniforms::CameraUniformInput;
 use crate::error::AdapterError;
 use crate::vrm::LoadedVrmAsset;
 
@@ -29,14 +26,14 @@ pub struct VrmRenderer {
     targets: OffscreenTargets,
     vrm_bgl: wgpu::BindGroupLayout,
     vrm_pipelines: VrmPipelineSet,
-    particle_pipeline: wgpu::RenderPipeline,
-    particle_bg: wgpu::BindGroup,
+    overlays: OverlayPipelineSet,
     uniforms: OwnedUniformBuffers,
     mesh_sampler: wgpu::Sampler,
     asset: Option<LoadedVrmAsset>,
     gpu_meshes: Vec<GpuMesh>,
     spring_solver: SpringBoneSolver,
     staged_spring_solver: SpringBoneSolver,
+    last_staged_world: Vec<glam::Mat4>,
 }
 
 impl VrmRenderer {
@@ -65,9 +62,8 @@ impl VrmRenderer {
     ) -> Self {
         let targets = create_offscreen_targets(&device, config.width, config.height);
         let (vrm_bgl, vrm_pipelines) = create_vrm_pipeline_set(&device);
-        let (particle_bgl, particle_pipeline) = create_particle_pipeline(&device);
         let uniforms = create_uniform_buffers(&device);
-        let particle_bg = create_particle_bind_group(&device, &particle_bgl, &uniforms.scene);
+        let overlays = OverlayPipelineSet::new(&device, &uniforms.scene);
         let mesh_sampler = create_linear_sampler(
             &device,
             "vstrem_vrm_mesh_sampler",
@@ -79,14 +75,14 @@ impl VrmRenderer {
             targets,
             vrm_bgl,
             vrm_pipelines,
-            particle_pipeline,
-            particle_bg,
+            overlays,
             uniforms,
             mesh_sampler,
             asset: None,
             gpu_meshes: Vec::new(),
             spring_solver: SpringBoneSolver::default(),
             staged_spring_solver: SpringBoneSolver::default(),
+            last_staged_world: Vec::new(),
         }
     }
 
@@ -113,17 +109,15 @@ impl VrmRenderer {
     pub const fn device(&self) -> &Arc<wgpu::Device> {
         &self.device
     }
-
     /// Returns a shared reference to the underlying `wgpu::Queue`.
     #[must_use]
     pub const fn queue(&self) -> &Arc<wgpu::Queue> {
         &self.queue
     }
-
-    /// Returns the offscreen target dimensions `(width, height)` in pixels.
+    /// Returns the loaded VRM asset and last posed `StagedTarget` node world transforms.
     #[must_use]
-    pub const fn offscreen_size(&self) -> (u32, u32) {
-        (self.targets.width, self.targets.height)
+    pub fn staged_pose_snapshot(&self) -> (Option<&LoadedVrmAsset>, &[glam::Mat4]) {
+        (self.asset.as_ref(), &self.last_staged_world)
     }
 
     /// Renders one frame of the active VRM avatar + `StageFx` particles to the transparent
@@ -136,8 +130,13 @@ impl VrmRenderer {
             aspect,
             opts: RenderPassOptions::default(),
         };
-        upload_frame_uniforms(self, state, ctx);
-        encode_and_submit(self, &self.targets, state);
+        let world = upload_frame_uniforms(self, state, ctx);
+        let input = EncodeInput {
+            state,
+            world: &world,
+            gizmo_route: None,
+        };
+        encode_and_submit(self, &self.targets, input);
     }
 
     /// Renders one frame into an external [`OffscreenTargets`] with default (`FullRender`) options.
@@ -154,8 +153,16 @@ impl VrmRenderer {
         opts: RenderPassOptions,
     ) {
         let aspect = state.camera.aspect_ratio.ratio();
-        upload_frame_uniforms(self, state, FrameUploadCtx { dt_s, aspect, opts });
-        encode_and_submit(self, targets, state);
+        let world = upload_frame_uniforms(self, state, FrameUploadCtx { dt_s, aspect, opts });
+        if opts.use_staged_springs {
+            self.last_staged_world.clone_from(&world);
+        }
+        let input = EncodeInput {
+            state,
+            world: &world,
+            gizmo_route: opts.gizmo_route,
+        };
+        encode_and_submit(self, targets, input);
     }
 
     /// Renders one frame and reads back tightly packed premultiplied RGBA8 bytes
@@ -174,74 +181,64 @@ impl VrmRenderer {
     }
 }
 
-fn encode_and_submit(renderer: &VrmRenderer, targets: &OffscreenTargets, state: &AppState) {
+#[derive(Clone, Copy)]
+struct EncodeInput<'a> {
+    state: &'a AppState,
+    world: &'a [glam::Mat4],
+    gizmo_route: Option<vstrem_domain::StudioRoute>,
+}
+
+fn encode_and_submit(renderer: &VrmRenderer, targets: &OffscreenTargets, input: EncodeInput<'_>) {
+    let gctx = GizmoSceneCtx {
+        state: input.state,
+        asset: renderer.asset.as_ref(),
+        world: input.world,
+        pal: &renderer.overlays.palette,
+    };
+    let prop_verts = build_prop_vertices(&gctx);
+    let gizmo_verts = input
+        .gizmo_route
+        .map_or_else(Vec::new, |r| build_gizmo_vertices(r, &gctx));
     let ctx = OffscreenSubmitCtx {
         pipelines: &renderer.vrm_pipelines,
         meshes: &renderer.gpu_meshes,
-        particle_pipeline: &renderer.particle_pipeline,
-        particle_bg: &renderer.particle_bg,
-        state,
+        particle_pipeline: &renderer.overlays.particle,
+        particle_bg: &renderer.overlays.particle_bg,
+        prop_pipeline: &renderer.overlays.prop,
+        gizmo_pipeline: &renderer.overlays.gizmo,
+        gizmo_bg: &renderer.overlays.gizmo_bg,
+        prop_verts: &prop_verts,
+        gizmo_verts: &gizmo_verts,
+        state: input.state,
     };
     submit_offscreen_frame(&renderer.device, &renderer.queue, targets, &ctx);
 }
 
-#[derive(Clone, Copy)]
-struct FrameUploadCtx {
-    dt_s: f32,
-    aspect: f32,
-    opts: RenderPassOptions,
-}
-
-fn upload_frame_uniforms(renderer: &mut VrmRenderer, state: &AppState, ctx: FrameUploadCtx) {
-    let mut cam_state = state.camera;
-    if ctx.opts.turntable_yaw_rad.is_finite() {
-        cam_state.yaw_rad += ctx.opts.turntable_yaw_rad;
-    }
-    let (view_proj, eye) = compute_camera_matrices(&cam_state, ctx.aspect);
-    let cam = CameraUniformInput {
-        view_proj,
-        eye,
-        target: cam_state.target,
+fn upload_frame_uniforms(
+    renderer: &mut VrmRenderer,
+    state: &AppState,
+    ctx: FrameUploadCtx,
+) -> Vec<glam::Mat4> {
+    let solver = if ctx.opts.use_staged_springs {
+        &mut renderer.staged_spring_solver
+    } else {
+        &mut renderer.spring_solver
     };
-    let particle_scene = build_particle_scene(cam, state);
-    renderer.queue.write_buffer(
-        &renderer.uniforms.scene,
-        0,
-        bytemuck::bytes_of(&particle_scene),
-    );
-    if let Some(asset) = &renderer.asset {
-        let base_world = compute_posed_world_transforms(asset, state, &[]);
-        let solver = if ctx.opts.use_staged_springs {
-            &mut renderer.staged_spring_solver
-        } else {
-            &mut renderer.spring_solver
-        };
-        let springs =
-            solver.step_with_groups(&base_world, &state.wind, &state.spring_groups, ctx.dt_s);
-        let final_world = compute_posed_world_transforms(asset, state, &springs);
-        let frame = MeshPaletteFrame {
-            asset,
-            world_transforms: &final_world,
-            camera: cam,
-            state,
-            debug_view: ctx.opts.debug_view,
-        };
-        upload_mesh_palettes(&renderer.queue, &renderer.gpu_meshes, &frame);
-    }
+    let mut target = SceneUploadTarget {
+        queue: &renderer.queue,
+        scene_buf: &renderer.uniforms.scene,
+        asset: renderer.asset.as_ref(),
+        gpu_meshes: &renderer.gpu_meshes,
+        solver,
+    };
+    upload_scene_and_pose(&mut target, state, ctx)
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::renderer::gpu_types::RenderConfig;
-
     #[test]
     fn default_render_config_is_720p() {
-        assert_eq!(
-            RenderConfig::default(),
-            RenderConfig {
-                width: 1280,
-                height: 720
-            }
-        );
+        let cfg = crate::renderer::gpu_types::RenderConfig::default();
+        assert_eq!((cfg.width, cfg.height), (1280, 720));
     }
 }

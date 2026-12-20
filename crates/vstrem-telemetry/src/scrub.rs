@@ -37,9 +37,14 @@ fn scrub_user_paths(input: &str) -> String {
     let mut result = String::with_capacity(input.len());
     let mut rest = input;
     while let Some(found) = find_next_user_path(rest) {
+        let after = &rest[found.idx + found.prefix_len..];
+        if after.starts_with("<user>") || after.starts_with("<uid>") {
+            result.push_str(&rest[..found.idx + found.prefix_len]);
+            rest = after;
+            continue;
+        }
         result.push_str(&rest[..found.idx]);
         result.push_str(found.replacement);
-        let after = &rest[found.idx + found.prefix_len..];
         let seg_len = after
             .find(|c: char| c == '/' || c == ':' || is_value_delimiter(c))
             .unwrap_or(after.len());
@@ -81,10 +86,12 @@ fn scrub_secret_kvs(input: &str) -> String {
             after
         };
         out.push_str("<redacted>");
-        let val_len = after_quote
-            .find(is_value_delimiter)
-            .unwrap_or(after_quote.len());
-        rest = &after_quote[val_len..];
+        rest = after_quote.strip_prefix("<redacted>").unwrap_or_else(|| {
+            let len = after_quote
+                .find(is_value_delimiter)
+                .unwrap_or(after_quote.len());
+            &after_quote[len..]
+        });
     }
     out.push_str(rest);
     out
@@ -205,11 +212,7 @@ fn try_scrub_bracketed_ipv6(span: &str) -> Option<String> {
 
 fn split_host_port(core: &str) -> Option<(&str, &str)> {
     let (host, port) = core.rsplit_once(':')?;
-    if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) {
-        Some((host, port))
-    } else {
-        None
-    }
+    (!port.is_empty() && port.bytes().all(|b| b.is_ascii_digit())).then_some((host, port))
 }
 
 #[cfg(test)]
@@ -233,15 +236,13 @@ mod tests {
         assert!(scrubbed.contains("[<ipv6>]:7842"));
         assert!(scrubbed.contains("token=\"<redacted>\""));
         assert!(scrubbed.contains("Bearer <redacted>"));
+        assert_eq!(scrub_sensitive_log_text(&scrubbed), scrubbed);
     }
 
     #[test]
     fn preserves_non_sensitive_versions_and_punctuation() {
         let raw = "vstrem v0.1.0 osc=ok\nline2 api_key=xyz999;\nline3 192.168.1.1:";
-        let scrubbed = scrub_sensitive_log_text(raw);
-        assert_eq!(
-            scrubbed,
-            "vstrem v0.1.0 osc=ok\nline2 api_key=<redacted>;\nline3 <ip>:"
-        );
+        let expected = "vstrem v0.1.0 osc=ok\nline2 api_key=<redacted>;\nline3 <ip>:";
+        assert_eq!(scrub_sensitive_log_text(raw), expected);
     }
 }

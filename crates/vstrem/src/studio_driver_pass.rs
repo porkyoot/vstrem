@@ -8,7 +8,7 @@ use vstrem_ui_theme::ResolvedTheme;
 
 use crate::actor::HeadlessActor;
 use crate::egui_wgpu_present::theme_clear_color;
-use crate::studio_screen::build_live_studio_tree;
+use crate::studio_screen::build_actor_studio_tree;
 
 /// Output of one headless frame rendered by `StudioFrameDriver::step_headless`.
 pub struct StudioFrameResult {
@@ -113,6 +113,7 @@ pub struct FrameIngestCfg<'a> {
     pub dims: &'a vstrem_tokens::M3eDimensions,
     pub size: (u32, u32),
     pub dt_s: f32,
+    pub gizmo_origin: Option<glam::Vec3>,
 }
 
 /// Feeds a batch of [`crate::studio_input::StudioInputEvent`]s into `actor` and builds `RawInput`.
@@ -130,7 +131,7 @@ pub fn ingest_studio_events(
         vstrem_tokens::f32_to_u32_round_clamped(cfg.dt_s.clamp(0.0, 1.0) * 1000.0, 1000);
     drop(input.advance_time(actor.store_mut(), elapsed_ms));
     let mut raw = build_base_raw_input(cfg.size);
-    let pre_root = build_actor_tree(actor);
+    let pre_root = build_actor_studio_tree(actor);
     let pre_solved = vstrem_ui_layout::solve_layout(&pre_root, cfg.dims, cfg.size.0, cfg.size.1)
         .map_err(|_| "pre-solve layout failed".to_owned())?;
     for &ev in events {
@@ -138,24 +139,11 @@ pub fn ingest_studio_events(
             store: actor.store_mut(),
             solved: &pre_solved,
             raw: &mut raw,
+            gizmo_origin: cfg.gizmo_origin,
         };
         drop(input.feed_event(&mut ctx, ev));
     }
     Ok(raw)
-}
-
-fn build_actor_tree(actor: &HeadlessActor) -> LayoutNode {
-    let (_, metrics) = actor.telemetry();
-    let store = actor.store();
-    let fps_u32 = vstrem_tokens::f32_to_u32_round_clamped(metrics.fps, u32::from(u16::MAX));
-    let props = vstrem_ui_layout::templates::StudioViewProps::from_app_state(
-        store.live(),
-        store.staged(),
-        store.shell(),
-        store.staged_diff_count(),
-    )
-    .with_fps(u16::try_from(fps_u32).unwrap_or(u16::MAX));
-    build_live_studio_tree(actor, &props)
 }
 
 /// Captured layout, theme, and `egui` tessellation output from one Studio UI pass.
@@ -177,7 +165,7 @@ pub fn run_ui_paint_pass(
     actor: &mut HeadlessActor,
     ctx: &UiPaintCtx<'_>,
 ) -> Result<UiPassOutput, String> {
-    let root = build_actor_tree(actor);
+    let root = build_actor_studio_tree(actor);
     let solved = vstrem_ui_layout::solve_layout(&root, ctx.dims, ctx.size.0, ctx.size.1)
         .map_err(|_| "solve layout failed".to_owned())?;
     let shell = *actor.store().shell();
@@ -196,6 +184,10 @@ pub fn run_ui_paint_pass(
         captured = vstrem_adapters::ui_painter::paint_styled_region(ui, Pos2::ZERO, &frame);
     });
     if !captured.is_empty() {
+        let ring = actor.telemetry().0.clone();
+        if let Some(txt) = actor.tui.apply_ui_events(&ring, &captured) {
+            egui_ctx.copy_text(txt);
+        }
         let effects = crate::studio_events::dispatch_studio_ui_events(actor.store_mut(), &captured);
         for effect in effects {
             if let vstrem_domain::AppEffect::LoadVrmFromDisk(path) = effect {
@@ -235,9 +227,9 @@ mod tests {
 
     #[test]
     fn base_raw_input_sets_logical_screen_rect() {
-        let raw = build_base_raw_input((1600, 1000));
-        let rect = raw.screen_rect.unwrap_or(egui::Rect::ZERO);
-        assert!((rect.width() - 1600.0).abs() < 1e-3);
-        assert!((rect.height() - 1000.0).abs() < 1e-3);
+        let rect = build_base_raw_input((1600, 1000))
+            .screen_rect
+            .unwrap_or(egui::Rect::ZERO);
+        assert!((rect.width() - 1600.0).abs() < 1e-3 && (rect.height() - 1000.0).abs() < 1e-3);
     }
 }

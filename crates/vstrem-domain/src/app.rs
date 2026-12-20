@@ -10,12 +10,10 @@ use super::expression::{EmotionPreset, ExpressionState};
 use super::facial::UnifiedFacialState;
 use super::motion::MotionState;
 use super::peripheral::PeripheralRigState;
-use super::pointer::PointerState;
-use super::rng::RngState;
-use super::shader::MToonShaderParams;
 use super::stage::{AttachedPropState, StageFxState};
-use super::studio::{GhostThreshold, SpringBoneGroup, SymmetricBoneOffset};
-use super::system::SystemRuntimeConfig;
+use super::studio::{
+    GhostThreshold, MToonShaderParams, SpringBoneGroup, SymmetricBoneOffset, TrackingTuning,
+};
 use super::vrm::{AvatarAssetPath, HumanoidBone, VrmMetadata};
 
 /// Complete deterministic application state owned by the Functional Core.
@@ -46,11 +44,11 @@ pub struct AppState {
     /// Gamepad and anonymized keyboard/mouse peripheral rig.
     pub peripheral_rig: PeripheralRigState,
     /// Anti-tremor VR/Desktop pointer stabilizer and long-press state.
-    pub pointer: PointerState,
+    pub pointer: super::pointer::PointerState,
     /// Deterministic PRNG state for auto-blink, wind gusts, and particles.
-    pub rng: RngState,
+    pub rng: super::rng::RngState,
     /// Staged system, Linux media, and OSC/IPC network configuration (`screen-14`).
-    pub system: SystemRuntimeConfig,
+    pub system: super::system::SystemRuntimeConfig,
     /// Active `MToon` cel-shading, Rim Tip, and HDR emission parameters (`screen-11`).
     pub mtoon: MToonShaderParams,
     /// Symmetric 3D humanoid bone Euler offsets (`screen-04`).
@@ -59,4 +57,8 @@ pub struct AppState {
     pub spring_groups: Vec<SpringBoneGroup>,
     /// Ghost-Threshold calibration rules per emotion preset (`screen-06`).
     pub expression_thresholds: BTreeMap<EmotionPreset, GhostThreshold>,
+    /// Live tracking filters, gaze mode, expression spring curve, and bone editor tuning.
+    pub tracking_tuning: TrackingTuning,
+    /// Active 3-module Particle FX Synthesizer preset (`screen-13`).
+    pub particle_preset: super::particles::ParticleFxPreset,
 }

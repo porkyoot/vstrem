@@ -125,6 +125,10 @@ impl StoryFixtureState {
             mtoon: self.mtoon,
             particles: self.particles.clone(),
             system: self.system,
+            tracking: crate::templates::TrackingViewProps::from_app_state(
+                &vstrem_domain::AppState::default(),
+                &vstrem_domain::AppState::default(),
+            ),
         }
     }
 

@@ -178,6 +178,7 @@ fn reduce_dispatches_props_and_fx() -> Result<(), DomainError> {
             slot: PropSlot::Head,
             local_offset: Vec3::ZERO,
             local_rotation: Quat::IDENTITY,
+            scale: 1.0,
             visible: true,
         }),
     );

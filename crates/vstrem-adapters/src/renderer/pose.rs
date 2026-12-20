@@ -120,6 +120,14 @@ fn apply_humanoid_motion(
     for (bone, delta) in [
         (HumanoidBone::Spine, Quat::from_rotation_z(sway)),
         (HumanoidBone::Chest, Quat::from_rotation_x(breath * 0.06)),
+        (
+            HumanoidBone::LeftShoulder,
+            Quat::from_rotation_z(breath * 0.03),
+        ),
+        (
+            HumanoidBone::RightShoulder,
+            Quat::from_rotation_z(-breath * 0.03),
+        ),
         (HumanoidBone::Neck, neck_rot),
         (HumanoidBone::Head, motion.head_rotation),
         (HumanoidBone::LeftEye, motion.left_eye_rotation),
@@ -134,6 +142,10 @@ fn apply_humanoid_motion(
             apply_bone_char_rot(ctx, local_rot, bone, delta);
         }
     }
+    apply_bone_offsets(ctx, state, local_rot);
+}
+
+fn apply_bone_offsets(ctx: &PoseCtx<'_>, state: &AppState, local_rot: &mut [Quat]) {
     for (&bone, offset) in &state.bone_offsets {
         if offset.euler_offset_rad.is_finite() {
             let delta = Quat::from_euler(
@@ -218,6 +230,14 @@ mod tests {
         let palette = compute_skin_palette(&asset, Some(0), &world);
         assert_eq!(palette.len(), super::MAX_SKIN_BONES);
         assert!(palette.iter().all(glam::Mat4::is_finite));
+
+        let mut kb_state = AppState::default();
+        kb_state.peripheral_rig.ik_targets.left_hand = glam::Vec3::new(-0.18, 0.0, 0.12);
+        kb_state.peripheral_rig.ik_targets.right_hand = glam::Vec3::new(0.28, 0.0, 0.18);
+        kb_state.peripheral_rig.ik_targets.left_finger_curl =
+            vstrem_domain::UnitFloat::clamped(0.6);
+        let kb_world = compute_posed_world_transforms(&asset, &kb_state, &[]);
+        assert!(kb_world.iter().all(glam::Mat4::is_finite));
         Ok(())
     }
 }

@@ -2,6 +2,7 @@
 
 use vstrem_domain::AppState;
 
+use super::gizmo_primitives::GizmoVertex;
 use super::gpu_mesh::GpuMesh;
 use super::gpu_pipelines::{MeshPipelineKind, VrmPipelineSet};
 use super::gpu_readback::OffscreenTargets;
@@ -20,16 +21,46 @@ struct ParticlePassInput<'a> {
     count: u32,
 }
 
+struct GizmoDrawInput<'a> {
+    prop_pipeline: &'a wgpu::RenderPipeline,
+    gizmo_pipeline: &'a wgpu::RenderPipeline,
+    bind_group: &'a wgpu::BindGroup,
+    prop_buf: Option<&'a wgpu::Buffer>,
+    prop_count: u32,
+    gizmo_buf: Option<&'a wgpu::Buffer>,
+    gizmo_count: u32,
+}
+
 /// Borrowed pipeline/mesh/state bundle for [`submit_offscreen_frame`].
 pub struct OffscreenSubmitCtx<'a> {
     pub pipelines: &'a VrmPipelineSet,
     pub meshes: &'a [GpuMesh],
     pub particle_pipeline: &'a wgpu::RenderPipeline,
     pub particle_bg: &'a wgpu::BindGroup,
+    pub prop_pipeline: &'a wgpu::RenderPipeline,
+    pub gizmo_pipeline: &'a wgpu::RenderPipeline,
+    pub gizmo_bg: &'a wgpu::BindGroup,
+    pub prop_verts: &'a [GizmoVertex],
+    pub gizmo_verts: &'a [GizmoVertex],
     pub state: &'a AppState,
 }
 
-/// Uploads `StageFx` particles, encodes VRM + particle passes onto `targets`, and submits to `queue`.
+fn upload_vertex_slice<T: bytemuck::Pod>(
+    device: &wgpu::Device,
+    label: &str,
+    items: &[T],
+) -> Option<wgpu::Buffer> {
+    (!items.is_empty()).then(|| {
+        create_init_buf(
+            device,
+            label,
+            bytemuck::cast_slice(items),
+            wgpu::BufferUsages::VERTEX,
+        )
+    })
+}
+
+/// Uploads `StageFx` particles + props/gizmos, encodes VRM + overlay passes, and submits to `queue`.
 pub fn submit_offscreen_frame(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -37,14 +68,9 @@ pub fn submit_offscreen_frame(
     pass_ctx: &OffscreenSubmitCtx<'_>,
 ) {
     let particles = build_particle_instances(pass_ctx.state);
-    let particle_buf = (!particles.is_empty()).then(|| {
-        create_init_buf(
-            device,
-            "stage_fx_particles",
-            bytemuck::cast_slice(&particles),
-            wgpu::BufferUsages::VERTEX,
-        )
-    });
+    let particle_buf = upload_vertex_slice(device, "stage_fx_particles", &particles);
+    let prop_buf = upload_vertex_slice(device, "attached_props_3d", pass_ctx.prop_verts);
+    let gizmo_buf = upload_vertex_slice(device, "staged_gizmo_3d", pass_ctx.gizmo_verts);
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
         label: Some("vstrem_offscreen_enc"),
     });
@@ -62,7 +88,69 @@ pub fn submit_offscreen_frame(
             count: u32::try_from(particles.len()).unwrap_or(0),
         },
     );
+    draw_props_and_gizmos(
+        &mut encoder,
+        targets,
+        &GizmoDrawInput {
+            prop_pipeline: pass_ctx.prop_pipeline,
+            gizmo_pipeline: pass_ctx.gizmo_pipeline,
+            bind_group: pass_ctx.gizmo_bg,
+            prop_buf: prop_buf.as_ref(),
+            prop_count: u32::try_from(pass_ctx.prop_verts.len()).unwrap_or(0),
+            gizmo_buf: gizmo_buf.as_ref(),
+            gizmo_count: u32::try_from(pass_ctx.gizmo_verts.len()).unwrap_or(0),
+        },
+    );
     queue.submit(std::iter::once(encoder.finish()));
+}
+
+fn draw_props_and_gizmos(
+    encoder: &mut wgpu::CommandEncoder,
+    targets: &OffscreenTargets,
+    g: &GizmoDrawInput<'_>,
+) {
+    if g.prop_count == 0 && g.gizmo_count == 0 {
+        return;
+    }
+    let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+        label: Some("vstrem_gizmo_pass"),
+        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+            view: &targets.color_view,
+            depth_slice: None,
+            resolve_target: None,
+            ops: wgpu::Operations {
+                load: wgpu::LoadOp::Load,
+                store: wgpu::StoreOp::Store,
+            },
+        })],
+        depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+            view: &targets.depth_view,
+            depth_ops: Some(wgpu::Operations {
+                load: wgpu::LoadOp::Load,
+                store: wgpu::StoreOp::Store,
+            }),
+            stencil_ops: None,
+        }),
+        timestamp_writes: None,
+        occlusion_query_set: None,
+        multiview_mask: None,
+    });
+    if let Some(buf) = g.prop_buf
+        && g.prop_count > 0
+    {
+        pass.set_pipeline(g.prop_pipeline);
+        pass.set_bind_group(0, g.bind_group, &[]);
+        pass.set_vertex_buffer(0, buf.slice(..));
+        pass.draw(0..g.prop_count, 0..1);
+    }
+    if let Some(buf) = g.gizmo_buf
+        && g.gizmo_count > 0
+    {
+        pass.set_pipeline(g.gizmo_pipeline);
+        pass.set_bind_group(0, g.bind_group, &[]);
+        pass.set_vertex_buffer(0, buf.slice(..));
+        pass.draw(0..g.gizmo_count, 0..1);
+    }
 }
 
 fn encode_offscreen_pass(

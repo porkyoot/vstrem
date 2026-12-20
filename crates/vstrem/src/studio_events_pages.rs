@@ -2,18 +2,21 @@
 
 use vstrem_core::BroadcastStore;
 use vstrem_domain::{
-    AppEvent, AppState, AspectRatioPreset, CameraPresetSlot, HumanoidBone, ScreenColorSync,
-    StageFxKind, SymmetricBoneOffset, UnitFloat,
+    AppEvent, AppState, AspectRatioPreset, CameraPresetSlot, ScreenColorSync, StageFxKind,
+    UnitFloat,
 };
 use vstrem_i18n::{I18nKey, PageI18nKey, PropsFxI18nKey};
 
 use crate::actor_ops::build_auto_toggle_prop;
 use crate::studio_events_ambiance::{
-    route_ambiance_click, route_ambiance_scroll, route_props_click, route_system_click,
-    spawn_fx_action,
+    route_ambiance_click, route_ambiance_scroll, route_system_click, route_system_port_edit,
 };
 use crate::studio_events_face::{route_face_click, route_face_scroll};
-use crate::studio_events_sliders::{route_turntable_and_spring_click, sync_first_spring_group};
+use crate::studio_events_props::{route_props_fx_click, spawn_particle_burst};
+use crate::studio_events_sliders::{
+    current_bone_offset, route_osc_and_bone_click, route_turntable_and_spring_click,
+    sync_first_spring_group,
+};
 use crate::studio_events_types::{PageAction, apply_store_edit};
 
 const ASPECT_CYCLE: [AspectRatioPreset; 5] = [
@@ -56,7 +59,7 @@ pub fn route_page_click(store: &mut BroadcastStore<AppState>, key: I18nKey) -> P
         I18nKey::Page(p) => route_core_page_click(store, p),
         I18nKey::Face(f) => route_face_click(store, f),
         I18nKey::Ambiance(a) => route_ambiance_click(store, a),
-        I18nKey::PropsFx(p) => route_props_click(store, p),
+        I18nKey::PropsFx(p) => route_props_fx_click(store, p),
         I18nKey::System(s) => route_system_click(store, s),
         _ => PageAction::Unhandled,
     }
@@ -84,6 +87,7 @@ pub fn route_page_scroll(
         I18nKey::Face(f) => route_face_scroll(store, f, delta),
         I18nKey::Ambiance(a) => route_ambiance_scroll(store, a, delta),
         I18nKey::PropsFx(p) => route_props_scroll(store, p, delta),
+        I18nKey::System(s) => route_system_port_edit(store, s, if delta >= 0.0 { 1 } else { -1 }),
         _ => PageAction::Unhandled,
     }
 }
@@ -112,7 +116,7 @@ fn route_core_page_click(store: &mut BroadcastStore<AppState>, p: PageI18nKey) -
         return PageAction::Event(AppEvent::SelectCameraPreset(*slot));
     }
     if let Some((_, kind)) = CORE_CLICK_FX.iter().find(|(k, _)| *k == p) {
-        return spawn_fx_action(*kind);
+        return spawn_particle_burst(store, *kind);
     }
     if let Some((_, id)) = CORE_CLICK_PROPS.iter().find(|(k, _)| *k == p) {
         return PageAction::Event(build_auto_toggle_prop(store.live(), (*id).to_owned()));
@@ -128,11 +132,10 @@ fn route_core_page_toggle(store: &mut BroadcastStore<AppState>, p: PageI18nKey) 
         }
         PageI18nKey::LiveCameraProjection => PageAction::Event(AppEvent::ToggleCameraProjection),
         PageI18nKey::LiveAutoScreenSync => toggle_screen_sync(store),
-        PageI18nKey::BoneResetSelected | PageI18nKey::BoneResetAll => {
-            PageAction::Event(AppEvent::RecalibratePose)
-        }
-        PageI18nKey::BoneMirrorSymmetry => toggle_mirror_symmetry(store),
-        other => route_turntable_and_spring_click(store, other),
+        other => match route_osc_and_bone_click(store, other) {
+            PageAction::Unhandled => route_turntable_and_spring_click(store, other),
+            action => action,
+        },
     }
 }
 
@@ -146,27 +149,6 @@ const fn toggle_screen_sync(store: &BroadcastStore<AppState>) -> PageAction {
         ScreenColorSync::Off
     };
     PageAction::Event(AppEvent::SetScreenColorSync(sync))
-}
-
-fn toggle_mirror_symmetry(store: &BroadcastStore<AppState>) -> PageAction {
-    let prev = default_arm_offset(store);
-    PageAction::Event(AppEvent::SetBoneOffset(SymmetricBoneOffset {
-        mirror_symmetry: !prev.mirror_symmetry,
-        ..prev
-    }))
-}
-
-fn default_arm_offset(store: &BroadcastStore<AppState>) -> SymmetricBoneOffset {
-    store
-        .staged()
-        .bone_offsets
-        .get(&HumanoidBone::LeftUpperArm)
-        .copied()
-        .unwrap_or(SymmetricBoneOffset {
-            bone: HumanoidBone::LeftUpperArm,
-            euler_offset_rad: glam::Vec3::ZERO,
-            mirror_symmetry: true,
-        })
 }
 
 fn route_core_page_scroll(
@@ -198,17 +180,36 @@ fn route_core_page_scroll(
             st.wind.gravity_scale = next;
             sync_first_spring_group(st);
         }),
+        PageI18nKey::KalmanSmoothingTitle => {
+            let tuning = store.staged().tracking_tuning;
+            let cur = tuning.kalman_smoothing.get();
+            PageAction::Event(AppEvent::SetKalmanSmoothing(UnitFloat::clamped(
+                cur + delta,
+            )))
+        }
         PageI18nKey::BoneOffsetX | PageI18nKey::BoneOffsetY | PageI18nKey::BoneOffsetZ => {
-            let mut offset = default_arm_offset(store);
-            match p {
-                PageI18nKey::BoneOffsetX => offset.euler_offset_rad.x += delta,
-                PageI18nKey::BoneOffsetY => offset.euler_offset_rad.y += delta,
-                _ => offset.euler_offset_rad.z += delta,
-            }
-            PageAction::Event(AppEvent::SetBoneOffset(offset))
+            scroll_bone_offset(store, p, delta)
         }
         _ => PageAction::Unhandled,
     }
+}
+
+fn scroll_bone_offset(store: &BroadcastStore<AppState>, p: PageI18nKey, delta: f32) -> PageAction {
+    let mut offset = current_bone_offset(store);
+    let step = delta * 3.0;
+    let limit = core::f32::consts::FRAC_PI_2;
+    match p {
+        PageI18nKey::BoneOffsetX => {
+            offset.euler_offset_rad.x = (offset.euler_offset_rad.x + step).clamp(-limit, limit);
+        }
+        PageI18nKey::BoneOffsetY => {
+            offset.euler_offset_rad.y = (offset.euler_offset_rad.y + step).clamp(-limit, limit);
+        }
+        _ => {
+            offset.euler_offset_rad.z = (offset.euler_offset_rad.z + step).clamp(-limit, limit);
+        }
+    }
+    PageAction::Event(AppEvent::SetBoneOffset(offset))
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 //! Declarative composition for Destination 3 — `Face` (`screen-06-face-camera-thresholds`).
 
-use vstrem_domain::{FaceSubView, GhostThreshold, StudioRoute, UnitFloat};
+use vstrem_domain::{FaceSubView, StudioRoute, UnitFloat};
 use vstrem_i18n::{FaceI18nKey, I18nKey};
 
 use crate::molecules::{ExpressionDetectEditTile, SegmentedItem};
@@ -45,6 +45,10 @@ pub fn face_subnav(active: FaceSubView, state: InteractionState) -> LayoutNode {
 }
 
 fn expr_grid(props: &StudioViewProps) -> LayoutNode {
+    let tr = &props.tracking;
+    let joy_live = UnitFloat::clamped(tr.brow_inner_up_live.get().max(props.live_wave_value.get()));
+    let joy_detected = tr.brow_rule.is_triggered(tr.brow_inner_up_live) || props.live_detected;
+    let jaw_detected = tr.jaw_rule.is_triggered(tr.jaw_open_live);
     grid_2x2(
         5603,
         [5614, 5615],
@@ -53,15 +57,15 @@ fn expr_grid(props: &StudioViewProps) -> LayoutNode {
             LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
                 id: WidgetId(5604),
                 label: fkey(FaceI18nKey::ExprJoy),
-                live_intensity: props.live_wave_value,
-                live_detected: props.live_detected,
+                live_intensity: joy_live,
+                live_detected: joy_detected,
                 is_edit_target: false,
             }),
             LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
                 id: WidgetId(5605),
                 label: fkey(FaceI18nKey::ExprSurprised),
-                live_intensity: props.slider_value,
-                live_detected: true,
+                live_intensity: tr.jaw_open_live,
+                live_detected: jaw_detected,
                 is_edit_target: true,
             }),
             LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
@@ -92,10 +96,7 @@ fn screen_06_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
         },
         state,
     );
-    let jaw_rule = GhostThreshold {
-        threshold: UnitFloat::clamped(0.55),
-        ..props.threshold_rule
-    };
+    let tr = &props.tracking;
     vec![
         calibrate,
         w::slider_h(
@@ -108,19 +109,19 @@ fn screen_06_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
         ghost_slider(
             5608,
             fkey(FaceI18nKey::RuleBrowInnerUp),
-            props.live_wave_value,
-            props.threshold_rule,
+            tr.brow_inner_up_live,
+            tr.brow_rule,
         ),
         ghost_slider(
             5609,
             fkey(FaceI18nKey::RuleJawOpen),
-            UnitFloat::clamped(0.18),
-            jaw_rule,
+            tr.jaw_open_live,
+            tr.jaw_rule,
         ),
         w::switch_atom(
             5610,
             fkey(FaceI18nKey::DisableBlinkExpr),
-            props.threshold_rule.disable_blink_while_active,
+            tr.jaw_rule.disable_blink_while_active,
             state,
         ),
     ]
@@ -192,6 +193,19 @@ mod tests {
         }
     }
 
+    fn has_detected_tile(node: &LayoutNode, id: u64) -> bool {
+        match node {
+            LayoutNode::ExpressionDetectEditTile(t) if t.id.0 == id => t.live_detected,
+            LayoutNode::Container { children, .. } | LayoutNode::Box { children, .. } => {
+                children.iter().any(|c| has_detected_tile(c, id))
+            }
+            LayoutNode::TonalInspectorCard(c) => {
+                c.children.iter().any(|ch| has_detected_tile(ch, id))
+            }
+            _ => false,
+        }
+    }
+
     #[test]
     fn screen_06_camera_thresholds_binds_expr_tiles_and_ghost_sliders()
     -> Result<(), Box<dyn std::error::Error>> {
@@ -204,6 +218,10 @@ mod tests {
         assert!(solved.controls.iter().any(|c| c.id.0 == 5608));
         assert!(solved.controls.iter().any(|c| c.id.0 == 5611));
         assert!(has_seg_selected(&tree, 5611, 1));
+        let mut wave_props = fix.clone();
+        wave_props.live_detected = true;
+        let wave_insp = screen_06_inspector(&wave_props, InteractionState::Resting);
+        assert!(has_detected_tile(&wave_insp[2], 5604));
         let insp = screen_06_inspector(&fix, InteractionState::Resting);
         assert!(matches!(
             &insp[4],

@@ -1,7 +1,9 @@
 //! Pure morph target weight resolver from [`ExpressionState`] + [`VrmExpressionBinding`].
 
-use vstrem_core::facial::{resolve_effective_blendshapes, resolve_vrm_presets};
-use vstrem_domain::{ExpressionState, UnifiedFacialState, VrmVersion};
+use vstrem_core::facial::{
+    resolve_effective_blendshapes_with_thresholds, resolve_vrm_presets_with_thresholds,
+};
+use vstrem_domain::{AppState, ExpressionState, VrmVersion};
 
 pub use super::expr_names::expression_weight_for_name;
 use super::expr_names::{binding_weight_effective, preset_override, resolve_eye_blink};
@@ -30,22 +32,48 @@ pub fn resolve_morph_weights(
     resolve_filtered_morph_weights(expression, bindings, None)
 }
 
-/// Resolves active GPU morph target weights for a specific mesh/node using the capability-aware
-/// `UnifiedFacialState` VRM preset resolver (with bilabial occlusion and anti-clipping budgets).
+struct ResolvedMorphCtx<'a> {
+    presets: &'a vstrem_core::facial::ResolvedVrmPresets,
+    effective: &'a vstrem_domain::BlendshapeArray,
+    expression: &'a ExpressionState,
+}
+
+/// Resolves active GPU morph target weights for a specific mesh/node from [`AppState`],
+/// enforcing active `screen-06` Ghost-Threshold rules alongside VRM anti-clipping budgets.
 #[must_use]
-pub fn resolve_facial_mesh_morph_weights(
-    facial: &UnifiedFacialState,
-    expression: &ExpressionState,
+pub fn resolve_state_mesh_morph_weights(
+    state: &AppState,
     bindings: &[VrmExpressionBinding],
     filter: MorphTargetFilter,
 ) -> [f32; MAX_MORPH_TARGETS] {
-    let presets = resolve_vrm_presets(facial, expression);
-    let effective = resolve_effective_blendshapes(expression, facial);
+    let presets = resolve_vrm_presets_with_thresholds(
+        &state.facial,
+        &state.expression,
+        &state.expression_thresholds,
+    );
+    let effective = resolve_effective_blendshapes_with_thresholds(
+        &state.expression,
+        &state.facial,
+        &state.expression_thresholds,
+    );
+    let ctx = ResolvedMorphCtx {
+        presets: &presets,
+        effective: &effective,
+        expression: &state.expression,
+    };
+    resolve_mesh_morphs_from_resolved(&ctx, bindings, filter)
+}
+
+fn resolve_mesh_morphs_from_resolved(
+    ctx: &ResolvedMorphCtx<'_>,
+    bindings: &[VrmExpressionBinding],
+    filter: MorphTargetFilter,
+) -> [f32; MAX_MORPH_TARGETS] {
     let mut weights = [0.0_f32; MAX_MORPH_TARGETS];
     let has_blink = has_combined_blink_binding(bindings);
     for binding in bindings {
-        let raw = preset_override(&presets, &binding.name, has_blink).unwrap_or_else(|| {
-            binding_weight_effective(&effective, expression, binding, has_blink)
+        let raw = preset_override(ctx.presets, &binding.name, has_blink).unwrap_or_else(|| {
+            binding_weight_effective(ctx.effective, ctx.expression, binding, has_blink)
         });
         let val = if binding.is_binary {
             if raw >= 0.5 { 1.0 } else { 0.0 }
@@ -168,8 +196,8 @@ mod tests {
     };
 
     use super::{
-        MorphTargetFilter, expression_weight_for_name, resolve_facial_mesh_morph_weights,
-        resolve_morph_weights,
+        MorphTargetFilter, expression_weight_for_name, resolve_morph_weights,
+        resolve_state_mesh_morph_weights,
     };
     use crate::vrm::{MorphBind, VrmExpressionBinding};
 
@@ -197,10 +225,12 @@ mod tests {
         let all = resolve_morph_weights(&expr, &bindings);
         assert!((all[0] - 1.0).abs() < 1e-5);
         assert!((expression_weight_for_name(&expr, "aa") - 0.5).abs() < 1e-5);
-        let facial = vstrem_domain::UnifiedFacialState::default();
-        let filtered = resolve_facial_mesh_morph_weights(
-            &facial,
-            &expr,
+        let state = vstrem_domain::AppState {
+            expression: expr,
+            ..vstrem_domain::AppState::default()
+        };
+        let filtered = resolve_state_mesh_morph_weights(
+            &state,
             &bindings,
             MorphTargetFilter {
                 version: VrmVersion::Vrm10,

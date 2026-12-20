@@ -87,13 +87,17 @@ impl StudioFrameDriver {
     pub fn load_avatar(&mut self, asset: LoadedVrmAsset) {
         self.dual.load_avatar(asset);
     }
-
     /// Returns `true` when `PipeWire` video output is actively streaming.
     #[must_use]
     pub const fn pipewire_active(&self) -> bool {
         self.dual.pipewire_active()
     }
-
+    /// Resolves the active 3D interactive gizmo world origin (`screen-04`, `07`, `12`).
+    #[must_use]
+    pub fn active_gizmo_origin(&self, actor: &HeadlessActor) -> Option<glam::Vec3> {
+        self.dual
+            .active_gizmo_origin(actor.store().shell().route, actor.store().staged())
+    }
     /// Updates canvas dimensions (recreating the headless target when active).
     pub fn resize(&mut self, width: u32, height: u32) {
         self.size = (width.max(1), height.max(1));
@@ -163,18 +167,13 @@ impl StudioFrameDriver {
     }
 
     /// Reads back the transparent `LiveTarget` RGBA8 buffer directly (for E2E verification).
-    ///
     /// # Errors
-    ///
     /// Returns an error string if GPU readback fails.
     pub fn readback_live_target(&self) -> Result<RenderedFrame, String> {
         self.dual.readback_live()
     }
-
     /// Reads back the transparent `StagedTarget` RGBA8 buffer directly (for E2E verification).
-    ///
     /// # Errors
-    ///
     /// Returns an error string if GPU readback fails.
     pub fn readback_staged_target(&self) -> Result<RenderedFrame, String> {
         self.dual.readback_staged()
@@ -206,6 +205,7 @@ fn run_studio_frame(
         dims: &driver.dims,
         size: driver.size,
         dt_s,
+        gizmo_origin: driver.active_gizmo_origin(actor),
     };
     let raw = ingest_studio_events(&mut driver.input, actor, events, &cfg)?;
     let live = actor.store().live().clone();

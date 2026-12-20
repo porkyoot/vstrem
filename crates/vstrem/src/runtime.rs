@@ -57,14 +57,26 @@ pub async fn run_runtime_loop(
     }
     let listener = bind_unix_listener(&config.socket_path)?;
     let ipc_semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT_IPC_CLIENTS));
-    let mut osc_rx = spawn_osc_listener(config.osc_bind, config.osc_port, shutdown.clone());
+    let mut active_osc_port = config.osc_port;
+    let (mut osc_stop_tx, mut osc_rx) =
+        spawn_rebindable_osc(config.osc_bind, active_osc_port, &shutdown);
     let mut headless_gpu = init_optional_gpu(&config, &actor).await;
     let mut inputs = InputAdapters::open();
     let mut ticker = tokio::time::interval(Duration::from_millis(TICK_INTERVAL_MS));
 
     loop {
         tokio::select! {
-            _ = ticker.tick() => step_frame(&actor, &mut headless_gpu, &mut inputs),
+            _ = ticker.tick() => {
+                step_frame(&actor, &mut headless_gpu, &mut inputs);
+                if let Some(next_port) = pending_osc_port_change(&actor, active_osc_port) {
+                    let _ = osc_stop_tx.send(true);
+                    active_osc_port = next_port;
+                    let (tx, rx) = spawn_rebindable_osc(config.osc_bind, active_osc_port, &shutdown);
+                    osc_stop_tx = tx;
+                    osc_rx = rx;
+                    tracing::info!(port = active_osc_port, "osc_udp_listener_rebound");
+                }
+            }
             Some(ev) = osc_rx.recv() => apply_to_actor(&actor, ev, true),
             Some(ev) = external_rx.recv() => apply_to_actor(&actor, ev, false),
             accept_res = listener.accept() => {
@@ -74,6 +86,7 @@ pub async fn run_runtime_loop(
             }
             changed = shutdown.changed() => {
                 if changed.is_err() || *shutdown.borrow() {
+                    let _ = osc_stop_tx.send(true);
                     break;
                 }
             }
@@ -110,18 +123,24 @@ impl InputAdapters {
     }
 }
 
-fn spawn_osc_listener(
+fn spawn_rebindable_osc(
     bind_ip: IpAddr,
     port: u16,
-    shutdown: watch::Receiver<bool>,
-) -> mpsc::Receiver<AppEvent> {
+    parent_shutdown: &watch::Receiver<bool>,
+) -> (watch::Sender<bool>, mpsc::Receiver<AppEvent>) {
+    let (stop_tx, stop_rx) = watch::channel(*parent_shutdown.borrow());
     let (osc_tx, osc_rx) = mpsc::channel::<AppEvent>(128);
     tokio::spawn(async move {
-        if let Err(err) = run_osc_udp_listener_on(bind_ip, port, osc_tx, shutdown).await {
-            tracing::warn!(error = %err, "osc_udp_listener_failed");
+        if let Err(err) = run_osc_udp_listener_on(bind_ip, port, osc_tx, stop_rx).await {
+            tracing::warn!(port, error = %err, "osc_udp_listener_failed");
         }
     });
-    osc_rx
+    (stop_tx, osc_rx)
+}
+
+fn pending_osc_port_change(actor: &Arc<Mutex<HeadlessActor>>, current: u16) -> Option<u16> {
+    let next = actor.lock().ok()?.state().system.osc_in_port;
+    (next != current && next >= 1024).then_some(next)
 }
 
 async fn init_optional_gpu(
@@ -187,19 +206,12 @@ fn step_frame(
         if let Some(asset) = new_vrm {
             out.renderer.load_avatar(asset);
         }
-        render_headless_frame(out, &state_snap);
-    }
-}
-
-fn render_headless_frame(out: &mut HeadlessOutput, state: &vstrem_domain::AppState) {
-    let Ok(frame) = out.renderer.render_and_readback(state, TICK_DT_S) else {
-        return;
-    };
-    if let Err(err) = out
-        .sink
-        .submit_rgba_frame(frame.width, frame.height, &frame.rgba)
-    {
-        tracing::warn!(error = %err, "headless_pipewire_submit_failed");
+        let Ok(f) = out.renderer.render_and_readback(&state_snap, TICK_DT_S) else {
+            return;
+        };
+        if let Err(err) = out.sink.submit_rgba_frame(f.width, f.height, &f.rgba) {
+            tracing::warn!(error = %err, "headless_pipewire_submit_failed");
+        }
     }
 }
 
@@ -225,15 +237,14 @@ mod tests {
         std::fs::write(&tmp, build_synthetic_vrm_glb())?;
         let actor = create_shared_actor(None);
         preload_avatar(&actor, &tmp);
-        let mut inputs = InputAdapters::open();
-        step_frame(&actor, &mut None, &mut inputs);
-        let loaded_name = actor
+        step_frame(&actor, &mut None, &mut InputAdapters::open());
+        let name = actor
             .lock()
             .ok()
-            .and_then(|mut guard| guard.take_pending_vrm())
-            .map(|asset| asset.metadata.name);
+            .and_then(|mut g| g.take_pending_vrm())
+            .map(|a| a.metadata.name);
         std::fs::remove_file(&tmp)?;
-        assert_eq!(loaded_name.as_deref(), Some("SyntheticTestVrm"));
+        assert_eq!(name.as_deref(), Some("SyntheticTestVrm"));
         Ok(())
     }
 }

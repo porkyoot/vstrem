@@ -7,10 +7,10 @@
 | Field | Value |
 | :--- | :--- |
 | **Strategy** | **Core-First MVP VRM** (Stage 1 Headless Core & Runtime -> Stage 2 Split-Stage & VR GUI -> Stage 3 Studio Extensions) |
-| **Active Stage / Milestone** | **E2 — Étape 2 : Interface Graphique Solarized M3E & Safe-Stream Staging** (`IN-PROGRESS`) |
-| **Next Issue to Execute** | [`206-backend-live-wiring-and-3d-gizmos.md`](./issues/206-backend-live-wiring-and-3d-gizmos.md) *(Phase 2.6-C — Tracking Visage, Props & FX, Gizmos 3D)* |
-| **Completed Foundations** | **M0** (Quality Fortress), **M1** (Workspace DAG & CIELAB Base), **E1** (Headless Core, IPC/CLI/TUI/MCP, `wgpu` VRM, PipeWire & `--preview-window`) |
-| **Quality Gate** | `mise exec -- task check` (`fmt`, `lint`, `audit`, `test`) + `garde check` GREEN |
+| **Active Stage / Milestone** | **E3 — Étape 3 : Extensions Studio Post-MVP** (`PLANNED`, **E2 Completed**) |
+| **Next Issue to Execute** | [`301-advanced-studio-panels.md`](./issues/301-advanced-studio-panels.md) *(Phase 3.1 — Post-MVP Advanced Studio Panels)* |
+| **Completed Foundations** | **M0** (Quality Fortress), **M1** (Workspace DAG & CIELAB Base), **E1** (Headless Core, IPC/CLI/TUI/MCP, `wgpu` VRM, PipeWire), **E2** (4-Plane Solarized M3E Studio, Dual-Pass `wgpu`, 3D Gizmos, GPU Particles, Kitty TUI & `verify:e2e-visual`) |
+| **Quality Gate** | `mise exec -- task verify:e2e-visual` (`fmt`, `lint`, `audit`, `nextest`, `storybook:verify`, 14-screen E2E visual dashboard) GREEN |
 
 ---
 
@@ -48,7 +48,7 @@ Before modifying any file in a new session, every agent MUST:
 | **M0** | Quality Fortress & Governance *(Acquis)* | [`M0-fortress.md`](./milestones/M0-fortress.md) | **DONE** |
 | **M1** | Initial Workspace DAG, CIELAB Base & Telemetry *(Acquis)* | [`M1-workspace-tokens.md`](./milestones/M1-workspace-tokens.md) | **DONE** |
 | **E1** | Étape 1 — Le Noyau & Backend Headless Complet (Phases 1.1–1.4) | [`E1-noyau-vrm-mvp.md`](./milestones/E1-noyau-vrm-mvp.md) | **Completed** |
-| **E2** | Étape 2 — Interface Graphique Solarized M3E & Safe-Stream Staging (Phases 2.0–2.3) | [`E2-gui-split-stage-mvp.md`](./milestones/E2-gui-split-stage-mvp.md) | **IN-PROGRESS** |
+| **E2** | Étape 2 — Interface Graphique Solarized M3E & Safe-Stream Staging (Phases 2.0–2.6) | [`E2-gui-split-stage-mvp.md`](./milestones/E2-gui-split-stage-mvp.md) | **Completed** |
 | **E3** | Étape 3 — Extensions Studio Post-MVP (Phase 3.1) | [`E3-studio-extensions.md`](./milestones/E3-studio-extensions.md) | PLANNED |
 
 ---
@@ -79,7 +79,9 @@ Before modifying any file in a new session, every agent MUST:
 | **205d3** | 2.5-D3 | Interactions Dynamiques Live, Ressorts M3E & Télémétrie Storybook | E2 | [`205d3-storybook-live-dynamic-interactions.md`](./issues/205d3-storybook-live-dynamic-interactions.md) | **DONE** |
 | **206a** | 2.6-A | Double Passe 3D `wgpu` Zéro-Copie, Contrôles Studio & Harnais E2E Visuel | E2 | [`206a-core-dual-viewport-and-input-e2e.md`](./issues/206a-core-dual-viewport-and-input-e2e.md) | **DONE** |
 | **206b** | 2.6-B | Apparence CIELAB, Shaders `MToon`, Physique `SpringBones` & Bibliothèque VRM | E2 | [`206b-appearance-cielab-mtoon-and-physics.md`](./issues/206b-appearance-cielab-mtoon-and-physics.md) | **DONE** |
-| **206** | 2.6 | Branchement Backend Live, Double Passe `wgpu` & Gizmos 3D | E2 | [`206-backend-live-wiring-and-3d-gizmos.md`](./issues/206-backend-live-wiring-and-3d-gizmos.md) | **IN-PROGRESS** |
+| **206c** | 2.6-C | Tracking Live OSC/VRCFT, Seuils Fantômes, Offsets d'Os 3D & Rig Périphériques | E2 | [`206c-live-tracking-thresholds-and-rig.md`](./issues/206c-live-tracking-thresholds-and-rig.md) | **DONE** |
+| **206d** | 2.6-D | Gizmos 3D Interactifs, Particules GPU, TUI Système & QA Visuelle Finale | E2 | [`206d-3d-gizmos-particles-system-and-final-qa.md`](./issues/206d-3d-gizmos-particles-system-and-final-qa.md) | **DONE** |
+| **206** | 2.6 | Branchement Backend Live, Double Passe `wgpu` & Gizmos 3D | E2 | [`206-backend-live-wiring-and-3d-gizmos.md`](./issues/206-backend-live-wiring-and-3d-gizmos.md) | **DONE** |
 | **301** | 3.1 | Post-MVP Advanced Studio Panels | E3 | [`301-advanced-studio-panels.md`](./issues/301-advanced-studio-panels.md) | PLANNED |
 
 ---

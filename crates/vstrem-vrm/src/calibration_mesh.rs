@@ -44,8 +44,8 @@ pub fn front_morph_deltas() -> [[[f32; 3]; 8]; 4] {
             [-0.04, 0.04, 0.0],
         ],
         [
-            [0.0, -0.05, 0.0],
-            [0.0, -0.05, 0.0],
+            [0.0, -0.12, 0.0],
+            [0.0, -0.12, 0.0],
             [0.0, 0.0, 0.0],
             [0.0, 0.0, 0.0],
         ],
@@ -153,6 +153,7 @@ pub fn build_calibration_extensions() -> Value {
                 "humanBones": {
                     "hips": { "node": 0 }, "spine": { "node": 1 }, "chest": { "node": 2 },
                     "neck": { "node": 3 }, "head": { "node": 4 },
+                    "leftUpperArm": { "node": 9 }, "rightUpperArm": { "node": 10 },
                     "leftHand": { "node": 5 }, "rightHand": { "node": 6 }
                 }
             },
@@ -184,36 +185,26 @@ pub fn build_calibration_nodes_and_materials() -> (Value, Value) {
     let nodes = json!([
         { "name": "Hips", "translation": [0.0, 0.9, 0.0], "children": [1] },
         { "name": "Spine", "translation": [0.0, 0.15, 0.0], "children": [2] },
-        { "name": "Chest", "translation": [0.0, 0.2, 0.0], "children": [3, 5, 6] },
+        { "name": "Chest", "translation": [0.0, 0.2, 0.0], "children": [3, 9, 10] },
         { "name": "Neck", "translation": [0.0, 0.15, 0.0], "children": [4] },
         { "name": "Head", "translation": [0.0, 0.12, 0.0], "children": [8] },
-        { "name": "LeftHand", "translation": [-0.35, -0.1, 0.1] },
-        { "name": "RightHand", "translation": [0.35, -0.1, 0.1] },
+        { "name": "LeftHand", "translation": [-0.25, 0.0, 0.0] },
+        { "name": "RightHand", "translation": [0.25, 0.0, 0.0] },
         { "name": "BodyMesh", "mesh": 0, "skin": 0 },
-        { "name": "HairTip", "translation": [0.0, 0.22, 0.0] }
+        { "name": "HairTip", "translation": [0.0, 0.22, 0.0] },
+        { "name": "LeftUpperArm", "translation": [-0.22, 0.08, 0.0], "children": [5] },
+        { "name": "RightUpperArm", "translation": [0.22, 0.08, 0.0], "children": [6] }
     ]);
     let materials = json!([
         { "name": "FrontGray", "pbrMetallicRoughness": { "baseColorFactor": [0.55, 0.55, 0.55, 1.0] } },
         { "name": "LeftRed", "pbrMetallicRoughness": { "baseColorFactor": [0.95, 0.04, 0.04, 1.0] } },
         { "name": "RightBlue", "pbrMetallicRoughness": { "baseColorFactor": [0.04, 0.10, 0.95, 1.0] } },
         { "name": "BackYellow", "pbrMetallicRoughness": { "baseColorFactor": [0.96, 0.90, 0.04, 1.0] } },
-        { "name": "TopCyanHair", "pbrMetallicRoughness": { "baseColorFactor": [0.04, 0.88, 0.95, 1.0] } }
+        { "name": "TopCyanHair", "pbrMetallicRoughness": { "baseColorFactor": [0.04, 0.88, 0.95, 1.0] } },
+        { "name": "ArmNeutral", "pbrMetallicRoughness": { "baseColorFactor": [0.52, 0.52, 0.52, 1.0] } },
+        { "name": "HeadVisorMagenta", "pbrMetallicRoughness": { "baseColorFactor": [0.95, 0.02, 0.85, 1.0] } }
     ]);
     (nodes, materials)
-}
-
-/// Computes axis-aligned `(min, max)` bounds for a non-empty `Vec3` slice.
-#[must_use]
-pub fn vec3_bounds(items: &[[f32; 3]]) -> Option<([f32; 3], [f32; 3])> {
-    let first = *items.first()?;
-    let (mut mn, mut mx) = (first, first);
-    for p in items.iter().skip(1) {
-        for c in 0..3 {
-            mn[c] = mn[c].min(p[c]);
-            mx[c] = mx[c].max(p[c]);
-        }
-    }
-    Some((mn, mx))
 }
 
 #[cfg(test)]
@@ -224,27 +215,24 @@ mod tests {
     fn calibration_quads_enforce_exact_asymmetric_signs_and_normals() {
         for q in FRONT_QUADS
             .iter()
-            .chain(LEFT_QUADS.iter())
-            .chain(RIGHT_QUADS.iter())
-            .chain(BACK_QUADS.iter())
-            .chain(HAIR_QUADS.iter())
+            .chain(&LEFT_QUADS)
+            .chain(&RIGHT_QUADS)
+            .chain(&BACK_QUADS)
+            .chain(&HAIR_QUADS)
         {
             let len_sq: f32 = q.normal.iter().map(|v| v * v).sum();
             assert!((len_sq - 1.0).abs() < 1e-5);
         }
         assert!(FRONT_QUADS[0].normal[0] < 0.0 && FRONT_QUADS[1].normal[0] > 0.0);
         assert!(FRONT_QUADS[0].verts[0][0] < 0.0 && FRONT_QUADS[0].verts[3][0] < 0.0);
-        assert!(LEFT_QUADS[0].normal[0] < 0.0);
-        assert!(LEFT_QUADS[0].verts.iter().all(|v| v[0] < 0.0));
+        assert!(LEFT_QUADS[0].normal[0] < 0.0 && LEFT_QUADS[0].verts.iter().all(|v| v[0] < 0.0));
         assert!(LEFT_QUADS[0].verts[0][2] < 0.0 && LEFT_QUADS[0].verts[3][2] < 0.0);
         assert!(LEFT_QUADS[1].verts.iter().all(|v| v[0] < 0.0));
         assert!(RIGHT_QUADS[0].verts[1][2] < 0.0 && RIGHT_QUADS[0].verts[2][2] < 0.0);
-        assert!(BACK_QUADS[0].normal[2] < 0.0);
-        assert!(BACK_QUADS[0].verts.iter().all(|v| v[2] < 0.0));
+        assert!(BACK_QUADS[0].normal[2] < 0.0 && BACK_QUADS[0].verts.iter().all(|v| v[2] < 0.0));
         assert!(BACK_QUADS[0].verts[1][0] < 0.0 && BACK_QUADS[0].verts[2][0] < 0.0);
         assert!(HAIR_QUADS[0].verts[0][0] < 0.0 && HAIR_QUADS[0].verts[3][0] < 0.0);
-        assert!(HAIR_QUADS[1].normal[2] < 0.0);
-        assert!(HAIR_QUADS[1].verts.iter().all(|v| v[2] < 0.0));
+        assert!(HAIR_QUADS[1].normal[2] < 0.0 && HAIR_QUADS[1].verts.iter().all(|v| v[2] < 0.0));
         assert!(HAIR_QUADS[1].verts[1][0] < 0.0 && HAIR_QUADS[1].verts[2][0] < 0.0);
     }
 }

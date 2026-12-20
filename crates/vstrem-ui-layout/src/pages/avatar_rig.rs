@@ -1,6 +1,6 @@
 //! Declarative composition for Destination 2 — `Avatar` (`screen-03-avatar-osc-kalman`).
 
-use vstrem_domain::{AvatarSubView, StudioRoute};
+use vstrem_domain::{AvatarSubView, OscChannel, StudioRoute, TrackingProtocol, UnitFloat};
 use vstrem_i18n::{I18nKey, PageI18nKey};
 
 use crate::molecules::ExpressionDetectEditTile;
@@ -16,7 +16,8 @@ const fn pkey(k: PageI18nKey) -> I18nKey {
     I18nKey::Page(k)
 }
 
-fn screen_03_sources() -> LayoutNode {
+fn screen_03_sources(props: &StudioViewProps) -> LayoutNode {
+    let proto = props.tracking.osc_protocol;
     inspector_row(
         5302,
         8.0,
@@ -25,60 +26,86 @@ fn screen_03_sources() -> LayoutNode {
                 5303,
                 pkey(PageI18nKey::OscSourceBabble),
                 Some(IconGlyph::Face),
-                true,
+                proto == TrackingProtocol::VrcftV2,
             ),
             filter_chip(
                 5304,
                 pkey(PageI18nKey::OscSourceMonado),
                 Some(IconGlyph::Avatar),
-                true,
+                proto == TrackingProtocol::Vmc,
             ),
             filter_chip(
                 5305,
                 pkey(PageI18nKey::OscSourceMediaPipe),
                 Some(IconGlyph::Camera),
-                false,
+                props.tracking.osc_receiving && proto == TrackingProtocol::None,
             ),
         ],
     )
 }
 
-fn screen_03_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
-    let channels = tonal_module_card(
+fn screen_03_channels(props: &StudioViewProps, state: InteractionState) -> LayoutNode {
+    let mask = props.tracking.osc_channels;
+    tonal_module_card(
         5306,
         vec![
-            switch_atom(5307, pkey(PageI18nKey::OscChannelBody), true, state),
+            switch_atom(
+                5307,
+                pkey(PageI18nKey::OscChannelBody),
+                mask.is_enabled(OscChannel::Body),
+                state,
+            ),
             switch_atom(
                 5308,
                 pkey(PageI18nKey::OscChannelHands),
-                props.switch_checked,
+                mask.is_enabled(OscChannel::Hands),
                 state,
             ),
-            switch_atom(5309, pkey(PageI18nKey::OscChannelFace), true, state),
+            switch_atom(
+                5309,
+                pkey(PageI18nKey::OscChannelFace),
+                mask.is_enabled(OscChannel::Face),
+                state,
+            ),
         ],
-    );
+    )
+}
+
+fn screen_03_blendshape_tile(props: &StudioViewProps) -> LayoutNode {
+    let tr = &props.tracking;
+    let jaw = tr.jaw_open_live.get();
+    let brow = tr.brow_inner_up_live.get();
+    let monitor_live = UnitFloat::clamped(jaw.max(brow).max(props.live_wave_value.get()));
+    let monitor_detected = tr.jaw_rule.is_triggered(tr.jaw_open_live)
+        || tr.brow_rule.is_triggered(tr.brow_inner_up_live)
+        || props.live_detected;
+    LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
+        id: WidgetId(5312),
+        label: pkey(PageI18nKey::BlendshapeMonitorTitle),
+        live_intensity: monitor_live,
+        live_detected: monitor_detected,
+        is_edit_target: true,
+    })
+}
+
+fn screen_03_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
+    let tr = &props.tracking;
     vec![
         badge(
             5301,
             pkey(PageI18nKey::OscStatusTitle),
-            ":9000 · 90 Hz".to_owned(),
-            true,
+            tr.osc_badge_text.clone(),
+            tr.osc_receiving,
         ),
-        screen_03_sources(),
-        channels,
+        screen_03_sources(props),
+        screen_03_channels(props, state),
         slider_h(
             5310,
             pkey(PageI18nKey::KalmanSmoothingTitle),
-            props.slider_value,
+            tr.kalman_smoothing,
             state,
         ),
-        LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
-            id: WidgetId(5312),
-            label: pkey(PageI18nKey::BlendshapeMonitorTitle),
-            live_intensity: props.live_wave_value,
-            live_detected: props.live_detected,
-            is_edit_target: true,
-        }),
+        screen_03_blendshape_tile(props),
     ]
 }
 
@@ -133,6 +160,18 @@ mod tests {
         )?;
         assert!(solved_03.controls.len() >= 10);
         assert!(solved_03.controls.iter().any(|c| c.id.0 == 5312));
+        let mut by_brow = fix.clone();
+        by_brow.tracking.brow_inner_up_live = vstrem_domain::UnitFloat::ONE;
+        assert!(matches!(
+            super::screen_03_blendshape_tile(&by_brow),
+            crate::tree::LayoutNode::ExpressionDetectEditTile(t) if t.live_detected
+        ));
+        let mut by_wave = fix;
+        by_wave.live_detected = true;
+        assert!(matches!(
+            super::screen_03_blendshape_tile(&by_wave),
+            crate::tree::LayoutNode::ExpressionDetectEditTile(t) if t.live_detected
+        ));
         Ok(())
     }
 }

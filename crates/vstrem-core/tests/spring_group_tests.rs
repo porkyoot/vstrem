@@ -4,7 +4,7 @@ use glam::{Mat4, Vec3};
 use vstrem_core::spring::{SpringBoneSolver, SpringJointDesc};
 use vstrem_domain::{SpringBoneGroup, UnitFloat, WindPhysicsState};
 
-fn base_desc(rest_dir: Vec3, gravity_power: UnitFloat) -> [SpringJointDesc; 1] {
+const fn base_desc(rest_dir: Vec3, gravity_power: UnitFloat) -> [SpringJointDesc; 1] {
     [SpringJointDesc {
         parent_node: 0,
         rest_dir,

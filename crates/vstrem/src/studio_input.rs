@@ -6,8 +6,9 @@ use vstrem_adapters::ui_painter::is_occluded_by_chrome;
 use vstrem_core::{BroadcastStore, dispatch_event, pointer};
 use vstrem_domain::{AppEffect, AppEvent, AppState, CameraPresetSlot, PointerState};
 
+use crate::studio_gizmo_drag::GizmoDragState;
 use crate::studio_input_keys::handle_studio_key;
-use crate::studio_input_types::{ButtonPush, push_egui_btn};
+use crate::studio_input_types::{ButtonPush, push_egui_backspace, push_egui_btn};
 pub use crate::studio_input_types::{
     InputStepCtx, StudioInputEvent, StudioKey, StudioKeyPress, StudioModifiers,
     StudioPointerButton, winit_key_to_studio_key,
@@ -27,6 +28,7 @@ pub struct StudioInputController {
     has_pos: bool,
     mods: StudioModifiers,
     drag: ViewportDragState,
+    gizmo_drag: GizmoDragState,
     clock_ms: u64,
     long_press_preset: Option<(CameraPresetSlot, u32)>,
     focus_idx: Option<usize>,
@@ -36,16 +38,7 @@ impl StudioInputController {
     /// Creates a new resting [`StudioInputController`].
     #[must_use]
     pub fn new() -> Self {
-        Self {
-            pointer: PointerState::default(),
-            primary_down: false,
-            has_pos: false,
-            mods: StudioModifiers::NONE,
-            drag: ViewportDragState::new(),
-            clock_ms: 0,
-            long_press_preset: None,
-            focus_idx: None,
-        }
+        Self::default()
     }
 
     /// Advances deterministic timers (`clock_ms`, VR long-press `600ms` camera preset save).
@@ -85,7 +78,15 @@ impl StudioInputController {
             }
             StudioInputEvent::KeyDown(press) => {
                 self.mods = press.mods;
+                if press.key == StudioKey::Backspace {
+                    push_egui_backspace(ctx.raw, press.mods);
+                    return Vec::new();
+                }
                 handle_studio_key(ctx.store, ctx.solved, &mut self.focus_idx, press)
+            }
+            StudioInputEvent::TextChar(ch) => {
+                ctx.raw.events.push(egui::Event::Text(ch.to_string()));
+                Vec::new()
             }
             StudioInputEvent::PointerMoved(pos) => self.on_move(ctx, pos),
             StudioInputEvent::PointerButton { button, pressed } => {
@@ -119,6 +120,9 @@ impl StudioInputController {
         ctx.raw
             .events
             .push(egui::Event::PointerMoved(Pos2::new(stab.x, stab.y)));
+        if self.gizmo_drag.is_active() {
+            return self.gizmo_drag.step_drag(ctx.store, ctx.solved, stab);
+        }
         self.drag.step_drag(ctx.store, stab)
     }
 
@@ -140,16 +144,16 @@ impl StudioInputController {
         let pos = Pos2::new(stab.x, stab.y);
         if !pressed {
             self.long_press_preset = None;
-            if !self.drag.end() {
-                push_egui_btn(
-                    ctx.raw,
-                    ButtonPush {
-                        pos,
-                        button,
-                        pressed: false,
-                        mods: self.mods,
-                    },
-                );
+            let ended_gizmo = self.gizmo_drag.end();
+            let ended_cam = self.drag.end();
+            if !ended_gizmo && !ended_cam {
+                let b = ButtonPush {
+                    pos,
+                    button,
+                    pressed: false,
+                    mods: self.mods,
+                };
+                push_egui_btn(ctx.raw, b);
             }
             return Vec::new();
         }
@@ -163,23 +167,27 @@ impl StudioInputController {
         stab: Vec2,
     ) -> Vec<AppEffect> {
         let pos = Pos2::new(stab.x, stab.y);
+        let b = ButtonPush {
+            pos,
+            button,
+            pressed: true,
+            mods: self.mods,
+        };
         if is_occluded_by_chrome(ctx.solved, pos, Pos2::ZERO) {
             self.long_press_preset = (button == StudioPointerButton::Primary)
                 .then(|| preset_slot_at(ctx.solved, pos))
                 .flatten()
                 .map(|s| (s, 0));
-            push_egui_btn(
-                ctx.raw,
-                ButtonPush {
-                    pos,
-                    button,
-                    pressed: true,
-                    mods: self.mods,
-                },
-            );
+            push_egui_btn(ctx.raw, b);
             return Vec::new();
         }
         if is_inside_stage_viewport(ctx.solved, pos) {
+            if button == StudioPointerButton::Primary
+                && !self.mods.shift()
+                && self.gizmo_drag.try_begin(ctx, stab)
+            {
+                return Vec::new();
+            }
             let press = ViewportPress {
                 button,
                 mods: self.mods,
@@ -188,15 +196,7 @@ impl StudioInputController {
             };
             return self.drag.begin(ctx.store, press);
         }
-        push_egui_btn(
-            ctx.raw,
-            ButtonPush {
-                pos,
-                button,
-                pressed: true,
-                mods: self.mods,
-            },
-        );
+        push_egui_btn(ctx.raw, b);
         Vec::new()
     }
 }
@@ -226,22 +226,18 @@ mod tests {
             store: &mut store,
             solved: &solved,
             raw: &mut raw,
+            gizmo_origin: None,
         };
-        drop(ctrl.feed_event(
-            &mut ctx,
+        for ev in [
             StudioInputEvent::PointerMoved(Vec2::new(100.0, 100.0)),
-        ));
-        drop(ctrl.feed_event(
-            &mut ctx,
             StudioInputEvent::PointerButton {
                 button: StudioPointerButton::Primary,
                 pressed: true,
             },
-        ));
-        drop(ctrl.feed_event(
-            &mut ctx,
             StudioInputEvent::PointerMoved(Vec2::new(105.0, 96.0)),
-        ));
+        ] {
+            drop(ctrl.feed_event(&mut ctx, ev));
+        }
         assert_eq!(ctrl.pointer.stabilized_position_dp, Vec2::new(100.0, 100.0));
     }
 }

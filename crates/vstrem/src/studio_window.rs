@@ -3,21 +3,29 @@
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use accesskit_winit::Adapter as AccessKitAdapter;
 use vstrem_adapters::{acquire_gpu_device_blocking, build_surface_config};
 use vstrem_domain::AppEvent;
-use winit::application::ApplicationHandler;
-use winit::event::WindowEvent;
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::window::{Window, WindowId};
+use vstrem_i18n::{FluentLocalizer, UiLocale};
+use winit::{
+    application::ApplicationHandler,
+    event::WindowEvent,
+    event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+    window::{Window, WindowId},
+};
 
-use crate::actor::HeadlessActor;
-use crate::studio_driver::StudioFrameDriver;
 pub use crate::studio_gpu::StudioConfig;
-use crate::studio_input::{StudioInputEvent, StudioModifiers};
-use crate::studio_winit_input::translate_window_input;
+use crate::{
+    actor::HeadlessActor,
+    studio_a11y::{build_actor_accesskit_update, create_studio_a11y_adapter},
+    studio_driver::StudioFrameDriver,
+    studio_input::{StudioInputEvent, StudioModifiers},
+    studio_winit_input::translate_window_input,
+};
 
 struct WindowGpu {
     window: Arc<Window>,
+    a11y: AccessKitAdapter,
     surface: wgpu::Surface<'static>,
     surface_config: wgpu::SurfaceConfiguration,
     device: Arc<wgpu::Device>,
@@ -68,6 +76,7 @@ impl ApplicationHandler for StudioApp {
         }
         let attrs = Window::default_attributes()
             .with_title("vstrem — Studio M3E")
+            .with_visible(false)
             .with_inner_size(winit::dpi::LogicalSize::new(
                 self.config.width,
                 self.config.height,
@@ -76,7 +85,10 @@ impl ApplicationHandler for StudioApp {
             event_loop.exit();
             return;
         };
-        match init_window_gpu(win, self.config) {
+        let a11y =
+            create_studio_a11y_adapter(event_loop, &win, Arc::clone(&self.actor), UiLocale::FrFr);
+        win.set_visible(true);
+        match init_window_gpu(win, a11y, self.config) {
             Ok(gpu) => {
                 if let Ok(mut guard) = self.actor.lock() {
                     guard.set_pipewire_active(gpu.driver.pipewire_active());
@@ -91,6 +103,9 @@ impl ApplicationHandler for StudioApp {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if let Some(gpu) = &mut self.gpu {
+            gpu.a11y.process_event(&gpu.window, &event);
+        }
         match &event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => self.handle_resize(size.width, size.height),
@@ -143,11 +158,20 @@ impl StudioApp {
         {
             tracing::warn!(error = %err, "studio_surface_render_failed");
         }
+        if let Ok(guard) = self.actor.lock() {
+            let loc = FluentLocalizer::load(UiLocale::FrFr);
+            gpu.a11y
+                .update_if_active(|| build_actor_accesskit_update(&guard, &loc));
+        }
         gpu.queue.present(tex);
     }
 }
 
-fn init_window_gpu(window: Arc<Window>, cfg: StudioConfig) -> Result<WindowGpu, String> {
+fn init_window_gpu(
+    window: Arc<Window>,
+    a11y: AccessKitAdapter,
+    cfg: StudioConfig,
+) -> Result<WindowGpu, String> {
     let inst = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle(Box::new(
         Arc::clone(&window),
     )));
@@ -176,6 +200,7 @@ fn init_window_gpu(window: Arc<Window>, cfg: StudioConfig) -> Result<WindowGpu, 
     )?;
     Ok(WindowGpu {
         window,
+        a11y,
         surface,
         surface_config,
         device,

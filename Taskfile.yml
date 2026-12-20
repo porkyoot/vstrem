@@ -54,6 +54,13 @@ tasks:
       - task: test
       - task: storybook:verify
 
+  verify:e2e-visual:
+    desc: Master E2E visual QA gate (full check + 206a..206d E2E filmstrips + 14-screen dashboard)
+    cmds:
+      - task: check
+      - test -f target/visual-diff/e2e/SUMMARY.md
+      - test -f target/visual-diff/e2e/all-e2e-filmstrips.png
+
   fetch:sample:
     desc: Download the official VRM 1.0 Seed-san.vrm sample to /tmp/Seed-san.vrm
     status:

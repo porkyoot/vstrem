@@ -7,6 +7,8 @@ use vstrem_domain::{
 };
 use vstrem_tokens::{LabColor, M3eDimensions, PaletteTokens, SpringSpec};
 
+use super::tracking_props::TrackingViewProps;
+
 /// Pure UI view-model feeding [`crate::templates::build_shell_layout`] and all 14 studio pages.
 ///
 /// Constructible both from `BroadcastStore<AppState>` in production (`from_app_state`) and
@@ -63,6 +65,8 @@ pub struct StudioViewProps {
     pub particles: ParticleFxPreset,
     /// System runtime & network port config (`screen-14`).
     pub system: SystemRuntimeConfig,
+    /// Live tracking, ghost-threshold, eye-gaze, and bone-offset view-model (`03, 04, 06..08`).
+    pub tracking: TrackingViewProps,
 }
 
 const fn aspect_notch(aspect: AspectRatioPreset) -> usize {
@@ -138,11 +142,24 @@ impl StudioViewProps {
             spring_gravity: active_group.map_or(staged.wind.gravity_scale, |g| g.gravity),
             live_color: live.lighting.key_light.color,
             staged_color: staged.lighting.key_light.color,
-            spring: default_spring_spec(),
+            spring: SpringSpec {
+                stiffness: staged.tracking_tuning.transition_stiffness,
+                damping_ratio: staged.tracking_tuning.transition_damping,
+                allow_overshoot: default_spring_spec().allow_overshoot,
+            },
             mtoon: staged.mtoon,
-            particles: ParticleFxPreset::default(),
+            particles: staged.particle_preset.clone(),
             system: staged.system,
+            tracking: TrackingViewProps::from_app_state(live, staged),
         }
+    }
+
+    /// Overrides the formatted OSC telemetry status badge string (`screen-03`).
+    #[must_use]
+    pub fn with_osc_badge(mut self, text: String, receiving: bool) -> Self {
+        self.tracking.osc_badge_text = text;
+        self.tracking.osc_receiving = receiving;
+        self
     }
 
     /// Overrides the simulated/measured broadcast frame rate (`FPS`).

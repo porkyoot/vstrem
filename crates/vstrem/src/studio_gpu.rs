@@ -7,10 +7,13 @@ use egui_wgpu::Renderer as EguiWgpuRenderer;
 use vstrem_adapters::ui_painter::ViewportTextures;
 use vstrem_adapters::{
     LoadedVrmAsset, OffscreenTargets, PipeWireConfig, PipeWireVideoSink, RenderConfig,
-    RenderPassOptions, RenderedFrame, VrmRenderer, create_offscreen_targets,
-    readback_offscreen_rgba,
+    RenderPassOptions, RenderedFrame, VrmRenderer, active_prop_world_center,
+    create_offscreen_targets, readback_offscreen_rgba, resolve_bone_world,
 };
-use vstrem_domain::{AppState, AvatarSubView, ShaderDebugView, StudioRoute, TurntableState};
+use vstrem_domain::{
+    AppState, AvatarSubView, FaceSubView, PropsFxSubView, ShaderDebugView, StudioRoute,
+    TurntableState,
+};
 
 /// Configuration for the full 14-screen M3E Studio window (`--preview-window` / `--studio`).
 #[derive(Debug, Clone, Copy)]
@@ -109,6 +112,24 @@ impl StudioDualTargets {
         self.pipewire_sink.is_active()
     }
 
+    /// Resolves the active 3D interactive gizmo world origin for `route` (`screen-04`, `07`, `12`).
+    #[must_use]
+    pub fn active_gizmo_origin(&self, route: StudioRoute, staged: &AppState) -> Option<glam::Vec3> {
+        let (asset, world) = self.vrm_renderer.staged_pose_snapshot();
+        match route {
+            StudioRoute::Avatar(AvatarSubView::BoneOffsets) => Some(resolve_bone_world(
+                staged.tracking_tuning.selected_bone,
+                asset,
+                world,
+            )),
+            StudioRoute::Face(FaceSubView::EyesBlink) => Some(staged.tracking_tuning.gaze_target),
+            StudioRoute::PropsFx(PropsFxSubView::PropsAnchors) => {
+                Some(active_prop_world_center(staged, asset, world))
+            }
+            _ => None,
+        }
+    }
+
     /// Renders `LiveTarget` (always) and `StagedTarget` (only on staging routes), returning
     /// zero-copy `egui::TextureId`s. Triggers CPU readback only when `PipeWire` is active.
     pub fn render_passes(&mut self, params: VrmPassParams<'_>) -> ViewportTextures {
@@ -136,6 +157,7 @@ impl StudioDualTargets {
                     0.0
                 },
                 use_staged_springs: true,
+                gizmo_route: Some(params.route),
             };
             self.vrm_renderer.render_to_target_with_options(
                 &self.staged_target,

@@ -70,7 +70,9 @@ pub use {
         ThresholdComparator,
     },
     system::{SystemRuntimeConfig, VramTextureCap},
-    tracking::{TrackedFaceFrame, blendshape_index},
+    tracking::{
+        GazeMode, OscChannel, OscChannelMask, TrackedFaceFrame, TrackingTuning, blendshape_index,
+    },
     unit_quat::UnitQuat,
     vrm::{AvatarAssetPath, HumanoidBone, SpringBoneChain, VrmMetadata, VrmVersion},
 };

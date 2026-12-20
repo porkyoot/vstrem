@@ -2,6 +2,8 @@
 
 use vstrem_domain::{AppEvent, AppState, HumanoidBone, SymmetricBoneOffset};
 
+use crate::tracking_tuning;
+
 const SAGITTAL_PAIRS: &[(HumanoidBone, HumanoidBone)] = &[
     (HumanoidBone::LeftShoulder, HumanoidBone::RightShoulder),
     (HumanoidBone::LeftUpperArm, HumanoidBone::RightUpperArm),
@@ -18,16 +20,21 @@ pub(crate) fn apply_event(state: &mut AppState, event: AppEvent) -> Option<AppEv
     match event {
         AppEvent::SetMToonParams(mtoon) => state.mtoon = mtoon,
         AppEvent::SetBoneOffset(offset) => apply_bone_offset(state, offset),
+        AppEvent::SelectBoneOffset(bone) => state.tracking_tuning.selected_bone = bone,
+        AppEvent::ResetBoneOffset(bone) => reset_bone_offset(state, bone),
+        AppEvent::ResetAllBoneOffsets => state.bone_offsets.clear(),
         AppEvent::SetSpringGroups(groups) => state.spring_groups = groups,
         AppEvent::SetExpressionThreshold { preset, rule } => {
             state.expression_thresholds.insert(preset, rule);
         }
-        other => return Some(other),
+        other => return tracking_tuning::apply_event(state, other),
     }
     None
 }
 
 fn apply_bone_offset(state: &mut AppState, offset: SymmetricBoneOffset) {
+    state.tracking_tuning.selected_bone = offset.bone;
+    state.tracking_tuning.bone_mirror_symmetry = offset.mirror_symmetry;
     state.bone_offsets.insert(offset.bone, offset);
     if offset.mirror_symmetry
         && let Some(twin) = sagittal_twin(offset.bone)
@@ -43,7 +50,18 @@ fn apply_bone_offset(state: &mut AppState, offset: SymmetricBoneOffset) {
     }
 }
 
-fn sagittal_twin(bone: HumanoidBone) -> Option<HumanoidBone> {
+fn reset_bone_offset(state: &mut AppState, bone: HumanoidBone) {
+    state.bone_offsets.remove(&bone);
+    if state.tracking_tuning.bone_mirror_symmetry
+        && let Some(twin) = sagittal_twin(bone)
+    {
+        state.bone_offsets.remove(&twin);
+    }
+}
+
+/// Returns the sagittal-plane mirrored twin of `bone` (`Left* <-> Right*`), if any.
+#[must_use]
+pub fn sagittal_twin(bone: HumanoidBone) -> Option<HumanoidBone> {
     for &(left, right) in SAGITTAL_PAIRS {
         if bone == left {
             return Some(right);
@@ -108,5 +126,40 @@ mod tests {
             state.expression_thresholds.get(&EmotionPreset::Happy),
             Some(&rule)
         );
+    }
+
+    #[test]
+    fn bone_selection_and_reset_events_clear_selected_and_all_offsets() {
+        let mut state = AppState::default();
+        let offset = SymmetricBoneOffset {
+            bone: HumanoidBone::LeftUpperArm,
+            euler_offset_rad: Vec3::new(0.1, 0.2, -0.3),
+            mirror_symmetry: true,
+        };
+        assert!(apply_event(&mut state, AppEvent::SetBoneOffset(offset)).is_none());
+        assert!(
+            apply_event(
+                &mut state,
+                AppEvent::SelectBoneOffset(HumanoidBone::LeftLowerArm)
+            )
+            .is_none()
+        );
+        assert_eq!(
+            state.tracking_tuning.selected_bone,
+            HumanoidBone::LeftLowerArm
+        );
+        assert!(
+            apply_event(
+                &mut state,
+                AppEvent::ResetBoneOffset(HumanoidBone::LeftUpperArm)
+            )
+            .is_none()
+        );
+        assert!(state.bone_offsets.is_empty());
+
+        assert!(apply_event(&mut state, AppEvent::SetBoneOffset(offset)).is_none());
+        assert_eq!(state.bone_offsets.len(), 2);
+        assert!(apply_event(&mut state, AppEvent::ResetAllBoneOffsets).is_none());
+        assert!(state.bone_offsets.is_empty());
     }
 }

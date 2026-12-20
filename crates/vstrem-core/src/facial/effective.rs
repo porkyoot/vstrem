@@ -1,8 +1,10 @@
 //! Pure effective 52-blendshape projection from `tracked_blendshapes`, emotions, blinks, and ocular coupling.
 
+use std::collections::BTreeMap;
+
 use vstrem_domain::{
-    ArkitBlendshape, BlendshapeArray, EmotionPreset, ExpressionState, TrackingProfile,
-    UnifiedFacialState, UnitFloat, WinkState,
+    ArkitBlendshape, BlendshapeArray, EmotionPreset, ExpressionState, GhostThreshold,
+    TrackingProfile, UnifiedFacialState, UnitFloat, WinkState,
 };
 
 use crate::expression::current_auto_blink_weight;
@@ -23,6 +25,41 @@ pub fn resolve_effective_blendshapes(
     if facial.profile != TrackingProfile::Raw {
         apply_duchenne_projection(&mut out);
         apply_palpebral_projection(&mut out, facial);
+    }
+    out
+}
+
+/// Pure projection enforcing active `screen-06` Ghost-Threshold comparator gates and blink lock.
+#[must_use]
+pub fn resolve_effective_blendshapes_with_thresholds(
+    expr: &ExpressionState,
+    facial: &UnifiedFacialState,
+    thresholds: &BTreeMap<EmotionPreset, GhostThreshold>,
+) -> BlendshapeArray {
+    let mut out = resolve_effective_blendshapes(expr, facial);
+    let mut suppress_blink = false;
+    for (preset, shape) in [
+        (EmotionPreset::Surprised, ArkitBlendshape::JawOpen),
+        (EmotionPreset::Happy, ArkitBlendshape::BrowInnerUp),
+    ] {
+        if let Some(rule) = thresholds.get(&preset) {
+            let raw = expr.tracked_blendshapes.get(shape);
+            if rule.is_triggered(raw) {
+                suppress_blink |= rule.disable_blink_while_active;
+            } else {
+                out.set(shape, UnitFloat::ZERO);
+            }
+        }
+    }
+    if suppress_blink {
+        out.set(
+            ArkitBlendshape::EyeBlinkLeft,
+            expr.tracked_blendshapes.get(ArkitBlendshape::EyeBlinkLeft),
+        );
+        out.set(
+            ArkitBlendshape::EyeBlinkRight,
+            expr.tracked_blendshapes.get(ArkitBlendshape::EyeBlinkRight),
+        );
     }
     out
 }
@@ -101,11 +138,14 @@ fn apply_palpebral_projection(out: &mut BlendshapeArray, facial: &UnifiedFacialS
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use vstrem_domain::{
-        ArkitBlendshape, EmotionPreset, ExpressionState, UnifiedFacialState, UnitFloat, WinkState,
+        ArkitBlendshape, EmotionPreset, ExpressionState, GhostThreshold, ThresholdComparator,
+        UnifiedFacialState, UnitFloat, WinkState,
     };
 
-    use super::resolve_effective_blendshapes;
+    use super::{resolve_effective_blendshapes, resolve_effective_blendshapes_with_thresholds};
 
     #[test]
     fn composes_emotion_and_wink_without_mutating_tracked() {
@@ -123,5 +163,41 @@ mod tests {
                 .get(ArkitBlendshape::MouthSmileLeft),
             UnitFloat::ZERO
         );
+    }
+
+    #[test]
+    fn threshold_gate_suppresses_below_and_passes_above_with_blink_lock() {
+        let mut expr = ExpressionState {
+            blink_phase_s: 0.08,
+            ..ExpressionState::default()
+        };
+        expr.tracked_blendshapes
+            .set(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.72));
+        let facial = UnifiedFacialState::default();
+        let mut rules = BTreeMap::new();
+        rules.insert(
+            EmotionPreset::Surprised,
+            GhostThreshold {
+                comparator: ThresholdComparator::GreaterOrEqual,
+                threshold: UnitFloat::clamped(0.85),
+                disable_blink_while_active: true,
+            },
+        );
+        let blocked = resolve_effective_blendshapes_with_thresholds(&expr, &facial, &rules);
+        assert_eq!(blocked.get(ArkitBlendshape::JawOpen), UnitFloat::ZERO);
+        assert!(blocked.get(ArkitBlendshape::EyeBlinkLeft).get() > 0.5);
+
+        rules.insert(
+            EmotionPreset::Surprised,
+            GhostThreshold {
+                comparator: ThresholdComparator::GreaterOrEqual,
+                threshold: UnitFloat::clamped(0.50),
+                disable_blink_while_active: true,
+            },
+        );
+        let open = resolve_effective_blendshapes_with_thresholds(&expr, &facial, &rules);
+        assert!((open.get(ArkitBlendshape::JawOpen).get() - 0.72).abs() < 1e-5);
+        assert_eq!(open.get(ArkitBlendshape::EyeBlinkLeft), UnitFloat::ZERO);
+        assert_eq!(open.get(ArkitBlendshape::EyeBlinkRight), UnitFloat::ZERO);
     }
 }

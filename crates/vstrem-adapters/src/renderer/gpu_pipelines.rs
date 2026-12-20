@@ -101,6 +101,39 @@ pub fn create_particle_pipeline(
     )
 }
 
+/// Descriptor for [`create_simple_pipeline`].
+pub struct SimplePipelineSpec<'a> {
+    pub label: &'a str,
+    pub wgsl: &'a str,
+    pub vs_entry: &'a str,
+    pub fs_entry: &'a str,
+    pub layout: wgpu::VertexBufferLayout<'a>,
+    pub depth_stencil: wgpu::DepthStencilState,
+}
+
+/// Creates a single-uniform vertex/fragment pipeline with custom vertex layout and depth state.
+#[must_use]
+pub fn create_simple_pipeline(
+    device: &wgpu::Device,
+    spec: SimplePipelineSpec<'_>,
+) -> (wgpu::BindGroupLayout, wgpu::RenderPipeline) {
+    let entries = [uniform_entry(0, wgpu::ShaderStages::VERTEX)];
+    build_pipeline_pair(
+        device,
+        &entries,
+        &PipelineSpec {
+            label: spec.label,
+            wgsl: spec.wgsl,
+            vs_entry: spec.vs_entry,
+            fs_entry: spec.fs_entry,
+            vertex_buffers: &[Some(spec.layout)],
+            color_format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            depth_stencil: Some(spec.depth_stencil),
+            cull_mode: None,
+        },
+    )
+}
+
 fn build_pipeline_pair(
     device: &wgpu::Device,
     entries: &[wgpu::BindGroupLayoutEntry],

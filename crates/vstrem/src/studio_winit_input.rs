@@ -38,11 +38,42 @@ pub fn translate_window_input(
         WindowEvent::KeyboardInput { event, .. }
             if event.state == ElementState::Pressed && !event.repeat =>
         {
-            winit_key_to_studio_key(event.physical_key)
-                .map(|key| StudioInputEvent::KeyDown(StudioKeyPress { key, mods: *mods }))
+            translate_key_input(*mods, event)
         }
         _ => None,
     }
+}
+
+fn translate_key_input(
+    mods: StudioModifiers,
+    event: &winit::event::KeyEvent,
+) -> Option<StudioInputEvent> {
+    use crate::studio_input_types::StudioKey;
+    let mapped = winit_key_to_studio_key(event.physical_key);
+    let priority = mapped.is_some_and(|k| {
+        mods.ctrl()
+            || mods.alt()
+            || matches!(
+                k,
+                StudioKey::Backspace
+                    | StudioKey::Escape
+                    | StudioKey::Enter
+                    | StudioKey::Tab
+                    | StudioKey::Function(_)
+            )
+    });
+    if priority {
+        return mapped.map(|key| StudioInputEvent::KeyDown(StudioKeyPress { key, mods }));
+    }
+    if !mods.ctrl()
+        && !mods.alt()
+        && let Some(txt) = &event.text
+        && let Some(ch) = txt.chars().next()
+        && !ch.is_control()
+    {
+        return Some(StudioInputEvent::TextChar(ch));
+    }
+    mapped.map(|key| StudioInputEvent::KeyDown(StudioKeyPress { key, mods }))
 }
 
 fn winit_mods_to_studio(state: winit::keyboard::ModifiersState) -> StudioModifiers {

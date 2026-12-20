@@ -1,6 +1,6 @@
 //! Shared GPU renderer configuration, output frame, texture upload, and blit bind-group helpers.
 
-use vstrem_domain::ShaderDebugView;
+use vstrem_domain::{ShaderDebugView, StudioRoute};
 use wgpu::util::DeviceExt;
 
 use crate::vrm::VrmTexture;
@@ -14,6 +14,8 @@ pub struct RenderPassOptions {
     pub turntable_yaw_rad: f32,
     /// Selects the independent `StagedTarget` `SpringBoneSolver` instead of the `LiveTarget` solver.
     pub use_staged_springs: bool,
+    /// Active Studio route for `StagedTarget`-exclusive `GizmoPass` (`None` on `LiveTarget`!).
+    pub gizmo_route: Option<StudioRoute>,
 }
 
 /// Creates an initialized `wgpu::Buffer` from a raw byte slice.

@@ -10,10 +10,15 @@ mod vrcft_map;
 
 use vstrem_domain::{AppEvent, AppState};
 
-pub use self::effective::resolve_effective_blendshapes;
+pub use self::effective::{
+    resolve_effective_blendshapes, resolve_effective_blendshapes_with_thresholds,
+};
 pub use self::envelope::{EnvelopeTau, asymmetric_envelope, snap_unit_weight};
 pub use self::ocular::{clamp_vergence, tick_ocular_dynamics};
-pub use self::resolver::{ResolvedVrmPresets, classify_rig_capability, resolve_vrm_presets};
+pub use self::resolver::{
+    ResolvedVrmPresets, classify_rig_capability, resolve_vrm_presets,
+    resolve_vrm_presets_with_thresholds,
+};
 pub use self::vrcft::{apply_vrcft_param, split_eyelid_range, split_signed_axis};
 
 /// Applies a facial-tracking [`AppEvent`] to [`AppState`], returning `Some(event)` if unhandled.

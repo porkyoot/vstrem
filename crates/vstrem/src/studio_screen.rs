@@ -2,8 +2,7 @@
 
 use vstrem_domain::{AmbianceSubView, AvatarSubView, FaceSubView, PropsFxSubView, StudioRoute};
 use vstrem_telemetry::{
-    DaemonLogEntry, FrameMetricsRing, LogLevel, SnapshotMetrics, TelemetrySnapshot,
-    render_kitty_tui_header,
+    DaemonLogEntry, LogLevel, SnapshotMetrics, TelemetrySnapshot, render_kitty_tui_header,
 };
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 use vstrem_ui_layout::pages::{
@@ -31,9 +30,39 @@ pub fn load_studio_tokens() -> Result<(PaletteTokens, M3eDimensions), String> {
     Ok((palettes, dims))
 }
 
-/// Builds the active Studio [`LayoutNode`] and injects live daemon logs on `screen-14`.
+/// Builds [`StudioViewProps`] and the active Studio [`LayoutNode`] directly from [`HeadlessActor`].
 #[must_use]
-pub fn build_live_studio_tree(actor: &HeadlessActor, props: &StudioViewProps) -> LayoutNode {
+pub fn build_actor_studio_tree(actor: &HeadlessActor) -> LayoutNode {
+    let (_, metrics) = actor.telemetry();
+    let store = actor.store();
+    let fps_u32 = vstrem_tokens::f32_to_u32_round_clamped(metrics.fps, u32::from(u16::MAX));
+    let osc_pps = if actor.osc_pkt_per_s > 0 {
+        actor.osc_pkt_per_s
+    } else {
+        actor.osc_window_pkts
+    };
+    let osc_kbps = f32::from(u16::try_from(osc_pps).unwrap_or(u16::MAX)) * 0.512;
+    let osc_status = store.live().motion.osc_status;
+    let osc_badge = vstrem_ui_layout::templates::format_osc_badge(
+        osc_status,
+        osc_pps,
+        osc_kbps,
+        metrics.frame_time_ms * 0.1,
+    );
+    let osc_recv = matches!(osc_status, vstrem_domain::OscStatus::Receiving { .. });
+    let props = StudioViewProps::from_app_state(
+        store.live(),
+        store.staged(),
+        store.shell(),
+        store.staged_diff_count(),
+    )
+    .with_fps(u16::try_from(fps_u32).unwrap_or(u16::MAX))
+    .with_osc_badge(osc_badge, osc_recv);
+    build_live_studio_tree(actor, &props)
+}
+
+/// Builds the active Studio [`LayoutNode`] and injects live daemon logs on `screen-14`.
+fn build_live_studio_tree(actor: &HeadlessActor, props: &StudioViewProps) -> LayoutNode {
     let route = actor.store().shell().route;
     let mut root = build_screen_for_route(route, props);
     if route == StudioRoute::SystemTelemetryTui {
@@ -47,11 +76,17 @@ pub fn build_live_studio_tree(actor: &HeadlessActor, props: &StudioViewProps) ->
                 ipc_commands_total: metrics.ipc_commands_total,
             },
         );
-        let mut ring = FrameMetricsRing::new(16);
-        ring.push(metrics.frame_time_ms);
-        let header = render_kitty_tui_header(&snap, &ring);
+        let header = render_kitty_tui_header(&snap, &actor.ring);
         let entries = to_tui_entries(&log_ring.snapshot());
-        inject_live_daemon_logs(&mut root, &header, &entries);
+        inject_live_daemon_logs(
+            &mut root,
+            &TuiLogInjection {
+                header_lines: &header,
+                entries: &entries,
+                filter: actor.tui.filter,
+                search: &actor.tui.search,
+            },
+        );
     }
     root
 }
@@ -79,24 +114,29 @@ const fn map_tui_level(level: LogLevel) -> TuiLogFilterLevel {
     }
 }
 
-fn inject_live_daemon_logs(
-    node: &mut LayoutNode,
-    header_lines: &[String],
-    entries: &[TuiLogEntry],
-) {
+struct TuiLogInjection<'a> {
+    header_lines: &'a [String],
+    entries: &'a [TuiLogEntry],
+    filter: TuiLogFilterLevel,
+    search: &'a str,
+}
+
+fn inject_live_daemon_logs(node: &mut LayoutNode, data: &TuiLogInjection<'_>) {
     match node {
         LayoutNode::KittyCompatibleTuiLogTerminal(term) => {
-            term.header_lines = header_lines.to_vec();
-            term.entries = entries.to_vec();
+            term.header_lines = data.header_lines.to_vec();
+            term.entries = data.entries.to_vec();
+            term.filter_level = data.filter;
+            data.search.clone_into(&mut term.search_query);
         }
         LayoutNode::Container { children, .. } | LayoutNode::Box { children, .. } => {
             for child in children {
-                inject_live_daemon_logs(child, header_lines, entries);
+                inject_live_daemon_logs(child, data);
             }
         }
         LayoutNode::TonalInspectorCard(card) => {
             for child in &mut card.children {
-                inject_live_daemon_logs(child, header_lines, entries);
+                inject_live_daemon_logs(child, data);
             }
         }
         _ => {}
