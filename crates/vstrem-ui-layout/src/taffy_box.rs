@@ -5,10 +5,10 @@ use vstrem_tokens::M3eDimensions;
 
 use super::layout_box::{BoxLayout, EdgeInsets, ResponsiveBreakpoint};
 use super::roles::{SurfaceRole, WidgetId};
-use super::tree::{LayoutNode, StackDirection};
+use super::tree::StackDirection;
 
 impl BoxParams {
-    const fn new(
+    pub const fn new(
         id: WidgetId,
         direction: FlexDirection,
         surface: SurfaceRole,
@@ -26,96 +26,6 @@ impl BoxParams {
     }
 }
 
-fn has_nav_rail(children: &[LayoutNode]) -> bool {
-    children
-        .iter()
-        .any(|c| matches!(c, LayoutNode::StudioNavRail(_)))
-}
-
-fn has_workspace_stage(children: &[LayoutNode]) -> bool {
-    children.iter().any(|c| match c {
-        LayoutNode::StageViewportSlot(_) | LayoutNode::KittyCompatibleTuiLogTerminal(_) => true,
-        LayoutNode::Box {
-            children: nested, ..
-        }
-        | LayoutNode::Container {
-            children: nested, ..
-        } => has_workspace_stage(nested),
-        _ => false,
-    })
-}
-
-fn apply_shell_flags(
-    params: &mut BoxParams,
-    direction: StackDirection,
-    id: WidgetId,
-    children: &[LayoutNode],
-) {
-    params.is_shell_root = direction == StackDirection::Row && has_nav_rail(children);
-    params.grow = !params.is_shell_root
-        && (has_workspace_stage(children) || id == WidgetId(5003) || id == WidgetId(5024));
-}
-
-fn extract_inspector_card<'a>(
-    card: &'a crate::tree::TonalInspectorCard,
-    dims: &M3eDimensions,
-) -> (BoxParams, &'a [LayoutNode]) {
-    let w = if card.compact {
-        dims.split_stage.inspector_width_compact
-    } else {
-        dims.split_stage.inspector_width_standard
-    };
-    let layout = BoxLayout {
-        padding: EdgeInsets::symmetric(dims.spacing.friend_group, 4.0),
-        margin: EdgeInsets::ZERO,
-        gap: Some(4.0),
-        wrap: false,
-        responsive: false,
-        overlay: None,
-    };
-    let mut params = BoxParams::new(
-        card.id,
-        FlexDirection::Column,
-        SurfaceRole::InspectorCard,
-        layout,
-    );
-    params.width_opt = Some(w);
-    (params, &card.children)
-}
-
-/// Extracts container [`BoxParams`] and child slice if `node` is a container/box/card.
-pub fn extract_container<'a>(
-    node: &'a LayoutNode,
-    dims: &M3eDimensions,
-) -> Option<(BoxParams, &'a [LayoutNode])> {
-    match node {
-        LayoutNode::Container {
-            id,
-            direction,
-            surface,
-            children,
-        } => {
-            let layout = fixed_box_layout(dims.spacing.friend_tight, dims.spacing.friend_group);
-            let mut params = BoxParams::new(*id, flex_dir(*direction), *surface, layout);
-            apply_shell_flags(&mut params, *direction, *id, children);
-            Some((params, children))
-        }
-        LayoutNode::Box {
-            id,
-            direction,
-            surface,
-            layout,
-            children,
-        } => {
-            let mut params = BoxParams::new(*id, flex_dir(*direction), *surface, *layout);
-            apply_shell_flags(&mut params, *direction, *id, children);
-            Some((params, children))
-        }
-        LayoutNode::TonalInspectorCard(card) => Some(extract_inspector_card(card, dims)),
-        _ => None,
-    }
-}
-
 /// Parameters for constructing a `taffy` flex container node.
 pub struct BoxParams {
     pub id: WidgetId,
@@ -127,14 +37,14 @@ pub struct BoxParams {
     pub layout: BoxLayout,
 }
 
-const fn flex_dir(direction: StackDirection) -> FlexDirection {
+pub const fn flex_dir(direction: StackDirection) -> FlexDirection {
     match direction {
         StackDirection::Row => FlexDirection::Row,
         StackDirection::Column => FlexDirection::Column,
     }
 }
 
-const fn fixed_box_layout(pad: f32, gap: f32) -> BoxLayout {
+pub const fn fixed_box_layout(pad: f32, gap: f32) -> BoxLayout {
     BoxLayout {
         padding: EdgeInsets::all(pad),
         margin: EdgeInsets::ZERO,
@@ -150,6 +60,14 @@ const fn fixed_box_layout(pad: f32, gap: f32) -> BoxLayout {
 pub struct BoxSolveContext {
     pub breakpoint: ResponsiveBreakpoint,
     pub viewport: (f32, f32),
+}
+
+fn cross_align(params: &BoxParams) -> AlignItems {
+    if params.direction == FlexDirection::Row && params.surface == SurfaceRole::FloatingToolbar {
+        AlignItems::CENTER
+    } else {
+        AlignItems::STRETCH
+    }
 }
 
 /// Builds a `taffy::Style` from [`BoxParams`], [`M3eDimensions`], and [`BoxSolveContext`].
@@ -177,12 +95,8 @@ pub fn build_box_style(params: &BoxParams, dims: &M3eDimensions, ctx: BoxSolveCo
         flex_grow: if params.grow { 1.0 } else { 0.0 },
         flex_shrink: if params.grow { 1.0 } else { 0.0 },
         flex_basis: if params.grow { length(0.0) } else { auto() },
-        align_items: AlignItems::STRETCH,
-        align_self: if params.grow {
-            Some(AlignSelf::STRETCH)
-        } else {
-            None
-        },
+        align_items: cross_align(params),
+        align_self: params.grow.then_some(AlignSelf::STRETCH),
         size,
         min_size: Size {
             width: if params.grow { length(0.0) } else { auto() },
@@ -240,6 +154,16 @@ mod tests {
         assert!(grow_st.align_self.is_some());
         assert_eq!(grow_st.flex_basis, taffy::prelude::length(0.0));
         assert!(!fixed_box_layout(8.0, 16.0).responsive);
+        params.surface = SurfaceRole::FloatingToolbar;
+        assert_eq!(
+            build_box_style(&params, &dims, ctx).align_items,
+            taffy::AlignItems::CENTER
+        );
+        params.direction = flex_dir(StackDirection::Column);
+        assert_eq!(
+            build_box_style(&params, &dims, ctx).align_items,
+            taffy::AlignItems::STRETCH
+        );
         Ok(())
     }
 }

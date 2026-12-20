@@ -8,8 +8,8 @@ mod widgets;
 mod workspace;
 
 pub use cards::{
-    ThumbSpec, assist_chip, floating_pod_col, grid_2x2, media_thumb, templated_badge,
-    tonal_module_card,
+    ThumbSpec, assist_chip, floating_pod_col, floating_pod_row, grid_2x2, media_thumb,
+    templated_badge, tonal_module_card,
 };
 pub use props::StudioViewProps;
 pub use shell::{

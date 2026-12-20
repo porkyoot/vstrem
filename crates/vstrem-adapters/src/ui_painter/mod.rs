@@ -5,6 +5,7 @@ mod atom_icons;
 mod atom_media_painter;
 mod atom_painter;
 mod box_painter;
+mod checker_mask;
 mod cielab_geom;
 mod cielab_picker;
 mod cielab_swatch;

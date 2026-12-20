@@ -1,13 +1,14 @@
 //! Generic stateless painter projecting `StyledTree` + `SolvedLayout` into `egui` & SDF quads.
 
-use egui::{Rect, Ui};
+use egui::Ui;
 use vstrem_ui_layout as layout;
 
 use super::box_painter;
 use super::events::{PaintFrame, UiInteractionEvent};
+use super::organism_painter;
 
-fn bounds_to_rect(b: &layout::ControlBounds, origin: egui::Pos2) -> Rect {
-    Rect::from_min_size(
+fn bounds_to_rect(b: &layout::ControlBounds, origin: egui::Pos2) -> egui::Rect {
+    egui::Rect::from_min_size(
         egui::Pos2::new(origin.x + b.x, origin.y + b.y),
         egui::Vec2::new(b.width, b.height),
     )
@@ -82,7 +83,7 @@ fn paint_surfaces_for_layer(
         0.8,
     );
     for surf in frame.solved.surfaces.iter().filter(|s| s.z_layer == layer) {
-        let rect = Rect::from_min_size(
+        let rect = egui::Rect::from_min_size(
             egui::Pos2::new(origin.x + surf.x, origin.y + surf.y),
             egui::Vec2::new(surf.width, surf.height),
         );
@@ -97,6 +98,9 @@ fn paint_surfaces_for_layer(
             egui::Stroke::new(1.0, outline),
             egui::StrokeKind::Inside,
         );
+        if surf.surface == layout::SurfaceRole::FloatingToolbar {
+            organism_painter::paint_pod_segment_divider(painter, rect, origin, frame);
+        }
         if let Some(title_key) = find_card_title(frame.root, surf.id)
             && !frame.solved.controls.iter().any(|c| {
                 c.y >= surf.y && c.y < surf.y + 28.0 && c.x >= surf.x && c.x < surf.x + surf.width
@@ -119,7 +123,7 @@ fn paint_surfaces_for_layer(
 
 fn paint_control(
     painter: &egui::Painter,
-    rect: Rect,
+    rect: egui::Rect,
     ctrl: &layout::ControlBounds,
     frame: &PaintFrame<'_>,
 ) {
@@ -130,7 +134,7 @@ fn paint_control(
     } else if super::atom_painter::try_paint_atom(painter, rect, ctrl.id, frame)
         || super::slider_molecule::paint_slider(painter, rect, ctrl.id, frame)
         || super::molecule_painter::try_paint_molecule(painter, rect, ctrl.id, frame)
-        || super::organism_painter::try_paint_organism(painter, rect, ctrl.id, frame)
+        || organism_painter::try_paint_organism(painter, rect, ctrl.id, frame)
     {
         tracing::trace!(id = ctrl.id.0, "painted_expressive_widget");
     } else if let Some(style) = frame.styled.styles.get(&ctrl.id) {

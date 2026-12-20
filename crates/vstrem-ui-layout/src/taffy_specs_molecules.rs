@@ -9,13 +9,14 @@ use super::taffy_specs::LeafSpec;
 use super::tree::LayoutNode;
 
 fn spec_slider(s: &SliderMolecule, hit: f32) -> LeafSpec {
+    let h_slider_height = (22.0 + 8.0 + hit).max(86.0);
     let (width, height) = match &s.kind {
         SliderKind::VrStepperVertical { .. } => (hit.max(72.0).max(hit * 1.35), hit * 3.4),
         SliderKind::DiscreteNotchedIcon { notches, .. } => {
             (hit * count_to_f32(notches.len().max(3)), hit * 1.3)
         }
-        SliderKind::VrStepperHorizontal { .. } => (hit * 4.0, hit * 1.25),
-        SliderKind::GhostThresholdComparator { .. } => (hit * 5.5, hit * 1.25),
+        SliderKind::VrStepperHorizontal { .. } => (hit * 4.0, h_slider_height),
+        SliderKind::GhostThresholdComparator { .. } => (hit * 5.5, h_slider_height),
     };
     LeafSpec {
         id: s.id,
@@ -114,7 +115,9 @@ mod tests {
         ));
         let gs = spec_molecule(&ghost, hit).ok_or("ghost")?;
         assert!(f32::mul_add(hit, -5.5, gs.width).abs() < 1e-3);
-        assert!(f32::mul_add(hit, -1.25, gs.height).abs() < 1e-3);
+        assert!((gs.height - 86.0).abs() < 1e-3);
+        let gs_large = spec_molecule(&ghost, 64.0).ok_or("ghost_large")?;
+        assert!((gs_large.height - 94.0).abs() < 1e-3);
 
         let short_tile = LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
             id: WidgetId(2),

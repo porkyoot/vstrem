@@ -36,22 +36,9 @@ fn paint_pip_guides(painter: &egui::Painter, rect: Rect, frame: &PaintFrame<'_>)
     let cy = rect.center().y;
     let grid = Stroke::new(
         1.0,
-        to_color32(ThemeColor::from_lab(p.outline_variant), 0.38),
+        to_color32(ThemeColor::from_lab(p.outline_variant), 0.40),
     );
-    painter.line_segment(
-        [
-            Pos2::new(cx, rect.min.y + 12.0),
-            Pos2::new(cx, rect.max.y - 12.0),
-        ],
-        grid,
-    );
-    painter.line_segment(
-        [
-            Pos2::new(rect.min.x + 12.0, cy),
-            Pos2::new(rect.max.x - 12.0, cy),
-        ],
-        grid,
-    );
+    super::stage_guides_painter::paint_rule_of_thirds_grid(painter, rect, grid, 20.0);
     let sil = Stroke::new(1.5, to_color32(ThemeColor::from_lab(p.primary), 0.55));
     painter.circle_stroke(Pos2::new(cx, cy - 12.0), 16.0, sil);
     painter.rect_stroke(

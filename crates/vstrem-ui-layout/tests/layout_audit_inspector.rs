@@ -93,6 +93,7 @@ fn column_controls_part_b() -> Result<Vec<LayoutNode>, vstrem_tokens::TokenError
             id: WidgetId(517),
             live_color: LabColor::new(50.0, 0.0, 0.0)?,
             staged_color: LabColor::new(50.0, 0.0, 0.0)?,
+            variant: vstrem_ui_layout::CielabPickerVariant::Full,
             state: InteractionState::Resting,
         }),
     ])

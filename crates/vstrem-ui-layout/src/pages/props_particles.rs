@@ -11,7 +11,9 @@ use crate::templates::{
     exclusive_group, seg_item, tonal_module_card,
 };
 use crate::{
-    organisms::{OrbitalDirectionSphere, SpringSpeedCurveEditor, StageOverlayMode},
+    organisms::{
+        OrbitalDirectionSphere, OrbitalSphereVariant, SpringSpeedCurveEditor, StageOverlayMode,
+    },
     roles::{DecoratorButtonVariant, IconGlyph, InteractionState, WidgetId},
     tree::LayoutNode,
 };
@@ -130,6 +132,8 @@ fn appearance_card(props: &StudioViewProps, state: InteractionState) -> LayoutNo
                 id: WidgetId(6323),
                 label: pkey(PropsFxI18nKey::FxOrbitalForce),
                 direction: mo.force_direction,
+                variant: OrbitalSphereVariant::Full,
+                icon: None,
                 state,
             }),
             LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {

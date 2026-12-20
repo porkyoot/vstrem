@@ -6,10 +6,12 @@ use vstrem_ui_layout::IconGlyph;
 use vstrem_ui_theme::ThemeColor;
 
 use super::box_painter::to_color32;
+use super::checker_mask::capsule_half_height;
 use super::events::PaintFrame;
+use super::m3_shapes::build_concave_shape_mesh;
 use super::slider_tracks::{
-    BadgeStyle, CONTROL_HEIGHT, HEADER_HEIGHT, StepperBtn, TRACK_THICKNESS, draw_badge, header,
-    icon_button,
+    BadgeStyle, CONTROL_GAP, CONTROL_HEIGHT, HEADER_BADGE_GAP, HEADER_HEIGHT, ROW_GAP, StepperBtn,
+    TRACK_THICKNESS, badge_width_px, draw_badge, header, icon_button,
 };
 
 #[derive(Clone, Copy)]
@@ -22,7 +24,7 @@ pub(super) struct GhostSpec<'a> {
 
 fn ghost_header(painter: &egui::Painter, rect: Rect, spec: GhostSpec<'_>, frame: &PaintFrame<'_>) {
     let p = &frame.styled.theme.palette;
-    header(painter, rect, spec.label, frame);
+    let header_y = HEADER_HEIGHT.mul_add(0.5, rect.min.y);
     let live_str = format!(
         "{}%",
         vstrem_tokens::f32_to_u8_round(spec.live.clamp(0.0, 1.0) * 100.0)
@@ -31,9 +33,17 @@ fn ghost_header(painter: &egui::Painter, rect: Rect, spec: GhostSpec<'_>, frame:
         "{}%",
         vstrem_tokens::f32_to_u8_round(spec.threshold.clamp(0.0, 1.0) * 100.0)
     );
+    let thr_w = badge_width_px(&thr_str);
+    let live_w = badge_width_px(&live_str);
+    let thr_cx = thr_w.mul_add(-0.5, rect.max.x);
+    let live_cx = live_w.mul_add(-0.5, rect.max.x - thr_w - CONTROL_GAP);
+    let label_max_x = (live_w.mul_add(-0.5, live_cx) - HEADER_BADGE_GAP).max(rect.min.x + 1.0);
+    let label_rect =
+        Rect::from_min_max(rect.min, Pos2::new(label_max_x, rect.min.y + HEADER_HEIGHT));
+    header(painter, label_rect, spec.label, frame);
     draw_badge(
         painter,
-        Pos2::new(rect.max.x - 26.0, rect.min.y + 12.0),
+        Pos2::new(thr_cx, header_y),
         &thr_str,
         BadgeStyle {
             bg: to_color32(ThemeColor::from_lab(p.tertiary_container), 1.0),
@@ -43,7 +53,7 @@ fn ghost_header(painter: &egui::Painter, rect: Rect, spec: GhostSpec<'_>, frame:
     );
     draw_badge(
         painter,
-        Pos2::new(rect.max.x - 82.0, rect.min.y + 12.0),
+        Pos2::new(live_cx, header_y),
         &live_str,
         BadgeStyle {
             bg: to_color32(ThemeColor::from_lab(p.primary_container), 1.0),
@@ -53,29 +63,58 @@ fn ghost_header(painter: &egui::Painter, rect: Rect, spec: GhostSpec<'_>, frame:
     );
 }
 
+fn paint_capsule_clipped_fill(
+    painter: &egui::Painter,
+    capsule: Rect,
+    fill_w: f32,
+    fill: egui::Color32,
+) {
+    let w = capsule.width();
+    let r = (capsule.height() * 0.5).min(w * 0.5);
+    let clamped_w = fill_w.clamp(0.0, w);
+    if clamped_w <= 0.5 {
+        return;
+    }
+    let cy = capsule.center().y;
+    let steps: u8 = 16;
+    let mut top = Vec::with_capacity(usize::from(steps) + 1);
+    let mut bot = Vec::with_capacity(usize::from(steps) + 1);
+    for i in 0..=steps {
+        let t = f32::from(i) / f32::from(steps);
+        let dx = clamped_w * t;
+        let hy = capsule_half_height(dx, w, r);
+        let x = capsule.min.x + dx;
+        top.push(Pos2::new(x, cy - hy));
+        bot.push(Pos2::new(x, cy + hy));
+    }
+    top.extend(bot.into_iter().rev());
+    painter.add(egui::Shape::mesh(build_concave_shape_mesh(&top, fill)));
+}
+
 fn ghost_track(painter: &egui::Painter, rect: Rect, spec: GhostSpec<'_>, frame: &PaintFrame<'_>) {
     let p = &frame.styled.theme.palette;
-    let y = CONTROL_HEIGHT.mul_add(0.5, rect.min.y + HEADER_HEIGHT);
-    let r = Rect::from_center_size(
-        Pos2::new(rect.center().x + 16.0, y),
-        Vec2::new((rect.width() - 176.0).max(40.0), TRACK_THICKNESS),
+    let y = CONTROL_HEIGHT.mul_add(0.5, rect.min.y + HEADER_HEIGHT + ROW_GAP);
+    let track_min_x = CONTROL_GAP.mul_add(2.0, CONTROL_HEIGHT.mul_add(2.0, rect.min.x));
+    let track_max_x = (rect.max.x - CONTROL_HEIGHT - CONTROL_GAP).max(track_min_x + 40.0);
+    let r = Rect::from_min_max(
+        Pos2::new(track_min_x, TRACK_THICKNESS.mul_add(-0.5, y)),
+        Pos2::new(track_max_x, TRACK_THICKNESS.mul_add(0.5, y)),
     );
     painter.rect_filled(
         r,
         CornerRadius::same(14),
         to_color32(ThemeColor::from_lab(p.tertiary_container), 1.0),
     );
-    painter.rect_filled(
-        Rect::from_min_max(
-            r.min,
-            Pos2::new(r.width().mul_add(spec.live, r.min.x), r.max.y),
-        ),
-        CornerRadius::same(14),
+    let live_w = r.width() * spec.live.clamp(0.0, 1.0);
+    paint_capsule_clipped_fill(
+        painter,
+        r,
+        live_w,
         to_color32(ThemeColor::from_lab(p.primary), 0.35),
     );
-    let x = r.width().mul_add(spec.threshold, r.min.x);
+    let x = r.width().mul_add(spec.threshold.clamp(0.0, 1.0), r.min.x);
     painter.rect_filled(
-        Rect::from_center_size(Pos2::new(x, y), Vec2::new(4.0, 40.0)),
+        Rect::from_center_size(Pos2::new(x, y), Vec2::new(4.0, 36.0)),
         CornerRadius::same(2),
         to_color32(ThemeColor::from_lab(p.tertiary), 1.0),
     );
@@ -102,8 +141,9 @@ pub(super) fn paint_ghost(
 ) {
     let p = &frame.styled.theme.palette;
     ghost_header(painter, rect, spec, frame);
-    let y = CONTROL_HEIGHT.mul_add(0.5, rect.min.y + HEADER_HEIGHT);
-    let left = Rect::from_center_size(Pos2::new(rect.min.x + 28.0, y), Vec2::splat(CONTROL_HEIGHT));
+    let rad = CONTROL_HEIGHT * 0.5;
+    let y = CONTROL_HEIGHT.mul_add(0.5, rect.min.y + HEADER_HEIGHT + ROW_GAP);
+    let left = Rect::from_center_size(Pos2::new(rect.min.x + rad, y), Vec2::splat(CONTROL_HEIGHT));
     painter.rect_filled(
         left,
         CornerRadius::same(12),
@@ -116,12 +156,11 @@ pub(super) fn paint_ghost(
         FontId::monospace(22.0),
         to_color32(ThemeColor::from_lab(p.on_surface), 1.0),
     );
-    let r = CONTROL_HEIGHT * 0.5;
     icon_button(
         painter,
         StepperBtn {
-            center: Pos2::new(rect.min.x + 88.0, y),
-            radius: r,
+            center: Pos2::new(rect.min.x + CONTROL_HEIGHT + CONTROL_GAP + rad, y),
+            radius: rad,
             icon: IconGlyph::Minus,
         },
         frame,
@@ -129,8 +168,8 @@ pub(super) fn paint_ghost(
     icon_button(
         painter,
         StepperBtn {
-            center: Pos2::new(rect.max.x - 28.0, y),
-            radius: r,
+            center: Pos2::new(rect.max.x - rad, y),
+            radius: rad,
             icon: IconGlyph::Plus,
         },
         frame,

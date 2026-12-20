@@ -1,9 +1,10 @@
 //! 3D Orbital Trackball Direction Sphere painter (`WGSL` SDF + `Recursive Mono` Az/El pills).
 
 use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, Vec2};
-use vstrem_ui_layout::OrbitalDirectionSphere;
+use vstrem_ui_layout::{IconGlyph, OrbitalDirectionSphere, OrbitalSphereVariant};
 use vstrem_ui_theme::ThemeColor;
 
+use super::atom_icons::draw_vector_icon;
 use super::box_painter::to_color32;
 use super::events::PaintFrame;
 use super::sdf_callback::SdfPaintCallback;
@@ -34,6 +35,31 @@ fn paint_angle_pill(painter: &egui::Painter, rect: Rect, text: &str, frame: &Pai
     );
 }
 
+fn paint_mini_corner_icon(
+    painter: &egui::Painter,
+    rect: Rect,
+    icon: IconGlyph,
+    frame: &PaintFrame<'_>,
+) {
+    let p = &frame.styled.theme.palette;
+    let center = Pos2::new(rect.max.x - 11.0, rect.max.y - 11.0);
+    painter.circle(
+        center,
+        9.5,
+        to_color32(ThemeColor::from_lab(p.surface_container), 0.94),
+        Stroke::new(
+            1.0,
+            to_color32(ThemeColor::from_lab(p.outline_variant), 0.9),
+        ),
+    );
+    draw_vector_icon(
+        painter,
+        center,
+        icon,
+        to_color32(ThemeColor::from_lab(p.on_surface_variant), 1.0),
+    );
+}
+
 /// Paints [`OrbitalDirectionSphere`] as a shaded 3D trackball SDF quad with optional `Az`/`El` pills.
 pub fn paint_orbital_sphere(
     painter: &egui::Painter,
@@ -41,23 +67,28 @@ pub fn paint_orbital_sphere(
     sphere: &OrbitalDirectionSphere,
     frame: &PaintFrame<'_>,
 ) {
-    let compact = rect.height() < 110.0 || rect.width() < 110.0;
-    let footer_h = if compact { 0.0 } else { 30.0 };
-    let side = (rect.width() - 8.0)
-        .min(rect.height() - footer_h - 4.0)
-        .max(40.0);
-    let sphere_rect = Rect::from_center_size(
-        Pos2::new(rect.center().x, side.mul_add(0.5, rect.min.y + 2.0)),
-        Vec2::splat(side),
-    );
+    let mini = sphere.variant == OrbitalSphereVariant::Mini
+        || rect.height() < 110.0
+        || rect.width() < 110.0;
+    let sphere_rect = if mini {
+        let side = rect.width().min(rect.height());
+        Rect::from_center_size(rect.center(), Vec2::splat(side))
+    } else {
+        let side = (rect.width() - 8.0).min(rect.height() - 34.0).max(40.0);
+        Rect::from_center_size(
+            Pos2::new(rect.center().x, side.mul_add(0.5, rect.min.y + 2.0)),
+            Vec2::splat(side),
+        )
+    };
     painter.add(
-        SdfPaintCallback {
-            kind: SdfShaderKind::OrbitalDirectionSphere,
-        }
-        .into_paint_callback(sphere_rect),
+        SdfPaintCallback::for_widget(SdfShaderKind::OrbitalDirectionSphere, sphere.id)
+            .into_paint_callback(sphere_rect),
     );
 
-    if compact {
+    if mini {
+        if let Some(icon) = sphere.icon {
+            paint_mini_corner_icon(painter, rect, icon, frame);
+        }
         return;
     }
 
@@ -97,6 +128,8 @@ mod tests {
                 azimuth_rad: 0.78,
                 elevation_rad: 0.52,
             },
+            variant: super::OrbitalSphereVariant::Full,
+            icon: None,
             state: InteractionState::Resting,
         };
         let node = LayoutNode::OrbitalDirectionSphere(sphere);

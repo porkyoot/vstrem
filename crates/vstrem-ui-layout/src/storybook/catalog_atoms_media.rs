@@ -143,6 +143,36 @@ fn build_thumbnail_showcase_row(forced: Option<InteractionState>) -> LayoutNode 
     )
 }
 
+pub(super) fn controls_slider_row(forced: Option<InteractionState>) -> LayoutNode {
+    let mut focused_slider = crate::molecules::SliderMolecule::new(
+        WidgetId(1232),
+        I18nKey::SliderValueRole,
+        crate::molecules::SliderKind::VrStepperHorizontal {
+            value: vstrem_domain::UnitFloat::new(0.35).unwrap_or(vstrem_domain::UnitFloat::ZERO),
+        },
+    );
+    focused_slider.state = forced.unwrap_or(InteractionState::VrFocused);
+    LayoutNode::Box {
+        id: WidgetId(1230),
+        direction: StackDirection::Column,
+        surface: SurfaceRole::InspectorCard,
+        layout: BoxLayout::default()
+            .with_padding(EdgeInsets::symmetric(14.0, 12.0))
+            .with_gap(16.0),
+        children: vec![
+            LayoutNode::Slider(crate::molecules::SliderMolecule::new(
+                WidgetId(1231),
+                I18nKey::SliderValueRole,
+                crate::molecules::SliderKind::VrStepperHorizontal {
+                    value: vstrem_domain::UnitFloat::new(0.65)
+                        .unwrap_or(vstrem_domain::UnitFloat::ZERO),
+                },
+            )),
+            LayoutNode::Slider(focused_slider),
+        ],
+    }
+}
+
 pub fn build_atoms_media_badges(
     fixture: &StoryFixtureState,
     forced: Option<InteractionState>,

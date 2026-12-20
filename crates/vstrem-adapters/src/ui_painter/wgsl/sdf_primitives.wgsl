@@ -30,11 +30,26 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
     return out;
 }
 
+fn sd_rounded_box(p: vec2<f32>, b: vec2<f32>, r: f32) -> f32 {
+    let q = abs(p) - b + vec2<f32>(r, r);
+    return min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0, 0.0))) - r;
+}
+
 fn sdf_checker(uv: vec2<f32>) -> vec4<f32> {
     let tiles = max(u.params.x, 8.0);
     let cell = floor(uv * tiles);
     let odd = (i32(cell.x) + i32(cell.y)) & 1;
-    return select(u.color_a, u.color_b, odd == 1);
+    let col = select(u.color_a, u.color_b, odd == 1);
+    let radius = u.params.y;
+    if (radius > 0.0) {
+        let aspect = max(u.params.z, 0.01);
+        let half_ext = vec2<f32>(0.5 * aspect, 0.5);
+        let p = (uv - vec2<f32>(0.5, 0.5)) * vec2<f32>(aspect, 1.0);
+        let d = sd_rounded_box(p, half_ext, radius);
+        let alpha = smoothstep(0.008, -0.008, d);
+        return vec4<f32>(col.rgb, col.a * alpha);
+    }
+    return col;
 }
 
 fn lab_inv_f(t: f32) -> f32 {
@@ -58,54 +73,61 @@ fn lab_to_unclamped_linear_srgb(l_star: f32, a_star: f32, b_star: f32) -> vec3<f
     return vec3<f32>(r, g, b);
 }
 
-fn linear_to_srgb_dist(lin: vec3<f32>) -> f32 {
-    let over = max(lin - vec3<f32>(1.0), vec3<f32>(0.0));
-    let under = max(-lin, vec3<f32>(0.0));
-    let d = max(over, under);
-    return max(d.x, max(d.y, d.z));
-}
-
 fn sdf_cielab_picker(uv: vec2<f32>) -> vec4<f32> {
     let p = vec2<f32>((uv.x - 0.5) * 2.0, (0.5 - uv.y) * 2.0);
     let r = length(p);
-    let aa = 0.015;
+    let px_aa = max(fwidth(p.x) * 0.75, 0.005);
     let sel_l = clamp(u.params.x, 0.0, 100.0);
 
-    // Outer 300-degree rotary L* ring (60deg bottom gap: 30..330 deg CW from -Y)
-    let ring_r_mid = 0.85;
+    // Precompute inner a*b* gamut margin & screen-space derivative in uniform control flow.
+    let disc_r = 0.64;
+    let ab = (p / disc_r) * 128.0;
+    let raw_rgb = lab_to_unclamped_linear_srgb(sel_l, ab.x, -ab.y);
+    let m = min(
+        min(raw_rgb.r, 1.0 - raw_rgb.r),
+        min(min(raw_rgb.g, 1.0 - raw_rgb.g), min(raw_rgb.b, 1.0 - raw_rgb.b)),
+    );
+    let fw = max(fwidth(m), 1e-4);
+
+    // Outer 270-degree rotary L* arched capsule with semicircular end-caps (45..315 deg CW from +Y).
+    let ring_r_mid = 0.83;
     let ring_half_w = 0.11;
-    let ring_dist = abs(r - ring_r_mid) - ring_half_w;
-    let raw_deg = atan2(-p.x, p.y) * 57.29578;
-    let deg_cw = select(raw_deg, raw_deg + 360.0, raw_deg < 0.0);
-    let in_gap = deg_cw < 30.0 || deg_cw > 330.0;
-    if (ring_dist < aa && !in_gap) {
-        let frac = clamp((deg_cw - 30.0) / 300.0, 0.0, 1.0);
-        let ring_col = clamp(lab_to_unclamped_linear_srgb(frac * 100.0, 0.0, 0.0), vec3<f32>(0.0), vec3<f32>(1.0));
-        let edge = smoothstep(0.014, 0.0, abs(ring_dist));
-        let border_col = vec3<f32>(0.095, 0.155, 0.175);
-        let alpha = smoothstep(aa, -aa, ring_dist);
-        return vec4<f32>(mix(ring_col, border_col, edge * 0.45), alpha);
+    let theta_start = 0.78539816;
+    let theta_end = 5.49778714;
+    let raw_rad = atan2(-p.x, p.y);
+    let theta = select(raw_rad, raw_rad + 6.28318531, raw_rad < 0.0);
+    let e_start = vec2<f32>(-sin(theta_start), cos(theta_start)) * ring_r_mid;
+    let e_end = vec2<f32>(-sin(theta_end), cos(theta_end)) * ring_r_mid;
+    let in_arc = theta >= theta_start && theta <= theta_end;
+    let d_arc = abs(r - ring_r_mid) - ring_half_w;
+    let d_caps = min(length(p - e_start), length(p - e_end)) - ring_half_w;
+    let ring_dist = select(d_caps, d_arc, in_arc);
+
+    if (ring_dist < px_aa) {
+        let t = clamp((theta - theta_start) / (theta_end - theta_start), 0.0, 1.0);
+        let ring_col = clamp(
+            lab_to_unclamped_linear_srgb(t * 100.0, 0.0, 0.0),
+            vec3<f32>(0.0),
+            vec3<f32>(1.0),
+        );
+        let edge = smoothstep(px_aa * 1.4, 0.0, abs(ring_dist));
+        let alpha = smoothstep(px_aa, -px_aa, ring_dist);
+        return vec4<f32>(mix(ring_col, u.color_a.rgb, edge * 0.45), alpha);
     }
 
-    // Inner perceptual (a*, b*) in [-110, 110]^2 disc at current L*
-    let disc_r = 0.66;
-    let disc_dist = r - disc_r;
-    if (disc_dist < aa) {
-        let ab = (p / disc_r) * 110.0;
-        let raw_rgb = lab_to_unclamped_linear_srgb(sel_l, ab.x, -ab.y);
-        let gamut_err = linear_to_srgb_dist(raw_rgb);
-        let in_gamut = smoothstep(0.012, 0.0, gamut_err);
-        let gamut_edge = smoothstep(0.032, 0.008, gamut_err) * smoothstep(0.0, 0.006, gamut_err);
+    // Inner perceptual (a*, b*) in [-128, +128]^2 disc strictly masked by d_inner.
+    let d_inner = r - disc_r;
+    if (d_inner < px_aa) {
+        let inner_mask = smoothstep(px_aa, -px_aa, d_inner);
+        let in_gamut = smoothstep(-fw, fw, m) * inner_mask;
+        let gamut_edge = smoothstep(fw * 1.5, 0.0, abs(m)) * inner_mask;
         let clamped_rgb = clamp(raw_rgb, vec3<f32>(0.0), vec3<f32>(1.0));
-        // Out-of-gamut backdrop uses u.color_b (#04313d in Solarized Dark) and #586e75 hairline.
-        let out_bg = u.color_b.rgb;
-        let outline_col = mix(u.color_b.rgb, vec3<f32>(0.10, 0.16, 0.18), 1.0);
-        var col = mix(out_bg, clamped_rgb, in_gamut);
-        col = mix(col, outline_col, gamut_edge * 0.9);
-        let disc_rim = smoothstep(0.022, 0.0, abs(disc_dist));
-        col = mix(col, u.accent.rgb, disc_rim * 0.35);
-        let alpha = smoothstep(aa, -aa, disc_dist);
-        return vec4<f32>(col, alpha);
+        // Out-of-gamut backdrop uses u.color_b (#04313d) and u.color_a (#586e75) 1px hairline.
+        var col = mix(u.color_b.rgb, clamped_rgb, in_gamut);
+        col = mix(col, u.color_a.rgb, gamut_edge * 0.85);
+        let disc_rim = smoothstep(px_aa * 1.6, 0.0, abs(d_inner));
+        col = mix(col, u.color_a.rgb, disc_rim * 0.65);
+        return vec4<f32>(col, inner_mask);
     }
 
     return vec4<f32>(0.0, 0.0, 0.0, 0.0);
@@ -120,9 +142,9 @@ fn seg_dist(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
 
 fn sdf_orbital_sphere(uv: vec2<f32>) -> vec4<f32> {
     let p = vec2<f32>((uv.x - 0.5) * 2.0, (uv.y - 0.5) * 2.0);
-    let radius = 0.88;
+    let radius = 0.94;
     let dist_edge = length(p) - radius;
-    let aa = 0.02;
+    let aa = max(fwidth(p.x) * 0.75, 0.008);
     if (dist_edge > aa) {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }

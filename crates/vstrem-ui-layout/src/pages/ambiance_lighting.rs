@@ -5,7 +5,10 @@ use vstrem_i18n::{AmbianceI18nKey, I18nKey};
 
 use super::ambiance_env::ambiance_subnav;
 use crate::molecules::SegmentedItem;
-use crate::organisms::{CielabRadialColorPicker, OrbitalDirectionSphere, StageOverlayMode};
+use crate::organisms::{
+    CielabPickerVariant, CielabRadialColorPicker, OrbitalDirectionSphere, OrbitalSphereVariant,
+    StageOverlayMode,
+};
 use crate::roles::{IconGlyph, InteractionState, WidgetId};
 use crate::templates::StudioViewProps;
 use crate::templates::slider_h;
@@ -37,6 +40,7 @@ fn screen_10_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
             id: WidgetId(6004),
             live_color: props.live_color,
             staged_color: props.staged_color,
+            variant: CielabPickerVariant::Full,
             state,
         }),
         slider_h(
@@ -65,6 +69,8 @@ pub fn build_screen_10_ambiance_cielab_lighting(
         id: WidgetId(6005),
         label: I18nKey::OrbitalSphereRole,
         direction: props.orbital_direction,
+        variant: OrbitalSphereVariant::Full,
+        icon: Some(IconGlyph::Light),
         state,
     });
     build_shell_layout(

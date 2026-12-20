@@ -81,6 +81,8 @@ fn screen_09_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
                 id: WidgetId(5904),
                 label: I18nKey::OrbitalSphereRole,
                 direction: props.orbital_direction,
+                variant: crate::organisms::OrbitalSphereVariant::Full,
+                icon: Some(IconGlyph::Wind),
                 state,
             }),
         ],

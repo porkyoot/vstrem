@@ -191,7 +191,7 @@ fn build_node(
     node: &tree::LayoutNode,
     z_layer: ZLayer,
 ) -> Result<NodeId, tree::LayoutError> {
-    if let Some((params, children)) = super::taffy_box::extract_container(node, ctx.dims) {
+    if let Some((params, children)) = super::taffy_container::extract_container(node, ctx.dims) {
         return build_box(ctx, &params, children, z_layer);
     }
     let (taffy_id, spec) =

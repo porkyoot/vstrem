@@ -88,6 +88,21 @@ pub fn floating_pod_col(id: u64, children: Vec<LayoutNode>) -> LayoutNode {
     }
 }
 
+/// Wraps `children` in a compact `Z1` horizontal floating HUD pod (`padding: 12px 16px`, `gap: 12px`).
+#[must_use]
+pub fn floating_pod_row(id: u64, children: Vec<LayoutNode>) -> LayoutNode {
+    LayoutNode::Box {
+        id: WidgetId(id),
+        direction: StackDirection::Row,
+        surface: SurfaceRole::FloatingToolbar,
+        layout: BoxLayout::default()
+            .with_padding(EdgeInsets::symmetric(16.0, 12.0))
+            .with_gap(12.0)
+            .with_responsive(false),
+        children,
+    }
+}
+
 /// Builds a `RoundedMediaThumbnail` node from [`ThumbSpec`].
 #[must_use]
 pub const fn media_thumb(spec: ThumbSpec) -> LayoutNode {
@@ -135,8 +150,8 @@ mod tests {
     use vstrem_i18n::I18nKey;
 
     use super::{
-        ThumbSpec, assist_chip, floating_pod_col, grid_2x2, media_thumb, templated_badge,
-        tonal_module_card,
+        ThumbSpec, assist_chip, floating_pod_col, floating_pod_row, grid_2x2, media_thumb,
+        templated_badge, tonal_module_card,
     };
     use crate::roles::{InteractionState, MediaAspect, SurfaceRole};
     use crate::tree::LayoutNode;
@@ -178,6 +193,16 @@ mod tests {
                 surface: SurfaceRole::FloatingToolbar,
                 ..
             }
+        ));
+        let row = floating_pod_row(12, vec![]);
+        assert!(matches!(
+            row,
+            LayoutNode::Box {
+                direction: super::StackDirection::Row,
+                surface: SurfaceRole::FloatingToolbar,
+                layout,
+                ..
+            } if !layout.responsive && layout.gap == Some(12.0)
         ));
         let b = templated_badge(13, I18nKey::NavLive, I18nKey::NavLive, &[("k", "v")]);
         assert!(matches!(b, LayoutNode::TelemetryBadge(tb) if tb.value_template.is_some()));

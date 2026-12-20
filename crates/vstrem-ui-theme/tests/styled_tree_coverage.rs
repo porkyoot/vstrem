@@ -115,20 +115,35 @@ fn theme_molecules() -> Vec<LayoutNode> {
     ]
 }
 
-fn theme_organisms() -> Vec<LayoutNode> {
+fn theme_spatial_organisms(dims: &M3eDimensions) -> Vec<LayoutNode> {
     let cyan = LabColor::from_srgb8(Srgb8::new(42, 161, 152));
-    let spring = vstrem_tokens::SpringSpec {
-        stiffness: 420.0,
-        damping_ratio: 0.76,
-        allow_overshoot: true,
-    };
-    let tb_item = IconButton {
-        id: WidgetId(91),
-        label: I18nKey::ShellThemeToggle,
-        icon: IconGlyph::ThemeMode,
-        state: InteractionState::Resting,
-    };
     vec![
+        LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
+            id: WidgetId(18),
+            label: I18nKey::OrbitalSphereRole,
+            direction: SphericalDirection::default(),
+            variant: vstrem_ui_layout::OrbitalSphereVariant::Full,
+            icon: None,
+            state: InteractionState::Resting,
+        }),
+        LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
+            id: WidgetId(19),
+            live_color: cyan,
+            staged_color: cyan,
+            variant: vstrem_ui_layout::CielabPickerVariant::Full,
+            state: InteractionState::Resting,
+        }),
+        LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {
+            id: WidgetId(20),
+            label: I18nKey::SpringCurveGraphRole,
+            spring: dims.springs.spatial_spring_fast,
+            state: InteractionState::Resting,
+        }),
+    ]
+}
+
+fn theme_organisms(dims: &M3eDimensions) -> Vec<LayoutNode> {
+    let mut out = vec![
         LayoutNode::StudioNavRail(StudioNavRail {
             id: WidgetId(15),
             shell: RailShellState::default(),
@@ -137,7 +152,12 @@ fn theme_organisms() -> Vec<LayoutNode> {
             id: WidgetId(16),
             label: I18nKey::ToolbarFloatingRole,
             horizontal: true,
-            items: vec![tb_item],
+            items: vec![IconButton {
+                id: WidgetId(91),
+                label: I18nKey::ShellThemeToggle,
+                icon: IconGlyph::ThemeMode,
+                state: InteractionState::Resting,
+            }],
         }),
         LayoutNode::LivePiPMonitorFrame(LivePiPMonitorFrame {
             id: WidgetId(17),
@@ -145,28 +165,12 @@ fn theme_organisms() -> Vec<LayoutNode> {
             fps: 60,
             active: true,
         }),
-        LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
-            id: WidgetId(18),
-            label: I18nKey::OrbitalSphereRole,
-            direction: SphericalDirection::default(),
-            state: InteractionState::Resting,
-        }),
-        LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
-            id: WidgetId(19),
-            live_color: cyan,
-            staged_color: cyan,
-            state: InteractionState::Resting,
-        }),
-        LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {
-            id: WidgetId(20),
-            label: I18nKey::SpringCurveGraphRole,
-            spring,
-            state: InteractionState::Resting,
-        }),
-    ]
+    ];
+    out.extend(theme_spatial_organisms(dims));
+    out
 }
 
-fn build_full_theme_tree() -> LayoutNode {
+fn build_full_theme_tree(dims: &M3eDimensions) -> LayoutNode {
     let mut children = vec![LayoutNode::TonalInspectorCard(TonalInspectorCard {
         id: WidgetId(2),
         title: I18nKey::InspectorCardRole,
@@ -174,7 +178,7 @@ fn build_full_theme_tree() -> LayoutNode {
         children: theme_inspector_atoms(),
     })];
     children.extend(theme_molecules());
-    children.extend(theme_organisms());
+    children.extend(theme_organisms(dims));
     LayoutNode::Container {
         id: WidgetId(1),
         direction: StackDirection::Column,
@@ -218,7 +222,7 @@ fn styled_tree_covers_all_20_nodes_and_spring_curve_math() -> Result<(), Box<dyn
     let palettes = PaletteTokens::embedded()?;
     let dims = M3eDimensions::embedded()?;
     let dark = ResolvedTheme::resolve(ThemeMode::SolarizedDark, &palettes, &dims);
-    let root = build_full_theme_tree();
+    let root = build_full_theme_tree(&dims);
     let styled = StyledTree::from_layout(&root, dark, &dims);
     for id in 1_u64..=20 {
         assert!(
@@ -237,10 +241,9 @@ fn styled_tree_covers_all_20_nodes_and_spring_curve_math() -> Result<(), Box<dyn
 
     let fast = dims.springs.spatial_spring_fast;
     let omega = fast.stiffness.sqrt() * 0.25;
-    let t = 0.5_f32;
-    let expected = (-fast.damping_ratio * omega * t)
+    let expected = (-fast.damping_ratio * omega * 0.5)
         .exp()
-        .mul_add(-(omega * t).cos(), 1.0);
-    assert!((evaluate_spring_progress(fast, t) - expected).abs() < 1e-5);
+        .mul_add(-(omega * 0.5).cos(), 1.0);
+    assert!((evaluate_spring_progress(fast, 0.5) - expected).abs() < 1e-5);
     Ok(())
 }

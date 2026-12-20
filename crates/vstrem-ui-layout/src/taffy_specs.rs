@@ -6,6 +6,7 @@ use vstrem_i18n::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
 use super::atoms::M3ChipKind;
+use super::organisms::{CielabPickerVariant, OrbitalSphereVariant};
 use super::roles::{AnatomyPart, ControlBounds, MediaAspect, SurfaceRole, WidgetId};
 use super::taffy_measure::{count_to_f32, estimate_raw_text_px, hug_key_text_px};
 use super::tree::LayoutNode;
@@ -154,8 +155,36 @@ const fn org_spec(id: WidgetId, box_dim: OrgBox, label: I18nKey) -> LeafSpec {
     }
 }
 
+fn spec_spatial_organism(node: &LayoutNode, hit: f32, mini: f32) -> Option<LeafSpec> {
+    match node {
+        LayoutNode::OrbitalDirectionSphere(o) => {
+            let b = match o.variant {
+                OrbitalSphereVariant::Full => OrgBox::new(hit * 2.5, hit * 2.5, hit),
+                OrbitalSphereVariant::Mini => OrgBox::new(mini, mini, hit),
+            };
+            Some(org_spec(o.id, b, o.label))
+        }
+        LayoutNode::CielabRadialColorPicker(p) => {
+            let b = match p.variant {
+                CielabPickerVariant::Full => OrgBox::new(hit * 4.5, hit * 5.5, hit),
+                CielabPickerVariant::Compact => OrgBox::new(mini, mini, hit),
+            };
+            Some(org_spec(p.id, b, I18nKey::ColorPickerChromaticDisc))
+        }
+        LayoutNode::SpringSpeedCurveEditor(c) => Some(org_spec(
+            c.id,
+            OrgBox::new(hit * 4.0, hit * 3.0, hit),
+            c.label,
+        )),
+        _ => None,
+    }
+}
+
 pub fn spec_organism(node: &LayoutNode, dims: &M3eDimensions) -> Option<LeafSpec> {
     let hit = dims.split_stage.vr_min_hit_target;
+    if let Some(spatial) = spec_spatial_organism(node, hit, dims.spacing.grid_unit * 10.0) {
+        return Some(spatial);
+    }
     match node {
         LayoutNode::StudioNavRail(r) => {
             let b = OrgBox::new(dims.split_stage.nav_rail_width, 780.0, hit);
@@ -175,21 +204,6 @@ pub fn spec_organism(node: &LayoutNode, dims: &M3eDimensions) -> Option<LeafSpec
             p.id,
             OrgBox::new(hit * 3.5, hit * 2.0, hit),
             I18nKey::PipLiveBadge,
-        )),
-        LayoutNode::OrbitalDirectionSphere(o) => Some(org_spec(
-            o.id,
-            OrgBox::new(hit * 2.5, hit * 2.5, hit),
-            o.label,
-        )),
-        LayoutNode::CielabRadialColorPicker(p) => Some(org_spec(
-            p.id,
-            OrgBox::new(hit * 4.5, hit * 5.5, hit),
-            I18nKey::ColorPickerChromaticDisc,
-        )),
-        LayoutNode::SpringSpeedCurveEditor(c) => Some(org_spec(
-            c.id,
-            OrgBox::new(hit * 4.0, hit * 3.0, hit),
-            c.label,
         )),
         LayoutNode::StageViewportSlot(s) => Some(org_spec(
             s.id,

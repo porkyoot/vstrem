@@ -52,6 +52,33 @@ fn populates_anatomy_for_switch() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn assert_slider_rows(
+    tree: &TaffyTree<()>,
+    slider_node: taffy::NodeId,
+    dims: &M3eDimensions,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let slider_children = tree.children(slider_node)?;
+    assert_eq!(slider_children.len(), 2);
+    let header_st = tree.style(slider_children[0])?;
+    assert_eq!(header_st.flex_direction, taffy::FlexDirection::Row);
+    assert_eq!(
+        header_st.justify_content,
+        taffy::JustifyContent::SPACE_BETWEEN
+    );
+    assert_eq!(header_st.size.height, taffy::prelude::length(22.0));
+    assert_eq!(header_st.gap.width, taffy::prelude::length(12.0));
+    let control_row_st = tree.style(slider_children[1])?;
+    assert_eq!(control_row_st.flex_direction, taffy::FlexDirection::Row);
+    assert_eq!(
+        control_row_st.size.height,
+        taffy::prelude::length(dims.split_stage.vr_min_hit_target)
+    );
+    let row_children = tree.children(slider_children[1])?;
+    assert_eq!(row_children.len(), 3);
+    assert_eq!(tree.style(row_children[1])?.flex_grow, 1.0);
+    Ok(())
+}
+
 #[test]
 fn populates_anatomy_for_slider() -> Result<(), Box<dyn std::error::Error>> {
     let dims = M3eDimensions::embedded()?;
@@ -77,22 +104,18 @@ fn populates_anatomy_for_slider() -> Result<(), Box<dyn std::error::Error>> {
         &mut anatomy,
     )?;
     let slider_style_res = tree.style(slider_node)?;
-    assert_eq!(slider_style_res.flex_direction, taffy::FlexDirection::Row);
-    assert_eq!(slider_style_res.align_items, taffy::AlignItems::CENTER);
+    assert_eq!(
+        slider_style_res.flex_direction,
+        taffy::FlexDirection::Column
+    );
+    assert_eq!(slider_style_res.align_items, taffy::AlignItems::STRETCH);
     assert_eq!(slider_style_res.align_self, Some(taffy::AlignSelf::STRETCH));
     assert_ne!(slider_style_res.min_size.height, taffy::prelude::auto());
-    assert_ne!(slider_style_res.gap.width, taffy::prelude::length(0.0));
-    let slider_children = tree.children(slider_node)?;
-    let label_st = tree.style(slider_children[0])?;
-    assert_eq!(label_st.flex_shrink, 0.0);
     assert_eq!(
-        label_st.min_size.height,
-        taffy::prelude::length(dims.split_stage.vr_min_hit_target * 0.5)
+        slider_style_res.gap.height,
+        taffy::prelude::length(dims.spacing.friend_tight)
     );
-    let track_st = tree.style(slider_children[1])?;
-    assert_eq!(track_st.flex_grow, 1.0);
-    assert_eq!(track_st.flex_shrink, 1.0);
-    assert_ne!(track_st.min_size.width, taffy::prelude::auto());
+    assert_slider_rows(&tree, slider_node, &dims)?;
     assert!(anatomy[&WidgetId(2)].contains(&AnatomyPart::SliderTrack));
     assert!(anatomy[&WidgetId(2)].contains(&AnatomyPart::SliderSteppers));
     Ok(())
@@ -115,6 +138,13 @@ fn vertical_slider_direction_is_column() -> Result<(), Box<dyn std::error::Error
         tree.style(v_id)?.flex_direction,
         taffy::FlexDirection::Column
     );
+    let children = tree.children(v_id)?;
+    let mid_st = tree.style(children[1])?;
+    let hit = dims.split_stage.vr_min_hit_target;
+    assert_eq!(mid_st.flex_grow, 1.0);
+    assert_eq!(mid_st.flex_shrink, 1.0);
+    assert_eq!(mid_st.min_size.width, taffy::prelude::length(hit));
+    assert_eq!(mid_st.min_size.height, taffy::prelude::length(hit * 0.5));
     Ok(())
 }
 

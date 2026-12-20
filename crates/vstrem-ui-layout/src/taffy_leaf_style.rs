@@ -2,6 +2,7 @@
 
 use taffy::prelude::*;
 
+use super::organisms::CielabPickerVariant;
 use super::taffy_specs::LeafSpec;
 use super::tree::LayoutNode;
 
@@ -75,8 +76,10 @@ pub fn leaf_style(node: &LayoutNode, spec: LeafSpec) -> Style {
         LayoutNode::DecoratorButton(_)
         | LayoutNode::SegmentedGroup(_)
         | LayoutNode::TelemetryBadge(_)
-        | LayoutNode::SpringSpeedCurveEditor(_)
-        | LayoutNode::CielabRadialColorPicker(_) => stretch_row_style(spec),
+        | LayoutNode::SpringSpeedCurveEditor(_) => stretch_row_style(spec),
+        LayoutNode::CielabRadialColorPicker(p) if p.variant == CielabPickerVariant::Full => {
+            stretch_row_style(spec)
+        }
         _ => Style {
             flex_shrink: 0.0,
             size: Size {
@@ -143,11 +146,14 @@ mod tests {
         let bar_st = leaf_style(&bar, spec);
         assert_eq!(bar_st.flex_shrink, 1.0);
         assert_eq!(bar_st.align_self, Some(taffy::AlignSelf::STRETCH));
+        assert_eq!(bar_st.size.width, taffy::prelude::length(spec.width));
+        assert_eq!(bar_st.size.height, taffy::prelude::length(spec.height));
         assert_eq!(bar_st.min_size.width, taffy::prelude::length(280.0));
     }
 
     #[test]
-    fn stretch_row_and_nav_rail_keep_stretch_and_no_shrink() {
+    fn stretch_row_and_nav_rail_keep_stretch_and_no_shrink() -> Result<(), vstrem_tokens::TokenError>
+    {
         let spec = LeafSpec {
             id: WidgetId(6),
             width: 56.0,
@@ -173,5 +179,29 @@ mod tests {
         let rail_st = leaf_style(&rail, spec);
         assert_eq!(rail_st.flex_shrink, 0.0);
         assert_eq!(rail_st.align_self, Some(taffy::AlignSelf::STRETCH));
+
+        let lab = vstrem_tokens::LabColor::new(50.0, 0.0, 0.0)?;
+        let full_pk =
+            LayoutNode::CielabRadialColorPicker(crate::organisms::CielabRadialColorPicker {
+                id: WidgetId(8),
+                live_color: lab,
+                staged_color: lab,
+                variant: crate::organisms::CielabPickerVariant::Full,
+                state: InteractionState::Resting,
+            });
+        let compact_pk =
+            LayoutNode::CielabRadialColorPicker(crate::organisms::CielabRadialColorPicker {
+                id: WidgetId(9),
+                live_color: lab,
+                staged_color: lab,
+                variant: crate::organisms::CielabPickerVariant::Compact,
+                state: InteractionState::Resting,
+            });
+        assert_eq!(
+            leaf_style(&full_pk, spec).align_self,
+            Some(taffy::AlignSelf::STRETCH)
+        );
+        assert_eq!(leaf_style(&compact_pk, spec).align_self, None);
+        Ok(())
     }
 }

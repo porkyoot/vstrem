@@ -7,7 +7,8 @@ use vstrem_ui_layout::{MaterialShape, sample_material_shape};
 use vstrem_ui_theme::{ResolvedWidgetStyle, ThemeColor};
 
 use super::atom_icons::draw_focus_halo;
-use super::box_painter::to_color32;
+use super::box_painter::{CornerRadii, to_color32};
+use super::checker_mask::{CheckerMask, paint_alpha_checker_rounded};
 use super::m3_shapes::build_concave_shape_mesh;
 
 fn map_to_rect(pts: &[[f32; 2]], inner: Rect) -> Vec<Pos2> {
@@ -64,28 +65,6 @@ pub fn paint_shape_crop(
     );
 }
 
-fn paint_alpha_checker(painter: &egui::Painter, rect: Rect, palette: &ThemePalette) {
-    let a = to_color32(ThemeColor::from_lab(palette.surface_alpha_checker_a), 1.0);
-    let b = to_color32(ThemeColor::from_lab(palette.surface_alpha_checker_b), 1.0);
-    let tile = 10.0_f32;
-    let clipped = painter.with_clip_rect(rect);
-    let cols = vstrem_tokens::f32_to_u8_round((rect.width() / tile).ceil());
-    let rows = vstrem_tokens::f32_to_u8_round((rect.height() / tile).ceil());
-    for r in 0..rows {
-        for c in 0..cols {
-            let color = if (r + c) % 2 == 0 { a } else { b };
-            let cell = Rect::from_min_size(
-                Pos2::new(
-                    f32::from(c).mul_add(tile, rect.min.x),
-                    f32::from(r).mul_add(tile, rect.min.y),
-                ),
-                Vec2::splat(tile),
-            );
-            clipped.rect_filled(cell, CornerRadius::ZERO, color);
-        }
-    }
-}
-
 /// Parameters for painting a [`vstrem_ui_layout::RoundedMediaThumbnail`].
 pub struct ThumbnailDraw<'a> {
     pub style: &'a ResolvedWidgetStyle,
@@ -93,25 +72,7 @@ pub struct ThumbnailDraw<'a> {
     pub label: &'a str,
 }
 
-fn paint_thumbnail_bar(painter: &egui::Painter, rect: Rect, thumb: &ThumbnailDraw<'_>) {
-    let palette = thumb.palette;
-    let bar = Rect::from_min_max(
-        Pos2::new(rect.min.x + 2.0, rect.max.y - 30.0),
-        Pos2::new(rect.max.x - 2.0, rect.max.y - 2.0),
-    );
-    painter.rect_filled(
-        bar,
-        CornerRadius {
-            nw: 0,
-            ne: 0,
-            sw: 16,
-            se: 16,
-        },
-        to_color32(
-            ThemeColor::from_lab(palette.surface_container_highest),
-            0.92,
-        ),
-    );
+fn paint_vrm_pill(painter: &egui::Painter, bar: Rect, palette: &ThemePalette) -> Rect {
     let pill = Rect::from_min_max(
         Pos2::new(bar.max.x - 46.0, bar.center().y - 9.0),
         Pos2::new(bar.max.x - 4.0, bar.center().y + 9.0),
@@ -128,6 +89,30 @@ fn paint_thumbnail_bar(painter: &egui::Painter, rect: Rect, thumb: &ThumbnailDra
         FontId::monospace(8.5),
         to_color32(ThemeColor::from_lab(palette.on_primary_container), 1.0),
     );
+    pill
+}
+
+fn paint_thumbnail_bar(painter: &egui::Painter, rect: Rect, thumb: &ThumbnailDraw<'_>) {
+    let palette = thumb.palette;
+    let bar = Rect::from_min_max(
+        Pos2::new(rect.min.x + 1.0, rect.max.y - 29.0),
+        Pos2::new(rect.max.x - 1.0, rect.max.y - 1.0),
+    );
+    painter.rect_filled(
+        bar,
+        CornerRadii {
+            nw: 0,
+            ne: 0,
+            sw: 18,
+            se: 18,
+        }
+        .egui(),
+        to_color32(
+            ThemeColor::from_lab(palette.surface_container_highest),
+            0.92,
+        ),
+    );
+    let pill = paint_vrm_pill(painter, bar, palette);
     let title_rect = Rect::from_min_max(
         Pos2::new(bar.min.x + 6.0, bar.min.y),
         Pos2::new(pill.min.x - 4.0, bar.max.y),
@@ -149,7 +134,15 @@ pub fn paint_thumbnail(painter: &egui::Painter, rect: Rect, thumb: &ThumbnailDra
     let style = thumb.style;
     let palette = thumb.palette;
     let r = CornerRadius::same(18);
-    paint_alpha_checker(painter, rect.shrink(2.0), palette);
+    paint_alpha_checker_rounded(
+        painter,
+        rect.shrink(1.0),
+        CheckerMask {
+            radius: 17.0,
+            tile: 10.0,
+        },
+        palette,
+    );
     let sil_rect = Rect::from_center_size(
         Pos2::new(rect.center().x, rect.center().y - 10.0),
         Vec2::splat((rect.height() * 0.44).max(28.0)),

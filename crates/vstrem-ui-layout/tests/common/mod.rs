@@ -152,12 +152,15 @@ fn sample_editors() -> Vec<LayoutNode> {
             id: WidgetId(19),
             label: I18nKey::OrbitalSphereRole,
             direction: SphericalDirection::default(),
+            variant: vstrem_ui_layout::OrbitalSphereVariant::Full,
+            icon: None,
             state: InteractionState::Resting,
         }),
         LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
             id: WidgetId(20),
             live_color: cyan,
             staged_color: cyan,
+            variant: vstrem_ui_layout::CielabPickerVariant::Full,
             state: InteractionState::Resting,
         }),
         LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {

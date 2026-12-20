@@ -3,6 +3,43 @@
 use egui::{Pos2, Rect, Stroke};
 use vstrem_ui_layout::StageOverlayMode;
 
+/// Paints a 9-cell (3x3) rule-of-thirds grid strictly masked inside `corner_radius`.
+pub fn paint_rule_of_thirds_grid(
+    painter: &egui::Painter,
+    rect: Rect,
+    stroke: Stroke,
+    corner_radius: f32,
+) {
+    let r = corner_radius
+        .min(rect.width() * 0.5)
+        .min(rect.height() * 0.5)
+        .max(0.0);
+    let corner_inset = |d_edge: f32| -> f32 {
+        if d_edge < r {
+            let gap = r - d_edge.max(0.0);
+            r - r.mul_add(r, -(gap * gap)).max(0.0).sqrt()
+        } else {
+            0.0
+        }
+    };
+    for k in [1.0_f32 / 3.0, 2.0_f32 / 3.0] {
+        let x = rect.width().mul_add(k, rect.min.x);
+        let dx = (x - rect.min.x).min(rect.max.x - x);
+        let iy = corner_inset(dx) + 1.0;
+        painter.line_segment(
+            [Pos2::new(x, rect.min.y + iy), Pos2::new(x, rect.max.y - iy)],
+            stroke,
+        );
+        let y = rect.height().mul_add(k, rect.min.y);
+        let dy = (y - rect.min.y).min(rect.max.y - y);
+        let ix = corner_inset(dy) + 1.0;
+        painter.line_segment(
+            [Pos2::new(rect.min.x + ix, y), Pos2::new(rect.max.x - ix, y)],
+            stroke,
+        );
+    }
+}
+
 /// Shared stroke and crop geometry for 3D stage overlay guides.
 pub struct GuideCtx<'a> {
     pub painter: &'a egui::Painter,

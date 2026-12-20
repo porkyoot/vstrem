@@ -20,7 +20,7 @@ struct ChipSegDraw {
 }
 
 fn chip_corners(index: usize, count: usize, sep: SegmentedSeparator) -> CornerRadius {
-    let outer = 28;
+    let outer = 24;
     let inner = if sep == SegmentedSeparator::SplitCut {
         6
     } else {
@@ -70,14 +70,8 @@ fn paint_chip_segment(painter: &egui::Painter, draw: ChipSegDraw, palette: &Them
     if draw.selected {
         let fill = to_color32(ThemeColor::from_lab(palette.primary_container), 1.0);
         let active_stroke =
-            Stroke::new(1.0, to_color32(ThemeColor::from_lab(palette.primary), 1.0));
-        painter.rect(
-            draw.seg.shrink(1.0),
-            rounding,
-            fill,
-            active_stroke,
-            StrokeKind::Inside,
-        );
+            Stroke::new(1.5, to_color32(ThemeColor::from_lab(palette.primary), 1.0));
+        painter.rect(draw.seg, rounding, fill, active_stroke, StrokeKind::Inside);
     } else if draw.sep == SegmentedSeparator::SplitCut {
         let bg = to_color32(ThemeColor::from_lab(palette.surface_container_low), 1.0);
         painter.rect(draw.seg, rounding, bg, outline, StrokeKind::Inside);
@@ -119,6 +113,31 @@ fn paint_chip_item(
     );
 }
 
+const fn chip_gap(sep: SegmentedSeparator) -> f32 {
+    match sep {
+        SegmentedSeparator::Hairline => 0.0,
+        SegmentedSeparator::Dot => 20.0,
+        SegmentedSeparator::SplitCut => 3.0,
+    }
+}
+
+fn should_draw_chip_sep(sep: SegmentedSeparator, idx: usize, selected: usize) -> bool {
+    if idx == 0 {
+        return false;
+    }
+    let touches_active =
+        sep == SegmentedSeparator::Hairline && (idx == selected || idx == selected + 1);
+    !touches_active
+}
+
+fn chip_sep_x(sep: SegmentedSeparator, x0: f32, gap: f32) -> f32 {
+    if sep == SegmentedSeparator::Dot {
+        gap.mul_add(-0.5, x0)
+    } else {
+        x0
+    }
+}
+
 /// Paints a `CustomSegmentedChip` (`Hairline` / `Dot` / `SplitCut`).
 pub fn paint_segmented_chip(
     painter: &egui::Painter,
@@ -133,18 +152,14 @@ pub fn paint_segmented_chip(
     let palette = &frame.styled.theme.palette;
     let bar = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 48.0));
     let count = group.items.len().max(1);
-    let gap: f32 = match sep {
-        SegmentedSeparator::Hairline => 0.0,
-        SegmentedSeparator::Dot => 20.0,
-        SegmentedSeparator::SplitCut => 3.0,
-    };
+    let gap = chip_gap(sep);
     let gaps = f32::from(u16::try_from(count.saturating_sub(1)).unwrap_or(0));
     let seg_w =
         (gap.mul_add(-gaps, bar.width()) / f32::from(u16::try_from(count).unwrap_or(1))).max(36.0);
     if sep != SegmentedSeparator::SplitCut {
         let outline = Stroke::new(1.0, to_color32(ThemeColor::from_lab(palette.outline), 1.0));
         let bg = to_color32(ThemeColor::from_lab(palette.surface_container_low), 1.0);
-        painter.rect(bar, CornerRadius::same(28), bg, outline, StrokeKind::Inside);
+        painter.rect(bar, CornerRadius::same(24), bg, outline, StrokeKind::Inside);
     }
     for (idx, item) in group.items.iter().enumerate() {
         let x0 = f32::from(u16::try_from(idx).unwrap_or(0)).mul_add(seg_w + gap, bar.min.x);
@@ -157,12 +172,8 @@ pub fn paint_segmented_chip(
             count,
         };
         paint_chip_item(painter, draw, item, frame);
-        if idx > 0 {
-            let sep_x = if sep == SegmentedSeparator::Dot {
-                gap.mul_add(-0.5, x0)
-            } else {
-                x0
-            };
+        if should_draw_chip_sep(sep, idx, group.selected_index) {
+            let sep_x = chip_sep_x(sep, x0, gap);
             paint_chip_sep(painter, bar, sep_x, ChipSepSpec { sep, palette });
         }
     }
@@ -175,12 +186,12 @@ mod tests {
     use super::chip_corners;
 
     #[test]
-    fn chip_corners_match_outer_28_and_inner_seams() {
+    fn chip_corners_match_outer_24_and_inner_seams() {
         let h_first = chip_corners(0, 3, SegmentedSeparator::Hairline);
-        assert_eq!((h_first.nw, h_first.ne), (28, 0));
+        assert_eq!((h_first.nw, h_first.ne), (24, 0));
         let s_mid = chip_corners(1, 3, SegmentedSeparator::SplitCut);
         assert_eq!((s_mid.nw, s_mid.ne), (6, 6));
         let s_last = chip_corners(2, 3, SegmentedSeparator::SplitCut);
-        assert_eq!((s_last.nw, s_last.ne), (6, 28));
+        assert_eq!((s_last.nw, s_last.ne), (6, 24));
     }
 }

@@ -12,26 +12,15 @@ use super::stage_guides_painter::{
 
 pub fn paint_checkerboard(painter: &egui::Painter, rect: Rect, frame: &PaintFrame<'_>) {
     let p = &frame.styled.theme.palette;
-    let col_a = to_color32(ThemeColor::from_lab(p.surface_alpha_checker_a), 1.0);
-    let col_b = to_color32(ThemeColor::from_lab(p.surface_alpha_checker_b), 1.0);
-    painter.rect_filled(rect, CornerRadius::same(20), col_a);
-
-    let tile = 20.0;
-    let clipped = painter.with_clip_rect(rect);
-    let cols = (rect.width() / tile).ceil().max(1.0);
-    let rows = (rect.height() / tile).ceil().max(1.0);
-    let max_c = vstrem_tokens::f32_to_usize_round_clamped(cols, 128).max(1);
-    let max_r = vstrem_tokens::f32_to_usize_round_clamped(rows, 96).max(1);
-    for r in 0..max_r {
-        for c in 0..max_c {
-            if (r + c) % 2 == 1 {
-                let rx = f32::from(u16::try_from(c).unwrap_or(0)).mul_add(tile, rect.min.x);
-                let ry = f32::from(u16::try_from(r).unwrap_or(0)).mul_add(tile, rect.min.y);
-                let cell = Rect::from_min_size(Pos2::new(rx, ry), Vec2::splat(tile));
-                clipped.rect_filled(cell, CornerRadius::ZERO, col_b);
-            }
-        }
-    }
+    super::checker_mask::paint_alpha_checker_rounded(
+        painter,
+        rect,
+        super::checker_mask::CheckerMask {
+            radius: 20.0,
+            tile: 20.0,
+        },
+        p,
+    );
 }
 
 fn crop_rect_for_aspect(outer: Rect, aspect: f32) -> Rect {
@@ -90,6 +79,13 @@ fn paint_avatar_guides(ctx: &GuideCtx<'_>, mode: StageOverlayMode) {
     let c = ctx.crop.center();
     match mode {
         StageOverlayMode::DirectOnAir => {
+            let grid = Stroke::new(1.0, ctx.cyan.color.gamma_multiply(0.45));
+            super::stage_guides_painter::paint_rule_of_thirds_grid(
+                ctx.painter,
+                ctx.crop,
+                grid,
+                0.0,
+            );
             ctx.painter.circle_stroke(c, 26.0, ctx.cyan);
         }
         StageOverlayMode::TurntablePedestal => {

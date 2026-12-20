@@ -1,6 +1,13 @@
 //! 4 resolution-independent `WGSL` SDF shaders and uniform descriptors (`bytemuck`).
 
 use bytemuck::{Pod, Zeroable};
+use egui_wgpu::wgpu::{
+    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BlendState, Buffer,
+    BufferDescriptor, BufferUsages, ColorTargetState, ColorWrites, Device, FragmentState,
+    MultisampleState, PipelineCompilationOptions, PipelineLayoutDescriptor, PrimitiveState,
+    RenderPipeline, RenderPipelineDescriptor, ShaderModuleDescriptor, ShaderSource, TextureFormat,
+    VertexState,
+};
 
 /// Identifies which of the 4 `WGSL` SDF primitives a quad renders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -32,6 +39,70 @@ pub struct SdfUniforms {
 
 /// Canonical `WGSL` vertex + fragment shader implementing the 4 crisp SDF primitives.
 pub const SDF_WGSL_SOURCE: &str = include_str!("wgsl/sdf_primitives.wgsl");
+
+pub(super) struct UniformSlot {
+    pub(super) buffer: Buffer,
+    pub(super) bind_group: BindGroup,
+}
+
+pub(super) fn create_uniform_slot(device: &Device, layout: &BindGroupLayout) -> UniformSlot {
+    let buffer = device.create_buffer(&BufferDescriptor {
+        label: Some("vstrem_sdf_uniforms"),
+        size: std::mem::size_of::<SdfUniforms>() as u64,
+        usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let bind_group = device.create_bind_group(&BindGroupDescriptor {
+        label: Some("vstrem_sdf_bg"),
+        layout,
+        entries: &[BindGroupEntry {
+            binding: 0,
+            resource: buffer.as_entire_binding(),
+        }],
+    });
+    UniformSlot { buffer, bind_group }
+}
+
+pub(super) fn create_sdf_pipeline(
+    device: &Device,
+    bind_group_layout: &BindGroupLayout,
+    target_format: TextureFormat,
+) -> RenderPipeline {
+    let shader = device.create_shader_module(ShaderModuleDescriptor {
+        label: Some("vstrem_sdf_wgsl"),
+        source: ShaderSource::Wgsl(SDF_WGSL_SOURCE.into()),
+    });
+    let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+        label: Some("vstrem_sdf_layout"),
+        bind_group_layouts: &[Some(bind_group_layout)],
+        immediate_size: 0,
+    });
+    device.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some("vstrem_sdf_pipeline"),
+        layout: Some(&pipeline_layout),
+        vertex: VertexState {
+            module: &shader,
+            entry_point: Some("vs_main"),
+            compilation_options: PipelineCompilationOptions::default(),
+            buffers: &[],
+        },
+        fragment: Some(FragmentState {
+            module: &shader,
+            entry_point: Some("fs_main"),
+            compilation_options: PipelineCompilationOptions::default(),
+            targets: &[Some(ColorTargetState {
+                format: target_format,
+                blend: Some(BlendState::ALPHA_BLENDING),
+                write_mask: ColorWrites::ALL,
+            })],
+        }),
+        primitive: PrimitiveState::default(),
+        depth_stencil: None,
+        multisample: MultisampleState::default(),
+        multiview_mask: None,
+        cache: None,
+    })
+}
 
 #[cfg(test)]
 mod tests {

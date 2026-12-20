@@ -168,6 +168,7 @@ mod tests {
             id: WidgetId(3102),
             live_color: theme.palette.primary,
             staged_color: theme.palette.tertiary,
+            variant: vstrem_ui_layout::CielabPickerVariant::Full,
             state: InteractionState::Resting,
         });
         let styled = StyledTree::from_layout(&node, theme.clone(), &d);
@@ -175,6 +176,7 @@ mod tests {
             id: WidgetId(3102),
             live: theme.palette.primary,
             staged: theme.palette.tertiary,
+            variant: vstrem_ui_layout::CielabPickerVariant::Full,
         };
         let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(252.0, 316.0));
         let ctx = Context::default();

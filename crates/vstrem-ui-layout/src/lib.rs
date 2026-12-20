@@ -14,9 +14,11 @@ pub mod shapes;
 pub mod storybook;
 mod taffy_anatomy;
 mod taffy_box;
+mod taffy_container;
 mod taffy_leaf_style;
 mod taffy_measure;
 mod taffy_overlay;
+mod taffy_slider_anatomy;
 mod taffy_solve;
 mod taffy_specs;
 mod taffy_specs_molecules;
@@ -39,8 +41,9 @@ pub use molecules::{
     SliderMolecule, StagingCommitBar,
 };
 pub use organisms::{
-    CielabRadialColorPicker, FloatingToolbar, LivePiPMonitorFrame, OrbitalDirectionSphere,
-    SpringSpeedCurveEditor, StageOverlayMode, StageViewportSlot, StudioNavRail,
+    CielabPickerVariant, CielabRadialColorPicker, FloatingToolbar, LivePiPMonitorFrame,
+    OrbitalDirectionSphere, OrbitalSphereVariant, SpringSpeedCurveEditor, StageOverlayMode,
+    StageViewportSlot, StudioNavRail,
 };
 pub use organisms_tui::{KittyCompatibleTuiLogTerminal, TuiLogEntry, TuiLogFilterLevel};
 pub use roles::{

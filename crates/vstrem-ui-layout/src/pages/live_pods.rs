@@ -1,14 +1,18 @@
 //! Helper pods, `2x2` grids, and toolbars for `screen-01-live-studio`.
 
-use vstrem_i18n::{I18nKey, PageI18nKey};
+use vstrem_domain::SphericalDirection;
+use vstrem_i18n::{I18nKey, PageI18nKey, SystemI18nKey};
 
 use crate::molecules::{SegmentedItem, SliderKind, SliderMolecule};
-use crate::organisms::{CielabRadialColorPicker, OrbitalDirectionSphere};
+use crate::organisms::{
+    CielabPickerVariant, CielabRadialColorPicker, OrbitalDirectionSphere, OrbitalSphereVariant,
+};
 use crate::roles::{
     IconGlyph, InteractionState, SegmentedGroupKind, SegmentedSeparator, SurfaceRole, WidgetId,
 };
 use crate::templates::{
-    StudioViewProps, assist_chip, filter_chip, floating_pod_col, grid_2x2, seg_group, switch_atom,
+    StudioViewProps, assist_chip, filter_chip, floating_pod_col, floating_pod_row, grid_2x2,
+    seg_group, switch_atom,
 };
 use crate::tree::LayoutNode;
 
@@ -48,29 +52,46 @@ pub fn build_fx_pads_grid() -> LayoutNode {
     )
 }
 
-/// Builds the `Top-Left` compact Environment Pod (`Auto (Screen)` switch + CIELAB radial picker).
+/// Builds the `Top-Left` Unified 2-Segment Environment Pod (`Wind + Key Light | CIELAB + Auto`).
 #[must_use]
 pub fn build_env_pod(props: &StudioViewProps, state: InteractionState) -> LayoutNode {
-    floating_pod_col(
+    floating_pod_row(
         5130,
         vec![
+            LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
+                id: WidgetId(5131),
+                label: I18nKey::OrbitalSphereRole,
+                direction: props.orbital_direction,
+                variant: OrbitalSphereVariant::Mini,
+                icon: Some(IconGlyph::Wind),
+                state,
+            }),
+            LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
+                id: WidgetId(5132),
+                label: I18nKey::OrbitalElevationLabel,
+                direction: SphericalDirection::new(-0.65, 0.55),
+                variant: OrbitalSphereVariant::Mini,
+                icon: Some(IconGlyph::Light),
+                state,
+            }),
+            LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
+                id: WidgetId(5133),
+                live_color: props.live_color,
+                staged_color: props.staged_color,
+                variant: CielabPickerVariant::Compact,
+                state,
+            }),
             switch_atom(
                 5134,
                 pkey(PageI18nKey::LiveAutoScreenSync),
                 props.switch_checked,
                 state,
             ),
-            LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
-                id: WidgetId(5133),
-                live_color: props.live_color,
-                staged_color: props.staged_color,
-                state,
-            }),
         ],
     )
 }
 
-/// Builds the `Top-Right` Telemetry Segmented Chip (`PipeWire`, `FPS`, `OSC`).
+/// Builds the `Top-Right` Telemetry Segmented Chip (`PipeWire`, `120 Hz`, `OSC`).
 #[must_use]
 pub fn build_telemetry_chip() -> LayoutNode {
     seg_group(
@@ -79,17 +100,17 @@ pub fn build_telemetry_chip() -> LayoutNode {
         vec![
             SegmentedItem {
                 id: WidgetId(5141),
-                label: I18nKey::StatusPipeWireLive,
+                label: I18nKey::System(SystemI18nKey::HealthPipeWire),
                 icon: IconGlyph::Camera,
             },
             SegmentedItem {
                 id: WidgetId(5142),
-                label: I18nKey::PipFpsLabel,
+                label: I18nKey::System(SystemI18nKey::Fps120),
                 icon: IconGlyph::Play,
             },
             SegmentedItem {
                 id: WidgetId(5143),
-                label: I18nKey::StatusOscReceiving,
+                label: pkey(PageI18nKey::OscStatusTitle),
                 icon: IconGlyph::Face,
             },
         ],
@@ -107,6 +128,8 @@ pub fn build_camera_vertical_pod(props: &StudioViewProps, state: InteractionStat
                 id: WidgetId(5152),
                 label: I18nKey::OrbitalElevationLabel,
                 direction: props.orbital_direction,
+                variant: OrbitalSphereVariant::Full,
+                icon: None,
                 state,
             }),
             LayoutNode::Slider(SliderMolecule {
@@ -145,8 +168,25 @@ mod tests {
             matches!(build_fx_pads_grid(), LayoutNode::Box { children, .. } if children.len() == 2)
         );
         assert!(
-            matches!(build_env_pod(&props, InteractionState::Resting), LayoutNode::Box { children, .. } if children.len() == 2)
+            matches!(build_env_pod(&props, InteractionState::Resting), LayoutNode::Box { children, .. } if children.len() == 4)
         );
+        let solved = crate::taffy_solve::solve_layout(
+            &build_env_pod(&props, InteractionState::Resting),
+            &d,
+            1600,
+            1000,
+        )
+        .map_err(|_| vstrem_tokens::TokenError::NonFiniteChannel)?;
+        let find = |id| solved.controls.iter().find(|c| c.id.0 == id).copied();
+        let wind = find(5131).ok_or(vstrem_tokens::TokenError::NonFiniteChannel)?;
+        let light = find(5132).ok_or(vstrem_tokens::TokenError::NonFiniteChannel)?;
+        let picker = find(5133).ok_or(vstrem_tokens::TokenError::NonFiniteChannel)?;
+        for ctrl in [wind, light, picker] {
+            assert!((ctrl.width - 80.0).abs() < 1e-3);
+            assert!((ctrl.height - 80.0).abs() < 1e-3);
+            assert!((ctrl.y - wind.y).abs() < 1e-3);
+            assert!(ctrl.min_hit_height >= 56.0);
+        }
         assert!(
             matches!(build_telemetry_chip(), LayoutNode::SegmentedGroup(g) if g.items.len() == 3)
         );

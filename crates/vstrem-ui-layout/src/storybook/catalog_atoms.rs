@@ -1,13 +1,12 @@
 //! Storybook layout builders for `atoms/decorator-buttons` and `atoms/icon-switch-comparator`.
 
-use vstrem_domain::{ThresholdComparator, UnitFloat};
+use vstrem_domain::ThresholdComparator;
 use vstrem_i18n::I18nKey;
 
 pub use super::catalog_atoms_media::build_atoms_media_badges;
 use super::fixtures::StoryFixtureState;
 use crate::atoms::{ComparatorButton, DecoratorButton, IconButton, UnambiguousSwitch};
 use crate::layout_box::{BoxLayout, EdgeInsets};
-use crate::molecules::{SliderKind, SliderMolecule};
 use crate::roles::{DecoratorButtonVariant, IconGlyph, InteractionState, SurfaceRole, WidgetId};
 use crate::tree::{LayoutNode, StackDirection};
 
@@ -173,35 +172,6 @@ fn controls_switch_row(forced: Option<InteractionState>) -> LayoutNode {
     }
 }
 
-fn controls_slider_row(forced: Option<InteractionState>) -> LayoutNode {
-    let mut focused_slider = SliderMolecule::new(
-        WidgetId(1232),
-        I18nKey::SliderValueRole,
-        SliderKind::VrStepperHorizontal {
-            value: UnitFloat::new(0.35).unwrap_or(UnitFloat::ZERO),
-        },
-    );
-    focused_slider.state = forced.unwrap_or(InteractionState::VrFocused);
-    LayoutNode::Box {
-        id: WidgetId(1230),
-        direction: StackDirection::Row,
-        surface: SurfaceRole::InspectorCard,
-        layout: BoxLayout::default()
-            .with_padding(EdgeInsets::symmetric(14.0, 12.0))
-            .with_gap(16.0),
-        children: vec![
-            LayoutNode::Slider(SliderMolecule::new(
-                WidgetId(1231),
-                I18nKey::SliderValueRole,
-                SliderKind::VrStepperHorizontal {
-                    value: UnitFloat::new(0.65).unwrap_or(UnitFloat::ZERO),
-                },
-            )),
-            LayoutNode::Slider(focused_slider),
-        ],
-    }
-}
-
 pub fn build_atoms_controls(
     fixture: &StoryFixtureState,
     forced: Option<InteractionState>,
@@ -216,24 +186,22 @@ pub fn build_atoms_controls(
         children: vec![
             controls_icon_row(fixture, forced),
             controls_switch_row(forced),
-            controls_slider_row(forced),
+            super::catalog_atoms_media::controls_slider_row(forced),
         ],
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use vstrem_tokens::{M3eDimensions, PaletteTokens};
-
     use super::build_atoms_buttons;
     use crate::roles::InteractionState;
     use crate::storybook::fixtures::{StoryFixtureState, StoryPreset};
     use crate::tree::LayoutNode;
+    use vstrem_tokens::{M3eDimensions, PaletteTokens};
 
     #[test]
     fn builds_atom_button_variants() -> Result<(), vstrem_tokens::TokenError> {
-        let p = PaletteTokens::embedded()?;
-        let d = M3eDimensions::embedded()?;
+        let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
         let fix = StoryFixtureState::from_preset(StoryPreset::CleanIdle, &p, &d);
         let LayoutNode::Container { children, .. } =
             build_atoms_buttons(&fix, Some(InteractionState::Pressed))
@@ -241,6 +209,16 @@ mod tests {
             return Ok(());
         };
         assert_eq!(children.len(), 4);
+        if let LayoutNode::Box {
+            id, children: r, ..
+        } = &children[2]
+        {
+            assert_eq!(id.0, 1152);
+            if let (LayoutNode::DecoratorButton(a), LayoutNode::DecoratorButton(b)) = (&r[0], &r[1])
+            {
+                assert_eq!((a.id.0, b.id.0), (1121, 1122));
+            }
+        }
         Ok(())
     }
 }

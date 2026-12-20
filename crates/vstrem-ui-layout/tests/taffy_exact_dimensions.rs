@@ -34,10 +34,10 @@ fn expected_sizes(dims: &M3eDimensions) -> Vec<ExpSize> {
         ExpSize::new(5, (h * 3.4).round(), h * 2.0),
         ExpSize::new(6, (h * 2.9).round(), (h * 2.9).round()),
         ExpSize::new(7, insp_w, h),
-        ExpSize::new(8, insp_w, (h * 1.25).round()),
+        ExpSize::new(8, insp_w, (22.0 + 8.0 + h).max(86.0)),
         ExpSize::new(9, (h * 1.35).round(), 191.0),
         ExpSize::new(10, insp_w, (h * 1.3).round()),
-        ExpSize::new(11, insp_w, (h * 1.25).round()),
+        ExpSize::new(11, insp_w, (22.0 + 8.0 + h).max(86.0)),
         ExpSize::new(12, insp_w, h),
         ExpSize::new(13, 300.0, h),
         ExpSize::new(14, insp_w, h),
@@ -77,7 +77,7 @@ fn solves_exact_dimensions_for_every_primitive_and_gap() -> Result<(), Box<dyn s
         );
     }
     let (c0, c1) = (&solved.controls[0], &solved.controls[1]);
-    assert!((c1.y - (c0.y + c0.height + 4.0)).abs() < 0.01);
+    assert!((c1.y - (c0.y + c0.height + dims.spacing.friend_group)).abs() < 0.01);
 
     let insp = LayoutNode::TonalInspectorCard(TonalInspectorCard {
         id: WidgetId(50),
@@ -189,12 +189,15 @@ fn extra_media_nodes(dims: &M3eDimensions) -> Result<Vec<LayoutNode>, vstrem_tok
             id: WidgetId(204),
             label: I18nKey::NavAmbiance,
             direction: vstrem_domain::SphericalDirection::default(),
+            variant: vstrem_ui_layout::OrbitalSphereVariant::Full,
+            icon: None,
             state: vstrem_ui_layout::InteractionState::Resting,
         }),
         LayoutNode::CielabRadialColorPicker(vstrem_ui_layout::CielabRadialColorPicker {
             id: WidgetId(205),
             live_color: vstrem_tokens::LabColor::new(50.0, 0.0, 0.0)?,
             staged_color: vstrem_tokens::LabColor::new(50.0, 0.0, 0.0)?,
+            variant: vstrem_ui_layout::CielabPickerVariant::Full,
             state: vstrem_ui_layout::InteractionState::Resting,
         }),
         LayoutNode::SpringSpeedCurveEditor(vstrem_ui_layout::SpringSpeedCurveEditor {

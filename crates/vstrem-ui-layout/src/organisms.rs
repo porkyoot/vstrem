@@ -6,7 +6,7 @@ use vstrem_i18n::{AmbianceI18nKey, FaceI18nKey, I18nKey, PropsFxI18nKey};
 use vstrem_tokens::{LabColor, SpringSpec};
 
 use super::atoms::IconButton;
-use super::roles::{InteractionState, WidgetId};
+use super::roles::{IconGlyph, InteractionState, WidgetId};
 
 /// Far-left persistent M3 Navigation Rail (`88px` width).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -43,7 +43,17 @@ pub struct LivePiPMonitorFrame {
     pub active: bool,
 }
 
-/// Orbital XY 3D Direction Sphere organism with Azimuth/Elevation monospace pills.
+/// Size/chrome variant of [`OrbitalDirectionSphere`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum OrbitalSphereVariant {
+    /// Full organism with Azimuth/Elevation monospace pills.
+    #[default]
+    Full,
+    /// Compact `80x80` twin sphere without readout pills for floating HUD pods.
+    Mini,
+}
+
+/// Orbital XY 3D Direction Sphere organism with optional Azimuth/Elevation monospace pills.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct OrbitalDirectionSphere {
     /// Stable widget identifier.
@@ -52,8 +62,24 @@ pub struct OrbitalDirectionSphere {
     pub label: I18nKey,
     /// Shared spherical direction `(azimuth_rad, elevation_rad)`.
     pub direction: SphericalDirection,
+    /// Visual/size variant (`Full` vs `Mini` `80x80`).
+    #[serde(default)]
+    pub variant: OrbitalSphereVariant,
+    /// Optional subtle contextual corner icon (`Wind` / `Light`) rendered inside `Mini`.
+    #[serde(default)]
+    pub icon: Option<IconGlyph>,
     /// Current interaction state.
     pub state: InteractionState,
+}
+
+/// Size/chrome variant of [`CielabRadialColorPicker`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum CielabPickerVariant {
+    /// Full card with Live/Staged comparison swatch and `L* a* b* #HEX` pills.
+    #[default]
+    Full,
+    /// Compact `80x80` twin radial picker without swatch or readout pills.
+    Compact,
 }
 
 /// Perceptual CIELAB Radial Color Picker (outer rotary `L*` ring + inner `a*b*` disc).
@@ -65,6 +91,9 @@ pub struct CielabRadialColorPicker {
     pub live_color: LabColor,
     /// Current staged CIELAB color.
     pub staged_color: LabColor,
+    /// Visual/size variant (`Full` vs `Compact` `80x80`).
+    #[serde(default)]
+    pub variant: CielabPickerVariant,
     /// Current interaction state.
     pub state: InteractionState,
 }

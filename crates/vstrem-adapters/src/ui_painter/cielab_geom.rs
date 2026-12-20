@@ -4,9 +4,15 @@ use std::f32::consts::PI;
 
 use egui::{Pos2, Rect, Response, Ui};
 use vstrem_tokens::LabColor;
-use vstrem_ui_layout::{LayoutNode, WidgetId};
+use vstrem_ui_layout::{CielabPickerVariant, LayoutNode, WidgetId};
 
 use super::events::UiInteractionEvent;
+
+const RING_R_MID: f32 = 0.83;
+const DISC_R: f32 = 0.64;
+const AB_MAX: f32 = 128.0;
+const THETA_START_DEG: f32 = 45.0;
+const ARC_SPAN_DEG: f32 = 270.0;
 
 /// Live and staged CIELAB colors for a [`CielabRadialColorPicker`](vstrem_ui_layout::CielabRadialColorPicker).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -17,6 +23,8 @@ pub struct PickerColors {
     pub live: LabColor,
     /// Current staged draft color.
     pub staged: LabColor,
+    /// Visual/size variant (`Full` vs `Compact` `80x80`).
+    pub variant: CielabPickerVariant,
 }
 
 /// Finds [`PickerColors`] for `target` inside a declarative [`LayoutNode`] tree.
@@ -34,6 +42,7 @@ pub fn find_picker_colors(node: &LayoutNode, target: WidgetId) -> Option<PickerC
             id: p.id,
             live: p.live_color,
             staged: p.staged_color,
+            variant: p.variant,
         }),
         _ => None,
     }
@@ -41,20 +50,20 @@ pub fn find_picker_colors(node: &LayoutNode, target: WidgetId) -> Option<PickerC
 
 fn map_disc_pointer_to_lab(px: f32, py_down: f32, current: LabColor) -> Option<LabColor> {
     let r = px.hypot(py_down);
-    if (0.67..=1.08).contains(&r) {
+    if (0.68..=1.08).contains(&r) {
         let raw_deg = (-px).atan2(py_down) * (180.0 / PI);
         let deg_cw = if raw_deg < 0.0 {
             raw_deg + 360.0
         } else {
             raw_deg
         };
-        let frac = ((deg_cw - 30.0) / 300.0).clamp(0.0, 1.0);
+        let frac = ((deg_cw - THETA_START_DEG) / ARC_SPAN_DEG).clamp(0.0, 1.0);
         return LabColor::new(frac * 100.0, current.a(), current.b()).ok();
     }
-    if r < 0.67 {
-        let scale = if r > 0.66 { 0.66 / r } else { 1.0 };
-        let a_star = ((px * scale) / 0.66) * 110.0;
-        let b_star = ((py_down * scale) / 0.66) * 110.0;
+    if r < 0.68 {
+        let scale = if r > DISC_R { DISC_R / r } else { 1.0 };
+        let a_star = ((px * scale) / DISC_R) * AB_MAX;
+        let b_star = -((py_down * scale) / DISC_R) * AB_MAX;
         return LabColor::new(current.l(), a_star, b_star).ok();
     }
     None
@@ -62,8 +71,8 @@ fn map_disc_pointer_to_lab(px: f32, py_down: f32, current: LabColor) -> Option<L
 
 pub fn l_star_to_ring_pos(center: Pos2, half: f32, l_star: f32) -> Pos2 {
     let frac = (l_star / 100.0).clamp(0.0, 1.0);
-    let rad = frac.mul_add(300.0, 30.0) * (PI / 180.0);
-    let ring_r = half * 0.85;
+    let rad = frac.mul_add(ARC_SPAN_DEG, THETA_START_DEG) * (PI / 180.0);
+    let ring_r = half * RING_R_MID;
     Pos2::new(
         ring_r.mul_add(-rad.sin(), center.x),
         ring_r.mul_add(rad.cos(), center.y),
@@ -71,9 +80,9 @@ pub fn l_star_to_ring_pos(center: Pos2, half: f32, l_star: f32) -> Pos2 {
 }
 
 pub fn ab_to_disc_pos(center: Pos2, half: f32, lab: LabColor) -> Pos2 {
-    let disc_r = half * 0.66;
-    let nx = (lab.a() / 110.0).clamp(-1.0, 1.0);
-    let ny = (lab.b() / 110.0).clamp(-1.0, 1.0);
+    let disc_r = half * DISC_R;
+    let nx = (lab.a() / AB_MAX).clamp(-1.0, 1.0);
+    let ny = (-lab.b() / AB_MAX).clamp(-1.0, 1.0);
     let len = nx.hypot(ny);
     let (cx, cy) = if len > 1.0 {
         (nx / len, ny / len)

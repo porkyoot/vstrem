@@ -58,6 +58,63 @@ impl SdfPayload {
     }
 }
 
+fn picker_sdf_uniforms(staged: LabColor, theme: &ResolvedTheme) -> SdfUniforms {
+    let p = &theme.palette;
+    SdfUniforms {
+        color_a: ThemeColor::from_lab(p.outline_variant).to_linear_rgba(1.0),
+        color_b: ThemeColor::from_lab(p.surface_container_low).to_linear_rgba(1.0),
+        accent: ThemeColor::from_lab(p.primary).to_linear_rgba(1.0),
+        params: [staged.l(), staged.a(), staged.b(), 1.0],
+    }
+}
+
+fn orbital_sdf_uniforms(dir: SphericalDirection, theme: &ResolvedTheme) -> SdfUniforms {
+    let p = &theme.palette;
+    SdfUniforms {
+        color_a: ThemeColor::from_lab(p.surface_container_low).to_linear_rgba(1.0),
+        color_b: ThemeColor::from_lab(p.surface_container_high).to_linear_rgba(1.0),
+        accent: ThemeColor::from_lab(p.primary).to_linear_rgba(1.0),
+        params: [dir.azimuth_rad, dir.elevation_rad, 0.0, 2.0],
+    }
+}
+
+/// Collects per-widget `(WidgetId, SdfUniforms)` entries for all CIELAB pickers and orbital spheres in `root`.
+#[must_use]
+pub fn collect_widget_sdf_uniforms(
+    root: &LayoutNode,
+    theme: &ResolvedTheme,
+) -> Vec<(vstrem_ui_layout::WidgetId, SdfUniforms)> {
+    let mut out = Vec::new();
+    collect_widget_uniforms_rec(root, theme, &mut out);
+    out
+}
+
+fn collect_widget_uniforms_rec(
+    node: &LayoutNode,
+    theme: &ResolvedTheme,
+    out: &mut Vec<(vstrem_ui_layout::WidgetId, SdfUniforms)>,
+) {
+    match node {
+        LayoutNode::Container { children, .. } | LayoutNode::Box { children, .. } => {
+            for c in children {
+                collect_widget_uniforms_rec(c, theme, out);
+            }
+        }
+        LayoutNode::TonalInspectorCard(card) => {
+            for c in &card.children {
+                collect_widget_uniforms_rec(c, theme, out);
+            }
+        }
+        LayoutNode::CielabRadialColorPicker(p) => {
+            out.push((p.id, picker_sdf_uniforms(p.staged_color, theme)));
+        }
+        LayoutNode::OrbitalDirectionSphere(o) => {
+            out.push((o.id, orbital_sdf_uniforms(o.direction, theme)));
+        }
+        _ => {}
+    }
+}
+
 /// Builds the [`SdfUniforms`] payload for `kind` from the active layout tree and theme.
 #[must_use]
 pub fn build_sdf_uniforms(
@@ -75,7 +132,7 @@ pub fn build_sdf_uniforms(
 
     let payload = match kind {
         SdfShaderKind::CielabRadialPicker => SdfPayload::new(
-            theme.surfaces.checker_a,
+            ThemeColor::from_lab(p.outline_variant),
             ThemeColor::from_lab(p.surface_container_low),
             [picker_lab.l(), picker_lab.a(), picker_lab.b(), kind_f32],
         ),
@@ -126,6 +183,8 @@ mod tests {
                 azimuth_rad: 1.25,
                 elevation_rad: -0.4,
             },
+            variant: vstrem_ui_layout::OrbitalSphereVariant::Full,
+            icon: None,
             state: InteractionState::Resting,
         });
         let u = build_sdf_uniforms(SdfShaderKind::OrbitalDirectionSphere, &node, &theme, 2.0);

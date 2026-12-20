@@ -8,6 +8,7 @@ mod catalog_entries;
 mod catalog_molecules;
 mod catalog_molecules_staging;
 mod catalog_organisms;
+mod catalog_organisms_editors;
 mod catalog_pages;
 mod catalog_shapes;
 mod fixtures;

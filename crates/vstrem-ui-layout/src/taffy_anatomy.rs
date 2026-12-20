@@ -73,27 +73,34 @@ struct SliderBuildSpec<'a> {
 }
 
 fn slider_sub_leaf(hit: f32, grow: bool) -> Style {
-    Style {
+    let mut style = Style {
         flex_grow: if grow { 1.0 } else { 0.0 },
-        flex_shrink: if grow { 1.0 } else { 0.0 },
         min_size: taffy::Size {
             width: taffy::prelude::length(hit),
             height: taffy::prelude::length(hit * 0.5),
         },
         ..Style::default()
+    };
+    if !grow {
+        style.flex_shrink = 0.0;
     }
+    style
 }
 
 fn slider_style(slider: &SliderBuildSpec<'_>) -> Style {
     let vertical = matches!(slider.kind, SliderKind::VrStepperVertical { .. });
+    let is_h_slider = matches!(
+        slider.kind,
+        SliderKind::VrStepperHorizontal { .. } | SliderKind::GhostThresholdComparator { .. }
+    );
     let spec = slider.leaf;
     Style {
-        flex_direction: if vertical {
+        flex_direction: if vertical || is_h_slider {
             taffy::FlexDirection::Column
         } else {
             taffy::FlexDirection::Row
         },
-        align_items: if vertical {
+        align_items: if vertical || is_h_slider {
             taffy::AlignItems::STRETCH
         } else {
             taffy::AlignItems::CENTER
@@ -112,7 +119,11 @@ fn slider_style(slider: &SliderBuildSpec<'_>) -> Style {
             height: taffy::prelude::length(spec.height),
         },
         gap: taffy::Size {
-            width: taffy::prelude::length(slider.dims.spacing.friend_tight),
+            width: taffy::prelude::length(if is_h_slider {
+                0.0
+            } else {
+                slider.dims.spacing.friend_tight
+            }),
             height: taffy::prelude::length(slider.dims.spacing.friend_tight),
         },
         ..Style::default()
@@ -126,22 +137,22 @@ fn build_slider_node(
     anatomy: &mut BTreeMap<WidgetId, BTreeSet<AnatomyPart>>,
 ) -> Result<NodeId, taffy::TaffyError> {
     let hit = slider.dims.split_stage.vr_min_hit_target;
-    let horizontal = !matches!(
+    let is_h_slider = matches!(
         slider.kind,
-        SliderKind::VrStepperVertical { .. } | SliderKind::DiscreteNotchedIcon { .. }
+        SliderKind::VrStepperHorizontal { .. } | SliderKind::GhostThresholdComparator { .. }
     );
-    let children = if horizontal {
-        let heading = tree.new_leaf(slider_sub_leaf(hit, false))?;
-        let controls = tree.new_leaf(slider_sub_leaf(hit, true))?;
-        [heading, controls, tree.new_leaf(Style::default())?]
+    let node_id = if is_h_slider {
+        let rows =
+            super::taffy_slider_anatomy::build_horizontal_slider_rows(tree, slider.kind, hit)?;
+        tree.new_with_children(slider_style(slider), &rows)?
     } else {
-        [
+        let children = [
             tree.new_leaf(slider_sub_leaf(hit, false))?,
             tree.new_leaf(slider_sub_leaf(hit, true))?,
             tree.new_leaf(slider_sub_leaf(hit, false))?,
-        ]
+        ];
+        tree.new_with_children(slider_style(slider), &children)?
     };
-    let node_id = tree.new_with_children(slider_style(slider), &children)?;
     let secondary_part = match slider.kind {
         SliderKind::DiscreteNotchedIcon { .. } => AnatomyPart::SliderNotches,
         _ => AnatomyPart::SliderSteppers,

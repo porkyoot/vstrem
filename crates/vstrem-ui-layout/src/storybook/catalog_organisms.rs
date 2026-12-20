@@ -2,15 +2,13 @@
 
 use vstrem_i18n::I18nKey;
 
+pub use super::catalog_organisms_editors::build_organisms_editors;
 use super::fixtures::StoryFixtureState;
 use crate::atoms::IconButton;
-use crate::organisms::{
-    CielabRadialColorPicker, FloatingToolbar, LivePiPMonitorFrame, OrbitalDirectionSphere,
-    SpringSpeedCurveEditor, StudioNavRail,
-};
+use crate::organisms::{FloatingToolbar, LivePiPMonitorFrame, StudioNavRail};
 use crate::organisms_tui::{KittyCompatibleTuiLogTerminal, TuiLogEntry, TuiLogFilterLevel};
 use crate::roles::{IconGlyph, InteractionState, SurfaceRole, WidgetId};
-use crate::tree::{LayoutNode, StackDirection, TonalInspectorCard};
+use crate::tree::{LayoutNode, StackDirection};
 
 const TOOLBAR_SPECS: [(I18nKey, IconGlyph); 3] = [
     (I18nKey::ShellVirtualCamera, IconGlyph::Camera),
@@ -117,38 +115,6 @@ pub fn build_organisms_shell(
     }
 }
 
-pub fn build_organisms_editors(
-    fixture: &StoryFixtureState,
-    forced: Option<InteractionState>,
-) -> LayoutNode {
-    let st = forced.unwrap_or(InteractionState::Resting);
-    LayoutNode::TonalInspectorCard(TonalInspectorCard {
-        id: WidgetId(3100),
-        title: I18nKey::InspectorCardRole,
-        compact: false,
-        children: vec![
-            LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
-                id: WidgetId(3101),
-                label: I18nKey::OrbitalSphereRole,
-                direction: fixture.orbital_direction,
-                state: st,
-            }),
-            LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
-                id: WidgetId(3102),
-                live_color: fixture.live_color,
-                staged_color: fixture.staged_color,
-                state: st,
-            }),
-            LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {
-                id: WidgetId(3103),
-                label: I18nKey::SpringCurveGraphRole,
-                spring: fixture.spring,
-                state: st,
-            }),
-        ],
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
@@ -184,7 +150,7 @@ mod tests {
         ));
         assert!(matches!(
             build_organisms_editors(&fix, None),
-            LayoutNode::TonalInspectorCard(_)
+            LayoutNode::Container { children, .. } if children.len() == 2
         ));
         Ok(())
     }

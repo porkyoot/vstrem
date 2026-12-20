@@ -121,10 +121,7 @@ fn paint_typography_and_checker(ui: &mut Ui, styled: &StyledTree) {
     ui.add_space(8.0);
     let (checker_rect, _) = ui.allocate_exact_size(Vec2::new(220.0, 64.0), egui::Sense::hover());
     ui.painter().add(
-        SdfPaintCallback {
-            kind: SdfShaderKind::AlphaCheckerboard,
-        }
-        .into_paint_callback(checker_rect),
+        SdfPaintCallback::new(SdfShaderKind::AlphaCheckerboard).into_paint_callback(checker_rect),
     );
 }
 

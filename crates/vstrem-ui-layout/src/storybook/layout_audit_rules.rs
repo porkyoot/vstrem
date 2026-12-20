@@ -11,6 +11,7 @@ use super::layout_audit_types::{
     ShellOccupationKind, ShellOccupationViolation, StrictAuditConfig,
 };
 use crate::molecules::{SliderKind, SliderMolecule};
+use crate::organisms::CielabPickerVariant;
 use crate::roles::{ControlBounds, WidgetId};
 use crate::taffy_specs::SolvedLayout;
 use crate::tree::{LayoutNode, StackDirection};
@@ -133,7 +134,11 @@ const fn full_row_leaf_id(node: &LayoutNode) -> Option<WidgetId> {
         LayoutNode::SegmentedGroup(g) => Some(g.id),
         LayoutNode::TelemetryBadge(b) => Some(b.id),
         LayoutNode::SpringSpeedCurveEditor(c) => Some(c.id),
-        LayoutNode::CielabRadialColorPicker(p) => Some(p.id),
+        LayoutNode::CielabRadialColorPicker(p)
+            if matches!(p.variant, CielabPickerVariant::Full) =>
+        {
+            Some(p.id)
+        }
         _ => None,
     }
 }
