@@ -32,7 +32,9 @@ struct MessageVisitor {
 
 impl Visit for MessageVisitor {
     fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
-        let raw = format!("{value:?}");
+        use std::fmt::Write;
+        let mut raw = String::new();
+        let _ = write!(&mut raw, "{value:?}");
         if field.name() == "message" {
             self.message = raw;
         } else {

@@ -74,69 +74,66 @@ fn accesskit_tree_maps_every_atom_molecule_and_organism() -> Result<(), Box<dyn 
         find_node(&tree.nodes, 7).ok_or("badge")?.value(),
         Some("120 FPS")
     );
+    Ok(())
+}
 
+fn extra_a11y_children() -> Vec<LayoutNode> {
+    vec![
+        LayoutNode::StageViewportSlot(StageViewportSlot {
+            id: WidgetId(101),
+            label: I18nKey::NavLive,
+            aspect_ratio: 16.0 / 9.0,
+            overlay_mode: StageOverlayMode::default(),
+        }),
+        LayoutNode::KittyCompatibleTuiLogTerminal(KittyCompatibleTuiLogTerminal {
+            id: WidgetId(102),
+            label: I18nKey::NavSystem,
+            search_query: String::new(),
+            filter_level: TuiLogFilterLevel::All,
+            header_lines: Vec::new(),
+            entries: Vec::new(),
+            state: InteractionState::Resting,
+        }),
+        LayoutNode::AnchoredBadge(AnchoredBadge {
+            id: WidgetId(103),
+            icon: IconGlyph::Camera,
+            label: I18nKey::StatusPipeWireLive,
+            badge: Some(M3BadgeKind::SmallDot),
+            selected: false,
+            state: InteractionState::Resting,
+        }),
+        LayoutNode::ShapeCrop(ShapeCropDecorator {
+            id: WidgetId(104),
+            shape: MaterialShape::Circle,
+            label: I18nKey::AtomThumbnailRole,
+            state: InteractionState::Resting,
+        }),
+        LayoutNode::MaterialIcon(MaterialIconNode {
+            id: WidgetId(105),
+            spec: MaterialSymbolSpec::new("home"),
+            label: I18nKey::AtomButtonRole,
+            state: InteractionState::Resting,
+        }),
+    ]
+}
+
+#[test]
+fn accesskit_tree_maps_stage_tui_badge_shape_and_icon() -> Result<(), Box<dyn std::error::Error>> {
     let extra = LayoutNode::Container {
         id: WidgetId(100),
         direction: StackDirection::Column,
         surface: SurfaceRole::Canvas,
-        children: vec![
-            LayoutNode::StageViewportSlot(StageViewportSlot {
-                id: WidgetId(101),
-                label: I18nKey::NavLive,
-                aspect_ratio: 16.0 / 9.0,
-                overlay_mode: StageOverlayMode::default(),
-            }),
-            LayoutNode::KittyCompatibleTuiLogTerminal(KittyCompatibleTuiLogTerminal {
-                id: WidgetId(102),
-                label: I18nKey::NavSystem,
-                search_query: String::new(),
-                filter_level: TuiLogFilterLevel::All,
-                header_lines: Vec::new(),
-                entries: Vec::new(),
-                state: InteractionState::Resting,
-            }),
-            LayoutNode::AnchoredBadge(AnchoredBadge {
-                id: WidgetId(103),
-                icon: IconGlyph::Camera,
-                label: I18nKey::StatusPipeWireLive,
-                badge: Some(M3BadgeKind::SmallDot),
-                selected: false,
-                state: InteractionState::Resting,
-            }),
-            LayoutNode::ShapeCrop(ShapeCropDecorator {
-                id: WidgetId(104),
-                shape: MaterialShape::Circle,
-                label: I18nKey::AtomThumbnailRole,
-                state: InteractionState::Resting,
-            }),
-            LayoutNode::MaterialIcon(MaterialIconNode {
-                id: WidgetId(105),
-                spec: MaterialSymbolSpec::new("home"),
-                label: I18nKey::AtomButtonRole,
-                state: InteractionState::Resting,
-            }),
-        ],
+        children: extra_a11y_children(),
     };
     let extra_tree = build_accesskit_tree(&extra, &|k| k.ftl_id().to_owned());
-    assert_eq!(
-        find_node(&extra_tree.nodes, 101).ok_or("stage")?.role(),
-        Role::Region
-    );
-    assert_eq!(
-        find_node(&extra_tree.nodes, 102).ok_or("tui")?.role(),
-        Role::Log
-    );
-    assert_eq!(
-        find_node(&extra_tree.nodes, 103).ok_or("badge2")?.role(),
-        Role::Button
-    );
-    assert_eq!(
-        find_node(&extra_tree.nodes, 104).ok_or("shape")?.role(),
-        Role::Image
-    );
-    assert_eq!(
-        find_node(&extra_tree.nodes, 105).ok_or("icon")?.role(),
-        Role::Image
-    );
+    for (id, role) in [
+        (101, Role::Region),
+        (102, Role::Log),
+        (103, Role::Button),
+        (104, Role::Image),
+        (105, Role::Image),
+    ] {
+        assert_eq!(find_node(&extra_tree.nodes, id).ok_or("node")?.role(), role);
+    }
     Ok(())
 }

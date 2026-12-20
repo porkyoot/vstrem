@@ -18,6 +18,7 @@ mod taffy_leaf_style;
 mod taffy_measure;
 mod taffy_solve;
 mod taffy_specs;
+mod taffy_specs_molecules;
 pub mod templates;
 mod tree;
 

@@ -74,7 +74,7 @@ fn is_ear(pts: &[Pos2], ring: &[usize], pos: usize, ccw: bool) -> bool {
 
 /// Triangulates a simple (possibly concave) closed polygon via deterministic ear-clipping.
 #[must_use]
-pub fn triangulate_concave(pts: &[Pos2]) -> Vec<[u32; 3]> {
+fn triangulate_concave(pts: &[Pos2]) -> Vec<[u32; 3]> {
     let len = pts.len();
     if len < 3 {
         return Vec::new();

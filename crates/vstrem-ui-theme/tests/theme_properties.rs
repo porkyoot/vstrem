@@ -82,11 +82,9 @@ proptest! {
 }
 
 #[test]
-fn button_state_colors_preserve_variant_identity_and_hover_shift()
--> Result<(), vstrem_tokens::TokenError> {
+fn outlined_and_primary_dark_hover_shift() -> Result<(), vstrem_tokens::TokenError> {
     let p = PaletteTokens::embedded()?;
     let d = M3eDimensions::embedded()?;
-    // Outlined: Resting vs Hovered vs VrFocused
     let out_rest = resolve_button_style(
         &p.solarized_dark,
         &d,
@@ -103,7 +101,6 @@ fn button_state_colors_preserve_variant_identity_and_hover_shift()
     assert!(
         (out_hov.background.lab.l() - p.solarized_dark.surface_container_highest.l()).abs() < 1e-4
     );
-    // PrimaryFilled in Dark (L* > 50 -> shifts -5.0 on Hovered, unchanged on VrFocused)
     let pri_dark_rest = resolve_button_style(
         &p.solarized_dark,
         &d,
@@ -126,7 +123,13 @@ fn button_state_colors_preserve_variant_identity_and_hover_shift()
     assert!(
         (pri_dark_hov.background.lab.l() - (pri_dark_rest.background.lab.l() - 5.0)).abs() < 1e-4
     );
-    // PrimaryFilled in Light (L* < 50 -> shifts +5.0 on Hovered)
+    Ok(())
+}
+
+#[test]
+fn primary_light_and_midpoint_hover_shift() -> Result<(), vstrem_tokens::TokenError> {
+    let p = PaletteTokens::embedded()?;
+    let d = M3eDimensions::embedded()?;
     let pri_light_rest = resolve_button_style(
         &p.solarized_light,
         &d,
@@ -142,7 +145,6 @@ fn button_state_colors_preserve_variant_identity_and_hover_shift()
     assert!(
         (pri_light_hov.background.lab.l() - (pri_light_rest.background.lab.l() + 5.0)).abs() < 1e-4
     );
-    // Boundary L* == 50.0 shifts -5.0 (strict < 50.0)
     let mut mid_pal = p.solarized_dark;
     mid_pal.primary = vstrem_tokens::LabColor::new(50.0, 0.0, 0.0)?;
     let pri_mid_hov = resolve_button_style(

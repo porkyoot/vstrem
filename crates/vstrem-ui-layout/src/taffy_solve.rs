@@ -74,12 +74,12 @@ pub fn solve_layout(
     };
     ctx.tree
         .compute_layout(root_id, avail)
-        .map_err(|e| tree::LayoutError::Taffy(format!("{e:?}")))?;
+        .map_err(|e| tree::LayoutError::Taffy(e.to_string()))?;
     let root_size = ctx
         .tree
         .layout(root_id)
         .map(|l| (l.size.width, l.size.height))
-        .map_err(|e| tree::LayoutError::Taffy(format!("{e:?}")))?;
+        .map_err(|e| tree::LayoutError::Taffy(e.to_string()))?;
     collect_abs(&mut ctx, root_id, (0.0, 0.0))?;
     Ok(super::taffy_specs::SolvedLayout {
         root_size,
@@ -97,7 +97,7 @@ fn collect_abs(
     let layout = ctx
         .tree
         .layout(node_id)
-        .map_err(|e| tree::LayoutError::Taffy(format!("{e:?}")))?;
+        .map_err(|e| tree::LayoutError::Taffy(e.to_string()))?;
     let (abs_x, abs_y) = (origin.0 + layout.location.x, origin.1 + layout.location.y);
     if let Some(surf) = ctx.surface_map.get(&u64::from(node_id)) {
         ctx.surfaces.push(lbox::SurfaceBounds {
@@ -123,7 +123,7 @@ fn collect_abs(
     let children = ctx
         .tree
         .children(node_id)
-        .map_err(|e| tree::LayoutError::Taffy(format!("{e:?}")))?;
+        .map_err(|e| tree::LayoutError::Taffy(e.to_string()))?;
     for child in children {
         collect_abs(ctx, child, (abs_x, abs_y))?;
     }
@@ -159,7 +159,7 @@ fn build_box(
     let node_id = ctx
         .tree
         .new_with_children(style, &ids)
-        .map_err(|e| tree::LayoutError::Taffy(format!("{e:?}")))?;
+        .map_err(|e| tree::LayoutError::Taffy(e.to_string()))?;
     if params.surface != roles::SurfaceRole::Canvas {
         ctx.surface_map.insert(
             u64::from(node_id),

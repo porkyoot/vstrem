@@ -15,9 +15,9 @@ use vstrem_ui_layout::storybook::{
 };
 use vstrem_ui_theme::{ResolvedTheme, StyledTree};
 
+use super::session::StorybookSession;
+use super::ui::draw_storybook_ui;
 pub use crate::storybook_args::StorybookArgs;
-use crate::storybook_session::StorybookSession;
-use crate::storybook_ui::draw_storybook_ui;
 
 struct CheckContext {
     palettes: PaletteTokens,

@@ -7,7 +7,6 @@ use vstrem_tokens::M3eDimensions;
 
 use super::atoms::M3ChipKind;
 use super::layout_box::SurfaceBounds;
-use super::molecules::SliderKind;
 use super::roles::{AnatomyPart, ControlBounds, MediaAspect, WidgetId};
 use super::taffy_measure::{count_to_f32, estimate_raw_text_px, hug_key_text_px};
 use super::tree::LayoutNode;
@@ -113,50 +112,6 @@ pub fn spec_atom(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
     spec_atom_controls(node, hit).or_else(|| spec_atom_media(node, hit))
 }
 
-pub fn spec_molecule(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
-    match node {
-        LayoutNode::Slider(s) => {
-            let (width, height) = match &s.kind {
-                SliderKind::VrStepperVertical { .. } => (hit, hit * 3.0),
-                SliderKind::DiscreteNotchedIcon { notches, .. } => {
-                    (hit * count_to_f32(notches.len().max(3)), hit)
-                }
-                SliderKind::VrStepperHorizontal { .. }
-                | SliderKind::GhostThresholdComparator { .. } => (hit * 4.0, hit),
-            };
-            Some(LeafSpec {
-                id: s.id,
-                width,
-                height,
-                min_hit_height: hit,
-                label: s.label,
-            })
-        }
-        LayoutNode::SegmentedGroup(g) => Some(LeafSpec {
-            id: g.id,
-            width: hit * 1.65 * count_to_f32(g.items.len().max(2)), 
-            height: hit,
-            min_hit_height: hit,
-            label: g.role_label,
-        }),
-        LayoutNode::ExpressionDetectEditTile(t) => Some(LeafSpec {
-            id: t.id,
-            width: hit * 5.1,
-            height: hit,
-            min_hit_height: hit,
-            label: t.label,
-        }),
-        LayoutNode::StagingCommitBar(b) => Some(LeafSpec {
-            id: b.id,
-            width: hit * 8.25,
-            height: hit,
-            min_hit_height: hit,
-            label: I18nKey::StagingCommitToLive,
-        }),
-        _ => None,
-    }
-}
-
 #[derive(Clone, Copy)]
 struct OrgBox {
     w: f32,
@@ -239,7 +194,7 @@ mod tests {
     use super::super::atoms::IconButton;
     use super::super::roles::{IconGlyph, InteractionState, WidgetId};
     use super::super::tree::LayoutNode;
-    use super::{spec_atom, spec_molecule, spec_organism};
+    use super::{spec_atom, spec_organism};
 
     #[test]
     fn resolves_leaf_spec_without_overlap() -> Result<(), vstrem_tokens::TokenError> {
@@ -252,7 +207,6 @@ mod tests {
         });
         let spec = spec_atom(&btn, dims.split_stage.vr_min_hit_target);
         assert!(spec.is_some());
-        assert!(spec_molecule(&btn, 56.0).is_none());
         assert!(spec_organism(&btn, &dims).is_none());
         assert!((super::dim_to_f32(800) - 800.0).abs() < f32::EPSILON);
         Ok(())

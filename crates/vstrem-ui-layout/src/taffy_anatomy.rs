@@ -166,7 +166,7 @@ pub fn build_leaf_node(
 ) -> Result<(NodeId, LeafSpec), crate::tree::LayoutError> {
     let hit = dims.split_stage.vr_min_hit_target;
     let spec = super::taffy_specs::spec_atom(node, hit)
-        .or_else(|| super::taffy_specs::spec_molecule(node, hit))
+        .or_else(|| super::taffy_specs_molecules::spec_molecule(node, hit))
         .or_else(|| super::taffy_specs::spec_organism(node, dims))
         .ok_or(crate::tree::LayoutError::InvalidNode(
             "unhandled layout node",

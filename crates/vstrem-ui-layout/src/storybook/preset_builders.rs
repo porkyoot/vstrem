@@ -221,31 +221,24 @@ mod tests {
             StudioRoute::Ambiance(AmbianceSubView::CielabLighting)
         );
         assert_eq!(staged.particles.name, "Confetti");
-        assert!(staged.orbital_direction.azimuth_rad < 0.0);
-        assert!(staged.mtoon.shade_shift.get() < 0.0);
-
-        assert_eq!(osc.fps, 120);
+        assert!(staged.orbital_direction.azimuth_rad < 0.0 && staged.mtoon.shade_shift.get() < 0.0);
+        assert_eq!((osc.fps, osc.system.target_fps_cap), (120, 120));
         assert_eq!(osc.particles.name, "Star Aura");
-        assert_eq!(osc.system.target_fps_cap, 120);
-        assert!(osc.mtoon.rim_intensity.get() > 0.8);
-        assert!(osc.mtoon.emissive_multiplier > 1.1);
+        assert!(osc.mtoon.rim_intensity.get() > 0.8 && osc.mtoon.emissive_multiplier > 1.1);
         assert_eq!(
             osc.shell.route,
             StudioRoute::Face(FaceSubView::CameraThresholds)
         );
         assert!(osc.orbital_direction.elevation_rad < 0.0);
-
-        assert_eq!(warn.fps, 24);
+        assert_eq!((warn.fps, warn.system.target_fps_cap), (24, 60));
         assert_eq!(warn.particles.name, "Soap Bubbles");
         assert!(matches!(
             warn.particles.appearance.color_mode,
             vstrem_domain::ParticleColorMode::OverTime { .. }
         ));
-        assert_eq!(warn.system.target_fps_cap, 60);
         assert_eq!(warn.system.vram_cap, VramTextureCap::Cap4K);
         assert_eq!(warn.shell.route, StudioRoute::SystemTelemetryTui);
-        assert!(!warn.shell.virtual_camera_enabled);
-        assert!(warn.orbital_direction.azimuth_rad < 0.0);
+        assert!(!warn.shell.virtual_camera_enabled && warn.orbital_direction.azimuth_rad < 0.0);
         Ok(())
     }
 }

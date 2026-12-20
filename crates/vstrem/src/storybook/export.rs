@@ -3,9 +3,10 @@
 use std::path::PathBuf;
 
 use egui::{Color32, Context, Pos2};
+use vstrem_adapters::ui_painter::storybook::xray_overlay::{XRayOverlayInput, paint_xray_overlay};
 use vstrem_adapters::ui_painter::{
-    FluentLocalizer, HeadlessUiRenderer, PaintFrame, SnapshotConfig, XRayOverlayInput,
-    configure_recursive_fonts, paint_styled_region, paint_xray_overlay,
+    FluentLocalizer, HeadlessUiRenderer, PaintFrame, SnapshotConfig, configure_recursive_fonts,
+    paint_styled_region,
 };
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
 use vstrem_ui_layout::storybook::{
@@ -15,8 +16,8 @@ use vstrem_ui_layout::storybook::{
 use vstrem_ui_layout::{LayoutNode, SolvedLayout, solve_layout};
 use vstrem_ui_theme::{ResolvedTheme, StyledTree, ThemeColor};
 
+use super::landmarks::{LandmarksInput, ViewportSize, serialize_landmarks_json};
 use crate::storybook_args::StorybookArgs;
-use crate::storybook_landmarks::{LandmarksInput, ViewportSize, serialize_landmarks_json};
 use crate::storybook_slugs::{output_slug_for_story, parse_canvas_size, resolve_story_id};
 
 fn c32(color: ThemeColor) -> Color32 {

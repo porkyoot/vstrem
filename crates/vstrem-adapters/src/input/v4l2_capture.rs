@@ -105,7 +105,7 @@ pub fn decode_v4l2_pixels(
             let mut decoder = JpegDecoder::new(std::io::Cursor::new(raw));
             decoder
                 .decode()
-                .map_err(|e| AdapterError::Camera(format!("mjpeg decode: {e:?}")))
+                .map_err(|e| AdapterError::Camera(format!("mjpeg decode: {e}")))
         }
         b"RGB3" => Ok(raw.to_vec()),
         other => Err(AdapterError::Camera(format!(

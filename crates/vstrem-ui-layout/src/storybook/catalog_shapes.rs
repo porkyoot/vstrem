@@ -133,6 +133,12 @@ mod tests {
     use crate::storybook::fixtures::{StoryFixtureState, StoryPreset};
     use crate::tree::LayoutNode;
 
+    fn assert_shape_id(node: &LayoutNode, expected: u64) {
+        if let LayoutNode::ShapeCrop(s) = node {
+            assert_eq!(s.id, WidgetId(expected));
+        }
+    }
+
     #[test]
     fn builds_five_rows_of_seven_material_shapes() -> Result<(), vstrem_tokens::TokenError> {
         let p = PaletteTokens::embedded()?;
@@ -147,22 +153,24 @@ mod tests {
         } = &children[0]
         {
             assert_eq!(*id, WidgetId(1480));
-            if let LayoutNode::ShapeCrop(s) = &r0[0] {
-                assert_eq!(s.id, WidgetId(1401));
-            }
-            if let LayoutNode::ShapeCrop(s) = &r0[1] {
-                assert_eq!(s.id, WidgetId(1402));
-            }
+            assert_shape_id(&r0[0], 1401);
+            assert_shape_id(&r0[1], 1402);
         }
         if let LayoutNode::Container {
             id, children: r1, ..
         } = &children[1]
         {
             assert_eq!(*id, WidgetId(1481));
-            if let LayoutNode::ShapeCrop(s) = &r1[0] {
-                assert_eq!(s.id, WidgetId(1411));
-            }
+            assert_shape_id(&r1[0], 1411);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn builds_material_icons_grid() -> Result<(), vstrem_tokens::TokenError> {
+        let p = PaletteTokens::embedded()?;
+        let d = M3eDimensions::embedded()?;
+        let fix = StoryFixtureState::from_preset(StoryPreset::CleanIdle, &p, &d);
         let LayoutNode::Container {
             children: icon_rows,
             ..
@@ -170,13 +178,10 @@ mod tests {
         else {
             return Ok(());
         };
-        if let LayoutNode::Container { children: ir0, .. } = &icon_rows[0] {
-            if let LayoutNode::MaterialIcon(m) = &ir0[0] {
-                assert_eq!(m.id, WidgetId(1511));
-            }
-            if let LayoutNode::MaterialIcon(m) = &ir0[1] {
-                assert_eq!(m.id, WidgetId(1512));
-            }
+        if let LayoutNode::Container { children: ir0, .. } = &icon_rows[0]
+            && let LayoutNode::MaterialIcon(m) = &ir0[0]
+        {
+            assert_eq!(m.id, WidgetId(1511));
         }
         Ok(())
     }

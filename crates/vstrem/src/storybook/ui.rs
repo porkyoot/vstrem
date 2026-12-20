@@ -1,9 +1,9 @@
 //! 3-pane Storybook `egui` view (5 chapters, live interactive stage + X-Ray, Knobs inspector).
 
 use egui::{Color32, Pos2, RichText, ScrollArea, Ui};
+use vstrem_adapters::ui_painter::storybook::xray_overlay::{XRayOverlayInput, paint_xray_overlay};
 use vstrem_adapters::ui_painter::{
-    PaintFrame, UiLocale, XRayOverlayInput, paint_foundations_showcase, paint_styled_region,
-    paint_xray_overlay,
+    PaintFrame, UiLocale, paint_foundations_showcase, paint_styled_region,
 };
 use vstrem_domain::ThemeMode;
 use vstrem_i18n::I18nKey;
@@ -11,7 +11,7 @@ use vstrem_ui_layout::storybook::{StoryChapter, StoryPreset, StoryRegistry, audi
 use vstrem_ui_layout::{InteractionState, solve_layout};
 use vstrem_ui_theme::{ResolvedTheme, StyledTree, ThemeColor};
 
-use crate::storybook_session::StorybookSession;
+use super::session::StorybookSession;
 
 fn c32(color: ThemeColor) -> Color32 {
     let [r, g, b, a] = color.to_srgba8(255);
@@ -177,7 +177,7 @@ fn draw_stage_panel(ui: &mut Ui, session: &mut StorybookSession, theme: &Resolve
         viewport_textures: vstrem_adapters::ui_painter::ViewportTextures::default(),
     };
     let events = paint_styled_region(ui, origin, &frame);
-    crate::storybook_session_events::dispatch_storybook_events(session, &events);
+    super::session_events::dispatch_storybook_events(session, &events);
     if session.xray_enabled {
         let report = audit_layout(&solved, &session.dims);
         let xray = XRayOverlayInput {

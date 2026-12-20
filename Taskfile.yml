@@ -136,18 +136,18 @@ tasks:
   storybook:
     desc: "Launch the interactive vstrem Storybook explorer (supports --filter, --theme, --lang, --xray)"
     cmds:
-      - cargo run --bin vstrem -- storybook {{.CLI_ARGS}}
+      - cargo run --bin storybook -- {{.CLI_ARGS}}
 
   storybook:verify:
     desc: Headless CI verification of all Storybook stories (Dark/Light, FR/EN, collisions & 56px VR targets)
     cmds:
-      - cargo run --bin vstrem -- storybook --check-all {{.CLI_ARGS}}
+      - cargo run --bin storybook -- --check-all {{.CLI_ARGS}}
 
   storybook:snapshots:
     desc: "Render Storybook views headlessly to PNG images (optional: OUT=dir, defaults to target/storybook-snapshots)"
     cmds:
       - >-
-        cargo run --bin vstrem -- storybook --xray
+        cargo run --bin storybook -- --xray
         --snapshot-dir "{{.OUT | default "target/storybook-snapshots"}}"
         {{.CLI_ARGS}}
 
@@ -161,7 +161,7 @@ tasks:
     desc: "Export headless 1600x1000 wgpu PNGs + strict landmarks JSON from vstrem storybook (optional: SCREEN=id|all)"
     cmds:
       - >-
-        cargo run --bin vstrem -- storybook
+        cargo run --bin storybook --
         --export-png "{{.SCREEN | default "all"}}"
         --out-dir target/visual-diff/vstrem
         --size 1600x1000

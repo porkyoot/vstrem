@@ -7,8 +7,11 @@
   - **Phase 2.2**: [`202-interactive-storybook-cli.md`](../issues/202-interactive-storybook-cli.md) (`DONE`)
   - **Phase 2.3**: [`203-pages-batch-a-live-and-avatar.md`](../issues/203-pages-batch-a-live-and-avatar.md) (`DONE`)
   - **Phase 2.4**: [`204-pages-batch-b-face-and-ambiance.md`](../issues/204-pages-batch-b-face-and-ambiance.md) (`DONE`)
-  - **Phase 2.5**: [`205-pages-batch-c-props-and-system-tui.md`](../issues/205-pages-batch-c-props-and-system-tui.md) (`NEXT`)
-  - **Phase 2.6**: [`206-backend-live-wiring-and-3d-gizmos.md`](../issues/206-backend-live-wiring-and-3d-gizmos.md) (`OPEN`)
+  - **Phase 2.5**: [`205-pages-batch-c-props-and-system-tui.md`](../issues/205-pages-batch-c-props-and-system-tui.md) (`DONE`)
+  - **Phase 2.5-A**: [`205a-honest-xray-and-visual-diff.md`](../issues/205a-honest-xray-and-visual-diff.md) (`DONE`)
+  - **Phase 2.5-B1**: [`205b1-m3e-quarks-and-atoms-parity.md`](../issues/205b1-m3e-quarks-and-atoms-parity.md) (`DONE`)
+  - **Phase 2.5-B2**: [`205b2-m3e-molecules-composition.md`](../issues/205b2-m3e-molecules-composition.md) (`DONE`)
+  - **Phase 2.6**: [`206-backend-live-wiring-and-3d-gizmos.md`](../issues/206-backend-live-wiring-and-3d-gizmos.md) (`NEXT`)
 
 ## Objectives
 

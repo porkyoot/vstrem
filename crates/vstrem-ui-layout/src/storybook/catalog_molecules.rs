@@ -2,10 +2,10 @@
 
 use vstrem_i18n::{FaceI18nKey, I18nKey, PageI18nKey};
 
+pub use super::catalog_molecules_staging::build_molecules_expression_staging;
 use super::fixtures::StoryFixtureState;
 use crate::molecules::{
-    ExpressionDetectEditTile, NotchSpec, SegmentedGroupMolecule, SegmentedItem, SliderKind,
-    SliderMolecule, StagingCommitBar,
+    NotchSpec, SegmentedGroupMolecule, SegmentedItem, SliderKind, SliderMolecule,
 };
 use crate::roles::{
     IconGlyph, InteractionState, SegmentedGroupKind, SegmentedSeparator, SurfaceRole, WidgetId,
@@ -156,57 +156,6 @@ pub fn build_molecules_segmented(
     }
 }
 
-pub fn build_molecules_expression_staging(
-    fixture: &StoryFixtureState,
-    forced: Option<InteractionState>,
-) -> LayoutNode {
-    let st = forced.unwrap_or(InteractionState::Resting);
-    let tiles = [
-        (2201, false, false),
-        (2202, true, false),
-        (2203, false, true),
-        (2204, true, true),
-    ]
-    .map(|(id, detected, target)| {
-        LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
-            id: WidgetId(id),
-            label: if detected {
-                I18nKey::ExpressionLiveDetected
-            } else {
-                I18nKey::ExpressionEditTarget
-            },
-            live_intensity: fixture.live_wave_value,
-            live_detected: detected,
-            is_edit_target: target,
-        })
-    });
-    let commit_bar = LayoutNode::StagingCommitBar(StagingCommitBar {
-        id: WidgetId(2205),
-        pending_count: fixture.staged_diff_count,
-        state: st,
-    });
-    LayoutNode::Container {
-        id: WidgetId(2200),
-        direction: StackDirection::Column,
-        surface: SurfaceRole::InspectorCard,
-        children: vec![
-            LayoutNode::Container {
-                id: WidgetId(2210),
-                direction: StackDirection::Row,
-                surface: SurfaceRole::Canvas,
-                children: tiles[..2].to_vec(),
-            },
-            LayoutNode::Container {
-                id: WidgetId(2211),
-                direction: StackDirection::Row,
-                surface: SurfaceRole::Canvas,
-                children: tiles[2..].to_vec(),
-            },
-            commit_bar,
-        ],
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
@@ -253,7 +202,7 @@ mod tests {
         if let LayoutNode::Container { children, .. } =
             build_molecules_expression_staging(&fix, None)
         {
-            assert_eq!(children.len(), 3);
+            assert_eq!(children.len(), 4);
         }
         Ok(())
     }

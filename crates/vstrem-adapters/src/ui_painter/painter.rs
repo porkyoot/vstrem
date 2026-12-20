@@ -3,9 +3,8 @@
 use egui::{Rect, Ui};
 use vstrem_ui_layout as layout;
 
-use super::box_painter::{GhostDrawCtx, draw_styled_box, maybe_draw_ghost_wave, to_color32};
+use super::box_painter;
 use super::events::{PaintFrame, UiInteractionEvent};
-use super::painter_interact::interact_standard_control;
 use super::sdf_shaders::SdfShaderKind;
 
 fn bounds_to_rect(b: &layout::ControlBounds, origin: egui::Pos2) -> Rect {
@@ -39,7 +38,7 @@ fn find_sdf_kind(node: &layout::LayoutNode, target: layout::WidgetId) -> Option<
 
 fn paint_surfaces(painter: &egui::Painter, origin: egui::Pos2, frame: &PaintFrame<'_>) {
     let palette = &frame.styled.theme.palette;
-    let outline = to_color32(
+    let outline = box_painter::to_color32(
         vstrem_ui_theme::ThemeColor::from_lab(palette.outline_variant),
         0.8,
     );
@@ -55,7 +54,7 @@ fn paint_surfaces(painter: &egui::Painter, origin: egui::Pos2, frame: &PaintFram
         painter.rect(
             rect,
             r,
-            to_color32(style.background, style.opacity),
+            box_painter::to_color32(style.background, style.opacity),
             egui::Stroke::new(1.0, outline),
             egui::StrokeKind::Inside,
         );
@@ -77,13 +76,13 @@ fn paint_control(
     {
         tracing::trace!(id = ctrl.id.0, "painted_expressive_widget");
     } else if let Some(style) = frame.styled.styles.get(&ctrl.id) {
-        draw_styled_box(painter, rect, style, frame.localizer.get(ctrl.label));
-        let ctx = GhostDrawCtx {
+        box_painter::draw_styled_box(painter, rect, style, frame.localizer.get(ctrl.label));
+        let ctx = box_painter::GhostDrawCtx {
             node: frame.root,
             target: ctrl.id,
             styled: frame.styled,
         };
-        maybe_draw_ghost_wave(painter, rect, &ctx);
+        box_painter::maybe_draw_ghost_wave(painter, rect, &ctx);
     }
 }
 
@@ -105,7 +104,8 @@ pub fn paint_styled_region(
             }
             continue;
         }
-        if let Some(ev) = interact_standard_control(ui, rect, ctrl, frame) {
+        if let Some(ev) = super::painter_interact::interact_standard_control(ui, rect, ctrl, frame)
+        {
             events.push(ev);
         }
         paint_control(ui.painter(), rect, ctrl, frame);
@@ -115,7 +115,7 @@ pub fn paint_styled_region(
 
 /// Paints a solved `LayoutNode` tree and its `StyledTree` onto `ui`.
 pub fn paint_styled_tree(ui: &mut Ui, frame: &PaintFrame<'_>) {
-    let canvas_bg = to_color32(frame.styled.canvas_color(), 1.0);
+    let canvas_bg = box_painter::to_color32(frame.styled.canvas_color(), 1.0);
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(canvas_bg))
         .show(ui, |ui| {
@@ -126,21 +126,19 @@ pub fn paint_styled_tree(ui: &mut Ui, frame: &PaintFrame<'_>) {
 
 #[cfg(test)]
 mod tests {
-    use vstrem_tokens::{M3eDimensions, PaletteTokens};
-
-    use super::{PaintFrame, layout, paint_styled_tree};
+    use super::paint_styled_tree;
 
     #[test]
     fn paints_styled_tree_headlessly_in_egui_context() -> Result<(), Box<dyn std::error::Error>> {
-        let palettes = PaletteTokens::embedded()?;
-        let dims = M3eDimensions::embedded()?;
-        let node = layout::LayoutNode::IconButton(layout::IconButton {
-            id: layout::WidgetId(1),
+        let palettes = vstrem_tokens::PaletteTokens::embedded()?;
+        let dims = vstrem_tokens::M3eDimensions::embedded()?;
+        let node = vstrem_ui_layout::LayoutNode::IconButton(vstrem_ui_layout::IconButton {
+            id: vstrem_ui_layout::WidgetId(1),
             label: vstrem_i18n::I18nKey::ShellThemeToggle,
-            icon: layout::IconGlyph::ThemeMode,
-            state: layout::InteractionState::VrFocused,
+            icon: vstrem_ui_layout::IconGlyph::ThemeMode,
+            state: vstrem_ui_layout::InteractionState::VrFocused,
         });
-        let solved = layout::solve_layout(&node, &dims, 1280, 720)?;
+        let solved = vstrem_ui_layout::solve_layout(&node, &dims, 1280, 720)?;
         let theme = vstrem_ui_theme::ResolvedTheme::resolve(
             vstrem_domain::ThemeMode::SolarizedDark,
             &palettes,
@@ -151,7 +149,7 @@ mod tests {
 
         let ctx = egui::Context::default();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-            let frame = PaintFrame {
+            let frame = super::PaintFrame {
                 root: &node,
                 solved: &solved,
                 styled: &styled,

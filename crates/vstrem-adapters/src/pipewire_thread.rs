@@ -219,7 +219,7 @@ fn build_rgba_format_pod(params: &PipeWireStreamParams) -> Result<Vec<u8>, Strin
     });
     let (cursor, _) =
         spa::pod::serialize::PodSerializer::serialize(std::io::Cursor::new(Vec::new()), &obj)
-            .map_err(|e| format!("pod serialize: {e:?}"))?;
+            .map_err(|_| "pod serialize failed".to_owned())?;
     Ok(cursor.into_inner())
 }
 

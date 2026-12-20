@@ -4,31 +4,19 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 
-use clap::{Parser, Subcommand};
+use clap::Parser;
 use tokio::sync::{mpsc, watch};
 use vstrem::actor::HeadlessActor;
 use vstrem::preview::{PreviewConfig, run_preview_window};
 use vstrem::runtime::{RuntimeConfig, create_shared_actor, run_runtime_loop};
-use vstrem::storybook_cli::{StorybookArgs, run_storybook_check_all, run_storybook_snapshots};
-use vstrem::storybook_export::run_storybook_export;
-use vstrem::storybook_window::run_storybook_window;
 use vstrem::studio_window::{StudioConfig, run_studio_window};
 use vstrem_domain::AppEvent;
 use vstrem_ipc::{DEFAULT_OSC_PORT, default_socket_path};
 use vstrem_telemetry::{LogLevel, OutputMode, TelemetryConfig, init_global_telemetry};
 
-#[derive(Debug, Subcommand)]
-enum VstremCommand {
-    /// Interactive Atomic Design Storybook, X-Ray `56px` verifier, and PNG snapshot exporter.
-    Storybook(StorybookArgs),
-}
-
 #[derive(Debug, Parser)]
 #[command(name = "vstrem", version, about = "vstrem 3D VRM VTuber runtime")]
 struct VstremArgs {
-    /// Optional subcommand (e.g. `storybook`).
-    #[command(subcommand)]
-    command: Option<VstremCommand>,
     /// Path to a `.vrm` avatar file to load immediately at startup.
     #[arg(long)]
     avatar: Option<PathBuf>,
@@ -58,59 +46,8 @@ struct VstremArgs {
     camera: Option<String>,
 }
 
-fn run_storybook(args: &StorybookArgs) -> ExitCode {
-    if args.check_all {
-        match run_storybook_check_all(args) {
-            Ok(summary) => {
-                println!("{summary}");
-                return ExitCode::SUCCESS;
-            }
-            Err(err) => {
-                eprintln!("storybook verify FAILED: {err}");
-                return ExitCode::FAILURE;
-            }
-        }
-    }
-    if args.export.export_png.is_some() {
-        match run_storybook_export(args) {
-            Ok(files) => {
-                println!("storybook export OK: wrote {} PNGs", files.len());
-                return ExitCode::SUCCESS;
-            }
-            Err(err) => {
-                eprintln!("storybook export FAILED: {err}");
-                return ExitCode::FAILURE;
-            }
-        }
-    }
-    if let Some(dir) = &args.snapshot_dir {
-        match run_storybook_snapshots(args, dir) {
-            Ok(files) => {
-                println!(
-                    "storybook snapshots OK: wrote {} PNGs to {}",
-                    files.len(),
-                    dir.display()
-                );
-                return ExitCode::SUCCESS;
-            }
-            Err(err) => {
-                eprintln!("storybook snapshots FAILED: {err}");
-                return ExitCode::FAILURE;
-            }
-        }
-    }
-    if let Err(err) = run_storybook_window(args) {
-        eprintln!("storybook window FAILED: {err}");
-        return ExitCode::FAILURE;
-    }
-    ExitCode::SUCCESS
-}
-
 fn main() -> ExitCode {
     let args = VstremArgs::parse();
-    if let Some(VstremCommand::Storybook(sb_args)) = &args.command {
-        return run_storybook(sb_args);
-    }
     let config = TelemetryConfig::new(LogLevel::Info, OutputMode::ConsoleOnly);
     let Ok(reload_handle) = init_global_telemetry(&config) else {
         return ExitCode::FAILURE;

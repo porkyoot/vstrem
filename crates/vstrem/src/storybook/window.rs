@@ -9,9 +9,9 @@ use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
-use crate::storybook_cli::StorybookArgs;
-use crate::storybook_gpu::{StorybookGpu, init_storybook_gpu, render_storybook_frame};
-use crate::storybook_session::StorybookSession;
+use super::cli::StorybookArgs;
+use super::gpu::{StorybookGpu, init_storybook_gpu, render_storybook_frame};
+use super::session::StorybookSession;
 
 const DEFAULT_WIDTH: u32 = 1440;
 const DEFAULT_HEIGHT: u32 = 900;

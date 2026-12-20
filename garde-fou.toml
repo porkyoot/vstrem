@@ -35,12 +35,21 @@ remote_skills = true
 secrets = "auto"
 vulns = "auto"
 
+[domains]
+# Rendering adapters converting pure CIELAB `ThemeColor`/`TelemetryTokens` into `egui::Color32`/`wgpu::Color`.
+forme_adapter_globs = [
+  "crates/vstrem-adapters/src/ui_painter/*.rs",
+  "crates/vstrem-adapters/src/ui_painter/storybook/*.rs",
+  "crates/vstrem/src/preview_viewport.rs",
+  "crates/vstrem/src/storybook/*.rs",
+]
+
 [paths]
 # Fluent `.ftl` key parity, symmetry, and purity are enforced by `crates/vstrem-domain/tests/i18n_parity.rs`
 # (`fluent-bundle` + `I18nKey::ENTRIES`), as `GF062` does not trace Rust enum-based Fluent lookups.
-# Embedded Material Symbols SVGs are verified by `icon_assets.rs` and `material_icons.rs` tests,
-# as `GF064` does not resolve `include_str!("../../../../assets/icons/...")` paths.
-ignore_paths = ["locales/*.ftl", "assets/icons/**/*.svg"]
+# Embedded Material Symbols SVGs and `Recursive` OTF fonts are verified by `icon_assets.rs`,
+# `material_icons.rs`, and `fonts.rs` tests, as `GF064` does not resolve `../../../../assets/...` includes.
+ignore_paths = ["locales/*.ftl", "assets/icons/**/*.svg", "assets/fonts/*.otf"]
 entrypoints = []
 
 [cache]

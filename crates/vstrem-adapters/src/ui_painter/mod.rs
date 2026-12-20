@@ -1,6 +1,8 @@
 //! Stateless `egui-wgpu` UI painter and 4 `WGSL` SDF primitives (`Plane 1..3` consumer).
 
+mod atom_controls;
 mod atom_icons;
+mod atom_media_painter;
 mod atom_painter;
 mod box_painter;
 mod cielab_geom;
@@ -22,17 +24,20 @@ mod png_snapshot;
 mod png_wgpu;
 mod sdf_callback;
 mod sdf_shaders;
+mod segmented_chip_painter;
 mod segmented_painter;
 mod shape_crop;
+mod slider_ghost;
 mod slider_molecule;
+mod slider_tracks;
+mod slider_vertical;
 mod stage_guides_painter;
 mod stage_viewport_painter;
+mod staging_bar_painter;
+pub mod storybook;
 mod telemetry_badge;
-#[cfg(test)]
-mod thick_slider;
 mod tui_terminal_painter;
 mod tui_toolbar_painter;
-mod xray_overlay;
 
 pub use events::{PaintFrame, UiInteractionEvent, ViewportTextures};
 pub use fonts::{FONT_TELEMETRY_MONO, FONT_UI_CASUAL, configure_recursive_fonts};
@@ -46,4 +51,3 @@ pub use png_snapshot::{HeadlessUiRenderer, SnapshotConfig};
 pub use sdf_callback::{SdfPaintCallback, SdfRenderResources};
 pub use sdf_shaders::{SDF_WGSL_SOURCE, SdfShaderKind, SdfUniforms};
 pub use vstrem_i18n::{FluentLocalizer, UiLocale};
-pub use xray_overlay::{XRayOverlayInput, paint_xray_overlay};

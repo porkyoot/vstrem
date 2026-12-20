@@ -6,6 +6,7 @@ mod catalog_atoms_media;
 mod catalog_chapters;
 mod catalog_entries;
 mod catalog_molecules;
+mod catalog_molecules_staging;
 mod catalog_organisms;
 mod catalog_pages;
 mod catalog_shapes;

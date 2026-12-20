@@ -18,79 +18,51 @@ fn to_color32(lab: LabColor) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 
+const fn swatch(name: &'static str, bg: LabColor, fg: LabColor) -> SwatchSpec {
+    SwatchSpec { name, bg, fg }
+}
+
 const fn palette_swatches(styled: &StyledTree) -> [SwatchSpec; 14] {
     let p = &styled.theme.palette;
     [
-        SwatchSpec {
-            name: "surface",
-            bg: p.surface,
-            fg: p.on_surface,
-        },
-        SwatchSpec {
-            name: "surface_container_low",
-            bg: p.surface_container_low,
-            fg: p.on_surface,
-        },
-        SwatchSpec {
-            name: "surface_container",
-            bg: p.surface_container,
-            fg: p.on_surface,
-        },
-        SwatchSpec {
-            name: "surface_container_high",
-            bg: p.surface_container_high,
-            fg: p.on_surface,
-        },
-        SwatchSpec {
-            name: "surface_container_highest",
-            bg: p.surface_container_highest,
-            fg: p.on_surface,
-        },
-        SwatchSpec {
-            name: "primary",
-            bg: p.primary,
-            fg: p.on_primary,
-        },
-        SwatchSpec {
-            name: "primary_container",
-            bg: p.primary_container,
-            fg: p.on_primary_container,
-        },
-        SwatchSpec {
-            name: "secondary",
-            bg: p.secondary,
-            fg: p.on_secondary,
-        },
-        SwatchSpec {
-            name: "secondary_container",
-            bg: p.secondary_container,
-            fg: p.on_secondary_container,
-        },
-        SwatchSpec {
-            name: "tertiary",
-            bg: p.tertiary,
-            fg: p.on_tertiary,
-        },
-        SwatchSpec {
-            name: "tertiary_container",
-            bg: p.tertiary_container,
-            fg: p.on_tertiary_container,
-        },
-        SwatchSpec {
-            name: "warning",
-            bg: p.warning,
-            fg: p.on_warning,
-        },
-        SwatchSpec {
-            name: "error",
-            bg: p.error,
-            fg: p.on_error,
-        },
-        SwatchSpec {
-            name: "outline",
-            bg: p.outline,
-            fg: p.surface,
-        },
+        swatch("surface", p.surface, p.on_surface),
+        swatch(
+            "surface_container_low",
+            p.surface_container_low,
+            p.on_surface,
+        ),
+        swatch("surface_container", p.surface_container, p.on_surface),
+        swatch(
+            "surface_container_high",
+            p.surface_container_high,
+            p.on_surface,
+        ),
+        swatch(
+            "surface_container_highest",
+            p.surface_container_highest,
+            p.on_surface,
+        ),
+        swatch("primary", p.primary, p.on_primary),
+        swatch(
+            "primary_container",
+            p.primary_container,
+            p.on_primary_container,
+        ),
+        swatch("secondary", p.secondary, p.on_secondary),
+        swatch(
+            "secondary_container",
+            p.secondary_container,
+            p.on_secondary_container,
+        ),
+        swatch("tertiary", p.tertiary, p.on_tertiary),
+        swatch(
+            "tertiary_container",
+            p.tertiary_container,
+            p.on_tertiary_container,
+        ),
+        swatch("warning", p.warning, p.on_warning),
+        swatch("error", p.error, p.on_error),
+        swatch("outline", p.outline, p.surface),
     ]
 }
 

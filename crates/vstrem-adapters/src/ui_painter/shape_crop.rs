@@ -93,24 +93,8 @@ pub struct ThumbnailDraw<'a> {
     pub label: &'a str,
 }
 
-/// Paints a `18px` rounded media thumbnail with alpha checkerboard, centered silhouette, and bottom metadata pill.
-pub fn paint_thumbnail(painter: &egui::Painter, rect: Rect, thumb: &ThumbnailDraw<'_>) {
-    let style = thumb.style;
+fn paint_thumbnail_bar(painter: &egui::Painter, rect: Rect, thumb: &ThumbnailDraw<'_>) {
     let palette = thumb.palette;
-    let label = thumb.label;
-    let r = CornerRadius::same(18);
-    paint_alpha_checker(painter, rect.shrink(2.0), palette);
-    let sil_rect = Rect::from_center_size(
-        Pos2::new(rect.center().x, rect.center().y - 10.0),
-        Vec2::splat((rect.height() * 0.44).max(28.0)),
-    );
-    let poly = sample_material_shape(MaterialShape::Flower);
-    let sil_pts = map_to_rect(&poly, sil_rect);
-    let sil_col = to_color32(ThemeColor::from_lab(palette.primary_container), 0.9);
-    painter.add(egui::Shape::mesh(build_concave_shape_mesh(
-        &sil_pts, sil_col,
-    )));
-
     let bar = Rect::from_min_max(
         Pos2::new(rect.min.x + 2.0, rect.max.y - 30.0),
         Pos2::new(rect.max.x - 2.0, rect.max.y - 2.0),
@@ -151,10 +135,32 @@ pub fn paint_thumbnail(painter: &egui::Painter, rect: Rect, thumb: &ThumbnailDra
     painter.with_clip_rect(title_rect).text(
         Pos2::new(title_rect.min.x, bar.center().y),
         Align2::LEFT_CENTER,
-        label,
+        thumb.label,
         FontId::proportional(10.5),
-        to_color32(ThemeColor::from_lab(palette.on_surface), style.opacity),
+        to_color32(
+            ThemeColor::from_lab(palette.on_surface),
+            thumb.style.opacity,
+        ),
     );
+}
+
+/// Paints a `18px` rounded media thumbnail with alpha checkerboard, centered silhouette, and bottom metadata pill.
+pub fn paint_thumbnail(painter: &egui::Painter, rect: Rect, thumb: &ThumbnailDraw<'_>) {
+    let style = thumb.style;
+    let palette = thumb.palette;
+    let r = CornerRadius::same(18);
+    paint_alpha_checker(painter, rect.shrink(2.0), palette);
+    let sil_rect = Rect::from_center_size(
+        Pos2::new(rect.center().x, rect.center().y - 10.0),
+        Vec2::splat((rect.height() * 0.44).max(28.0)),
+    );
+    let poly = sample_material_shape(MaterialShape::Flower);
+    let sil_pts = map_to_rect(&poly, sil_rect);
+    let sil_col = to_color32(ThemeColor::from_lab(palette.primary_container), 0.9);
+    painter.add(egui::Shape::mesh(build_concave_shape_mesh(
+        &sil_pts, sil_col,
+    )));
+    paint_thumbnail_bar(painter, rect, thumb);
     let border = style
         .border
         .map_or(Stroke::NONE, |b| Stroke::new(1.5, to_color32(b, 1.0)));

@@ -5,16 +5,24 @@ use std::sync::Arc;
 use vstrem_ui_theme::ResolvedTheme;
 use winit::window::Window;
 
+use super::session::StorybookSession;
+use super::ui::draw_storybook_ui;
 use crate::egui_wgpu_init::{EguiWgpuBundle, init_egui_wgpu_bundle};
 use crate::egui_wgpu_present::{PresentFrame, present_egui_frame};
-use crate::storybook_session::StorybookSession;
-use crate::storybook_ui::draw_storybook_ui;
 
+/// Owned `winit` window and `egui-wgpu` bundle for the interactive Storybook viewer.
 pub struct StorybookGpu {
+    /// Target OS window.
     pub window: Arc<Window>,
+    /// Initialized `egui-wgpu` rendering bundle.
     pub bundle: EguiWgpuBundle,
 }
 
+/// Initializes the `egui-wgpu` surface and font definitions for `window`.
+///
+/// # Errors
+///
+/// Returns an error message if `wgpu` surface/device initialization fails.
 pub fn init_storybook_gpu(
     window: Arc<Window>,
     session: &StorybookSession,
@@ -23,6 +31,7 @@ pub fn init_storybook_gpu(
     Ok(StorybookGpu { window, bundle })
 }
 
+/// Renders one interactive Storybook frame onto `gpu`.
 pub fn render_storybook_frame(gpu: &mut StorybookGpu, session: &mut StorybookSession) {
     let raw_input = gpu.bundle.egui_winit.take_egui_input(&gpu.window);
     let output = gpu

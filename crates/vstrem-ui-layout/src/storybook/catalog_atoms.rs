@@ -19,60 +19,73 @@ const ALL_STATES: [InteractionState; 5] = [
     InteractionState::Disabled,
 ];
 
+struct ButtonRowSpec {
+    variant: DecoratorButtonVariant,
+    icon: IconGlyph,
+    label: I18nKey,
+}
+
+const BUTTON_ROW_SPECS: [ButtonRowSpec; 4] = [
+    ButtonRowSpec {
+        variant: DecoratorButtonVariant::PrimaryFilled,
+        icon: IconGlyph::Play,
+        label: I18nKey::NavLive,
+    },
+    ButtonRowSpec {
+        variant: DecoratorButtonVariant::SecondaryTonal,
+        icon: IconGlyph::Commit,
+        label: I18nKey::NavAvatar,
+    },
+    ButtonRowSpec {
+        variant: DecoratorButtonVariant::TertiaryExpressive,
+        icon: IconGlyph::Particles,
+        label: I18nKey::NavFace,
+    },
+    ButtonRowSpec {
+        variant: DecoratorButtonVariant::Outlined,
+        icon: IconGlyph::Discard,
+        label: I18nKey::NavSystem,
+    },
+];
+
+fn build_button_row(
+    row_idx: usize,
+    spec: &ButtonRowSpec,
+    forced: Option<InteractionState>,
+) -> LayoutNode {
+    let children = ALL_STATES
+        .into_iter()
+        .enumerate()
+        .map(|(col_idx, st)| {
+            let id = 1101 + u64::try_from(row_idx * 10 + col_idx).unwrap_or(0);
+            LayoutNode::DecoratorButton(DecoratorButton {
+                id: WidgetId(id),
+                label: spec.label,
+                icon: spec.icon,
+                variant: spec.variant,
+                state: forced.unwrap_or(st),
+            })
+        })
+        .collect();
+    LayoutNode::Box {
+        id: WidgetId(1150 + u64::try_from(row_idx).unwrap_or(0)),
+        direction: StackDirection::Row,
+        surface: SurfaceRole::InspectorCard,
+        layout: BoxLayout::default()
+            .with_padding(EdgeInsets::symmetric(12.0, 10.0))
+            .with_gap(12.0),
+        children,
+    }
+}
+
 pub fn build_atoms_buttons(
     _fixture: &StoryFixtureState,
     forced: Option<InteractionState>,
 ) -> LayoutNode {
-    let variants = [
-        (
-            DecoratorButtonVariant::PrimaryFilled,
-            IconGlyph::Play,
-            I18nKey::NavLive,
-        ),
-        (
-            DecoratorButtonVariant::SecondaryTonal,
-            IconGlyph::Commit,
-            I18nKey::NavAvatar,
-        ),
-        (
-            DecoratorButtonVariant::TertiaryExpressive,
-            IconGlyph::Particles,
-            I18nKey::NavFace,
-        ),
-        (
-            DecoratorButtonVariant::Outlined,
-            IconGlyph::Discard,
-            I18nKey::NavSystem,
-        ),
-    ];
-    let rows = variants
-        .into_iter()
+    let rows = BUTTON_ROW_SPECS
+        .iter()
         .enumerate()
-        .map(|(r, (variant, icon, label))| {
-            let children = ALL_STATES
-                .into_iter()
-                .enumerate()
-                .map(|(c, st)| {
-                    let id = 1101 + u64::try_from(r * 10 + c).unwrap_or(0);
-                    LayoutNode::DecoratorButton(DecoratorButton {
-                        id: WidgetId(id),
-                        label,
-                        icon,
-                        variant,
-                        state: forced.unwrap_or(st),
-                    })
-                })
-                .collect();
-            LayoutNode::Box {
-                id: WidgetId(1150 + u64::try_from(r).unwrap_or(0)),
-                direction: StackDirection::Row,
-                surface: SurfaceRole::InspectorCard,
-                layout: BoxLayout::default()
-                    .with_padding(EdgeInsets::symmetric(12.0, 10.0))
-                    .with_gap(12.0),
-                children,
-            }
-        })
+        .map(|(r, spec)| build_button_row(r, spec, forced))
         .collect();
     LayoutNode::Container {
         id: WidgetId(1100),

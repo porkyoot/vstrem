@@ -10,15 +10,24 @@ use crate::layout_box::{BoxLayout, EdgeInsets};
 use crate::roles::{IconGlyph, InteractionState, MediaAspect, SurfaceRole, WidgetId};
 use crate::tree::{LayoutNode, StackDirection};
 
-fn build_badge_showcase_row(fixture: &StoryFixtureState, state: InteractionState) -> LayoutNode {
+fn media_row(id: u64, gap: f32, pad_v: f32, children: Vec<LayoutNode>) -> LayoutNode {
     LayoutNode::Box {
-        id: WidgetId(1310),
+        id: WidgetId(id),
         direction: StackDirection::Row,
         surface: SurfaceRole::InspectorCard,
         layout: BoxLayout::default()
-            .with_padding(EdgeInsets::symmetric(16.0, 12.0))
-            .with_gap(16.0),
-        children: vec![
+            .with_padding(EdgeInsets::symmetric(16.0, pad_v))
+            .with_gap(gap),
+        children,
+    }
+}
+
+fn build_badge_showcase_row(fixture: &StoryFixtureState, state: InteractionState) -> LayoutNode {
+    media_row(
+        1310,
+        16.0,
+        12.0,
+        vec![
             LayoutNode::AnchoredBadge(AnchoredBadge {
                 id: WidgetId(1311),
                 icon: IconGlyph::Camera,
@@ -51,18 +60,15 @@ fn build_badge_showcase_row(fixture: &StoryFixtureState, state: InteractionState
                 active: fixture.shell.virtual_camera_enabled,
             }),
         ],
-    }
+    )
 }
 
 fn build_chip_showcase_row(state: InteractionState) -> LayoutNode {
-    LayoutNode::Box {
-        id: WidgetId(1320),
-        direction: StackDirection::Row,
-        surface: SurfaceRole::InspectorCard,
-        layout: BoxLayout::default()
-            .with_padding(EdgeInsets::symmetric(16.0, 12.0))
-            .with_gap(12.0),
-        children: vec![
+    media_row(
+        1320,
+        12.0,
+        12.0,
+        vec![
             LayoutNode::MaterialChip(MaterialChip {
                 id: WidgetId(1321),
                 label: I18nKey::NavLive,
@@ -96,18 +102,15 @@ fn build_chip_showcase_row(state: InteractionState) -> LayoutNode {
                 state,
             }),
         ],
-    }
+    )
 }
 
 fn build_thumbnail_showcase_row(forced: Option<InteractionState>) -> LayoutNode {
-    LayoutNode::Box {
-        id: WidgetId(1330),
-        direction: StackDirection::Row,
-        surface: SurfaceRole::InspectorCard,
-        layout: BoxLayout::default()
-            .with_padding(EdgeInsets::symmetric(16.0, 14.0))
-            .with_gap(16.0),
-        children: vec![
+    media_row(
+        1330,
+        16.0,
+        14.0,
+        vec![
             LayoutNode::RoundedMediaThumbnail(RoundedMediaThumbnail {
                 id: WidgetId(1331),
                 label: I18nKey::AtomThumbnailRole,
@@ -137,7 +140,7 @@ fn build_thumbnail_showcase_row(forced: Option<InteractionState>) -> LayoutNode 
                 state: forced.unwrap_or(InteractionState::VrFocused),
             }),
         ],
-    }
+    )
 }
 
 pub fn build_atoms_media_badges(
@@ -145,6 +148,9 @@ pub fn build_atoms_media_badges(
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
+    let badge_row = build_badge_showcase_row(fixture, state);
+    let chip_row = build_chip_showcase_row(state);
+    let thumb_row = build_thumbnail_showcase_row(forced);
     LayoutNode::Box {
         id: WidgetId(1300),
         direction: StackDirection::Column,
@@ -152,10 +158,26 @@ pub fn build_atoms_media_badges(
         layout: BoxLayout::default()
             .with_padding(EdgeInsets::all(8.0))
             .with_gap(16.0),
-        children: vec![
-            build_badge_showcase_row(fixture, state),
-            build_chip_showcase_row(state),
-            build_thumbnail_showcase_row(forced),
-        ],
+        children: vec![badge_row, chip_row, thumb_row],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use vstrem_tokens::{M3eDimensions, PaletteTokens};
+
+    use super::build_atoms_media_badges;
+    use crate::storybook::fixtures::{StoryFixtureState, StoryPreset};
+    use crate::tree::LayoutNode;
+
+    #[test]
+    fn builds_three_media_badge_chip_and_thumbnail_rows() -> Result<(), vstrem_tokens::TokenError> {
+        let p = PaletteTokens::embedded()?;
+        let d = M3eDimensions::embedded()?;
+        let fix = StoryFixtureState::from_preset(StoryPreset::CleanIdle, &p, &d);
+        if let LayoutNode::Box { children, .. } = build_atoms_media_badges(&fix, None) {
+            assert_eq!(children.len(), 3);
+        }
+        Ok(())
     }
 }

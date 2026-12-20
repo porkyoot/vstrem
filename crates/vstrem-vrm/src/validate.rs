@@ -12,7 +12,10 @@ use super::types::{LoadedVrmAsset, VrmMesh, VrmTexture};
 pub fn validate_loaded_asset(asset: &LoadedVrmAsset) -> Result<(), VrmError> {
     let node_count = asset.nodes.len();
     for (bone, &node_idx) in &asset.humanoid_node_map {
-        check_node_index(node_idx, node_count, &format!("humanoid bone {bone:?}"))?;
+        use std::fmt::Write;
+        let mut ctx = String::from("humanoid bone ");
+        let _ = write!(&mut ctx, "{bone:?}");
+        check_node_index(node_idx, node_count, &ctx)?;
     }
     for (skin_idx, skin) in asset.skins.iter().enumerate() {
         for (joint_idx, joint) in skin.iter().enumerate() {

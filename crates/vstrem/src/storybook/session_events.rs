@@ -3,8 +3,8 @@
 use vstrem_adapters::ui_painter::UiInteractionEvent;
 use vstrem_i18n::I18nKey;
 
+use super::session::StorybookSession;
 use crate::storybook_routes::{route_for_story, story_for_route};
-use crate::storybook_session::StorybookSession;
 use crate::studio_events::dispatch_studio_ui_events;
 
 fn sync_fixture_from_store(session: &mut StorybookSession) {
@@ -103,8 +103,8 @@ mod tests {
     use vstrem_i18n::{I18nKey, PageI18nKey};
     use vstrem_ui_layout::WidgetId;
 
+    use super::StorybookSession;
     use super::dispatch_storybook_events;
-    use crate::storybook_session::StorybookSession;
 
     #[test]
     fn dispatch_handles_staging_discard_and_commit_in_pages_sandbox() -> Result<(), String> {

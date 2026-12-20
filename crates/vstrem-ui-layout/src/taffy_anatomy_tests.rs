@@ -11,7 +11,8 @@ use super::super::atoms::UnambiguousSwitch;
 use super::super::molecules::{NotchSpec, SliderKind, SliderMolecule};
 use super::super::organisms::{StageOverlayMode, StageViewportSlot};
 use super::super::roles::{AnatomyPart, IconGlyph, InteractionState, WidgetId};
-use super::super::taffy_specs::{LeafSpec, spec_atom, spec_molecule, spec_organism};
+use super::super::taffy_specs::{LeafSpec, spec_atom, spec_organism};
+use super::super::taffy_specs_molecules::spec_molecule;
 use super::super::tree::LayoutNode;
 use super::{SliderBuildSpec, build_leaf_node, build_slider_node, build_switch_node};
 
@@ -161,7 +162,13 @@ fn exact_taffy_specs_scale_with_hit() -> Result<(), Box<dyn std::error::Error>> 
         },
     ));
     assert!(f32::mul_add(hit, -4.0, spec_molecule(&h_sl, hit).ok_or("h_sl")?.width).abs() < 1e-4);
+    Ok(())
+}
 
+#[test]
+fn stage_viewport_spec_scales_with_hit() -> Result<(), Box<dyn std::error::Error>> {
+    let dims = M3eDimensions::embedded()?;
+    let hit = dims.split_stage.vr_min_hit_target;
     let st = LayoutNode::StageViewportSlot(StageViewportSlot {
         id: WidgetId(14),
         label: I18nKey::NavLive,
@@ -170,6 +177,6 @@ fn exact_taffy_specs_scale_with_hit() -> Result<(), Box<dyn std::error::Error>> 
     });
     let st_spec = spec_organism(&st, &dims).ok_or("st")?;
     assert!(f32::mul_add(hit, -6.5, st_spec.width).abs() < 1e-4);
-    assert_eq!(st_spec.height, 224.0);
+    assert!(f32::mul_add(hit, -8.0, st_spec.height).abs() < 1e-4);
     Ok(())
 }

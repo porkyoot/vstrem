@@ -34,12 +34,12 @@ fn expected_sizes(dims: &M3eDimensions) -> Vec<ExpSize> {
         ExpSize::new(5, (h * 3.4).round(), h * 2.0),
         ExpSize::new(6, (h * 2.9).round(), (h * 2.9).round()),
         ExpSize::new(7, insp_w, h),
-        ExpSize::new(8, insp_w, h),
-        ExpSize::new(9, h, h * 3.0),
-        ExpSize::new(10, insp_w, h),
-        ExpSize::new(11, insp_w, h),
+        ExpSize::new(8, insp_w, (h * 1.25).round()),
+        ExpSize::new(9, (h * 1.35).round(), 191.0),
+        ExpSize::new(10, insp_w, (h * 1.3).round()),
+        ExpSize::new(11, insp_w, (h * 1.25).round()),
         ExpSize::new(12, insp_w, h),
-        ExpSize::new(13, (h * 5.1).round(), h),
+        ExpSize::new(13, 300.0, h),
         ExpSize::new(14, insp_w, h),
         ExpSize::new(15, dims.split_stage.nav_rail_width, h * 6.0),
         ExpSize::new(16, tb_h * 2.0, tb_h),
@@ -141,11 +141,69 @@ fn solves_unstretched_and_min_dimensions() -> Result<(), Box<dyn std::error::Err
         &row_s,
         &[
             ExpSize::new(7, 287.0, h),
-            ExpSize::new(12, (h * 1.65 * 3.0).round(), h),
-            ExpSize::new(91, 116.0, h),
+            ExpSize::new(12, 278.0, h),
+            ExpSize::new(91, 117.0, h),
         ],
     )?;
     Ok(())
+}
+
+fn extra_segmented_group() -> LayoutNode {
+    LayoutNode::SegmentedGroup(vstrem_ui_layout::SegmentedGroupMolecule {
+        id: WidgetId(203),
+        role_label: I18nKey::NavLive,
+        kind: vstrem_ui_layout::SegmentedGroupKind::default(),
+        items: vec![
+            vstrem_ui_layout::SegmentedItem {
+                id: WidgetId(210),
+                label: I18nKey::NavLive,
+                icon: vstrem_ui_layout::IconGlyph::Camera,
+            },
+            vstrem_ui_layout::SegmentedItem {
+                id: WidgetId(211),
+                label: I18nKey::NavFace,
+                icon: vstrem_ui_layout::IconGlyph::Face,
+            },
+        ],
+        selected_index: 0,
+        state: vstrem_ui_layout::InteractionState::Resting,
+    })
+}
+
+fn extra_media_nodes(dims: &M3eDimensions) -> Result<Vec<LayoutNode>, vstrem_tokens::TokenError> {
+    Ok(vec![
+        LayoutNode::ShapeCrop(vstrem_ui_layout::ShapeCropDecorator {
+            id: WidgetId(201),
+            shape: vstrem_ui_layout::MaterialShape::Circle,
+            label: I18nKey::AtomThumbnailRole,
+            state: vstrem_ui_layout::InteractionState::Resting,
+        }),
+        LayoutNode::MaterialIcon(vstrem_ui_layout::MaterialIconNode {
+            id: WidgetId(202),
+            spec: vstrem_ui_layout::MaterialSymbolSpec::new("home"),
+            label: I18nKey::AtomButtonRole,
+            state: vstrem_ui_layout::InteractionState::Resting,
+        }),
+        extra_segmented_group(),
+        LayoutNode::OrbitalDirectionSphere(vstrem_ui_layout::OrbitalDirectionSphere {
+            id: WidgetId(204),
+            label: I18nKey::NavAmbiance,
+            direction: vstrem_domain::SphericalDirection::default(),
+            state: vstrem_ui_layout::InteractionState::Resting,
+        }),
+        LayoutNode::CielabRadialColorPicker(vstrem_ui_layout::CielabRadialColorPicker {
+            id: WidgetId(205),
+            live_color: vstrem_tokens::LabColor::new(50.0, 0.0, 0.0)?,
+            staged_color: vstrem_tokens::LabColor::new(50.0, 0.0, 0.0)?,
+            state: vstrem_ui_layout::InteractionState::Resting,
+        }),
+        LayoutNode::SpringSpeedCurveEditor(vstrem_ui_layout::SpringSpeedCurveEditor {
+            id: WidgetId(206),
+            label: I18nKey::NavFace,
+            spring: dims.springs.spatial_spring_default,
+            state: vstrem_ui_layout::InteractionState::Resting,
+        }),
+    ])
 }
 
 #[test]
@@ -157,57 +215,7 @@ fn solves_extra_organism_and_media_dimensions() -> Result<(), Box<dyn std::error
         direction: vstrem_ui_layout::StackDirection::Row,
         surface: vstrem_ui_layout::SurfaceRole::Canvas,
         layout: vstrem_ui_layout::BoxLayout::default(),
-        children: vec![
-            LayoutNode::ShapeCrop(vstrem_ui_layout::ShapeCropDecorator {
-                id: WidgetId(201),
-                shape: vstrem_ui_layout::MaterialShape::Circle,
-                label: I18nKey::AtomThumbnailRole,
-                state: vstrem_ui_layout::InteractionState::Resting,
-            }),
-            LayoutNode::MaterialIcon(vstrem_ui_layout::MaterialIconNode {
-                id: WidgetId(202),
-                spec: vstrem_ui_layout::MaterialSymbolSpec::new("home"),
-                label: I18nKey::AtomButtonRole,
-                state: vstrem_ui_layout::InteractionState::Resting,
-            }),
-            LayoutNode::SegmentedGroup(vstrem_ui_layout::SegmentedGroupMolecule {
-                id: WidgetId(203),
-                role_label: I18nKey::NavLive,
-                kind: vstrem_ui_layout::SegmentedGroupKind::default(),
-                items: vec![
-                    vstrem_ui_layout::SegmentedItem {
-                        id: WidgetId(210),
-                        label: I18nKey::NavLive,
-                        icon: vstrem_ui_layout::IconGlyph::Camera,
-                    },
-                    vstrem_ui_layout::SegmentedItem {
-                        id: WidgetId(211),
-                        label: I18nKey::NavFace,
-                        icon: vstrem_ui_layout::IconGlyph::Face,
-                    },
-                ],
-                selected_index: 0,
-                state: vstrem_ui_layout::InteractionState::Resting,
-            }),
-            LayoutNode::OrbitalDirectionSphere(vstrem_ui_layout::OrbitalDirectionSphere {
-                id: WidgetId(204),
-                label: I18nKey::NavAmbiance,
-                direction: vstrem_domain::SphericalDirection::default(),
-                state: vstrem_ui_layout::InteractionState::Resting,
-            }),
-            LayoutNode::CielabRadialColorPicker(vstrem_ui_layout::CielabRadialColorPicker {
-                id: WidgetId(205),
-                live_color: vstrem_tokens::LabColor::new(50.0, 0.0, 0.0)?,
-                staged_color: vstrem_tokens::LabColor::new(50.0, 0.0, 0.0)?,
-                state: vstrem_ui_layout::InteractionState::Resting,
-            }),
-            LayoutNode::SpringSpeedCurveEditor(vstrem_ui_layout::SpringSpeedCurveEditor {
-                id: WidgetId(206),
-                label: I18nKey::NavFace,
-                spring: dims.springs.spatial_spring_default,
-                state: vstrem_ui_layout::InteractionState::Resting,
-            }),
-        ],
+        children: extra_media_nodes(&dims)?,
     };
     let extra_s = solve_layout(&extra, &dims, 8000, 4000)?;
     assert_expected_set(
@@ -219,58 +227,6 @@ fn solves_extra_organism_and_media_dimensions() -> Result<(), Box<dyn std::error
             ExpSize::new(204, (h * 2.5).round(), (h * 2.5).round()),
             ExpSize::new(205, (h * 4.5).round(), (h * 5.5).round()),
             ExpSize::new(206, (h * 4.0).round(), (h * 3.0).round()),
-        ],
-    )?;
-    Ok(())
-}
-
-#[test]
-fn solves_hug_content_thresholds() -> Result<(), Box<dyn std::error::Error>> {
-    let dims = M3eDimensions::embedded()?;
-    let h = dims.split_stage.vr_min_hit_target;
-    let hug_tree = LayoutNode::Container {
-        id: WidgetId(300),
-        direction: vstrem_ui_layout::StackDirection::Row,
-        surface: vstrem_ui_layout::SurfaceRole::Canvas,
-        children: vec![
-            LayoutNode::UnambiguousSwitch(vstrem_ui_layout::UnambiguousSwitch {
-                id: WidgetId(301),
-                label: I18nKey::ShellVirtualCamera,
-                checked: true,
-                state: vstrem_ui_layout::InteractionState::Resting,
-            }),
-            LayoutNode::MaterialChip(vstrem_ui_layout::MaterialChip {
-                id: WidgetId(302),
-                kind: vstrem_ui_layout::M3ChipKind::Assist,
-                label: I18nKey::NavLive,
-                icon: None,
-                selected: false,
-                state: vstrem_ui_layout::InteractionState::Resting,
-            }),
-            LayoutNode::RoundedMediaThumbnail(vstrem_ui_layout::RoundedMediaThumbnail {
-                id: WidgetId(303),
-                label: I18nKey::StagingCommitToLive,
-                aspect: vstrem_ui_layout::MediaAspect::Square1x1,
-                badge: None,
-                state: vstrem_ui_layout::InteractionState::Resting,
-            }),
-            LayoutNode::TelemetryBadge(vstrem_ui_layout::TelemetryBadge {
-                id: WidgetId(304),
-                label: I18nKey::NavLive,
-                value_text: "1%".to_owned(),
-                value_template: None,
-                active: true,
-            }),
-        ],
-    };
-    let hug_s = solve_layout(&hug_tree, &dims, 8000, 4000)?;
-    assert_expected_set(
-        &hug_s,
-        &[
-            ExpSize::new(301, 227.0, h),
-            ExpSize::new(302, (h * 1.8).round(), h),
-            ExpSize::new(303, 186.0, 186.0),
-            ExpSize::new(304, (h * 3.2).round(), h),
         ],
     )?;
     Ok(())

@@ -84,6 +84,40 @@ pub fn try_paint_material_symbol(
     true
 }
 
+fn paint_symbol_caption(
+    painter: &egui::Painter,
+    rect: Rect,
+    spec: &MaterialSymbolSpec,
+    fg: Color32,
+) {
+    let caption = format!(
+        "{}\n{} · {}",
+        spec.name,
+        spec.style.slug(),
+        spec.axes_segment()
+    );
+    let mut job = egui::text::LayoutJob {
+        halign: egui::Align::Center,
+        ..Default::default()
+    };
+    job.append(
+        &caption,
+        0.0,
+        egui::TextFormat {
+            font_id: FontId::monospace(9.0),
+            color: fg,
+            line_height: Some(13.5),
+            ..Default::default()
+        },
+    );
+    let galley = painter.ctx().fonts_mut(|f| f.layout_job(job));
+    painter.with_clip_rect(rect.shrink(4.0)).galley(
+        Pos2::new(rect.center().x, rect.max.y - 34.0),
+        galley,
+        fg,
+    );
+}
+
 /// Paints a Showcase card for a [`vstrem_ui_layout::MaterialIconNode`] with its parameter caption.
 pub fn paint_material_icon_card(
     painter: &egui::Painter,
@@ -118,32 +152,7 @@ pub fn paint_material_icon_card(
     if !try_paint_material_symbol(painter, icon_rect, spec, fg) {
         tracing::debug!(name = %spec.name, "material_symbol_not_embedded");
     }
-    let caption = format!(
-        "{}\n{} · {}",
-        spec.name,
-        spec.style.slug(),
-        spec.axes_segment()
-    );
-    let mut job = egui::text::LayoutJob {
-        halign: egui::Align::Center,
-        ..Default::default()
-    };
-    job.append(
-        &caption,
-        0.0,
-        egui::TextFormat {
-            font_id: FontId::monospace(9.0),
-            color: fg,
-            line_height: Some(13.5),
-            ..Default::default()
-        },
-    );
-    let galley = painter.ctx().fonts_mut(|f| f.layout_job(job));
-    painter.with_clip_rect(rect.shrink(4.0)).galley(
-        Pos2::new(rect.center().x, rect.max.y - 34.0),
-        galley,
-        fg,
-    );
+    paint_symbol_caption(painter, rect, spec, fg);
 }
 
 #[cfg(test)]
