@@ -1,0 +1,8 @@
+---
+id: atomic-pages-no-bare-atoms
+valid:
+  - "use crate::templates::{dec_btn, switch_atom};"
+invalid:
+  - "use crate::atoms::IconButton;"
+  - "let _ = LayoutNode::UnambiguousSwitch(sw);"
+  - "let _ = LayoutNode::TelemetryBadge(b);"

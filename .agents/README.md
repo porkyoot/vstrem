@@ -73,6 +73,7 @@ Before modifying any file in a new session, every agent MUST:
 | **205b1** | 2.5-B1 | Parité M3 Expressive des Fondations, Quarks & Atomes | E2 | [`205b1-m3e-quarks-and-atoms-parity.md`](./issues/205b1-m3e-quarks-and-atoms-parity.md) | **DONE** |
 | **205b2** | 2.5-B2 | Composition des molécules M3 Expressive (`02 — Molecules`) | E2 | [`205b2-m3e-molecules-composition.md`](./issues/205b2-m3e-molecules-composition.md) | **DONE** |
 | **205b3** | 2.5-B3 | Organismes, Shaders WGSL & Kitty TUI (`03 — Organisms`) | E2 | [`205b3-organisms-wgsl-and-kitty-tui.md`](./issues/205b3-organisms-wgsl-and-kitty-tui.md) | **DONE** |
+| **205c** | 2.5-C | Coque Plein Écran à Calques Z, Verrous `ast-grep` & Parité des 14 Écrans | E2 | [`205c-zlayer-shell-and-14-screens-parity.md`](./issues/205c-zlayer-shell-and-14-screens-parity.md) | **DONE** |
 | **206** | 2.6 | Branchement Backend Live, Double Passe `wgpu` & Gizmos 3D | E2 | [`206-backend-live-wiring-and-3d-gizmos.md`](./issues/206-backend-live-wiring-and-3d-gizmos.md) | **NEXT** |
 | **301** | 3.1 | Post-MVP Advanced Studio Panels | E3 | [`301-advanced-studio-panels.md`](./issues/301-advanced-studio-panels.md) | PLANNED |
 

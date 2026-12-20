@@ -99,7 +99,7 @@ pub fn audit_layout(solved: &SolvedLayout, dims: &M3eDimensions) -> XRayAuditRep
             });
         }
         for other in &solved.controls[idx + 1..] {
-            if ctrl.overlaps(other) {
+            if ctrl.z_layer == other.z_layer && ctrl.overlaps(other) {
                 collisions.push(CollisionViolation {
                     first: ctrl.id,
                     second: other.id,
@@ -139,6 +139,7 @@ mod tests {
             height: rect[3],
             min_hit_height: min_h,
             label: I18nKey::AtomButtonRole,
+            z_layer: crate::z_layer::ZLayer::Chrome,
         }
     }
 
@@ -228,6 +229,11 @@ mod tests {
         assert!(bad.is_colliding(WidgetId(10)));
         assert!(bad.is_colliding(WidgetId(11)));
         assert!(!bad.is_colliding(WidgetId(12)));
+
+        let mut z0 = make_ctrl(40, [0.0, 0.0, 800.0, 600.0], 56.0);
+        z0.z_layer = crate::z_layer::ZLayer::StageBackground;
+        let z1 = make_ctrl(41, [24.0, 24.0, 200.0, 56.0], 56.0);
+        assert!(audit_layout(&make_solved(vec![z0, z1]), &dims).is_clean());
         Ok(())
     }
 }

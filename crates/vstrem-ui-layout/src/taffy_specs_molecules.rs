@@ -35,12 +35,15 @@ fn spec_segmented_group(g: &SegmentedGroupMolecule, hit: f32) -> LeafSpec {
     } else {
         0.0
     };
-    let items_w: f32 = g
+    let max_item_w = g
         .items
         .iter()
-        .map(|item| 36.0 + hug_key_text_px(item.label, 12.0))
-        .sum();
-    let w = (items_w + dot_w + 16.0).max(hit * 1.65 * count_to_f32(g.items.len().max(2)));
+        .map(|item| 42.0 + hug_key_text_px(item.label, 15.0))
+        .fold(0.0_f32, f32::max);
+    let count = count_to_f32(g.items.len().max(1));
+    let w = max_item_w
+        .mul_add(count, dot_w)
+        .max(hit * 1.65 * count_to_f32(g.items.len().max(2)));
     LeafSpec {
         id: g.id,
         width: w,
@@ -56,7 +59,7 @@ pub fn spec_molecule(node: &LayoutNode, hit: f32) -> Option<LeafSpec> {
         LayoutNode::SegmentedGroup(g) => Some(spec_segmented_group(g, hit)),
         LayoutNode::ExpressionDetectEditTile(t) => Some(LeafSpec {
             id: t.id,
-            width: (48.0 + hug_key_text_px(t.label, 15.0)).max(hit * 4.2),
+            width: (48.0 + hug_key_text_px(t.label, 15.0)).max(hit * 3.3),
             height: hit,
             min_hit_height: hit,
             label: t.label,
@@ -121,7 +124,7 @@ mod tests {
             is_edit_target: false,
         });
         let ts = spec_molecule(&short_tile, hit).ok_or("tile")?;
-        assert!(f32::mul_add(hit, -4.2, ts.width).abs() < 1e-3);
+        assert!(f32::mul_add(hit, -3.3, ts.width).abs() < 1e-3);
         Ok(())
     }
 
@@ -153,12 +156,12 @@ mod tests {
             selected_index: 0,
             state: InteractionState::Resting,
         });
-        let expected_items_w: f32 = items
+        let expected_max_w = items
             .iter()
-            .map(|i| 36.0 + hug_key_text_px(i.label, 12.0))
-            .sum();
+            .map(|i| 42.0 + hug_key_text_px(i.label, 15.0))
+            .fold(0.0_f32, f32::max);
         let dot_spec = spec_molecule(&dot, hit).ok_or("dot")?;
-        assert!((dot_spec.width - (expected_items_w + 40.0 + 16.0)).abs() < 1e-3);
+        assert!((dot_spec.width - expected_max_w.mul_add(3.0, 40.0)).abs() < 1e-3);
 
         let bar_zero = LayoutNode::StagingCommitBar(StagingCommitBar {
             id: WidgetId(14),
@@ -173,6 +176,26 @@ mod tests {
         let z = spec_molecule(&bar_zero, hit).ok_or("bar0")?;
         let o = spec_molecule(&bar_one, hit).ok_or("bar1")?;
         assert!(o.width > z.width + 20.0);
+        Ok(())
+    }
+
+    #[test]
+    fn single_item_segmented_group_enforces_min_floor() -> Result<(), &'static str> {
+        let hit = 56.0;
+        let single = LayoutNode::SegmentedGroup(SegmentedGroupMolecule {
+            id: WidgetId(16),
+            role_label: I18nKey::SegmentedGroupRole,
+            kind: SegmentedGroupKind::ExclusiveConnected,
+            items: vec![SegmentedItem {
+                id: WidgetId(17),
+                label: I18nKey::NavLive,
+                icon: IconGlyph::Camera,
+            }],
+            selected_index: 0,
+            state: InteractionState::Resting,
+        });
+        let single_spec = spec_molecule(&single, hit).ok_or("single")?;
+        assert!(f32::mul_add(hit * 1.65, -2.0, single_spec.width).abs() < 1e-3);
         Ok(())
     }
 }

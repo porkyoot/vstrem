@@ -22,6 +22,7 @@ const fn ctrl(id: u64, y: f32, w: f32) -> ControlBounds {
         height: 56.0,
         min_hit_height: 56.0,
         label: I18nKey::AtomButtonRole,
+        z_layer: vstrem_ui_layout::ZLayer::Chrome,
     }
 }
 
@@ -183,6 +184,7 @@ fn walks_inspector_card_children_for_text_truncation() -> Result<(), vstrem_toke
             y: 0.0,
             width: 320.0,
             height: 200.0,
+            z_layer: vstrem_ui_layout::ZLayer::Chrome,
         }],
         anatomy: BTreeMap::new(),
     };

@@ -6,8 +6,8 @@ use vstrem_i18n::{I18nKey, PageI18nKey};
 use crate::organisms::StageOverlayMode;
 use crate::roles::{DecoratorButtonVariant, IconGlyph, InteractionState};
 use crate::templates::{
-    BtnSpec, ShellPageSpec, StudioViewProps, avatar_subnav, build_shell_layout, dec_btn,
-    filter_chip, inspector_row, slider_h, switch_atom,
+    BtnSpec, StagedRouteMeta, StagedScreenParts, StudioViewProps, avatar_subnav,
+    build_staged_screen, dec_btn, filter_chip, inspector_row, slider_h, switch_atom,
 };
 use crate::tree::LayoutNode;
 
@@ -72,6 +72,18 @@ fn screen_05_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
     ]
 }
 
+const SCREEN_05_META: StagedRouteMeta = StagedRouteMeta {
+    route: StudioRoute::Avatar(AvatarSubView::SpringBones),
+    inspector_title: pkey(PageI18nKey::AvatarTabSpringBones),
+    stage_overlay: StageOverlayMode::SpringBoneCapsules,
+    bottom_action: Some(BtnSpec {
+        id: 5510,
+        label: pkey(PageI18nKey::SpringTriggerTestGust),
+        icon: IconGlyph::Wind,
+        variant: DecoratorButtonVariant::TertiaryExpressive,
+    }),
+};
+
 /// Declaratively composes `screen-05-avatar-spring-bones` inside `ShellLayout`.
 #[must_use]
 pub fn build_screen_05_avatar_spring_bones(
@@ -79,30 +91,11 @@ pub fn build_screen_05_avatar_spring_bones(
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
-    let gust_pill = dec_btn(
-        BtnSpec {
-            id: 5510,
-            label: pkey(PageI18nKey::SpringTriggerTestGust),
-            icon: IconGlyph::Wind,
-            variant: DecoratorButtonVariant::TertiaryExpressive,
-        },
-        state,
-    );
-    let mut children = vec![avatar_subnav(AvatarSubView::SpringBones, state)];
-    children.extend(screen_05_inspector(props, state));
-    build_shell_layout(
-        props,
-        state,
-        ShellPageSpec {
-            route: StudioRoute::Avatar(AvatarSubView::SpringBones),
-            inspector_title: pkey(PageI18nKey::AvatarTabSpringBones),
-            inspector_children: children,
-            top_tabs: None,
-            stage_overlay: StageOverlayMode::SpringBoneCapsules,
-            stage_pods: vec![gust_pill],
-            stage_bottom: None,
-        },
-    )
+    let parts = StagedScreenParts {
+        subnav: avatar_subnav(AvatarSubView::SpringBones, state),
+        inspector: screen_05_inspector(props, state),
+    };
+    build_staged_screen(props, forced, SCREEN_05_META, parts)
 }
 
 #[cfg(test)]
@@ -120,8 +113,8 @@ mod tests {
         let solved = solve_layout(
             &build_screen_05_avatar_spring_bones(&props, None),
             &d,
-            1440,
-            900,
+            1600,
+            1000,
         )?;
         assert!(solved.controls.len() >= 10);
         Ok(())

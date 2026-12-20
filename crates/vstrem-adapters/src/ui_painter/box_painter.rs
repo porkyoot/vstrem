@@ -38,7 +38,7 @@ pub fn to_color32(color: ThemeColor, opacity: f32) -> egui::Color32 {
 
 fn find_ghost_bar(node: &LayoutNode, target: WidgetId) -> Option<GhostWave> {
     match node {
-        LayoutNode::Container { children, .. } => {
+        LayoutNode::Container { children, .. } | LayoutNode::Box { children, .. } => {
             children.iter().find_map(|c| find_ghost_bar(c, target))
         }
         LayoutNode::TonalInspectorCard(card) => {

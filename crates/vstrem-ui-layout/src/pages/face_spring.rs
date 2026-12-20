@@ -5,8 +5,8 @@ use vstrem_i18n::{FaceI18nKey, I18nKey};
 
 use super::face_tracking::face_subnav;
 use crate::templates::StudioViewProps;
-use crate::templates::{BtnSpec, dec_btn, slider_h};
-use crate::templates::{ShellPageSpec, build_shell_layout};
+use crate::templates::{BtnSpec, slider_h};
+use crate::templates::{StagedRouteMeta, StagedScreenParts, build_staged_screen};
 use crate::templates::{chip_row_4, exclusive_group, seg_item};
 use crate::{
     molecules::SegmentedItem,
@@ -70,6 +70,18 @@ fn screen_08_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
     ]
 }
 
+const SCREEN_08_META: StagedRouteMeta = StagedRouteMeta {
+    route: StudioRoute::Face(FaceSubView::TransitionsSpring),
+    inspector_title: fkey(FaceI18nKey::TabTransitionsSpring),
+    stage_overlay: StageOverlayMode::FaceTransitionPreview,
+    bottom_action: Some(BtnSpec {
+        id: 5814,
+        label: fkey(FaceI18nKey::TestTransitionLoop),
+        icon: IconGlyph::Play,
+        variant: DecoratorButtonVariant::TertiaryExpressive,
+    }),
+};
+
 /// Declaratively composes `screen-08-face-transitions-spring` inside `ShellLayout`.
 #[must_use]
 pub fn build_screen_08_face_transitions_spring(
@@ -77,28 +89,11 @@ pub fn build_screen_08_face_transitions_spring(
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
-    let pods = vec![dec_btn(
-        BtnSpec {
-            id: 5814,
-            label: fkey(FaceI18nKey::TestTransitionLoop),
-            icon: IconGlyph::Play,
-            variant: DecoratorButtonVariant::TertiaryExpressive,
-        },
-        state,
-    )];
-    build_shell_layout(
-        props,
-        state,
-        ShellPageSpec {
-            route: StudioRoute::Face(FaceSubView::TransitionsSpring),
-            inspector_title: fkey(FaceI18nKey::TabTransitionsSpring),
-            inspector_children: screen_08_inspector(props, state),
-            top_tabs: Some(face_subnav(FaceSubView::TransitionsSpring, state)),
-            stage_overlay: StageOverlayMode::FaceTransitionPreview,
-            stage_pods: pods,
-            stage_bottom: None,
-        },
-    )
+    let parts = StagedScreenParts {
+        subnav: face_subnav(FaceSubView::TransitionsSpring, state),
+        inspector: screen_08_inspector(props, state),
+    };
+    build_staged_screen(props, forced, SCREEN_08_META, parts)
 }
 
 #[cfg(test)]

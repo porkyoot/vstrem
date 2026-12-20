@@ -1,18 +1,19 @@
 //! Declarative composition for Destination 3 — `Face` (`screen-06-face-camera-thresholds`).
 
-use vstrem_domain::{FaceSubView, GhostThreshold, UnitFloat};
+use vstrem_domain::{FaceSubView, GhostThreshold, StudioRoute, UnitFloat};
 use vstrem_i18n::{FaceI18nKey, I18nKey};
 
-use crate::templates::StudioViewProps;
-use crate::templates::{self as w, BtnSpec};
-use crate::templates::{ShellPageSpec, build_shell_layout};
-use crate::templates::{ghost_slider, seg_item, subnav_group};
-use crate::{
-    molecules::{ExpressionDetectEditTile, SegmentedItem},
-    organisms::StageOverlayMode,
-    roles::{DecoratorButtonVariant, IconGlyph, InteractionState, WidgetId},
-    tree::LayoutNode,
+use crate::molecules::{ExpressionDetectEditTile, SegmentedItem};
+use crate::organisms::StageOverlayMode;
+use crate::roles::{
+    DecoratorButtonVariant, IconGlyph, InteractionState, SegmentedGroupKind, SegmentedSeparator,
+    SurfaceRole, WidgetId,
 };
+use crate::templates::{
+    self as w, BtnSpec, ShellPageSpec, StageOverlaySlots, StudioViewProps, build_shell_layout,
+    ghost_slider, grid_2x2, seg_item, subnav_group,
+};
+use crate::tree::LayoutNode;
 
 const fn fkey(k: FaceI18nKey) -> I18nKey {
     I18nKey::Face(k)
@@ -44,10 +45,11 @@ pub fn face_subnav(active: FaceSubView, state: InteractionState) -> LayoutNode {
 }
 
 fn expr_grid(props: &StudioViewProps) -> LayoutNode {
-    w::inspector_row(
+    grid_2x2(
         5603,
-        8.0,
-        vec![
+        [5614, 5615],
+        SurfaceRole::InspectorCard,
+        [
             LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
                 id: WidgetId(5604),
                 label: fkey(FaceI18nKey::ExprJoy),
@@ -133,7 +135,7 @@ pub fn build_screen_06_face_camera_thresholds(
     let state = forced.unwrap_or(InteractionState::Resting);
     let cam_source = w::seg_group(
         5611,
-        crate::roles::SegmentedGroupKind::CustomChip(crate::roles::SegmentedSeparator::SplitCut),
+        SegmentedGroupKind::CustomChip(SegmentedSeparator::SplitCut),
         vec![
             SegmentedItem {
                 id: WidgetId(5612),
@@ -152,13 +154,16 @@ pub fn build_screen_06_face_camera_thresholds(
         props,
         state,
         ShellPageSpec {
-            route: vstrem_domain::StudioRoute::Face(FaceSubView::CameraThresholds),
+            route: StudioRoute::Face(FaceSubView::CameraThresholds),
             inspector_title: fkey(FaceI18nKey::TabCameraThresholds),
             inspector_children: screen_06_inspector(props, state),
-            top_tabs: Some(face_subnav(FaceSubView::CameraThresholds, state)),
             stage_overlay: StageOverlayMode::FaceCameraMesh,
-            stage_pods: vec![cam_source],
-            stage_bottom: None,
+            overlays: StageOverlaySlots {
+                top_left: Some(face_subnav(FaceSubView::CameraThresholds, state)),
+                top_right: Some(cam_source),
+                right_center: None,
+                bottom_center: None,
+            },
         },
     )
 }
@@ -174,6 +179,19 @@ mod tests {
         templates::StudioViewProps, tree::LayoutNode,
     };
 
+    fn has_seg_selected(node: &LayoutNode, id: u64, idx: usize) -> bool {
+        match node {
+            LayoutNode::SegmentedGroup(g) if g.id.0 == id => g.selected_index == idx,
+            LayoutNode::Container { children, .. } | LayoutNode::Box { children, .. } => {
+                children.iter().any(|c| has_seg_selected(c, id, idx))
+            }
+            LayoutNode::TonalInspectorCard(c) => {
+                c.children.iter().any(|ch| has_seg_selected(ch, id, idx))
+            }
+            _ => false,
+        }
+    }
+
     #[test]
     fn screen_06_camera_thresholds_binds_expr_tiles_and_ghost_sliders()
     -> Result<(), Box<dyn std::error::Error>> {
@@ -181,30 +199,17 @@ mod tests {
         let mut fix = StudioViewProps::default_with_tokens(&p, &d);
         fix.selected_segment = 5;
         let tree = build_screen_06_face_camera_thresholds(&fix, None);
-        let solved = solve_layout(&tree, &d, 1440, 900)?;
+        let solved = solve_layout(&tree, &d, 1600, 1000)?;
         assert!(solved.controls.iter().any(|c| c.id.0 == 5605));
         assert!(solved.controls.iter().any(|c| c.id.0 == 5608));
         assert!(solved.controls.iter().any(|c| c.id.0 == 5611));
+        assert!(has_seg_selected(&tree, 5611, 1));
         let insp = screen_06_inspector(&fix, InteractionState::Resting);
         assert!(matches!(
             &insp[4],
             LayoutNode::Slider(s)
                 if matches!(s.kind, SliderKind::GhostThresholdComparator { rule, .. } if (rule.threshold.get() - 0.55).abs() < 1e-5)
         ));
-        let LayoutNode::Box { children, .. } = &tree else {
-            return Err("expected root Box".into());
-        };
-        let LayoutNode::TonalInspectorCard(insp_card) = &children[1] else {
-            return Err("expected TonalInspectorCard".into());
-        };
-        let has_seg_1 = insp_card
-            .children
-            .iter()
-            .any(|n| matches!(n, LayoutNode::SegmentedGroup(g) if g.id.0 == 5611 && g.selected_index == 1));
-        assert!(
-            has_seg_1,
-            "expected SegmentedGroup(5611) with selected_index == 1"
-        );
         assert!(matches!(
             face_subnav(FaceSubView::EyesBlink, InteractionState::Resting),
             LayoutNode::SegmentedGroup(g) if g.selected_index == 1

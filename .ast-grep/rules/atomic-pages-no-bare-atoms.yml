@@ -1,0 +1,21 @@
+---
+id: atomic-pages-no-bare-atoms
+language: rust
+severity: error
+message: "Atomic Design violation: pages/*.rs must not import or instantiate bare atoms directly; compose via templates builders or Molecules/Organisms."
+files:
+  - crates/vstrem-ui-layout/src/pages/*.rs
+rule:
+  any:
+    - kind: use_declaration
+      regex: "\\batoms\\b"
+    - pattern: LayoutNode::DecoratorButton($$$)
+    - pattern: LayoutNode::IconButton($$$)
+    - pattern: LayoutNode::UnambiguousSwitch($$$)
+    - pattern: LayoutNode::ComparatorButton($$$)
+    - pattern: LayoutNode::RoundedMediaThumbnail($$$)
+    - pattern: LayoutNode::TelemetryBadge($$$)
+    - pattern: LayoutNode::AnchoredBadge($$$)
+    - pattern: LayoutNode::MaterialChip($$$)
+    - pattern: LayoutNode::ShapeCrop($$$)
+    - pattern: LayoutNode::MaterialIcon($$$)

@@ -1,0 +1,15 @@
+---
+id: painter-no-egui-layout-panels
+language: rust
+severity: error
+message: "4-Plane violation: ui_painter must render taffy SolvedLayout exclusively; egui::SidePanel, egui::CentralPanel, ui.horizontal, and ui.vertical are forbidden."
+files:
+  - crates/vstrem-adapters/src/ui_painter/**/*.rs
+rule:
+  any:
+    - pattern: egui::SidePanel::$$$
+    - pattern: egui::CentralPanel::$$$
+    - pattern: SidePanel::$$$
+    - pattern: CentralPanel::$$$
+    - pattern: $UI.horizontal($$$)
+    - pattern: $UI.vertical($$$)

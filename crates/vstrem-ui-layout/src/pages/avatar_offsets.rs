@@ -3,33 +3,26 @@
 use vstrem_domain::{AvatarSubView, StudioRoute};
 use vstrem_i18n::{I18nKey, PageI18nKey};
 
-use crate::atoms::{LocalizedTemplate, TelemetryBadge};
-use crate::layout_box::{BoxLayout, EdgeInsets};
 use crate::molecules::SegmentedItem;
 use crate::organisms::StageOverlayMode;
 use crate::roles::{
-    DecoratorButtonVariant, IconGlyph, InteractionState, SegmentedGroupKind, SurfaceRole, WidgetId,
+    DecoratorButtonVariant, IconGlyph, InteractionState, SegmentedGroupKind, WidgetId,
 };
 use crate::templates::{
-    BtnSpec, ShellPageSpec, StudioViewProps, avatar_subnav, build_shell_layout, dec_btn, seg_group,
-    slider_h, switch_atom,
+    BtnSpec, StagedRouteMeta, StagedScreenParts, StudioViewProps, avatar_subnav,
+    build_staged_screen, dec_btn, seg_group, slider_h, switch_atom, templated_badge,
+    tonal_module_card,
 };
-use crate::tree::{LayoutNode, StackDirection};
+use crate::tree::LayoutNode;
 
 const fn pkey(k: PageI18nKey) -> I18nKey {
     I18nKey::Page(k)
 }
 
 fn screen_04_resets(state: InteractionState) -> LayoutNode {
-    LayoutNode::Box {
-        id: WidgetId(5409),
-        direction: StackDirection::Column,
-        surface: SurfaceRole::InspectorCard,
-        layout: BoxLayout::default()
-            .with_padding(EdgeInsets::ZERO)
-            .with_gap(8.0)
-            .with_responsive(false),
-        children: vec![
+    tonal_module_card(
+        5409,
+        vec![
             dec_btn(
                 BtnSpec {
                     id: 5410,
@@ -49,7 +42,7 @@ fn screen_04_resets(state: InteractionState) -> LayoutNode {
                 state,
             ),
         ],
-    }
+    )
 }
 
 fn gizmo_mode_group(selected_segment: usize) -> LayoutNode {
@@ -81,16 +74,12 @@ fn screen_04_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
             state,
         ),
         gizmo_mode_group(props.selected_segment),
-        LayoutNode::TelemetryBadge(TelemetryBadge {
-            id: WidgetId(5405),
-            label: pkey(PageI18nKey::BoneSelectorTitle),
-            value_text: String::new(),
-            value_template: Some(LocalizedTemplate::new(
-                pkey(PageI18nKey::BoneOffsetReadout),
-                &[("base", "0.0"), ("delta", "4.5")],
-            )),
-            active: true,
-        }),
+        templated_badge(
+            5405,
+            pkey(PageI18nKey::BoneSelectorTitle),
+            pkey(PageI18nKey::BoneOffsetReadout),
+            &[("base", "0.0"), ("delta", "4.5")],
+        ),
         slider_h(
             5406,
             pkey(PageI18nKey::BoneOffsetX),
@@ -113,6 +102,13 @@ fn screen_04_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
     ]
 }
 
+const SCREEN_04_META: StagedRouteMeta = StagedRouteMeta {
+    route: StudioRoute::Avatar(AvatarSubView::BoneOffsets),
+    inspector_title: pkey(PageI18nKey::AvatarTabBoneOffsets),
+    stage_overlay: StageOverlayMode::SphericalBoneGizmo,
+    bottom_action: None,
+};
+
 /// Declaratively composes `screen-04-avatar-bone-offsets` inside `ShellLayout`.
 #[must_use]
 pub fn build_screen_04_avatar_bone_offsets(
@@ -120,21 +116,11 @@ pub fn build_screen_04_avatar_bone_offsets(
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
-    let mut children = vec![avatar_subnav(AvatarSubView::BoneOffsets, state)];
-    children.extend(screen_04_inspector(props, state));
-    build_shell_layout(
-        props,
-        state,
-        ShellPageSpec {
-            route: StudioRoute::Avatar(AvatarSubView::BoneOffsets),
-            inspector_title: pkey(PageI18nKey::AvatarTabBoneOffsets),
-            inspector_children: children,
-            top_tabs: None,
-            stage_overlay: StageOverlayMode::SphericalBoneGizmo,
-            stage_pods: vec![],
-            stage_bottom: None,
-        },
-    )
+    let parts = StagedScreenParts {
+        subnav: avatar_subnav(AvatarSubView::BoneOffsets, state),
+        inspector: screen_04_inspector(props, state),
+    };
+    build_staged_screen(props, forced, SCREEN_04_META, parts)
 }
 
 #[cfg(test)]
@@ -153,8 +139,8 @@ mod tests {
         let solved = solve_layout(
             &build_screen_04_avatar_bone_offsets(&props, None),
             &d,
-            1440,
-            900,
+            1600,
+            1000,
         )?;
         assert!(solved.controls.len() >= 10);
         assert!(matches!(

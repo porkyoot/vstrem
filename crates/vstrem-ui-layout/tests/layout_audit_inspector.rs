@@ -23,6 +23,7 @@ const fn ctrl(id: u64, x: f32, y: f32, w: f32) -> ControlBounds {
         height: 56.0,
         min_hit_height: 56.0,
         label: I18nKey::AtomButtonRole,
+        z_layer: vstrem_ui_layout::ZLayer::Chrome,
     }
 }
 
@@ -166,6 +167,7 @@ fn inspector_solved() -> SolvedLayout {
             y: 0.0,
             width: 288.0,
             height: 600.0,
+            z_layer: vstrem_ui_layout::ZLayer::Chrome,
         }],
         anatomy: BTreeMap::new(),
     }

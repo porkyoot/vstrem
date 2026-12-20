@@ -1,0 +1,8 @@
+---
+id: atomic-atoms-no-upward-import
+valid:
+  - "use super::roles::{IconGlyph, WidgetId};"
+invalid:
+  - "use super::molecules::SliderMolecule;"
+  - "use crate::organisms::StudioNavRail;"
+  - "use crate::pages::live::build_screen_01_live_studio;"

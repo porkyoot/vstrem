@@ -20,8 +20,8 @@ pub fn paint_checkerboard(painter: &egui::Painter, rect: Rect, frame: &PaintFram
     let clipped = painter.with_clip_rect(rect);
     let cols = (rect.width() / tile).ceil().max(1.0);
     let rows = (rect.height() / tile).ceil().max(1.0);
-    let max_c = vstrem_tokens::f32_to_usize_round_clamped(cols, 32).max(1);
-    let max_r = vstrem_tokens::f32_to_usize_round_clamped(rows, 24).max(1);
+    let max_c = vstrem_tokens::f32_to_usize_round_clamped(cols, 128).max(1);
+    let max_r = vstrem_tokens::f32_to_usize_round_clamped(rows, 96).max(1);
     for r in 0..max_r {
         for c in 0..max_c {
             if (r + c) % 2 == 1 {
@@ -179,9 +179,9 @@ pub fn paint_stage_viewport_slot(
     paint_cyan_brackets(painter, crop, cyan_stroke);
     paint_overlay_guides(painter, crop, slot.overlay_mode, frame);
 
-    let badge_w = (rect.width() - 24.0).clamp(160.0, 290.0);
-    let badge = Rect::from_min_size(
-        Pos2::new(rect.min.x + 12.0, rect.min.y + 10.0),
+    let badge_w = (crop.width() - 24.0).clamp(160.0, 290.0);
+    let badge = Rect::from_center_size(
+        Pos2::new(crop.center().x, crop.min.y + 20.0),
         Vec2::new(badge_w, 26.0),
     );
     painter.rect_filled(

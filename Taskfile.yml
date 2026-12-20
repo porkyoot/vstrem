@@ -15,9 +15,11 @@ tasks:
       - taplo fmt
 
   lint:
-    desc: Run Clippy with -D warnings and full Garde-fou static analysis
+    desc: Run Clippy with -D warnings, ast-grep Atomic Design rules, and Garde-fou static analysis
     cmds:
       - cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - ast-grep test --skip-snapshot-tests
+      - ast-grep scan
       - garde check
 
   audit:

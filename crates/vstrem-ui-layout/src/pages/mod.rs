@@ -3,6 +3,7 @@
 mod ambiance_env;
 mod ambiance_lighting;
 mod ambiance_shader;
+mod avatar_library;
 mod avatar_offsets;
 mod avatar_rig;
 mod avatar_springs;
@@ -18,8 +19,9 @@ mod system_tui;
 pub use ambiance_env::build_screen_09_ambiance_wind;
 pub use ambiance_lighting::build_screen_10_ambiance_cielab_lighting;
 pub use ambiance_shader::build_screen_11_ambiance_mtoon_shader;
+pub use avatar_library::build_screen_02_avatar_library;
 pub use avatar_offsets::build_screen_04_avatar_bone_offsets;
-pub use avatar_rig::{build_screen_02_avatar_library, build_screen_03_avatar_osc_kalman};
+pub use avatar_rig::build_screen_03_avatar_osc_kalman;
 pub use avatar_springs::build_screen_05_avatar_spring_bones;
 pub use face_eyes::build_screen_07_face_eyes_blink;
 pub use face_spring::build_screen_08_face_transitions_spring;

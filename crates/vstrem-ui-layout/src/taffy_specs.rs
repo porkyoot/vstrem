@@ -6,10 +6,29 @@ use vstrem_i18n::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
 use super::atoms::M3ChipKind;
-use super::layout_box::SurfaceBounds;
-use super::roles::{AnatomyPart, ControlBounds, MediaAspect, WidgetId};
+use super::roles::{AnatomyPart, ControlBounds, MediaAspect, SurfaceRole, WidgetId};
 use super::taffy_measure::{count_to_f32, estimate_raw_text_px, hug_key_text_px};
 use super::tree::LayoutNode;
+use super::z_layer::ZLayer;
+
+/// Computed bounding box for a nested tonal container surface (`NavRail`, `InspectorCard`, etc.).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SurfaceBounds {
+    /// Stable container widget identifier.
+    pub id: WidgetId,
+    /// Tonal surface elevation role.
+    pub surface: SurfaceRole,
+    /// Left X coordinate in logical `dp`.
+    pub x: f32,
+    /// Top Y coordinate in logical `dp`.
+    pub y: f32,
+    /// Solved container width in logical `dp`.
+    pub width: f32,
+    /// Solved container height in logical `dp`.
+    pub height: f32,
+    /// Paint z-layer (`StageBackground` vs `Chrome`).
+    pub z_layer: ZLayer,
+}
 
 /// Result of solving a [`LayoutNode`] tree against a viewport and [`M3eDimensions`].
 #[derive(Debug, Clone, PartialEq)]

@@ -1,0 +1,15 @@
+---
+id: atomic-pages-no-taffy-or-raw-layout
+language: rust
+severity: error
+message: "Atomic Design violation: pages/*.rs must compose Templates and Molecules/Organisms, never instantiate taffy::Style, BoxLayout, EdgeInsets, or raw LayoutNode::Box/Container."
+files:
+  - crates/vstrem-ui-layout/src/pages/*.rs
+rule:
+  any:
+    - pattern: taffy::Style
+    - pattern: BoxLayout::default()
+    - pattern: EdgeInsets::$METHOD($$$)
+    - pattern: EdgeInsets::ZERO
+    - kind: use_declaration
+      regex: "\\b(taffy|layout_box)\\b"

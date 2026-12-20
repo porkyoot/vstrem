@@ -7,8 +7,8 @@ use vstrem_i18n::{I18nKey, PropsFxI18nKey};
 
 use super::props_anchors::props_fx_subnav;
 use crate::templates::{
-    self as w, BtnSpec, ShellPageSpec, StudioViewProps, build_shell_layout, exclusive_group,
-    seg_item,
+    self as w, BtnSpec, ShellPageSpec, StageOverlaySlots, StudioViewProps, build_shell_layout,
+    exclusive_group, seg_item, tonal_module_card,
 };
 use crate::{
     organisms::{OrbitalDirectionSphere, SpringSpeedCurveEditor, StageOverlayMode},
@@ -21,16 +21,7 @@ const fn pkey(k: PropsFxI18nKey) -> I18nKey {
 }
 
 fn fx_card(id: u64, children: Vec<LayoutNode>) -> LayoutNode {
-    LayoutNode::Box {
-        id: WidgetId(id),
-        direction: crate::tree::StackDirection::Column,
-        surface: crate::roles::SurfaceRole::InspectorCard,
-        layout: crate::layout_box::BoxLayout::default()
-            .with_padding(crate::layout_box::EdgeInsets::ZERO)
-            .with_gap(4.0)
-            .with_responsive(false),
-        children,
-    }
+    tonal_module_card(id, children)
 }
 
 fn emission_card(props: &StudioViewProps, state: InteractionState) -> LayoutNode {
@@ -131,15 +122,10 @@ fn color_chips_row(props: &StudioViewProps) -> LayoutNode {
 
 fn appearance_card(props: &StudioViewProps, state: InteractionState) -> LayoutNode {
     let mo = &props.particles.motion;
-    let visual_row = LayoutNode::Box {
-        id: WidgetId(6336),
-        direction: crate::tree::StackDirection::Row,
-        surface: crate::roles::SurfaceRole::InspectorCard,
-        layout: crate::layout_box::BoxLayout::default()
-            .with_padding(crate::layout_box::EdgeInsets::ZERO)
-            .with_gap(8.0)
-            .with_responsive(false),
-        children: vec![
+    let visual_row = w::inspector_row(
+        6336,
+        8.0,
+        vec![
             LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
                 id: WidgetId(6323),
                 label: pkey(PropsFxI18nKey::FxOrbitalForce),
@@ -153,7 +139,7 @@ fn appearance_card(props: &StudioViewProps, state: InteractionState) -> LayoutNo
                 state,
             }),
         ],
-    };
+    );
     fx_card(6330, vec![color_chips_row(props), visual_row])
 }
 
@@ -164,23 +150,21 @@ pub fn build_screen_13_particle_fx_creator(
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
-    let pods = vec![
-        w::dec_btn(
-            BtnSpec {
-                id: 6340,
-                label: pkey(PropsFxI18nKey::FxTestBurstReplay),
-                icon: IconGlyph::Play,
-                variant: DecoratorButtonVariant::TertiaryExpressive,
-            },
-            state,
-        ),
-        w::badge(
-            6341,
-            pkey(PropsFxI18nKey::FxActiveCount),
-            "48 / 64".to_owned(),
-            true,
-        ),
-    ];
+    let burst_btn = w::dec_btn(
+        BtnSpec {
+            id: 6340,
+            label: pkey(PropsFxI18nKey::FxTestBurstReplay),
+            icon: IconGlyph::Play,
+            variant: DecoratorButtonVariant::TertiaryExpressive,
+        },
+        state,
+    );
+    let count_badge = w::badge(
+        6341,
+        pkey(PropsFxI18nKey::FxActiveCount),
+        "48 / 64".to_owned(),
+        true,
+    );
     build_shell_layout(
         props,
         state,
@@ -192,10 +176,13 @@ pub fn build_screen_13_particle_fx_creator(
                 motion_card(props, state),
                 appearance_card(props, state),
             ],
-            top_tabs: Some(props_fx_subnav(PropsFxSubView::ParticleFxCreator, state)),
             stage_overlay: StageOverlayMode::ParticleEmitterVolume,
-            stage_pods: pods,
-            stage_bottom: None,
+            overlays: StageOverlaySlots {
+                top_left: Some(props_fx_subnav(PropsFxSubView::ParticleFxCreator, state)),
+                top_right: Some(count_badge),
+                right_center: None,
+                bottom_center: Some(burst_btn),
+            },
         },
     )
 }

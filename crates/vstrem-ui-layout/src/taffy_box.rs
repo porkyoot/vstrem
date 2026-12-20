@@ -52,7 +52,8 @@ fn apply_shell_flags(
     children: &[LayoutNode],
 ) {
     params.is_shell_root = direction == StackDirection::Row && has_nav_rail(children);
-    params.grow = !params.is_shell_root && (has_workspace_stage(children) || id == WidgetId(5024));
+    params.grow = !params.is_shell_root
+        && (has_workspace_stage(children) || id == WidgetId(5003) || id == WidgetId(5024));
 }
 
 fn extract_inspector_card<'a>(
@@ -70,6 +71,7 @@ fn extract_inspector_card<'a>(
         gap: Some(4.0),
         wrap: false,
         responsive: false,
+        overlay: None,
     };
     let mut params = BoxParams::new(
         card.id,
@@ -139,24 +141,7 @@ const fn fixed_box_layout(pad: f32, gap: f32) -> BoxLayout {
         gap: Some(gap),
         wrap: false,
         responsive: false,
-    }
-}
-
-fn insets_to_pad(i: EdgeInsets) -> Rect<LengthPercentage> {
-    Rect {
-        left: length(i.left),
-        right: length(i.right),
-        top: length(i.top),
-        bottom: length(i.bottom),
-    }
-}
-
-fn insets_to_margin(i: EdgeInsets) -> Rect<LengthPercentageAuto> {
-    Rect {
-        left: length(i.left),
-        right: length(i.right),
-        top: length(i.top),
-        bottom: length(i.bottom),
+        overlay: None,
     }
 }
 
@@ -181,7 +166,8 @@ pub fn build_box_style(params: &BoxParams, dims: &M3eDimensions, ctx: BoxSolveCo
             height: auto(),
         }
     };
-    Style {
+    let mut style = Style {
+        position: Position::Relative,
         flex_direction: params.direction,
         flex_wrap: if params.layout.wrap {
             FlexWrap::Wrap
@@ -190,6 +176,7 @@ pub fn build_box_style(params: &BoxParams, dims: &M3eDimensions, ctx: BoxSolveCo
         },
         flex_grow: if params.grow { 1.0 } else { 0.0 },
         flex_shrink: if params.grow { 1.0 } else { 0.0 },
+        flex_basis: if params.grow { length(0.0) } else { auto() },
         align_items: AlignItems::STRETCH,
         align_self: if params.grow {
             Some(AlignSelf::STRETCH)
@@ -198,17 +185,21 @@ pub fn build_box_style(params: &BoxParams, dims: &M3eDimensions, ctx: BoxSolveCo
         },
         size,
         min_size: Size {
-            width: auto(),
+            width: if params.grow { length(0.0) } else { auto() },
             height: length(dims.split_stage.vr_min_hit_target),
         },
         gap: Size {
             width: length(resolved.gap),
             height: length(resolved.gap),
         },
-        padding: insets_to_pad(resolved.padding),
-        margin: insets_to_margin(resolved.margin),
+        padding: super::taffy_overlay::insets_to_pad(resolved.padding),
+        margin: super::taffy_overlay::insets_to_margin(resolved.margin),
         ..Style::default()
+    };
+    if let Some(anchor) = params.layout.overlay {
+        super::taffy_overlay::apply_overlay_style(&mut style, anchor, dims);
     }
+    style
 }
 
 #[cfg(test)]
@@ -241,9 +232,13 @@ mod tests {
         let st = build_box_style(&params, &dims, ctx);
         assert_eq!(st.flex_wrap, FlexWrap::Wrap);
         assert_eq!(st.flex_shrink, 0.0);
+        assert_eq!(st.align_items, taffy::AlignItems::STRETCH);
+        assert_eq!(st.flex_basis, taffy::prelude::auto());
         assert_ne!(st.margin.top, taffy::LengthPercentageAuto::length(0.0));
         params.grow = true;
-        assert!(build_box_style(&params, &dims, ctx).align_self.is_some());
+        let grow_st = build_box_style(&params, &dims, ctx);
+        assert!(grow_st.align_self.is_some());
+        assert_eq!(grow_st.flex_basis, taffy::prelude::length(0.0));
         assert!(!fixed_box_layout(8.0, 16.0).responsive);
         Ok(())
     }

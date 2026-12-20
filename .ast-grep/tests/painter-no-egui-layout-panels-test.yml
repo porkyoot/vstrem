@@ -1,0 +1,9 @@
+---
+id: painter-no-egui-layout-panels
+valid:
+  - "painter.rect_filled(rect, CornerRadius::ZERO, bg);"
+invalid:
+  - "egui::CentralPanel::default().show(ui, |_| {});"
+  - "egui::SidePanel::left(\"nav\").show(ui, |_| {});"
+  - "ui.horizontal(|ui| {});"
+  - "ui.vertical(|ui| {});"

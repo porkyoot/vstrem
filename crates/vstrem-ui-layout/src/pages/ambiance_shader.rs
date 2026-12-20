@@ -7,7 +7,7 @@ use super::ambiance_env::ambiance_subnav;
 use crate::molecules::SegmentedItem;
 use crate::organisms::StageOverlayMode;
 use crate::roles::{self as r, IconGlyph, InteractionState, WidgetId};
-use crate::templates::{self as t, ShellPageSpec, StudioViewProps};
+use crate::templates::{self as t, ShellPageSpec, StageOverlaySlots, StudioViewProps};
 use crate::tree::LayoutNode;
 
 const fn akey(k: AmbianceI18nKey) -> I18nKey {
@@ -77,16 +77,7 @@ fn shader_preset_chips() -> LayoutNode {
 }
 
 fn sub_card(id: u64, children: Vec<LayoutNode>) -> LayoutNode {
-    LayoutNode::Box {
-        id: WidgetId(id),
-        direction: crate::tree::StackDirection::Column,
-        surface: crate::roles::SurfaceRole::InspectorCard,
-        layout: crate::layout_box::BoxLayout::default()
-            .with_padding(crate::layout_box::EdgeInsets::ZERO)
-            .with_gap(4.0)
-            .with_responsive(false),
-        children,
-    }
+    t::tonal_module_card(id, children)
 }
 
 fn toon_shadows_card(mtoon: MToonShaderParams, state: InteractionState) -> LayoutNode {
@@ -195,13 +186,16 @@ pub fn build_screen_11_ambiance_mtoon_shader(
             ),
             inspector_title: akey(AmbianceI18nKey::TabMToonShader),
             inspector_children,
-            top_tabs: Some(ambiance_subnav(
-                vstrem_domain::AmbianceSubView::MToonShader,
-                state,
-            )),
             stage_overlay: StageOverlayMode::MToonRimPreview,
-            stage_pods: vec![viewport_isolate_chip(props.selected_segment)],
-            stage_bottom: None,
+            overlays: StageOverlaySlots {
+                top_left: Some(ambiance_subnav(
+                    vstrem_domain::AmbianceSubView::MToonShader,
+                    state,
+                )),
+                top_right: Some(viewport_isolate_chip(props.selected_segment)),
+                right_center: None,
+                bottom_center: None,
+            },
         },
     )
 }

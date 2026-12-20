@@ -141,8 +141,8 @@ fn solves_unstretched_and_min_dimensions() -> Result<(), Box<dyn std::error::Err
         &row_s,
         &[
             ExpSize::new(7, 287.0, h),
-            ExpSize::new(12, 278.0, h),
-            ExpSize::new(91, 117.0, h),
+            ExpSize::new(12, 283.0, h),
+            ExpSize::new(91, 116.0, h),
         ],
     )?;
     Ok(())
@@ -223,7 +223,7 @@ fn solves_extra_organism_and_media_dimensions() -> Result<(), Box<dyn std::error
         &[
             ExpSize::new(201, (h * 1.66).round(), (h * 1.55).round()),
             ExpSize::new(202, (h * 3.0).round(), (h * 1.85).round()),
-            ExpSize::new(203, (h * 1.65 * 2.0).round(), h),
+            ExpSize::new(203, 188.0, h),
             ExpSize::new(204, (h * 2.5).round(), (h * 2.5).round()),
             ExpSize::new(205, (h * 4.5).round(), (h * 5.5).round()),
             ExpSize::new(206, (h * 4.0).round(), (h * 3.0).round()),

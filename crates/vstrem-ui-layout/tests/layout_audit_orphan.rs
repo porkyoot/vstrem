@@ -22,6 +22,7 @@ const fn ctrl(id: u64, y: f32, w: f32) -> ControlBounds {
         height: 56.0,
         min_hit_height: 56.0,
         label: I18nKey::AtomButtonRole,
+        z_layer: vstrem_ui_layout::ZLayer::Chrome,
     }
 }
 

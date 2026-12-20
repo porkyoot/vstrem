@@ -23,7 +23,7 @@ pub struct PickerColors {
 #[must_use]
 pub fn find_picker_colors(node: &LayoutNode, target: WidgetId) -> Option<PickerColors> {
     match node {
-        LayoutNode::Container { children, .. } => {
+        LayoutNode::Container { children, .. } | LayoutNode::Box { children, .. } => {
             children.iter().find_map(|c| find_picker_colors(c, target))
         }
         LayoutNode::TonalInspectorCard(card) => card

@@ -19,6 +19,7 @@ const fn ctrl(id: u64, r: [f32; 4]) -> ControlBounds {
         height: r[3],
         min_hit_height: 56.0,
         label: I18nKey::AtomButtonRole,
+        z_layer: vstrem_ui_layout::ZLayer::Chrome,
     }
 }
 
@@ -50,6 +51,7 @@ fn overflow_fixture() -> SolvedLayout {
                 y: 0.0,
                 width: 200.0,
                 height: 400.0,
+                z_layer: vstrem_ui_layout::ZLayer::Chrome,
             },
             SurfaceBounds {
                 id: WidgetId(21),
@@ -58,6 +60,7 @@ fn overflow_fixture() -> SolvedLayout {
                 y: 0.0,
                 width: 400.0,
                 height: 400.0,
+                z_layer: vstrem_ui_layout::ZLayer::Chrome,
             },
         ],
         anatomy: BTreeMap::new(),

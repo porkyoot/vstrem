@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use vstrem_i18n::I18nKey;
 
+use super::z_layer::ZLayer;
+
 /// Stable node identifier shared across `taffy` layout, `accesskit` tree, and UI events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct WidgetId(pub u64);
@@ -175,6 +177,8 @@ pub struct ControlBounds {
     pub min_hit_height: f32,
     /// Accessible label key for this node.
     pub label: I18nKey,
+    /// Deterministic z-layer (`StageBackground` vs `Chrome`).
+    pub z_layer: ZLayer,
 }
 
 impl ControlBounds {
@@ -193,7 +197,7 @@ impl ControlBounds {
 mod tests {
     use vstrem_i18n::I18nKey;
 
-    use super::{ControlBounds, InteractionState, WidgetId};
+    use super::{ControlBounds, InteractionState, WidgetId, ZLayer};
 
     fn box_at(id: u64, x: f32, y: f32) -> ControlBounds {
         ControlBounds {
@@ -204,6 +208,7 @@ mod tests {
             height: 56.0,
             min_hit_height: 56.0,
             label: I18nKey::NavLive,
+            z_layer: ZLayer::Chrome,
         }
     }
 

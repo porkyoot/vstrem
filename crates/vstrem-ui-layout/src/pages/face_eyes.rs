@@ -8,7 +8,7 @@ use crate::molecules::SegmentedItem;
 use crate::organisms::StageOverlayMode;
 use crate::roles::{IconGlyph, InteractionState};
 use crate::templates::StudioViewProps;
-use crate::templates::{ShellPageSpec, build_shell_layout};
+use crate::templates::{ShellPageSpec, StageOverlaySlots, build_shell_layout};
 use crate::templates::{exclusive_group, ghost_slider, seg_item};
 use crate::templates::{inspector_row, slider_h, switch_atom};
 use crate::tree::LayoutNode;
@@ -102,10 +102,13 @@ pub fn build_screen_07_face_eyes_blink(
         route: StudioRoute::Face(FaceSubView::EyesBlink),
         inspector_title: fkey(FaceI18nKey::TabEyesBlink),
         inspector_children: screen_07_inspector(props, state),
-        top_tabs: Some(face_subnav(FaceSubView::EyesBlink, state)),
         stage_overlay: StageOverlayMode::FaceCloseUpGaze,
-        stage_pods: Vec::new(),
-        stage_bottom: None,
+        overlays: StageOverlaySlots {
+            top_left: Some(face_subnav(FaceSubView::EyesBlink, state)),
+            top_right: None,
+            right_center: None,
+            bottom_center: None,
+        },
     };
     build_shell_layout(props, state, spec)
 }

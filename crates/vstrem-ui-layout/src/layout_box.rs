@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use vstrem_tokens::M3eDimensions;
 
-use super::roles::{SurfaceRole, WidgetId};
+use super::z_layer::OverlayAnchor;
 
 /// CSS-style padding or margin insets in logical `dp`.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
@@ -109,6 +109,8 @@ pub struct BoxLayout {
     pub wrap: bool,
     /// Scales padding, margin, and gap dynamically based on [`ResponsiveBreakpoint`].
     pub responsive: bool,
+    /// Optional absolute overlay anchor (`Z0` full-bleed stage or `Z1` floating HUD pod).
+    pub overlay: Option<OverlayAnchor>,
 }
 
 impl Default for BoxLayout {
@@ -119,6 +121,7 @@ impl Default for BoxLayout {
             gap: None,
             wrap: false,
             responsive: true,
+            overlay: None,
         }
     }
 }
@@ -152,10 +155,17 @@ impl BoxLayout {
         self
     }
 
-    /// Enables or disables responsive breakpoint scaling for padding, margin, and gap.
+    /// Sets responsive breakpoint scaling and returns `self`.
     #[must_use]
     pub const fn with_responsive(mut self, responsive: bool) -> Self {
         self.responsive = responsive;
+        self
+    }
+
+    /// Sets an absolute [`OverlayAnchor`] inside `MainWorkspace`.
+    #[must_use]
+    pub const fn with_overlay(mut self, overlay: OverlayAnchor) -> Self {
+        self.overlay = Some(overlay);
         self
     }
 
@@ -191,23 +201,6 @@ pub struct ResolvedBoxSpacing {
     pub gap: f32,
 }
 
-/// Computed bounding box for a nested tonal container surface (`NavRail`, `InspectorCard`, etc.).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SurfaceBounds {
-    /// Stable container widget identifier.
-    pub id: WidgetId,
-    /// Tonal surface elevation role.
-    pub surface: SurfaceRole,
-    /// Left X coordinate in logical `dp`.
-    pub x: f32,
-    /// Top Y coordinate in logical `dp`.
-    pub y: f32,
-    /// Solved container width in logical `dp`.
-    pub width: f32,
-    /// Solved container height in logical `dp`.
-    pub height: f32,
-}
-
 #[cfg(test)]
 mod tests {
     use vstrem_tokens::M3eDimensions;
@@ -227,6 +220,8 @@ mod tests {
         let medium = layout.resolve(&dims, ResponsiveBreakpoint::from_viewport(1024));
         let expanded = layout.resolve(&dims, ResponsiveBreakpoint::from_viewport(1440));
         assert!(layout.wrap && compact.padding.left < medium.padding.left);
+        assert!(compact.padding.right < medium.padding.right);
+        assert!(compact.padding.bottom < medium.padding.bottom);
         assert!(
             compact.padding.top < medium.padding.top && medium.padding.left < expanded.padding.left
         );
@@ -243,6 +238,12 @@ mod tests {
             ResponsiveBreakpoint::Expanded
         );
         assert!((medium.margin.top - 8.0).abs() < 1e-4 && (expanded.gap - 18.4).abs() < 1e-4);
+        assert!(
+            layout
+                .with_overlay(super::OverlayAnchor::TopLeft)
+                .overlay
+                .is_some()
+        );
         Ok(())
     }
 }

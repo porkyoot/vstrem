@@ -4,13 +4,13 @@ use vstrem_domain::{StudioRoute, VramTextureCap};
 use vstrem_i18n::{I18nKey, SystemI18nKey};
 
 use crate::templates::{
-    self as w, BtnSpec, ShellPageSpec, StudioViewProps, build_shell_layout_with_workspace,
-    exclusive_group, seg_item,
+    self as w, BtnSpec, ShellPageSpec, StageOverlaySlots, StudioViewProps,
+    build_shell_layout_with_workspace, exclusive_group, seg_item, tonal_module_card,
 };
 use crate::{
     organisms::StageOverlayMode,
     organisms_tui::{KittyTuiSeed, build_kitty_tui_terminal},
-    roles::{DecoratorButtonVariant, IconGlyph, InteractionState, WidgetId},
+    roles::{DecoratorButtonVariant, IconGlyph, InteractionState},
     tree::LayoutNode,
 };
 
@@ -19,16 +19,7 @@ const fn skey(k: SystemI18nKey) -> I18nKey {
 }
 
 fn sys_card(id: u64, children: Vec<LayoutNode>) -> LayoutNode {
-    LayoutNode::Box {
-        id: WidgetId(id),
-        direction: crate::tree::StackDirection::Column,
-        surface: crate::roles::SurfaceRole::InspectorCard,
-        layout: crate::layout_box::BoxLayout::default()
-            .with_padding(crate::layout_box::EdgeInsets::all(4.0))
-            .with_gap(4.0)
-            .with_responsive(false),
-        children,
-    }
+    tonal_module_card(id, children)
 }
 
 fn card_frame_media(props: &StudioViewProps, _state: InteractionState) -> LayoutNode {
@@ -57,7 +48,7 @@ fn card_frame_media(props: &StudioViewProps, _state: InteractionState) -> Layout
             w::badge(
                 6411,
                 skey(SystemI18nKey::CpuGpuFrameTime),
-                format!("{frame_ms:.2}ms ▂▃▄▅▃▂"),
+                format!("{frame_ms:.2}ms"),
                 props.fps >= 60,
             ),
             exclusive_group(6412, &fps_tabs, fps_idx),
@@ -162,10 +153,8 @@ pub fn build_screen_14_system_telemetry_tui(
                 card_network_osc(props, state),
                 card_vrm_safeguards(props, state),
             ],
-            top_tabs: None,
             stage_overlay: StageOverlayMode::DirectOnAir,
-            stage_pods: vec![],
-            stage_bottom: None,
+            overlays: StageOverlaySlots::default(),
         },
         Some(tui),
     )

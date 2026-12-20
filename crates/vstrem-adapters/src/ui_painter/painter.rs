@@ -70,13 +70,18 @@ fn find_card_title(
     }
 }
 
-fn paint_surfaces(painter: &egui::Painter, origin: egui::Pos2, frame: &PaintFrame<'_>) {
+fn paint_surfaces_for_layer(
+    painter: &egui::Painter,
+    origin: egui::Pos2,
+    frame: &PaintFrame<'_>,
+    layer: layout::ZLayer,
+) {
     let palette = &frame.styled.theme.palette;
     let outline = box_painter::to_color32(
         vstrem_ui_theme::ThemeColor::from_lab(palette.outline_variant),
         0.8,
     );
-    for surf in &frame.solved.surfaces {
+    for surf in frame.solved.surfaces.iter().filter(|s| s.z_layer == layer) {
         let rect = Rect::from_min_size(
             egui::Pos2::new(origin.x + surf.x, origin.y + surf.y),
             egui::Vec2::new(surf.width, surf.height),
@@ -139,15 +144,14 @@ fn paint_control(
     }
 }
 
-/// Paints a solved `LayoutNode` tree into an arbitrary `ui` region at `origin` and returns captured events.
-pub fn paint_styled_region(
-    ui: &mut Ui,
+fn paint_controls_for_layer(
+    ui: &Ui,
     origin: egui::Pos2,
     frame: &PaintFrame<'_>,
+    layer: layout::ZLayer,
 ) -> Vec<UiInteractionEvent> {
     let mut events = Vec::new();
-    paint_surfaces(ui.painter(), origin, frame);
-    for ctrl in &frame.solved.controls {
+    for ctrl in frame.solved.controls.iter().filter(|c| c.z_layer == layer) {
         let rect = bounds_to_rect(ctrl, origin);
         if let Some(colors) = super::cielab_geom::find_picker_colors(frame.root, ctrl.id) {
             if let Some(ev) =
@@ -166,15 +170,28 @@ pub fn paint_styled_region(
     events
 }
 
+/// Paints a solved `LayoutNode` tree into an arbitrary `ui` region at `origin` and returns captured events.
+pub fn paint_styled_region(
+    ui: &mut Ui,
+    origin: egui::Pos2,
+    frame: &PaintFrame<'_>,
+) -> Vec<UiInteractionEvent> {
+    let mut events = Vec::new();
+    for layer in [layout::ZLayer::StageBackground, layout::ZLayer::Chrome] {
+        paint_surfaces_for_layer(ui.painter(), origin, frame, layer);
+        events.extend(paint_controls_for_layer(ui, origin, frame, layer));
+    }
+    events
+}
+
 /// Paints a solved `LayoutNode` tree and its `StyledTree` onto `ui`.
 pub fn paint_styled_tree(ui: &mut Ui, frame: &PaintFrame<'_>) {
     let canvas_bg = box_painter::to_color32(frame.styled.canvas_color(), 1.0);
-    egui::CentralPanel::default()
-        .frame(egui::Frame::NONE.fill(canvas_bg))
-        .show(ui, |ui| {
-            let captured = paint_styled_region(ui, egui::Pos2::ZERO, frame);
-            tracing::trace!(events = captured.len(), "painted_styled_tree");
-        });
+    let canvas_rect = ui.max_rect();
+    ui.painter()
+        .rect_filled(canvas_rect, egui::CornerRadius::ZERO, canvas_bg);
+    let captured = paint_styled_region(ui, canvas_rect.min, frame);
+    tracing::trace!(events = captured.len(), "painted_styled_tree");
 }
 
 #[cfg(test)]

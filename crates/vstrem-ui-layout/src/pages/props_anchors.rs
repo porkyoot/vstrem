@@ -3,15 +3,14 @@
 use vstrem_domain::{PropsFxSubView, StudioRoute};
 use vstrem_i18n::{I18nKey, PropsFxI18nKey};
 
-use crate::templates::StudioViewProps;
-use crate::templates::{self as w, BtnSpec};
-use crate::templates::{ShellPageSpec, build_shell_layout};
-use crate::templates::{exclusive_group, seg_item, subnav_group};
+use crate::templates::{
+    self as w, BtnSpec, StagedRouteMeta, StagedScreenParts, StudioViewProps, ThumbSpec,
+    build_staged_screen, exclusive_group, grid_2x2, media_thumb, seg_item, subnav_group,
+};
 use crate::{
-    atoms::RoundedMediaThumbnail,
     molecules::SegmentedItem,
     organisms::StageOverlayMode,
-    roles::{DecoratorButtonVariant, IconGlyph, InteractionState, MediaAspect, WidgetId},
+    roles::{DecoratorButtonVariant, IconGlyph, InteractionState, MediaAspect, SurfaceRole},
     tree::LayoutNode,
 };
 
@@ -43,8 +42,8 @@ pub fn props_fx_subnav(active: PropsFxSubView, state: InteractionState) -> Layou
 }
 
 const fn prop_thumb(id: u64, key: PropsFxI18nKey, state: InteractionState) -> LayoutNode {
-    LayoutNode::RoundedMediaThumbnail(RoundedMediaThumbnail {
-        id: WidgetId(id),
+    media_thumb(ThumbSpec {
+        id,
         label: pkey(key),
         aspect: MediaAspect::Square1x1,
         badge: None,
@@ -52,25 +51,18 @@ const fn prop_thumb(id: u64, key: PropsFxI18nKey, state: InteractionState) -> La
     })
 }
 
-fn props_grid(state: InteractionState) -> Vec<LayoutNode> {
-    vec![
-        w::inspector_row(
-            6202,
-            8.0,
-            vec![
-                prop_thumb(6203, PropsFxI18nKey::PropsThumbGlasses, state),
-                prop_thumb(6204, PropsFxI18nKey::PropsThumbHeadphones, state),
-            ],
-        ),
-        w::inspector_row(
-            6205,
-            8.0,
-            vec![
-                prop_thumb(6206, PropsFxI18nKey::PropsThumbMic, state),
-                prop_thumb(6207, PropsFxI18nKey::PropsThumbPlushie, state),
-            ],
-        ),
-    ]
+fn props_grid(state: InteractionState) -> LayoutNode {
+    grid_2x2(
+        6202,
+        [6205, 6220],
+        SurfaceRole::InspectorCard,
+        [
+            prop_thumb(6203, PropsFxI18nKey::PropsThumbGlasses, state),
+            prop_thumb(6204, PropsFxI18nKey::PropsThumbHeadphones, state),
+            prop_thumb(6206, PropsFxI18nKey::PropsThumbMic, state),
+            prop_thumb(6207, PropsFxI18nKey::PropsThumbPlushie, state),
+        ],
+    )
 }
 
 fn props_offset_badges() -> LayoutNode {
@@ -113,16 +105,18 @@ fn props_gizmo_controls(props: &StudioViewProps, state: InteractionState) -> Vec
 }
 
 fn screen_12_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
-    let mut children = vec![w::dec_btn(
-        BtnSpec {
-            id: 6201,
-            label: pkey(PropsFxI18nKey::PropsImportGlb),
-            icon: IconGlyph::PropsFx,
-            variant: DecoratorButtonVariant::PrimaryFilled,
-        },
-        state,
-    )];
-    children.extend(props_grid(state));
+    let mut children = vec![
+        w::dec_btn(
+            BtnSpec {
+                id: 6201,
+                label: pkey(PropsFxI18nKey::PropsImportGlb),
+                icon: IconGlyph::PropsFx,
+                variant: DecoratorButtonVariant::PrimaryFilled,
+            },
+            state,
+        ),
+        props_grid(state),
+    ];
     children.push(w::inspector_row(
         6208,
         4.0,
@@ -146,6 +140,13 @@ fn screen_12_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
     children
 }
 
+const SCREEN_12_META: StagedRouteMeta = StagedRouteMeta {
+    route: StudioRoute::PropsFx(PropsFxSubView::PropsAnchors),
+    inspector_title: pkey(PropsFxI18nKey::TabPropsAnchors),
+    stage_overlay: StageOverlayMode::PropBoneGizmo,
+    bottom_action: None,
+};
+
 /// Builds `screen-12-props-anchors` (`Props & FX` Sub-View 1).
 #[must_use]
 pub fn build_screen_12_props_anchors(
@@ -153,19 +154,11 @@ pub fn build_screen_12_props_anchors(
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
-    build_shell_layout(
-        props,
-        state,
-        ShellPageSpec {
-            route: StudioRoute::PropsFx(PropsFxSubView::PropsAnchors),
-            inspector_title: pkey(PropsFxI18nKey::TabPropsAnchors),
-            inspector_children: screen_12_inspector(props, state),
-            top_tabs: Some(props_fx_subnav(PropsFxSubView::PropsAnchors, state)),
-            stage_overlay: StageOverlayMode::PropBoneGizmo,
-            stage_pods: vec![],
-            stage_bottom: None,
-        },
-    )
+    let parts = StagedScreenParts {
+        subnav: props_fx_subnav(PropsFxSubView::PropsAnchors, state),
+        inspector: screen_12_inspector(props, state),
+    };
+    build_staged_screen(props, forced, SCREEN_12_META, parts)
 }
 
 #[cfg(test)]
@@ -184,14 +177,17 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
         let fix = StudioViewProps::default_with_tokens(&p, &d);
-        assert_eq!(props_grid(InteractionState::Resting).len(), 2);
+        assert!(matches!(
+            props_grid(InteractionState::Resting),
+            crate::tree::LayoutNode::Box { children, .. } if children.len() == 2
+        ));
         assert_eq!(
             props_gizmo_controls(&fix, InteractionState::Resting).len(),
             3
         );
         assert_eq!(
             screen_12_inspector(&fix, InteractionState::Resting).len(),
-            8
+            7
         );
         let root = build_screen_12_props_anchors(&fix, None);
         let solved = solve_layout(&root, &d, 1440, 900)?;

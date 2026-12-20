@@ -1,0 +1,11 @@
+---
+id: atomic-atoms-no-upward-import
+language: rust
+severity: error
+message: "Atomic Design violation: atoms must never import molecules, organisms, templates, pages, or storybook."
+files:
+  - crates/vstrem-ui-layout/src/atoms.rs
+  - crates/vstrem-ui-layout/src/atoms/**/*.rs
+rule:
+  kind: use_declaration
+  regex: "\\b(molecules|organisms|organisms_tui|templates|pages|storybook)\\b"

@@ -6,21 +6,21 @@ use taffy::{AvailableSpace, NodeId, TaffyTree};
 use vstrem_i18n::I18nKey;
 use vstrem_tokens::M3eDimensions;
 
-use super::layout_box as lbox;
-use super::roles;
-use super::tree;
+use super::{layout_box as lbox, roles, tree, z_layer::ZLayer};
 
 #[derive(Clone, Copy)]
 struct LeafMeta {
     widget_id: roles::WidgetId,
     min_hit_height: f32,
     label: I18nKey,
+    z_layer: ZLayer,
 }
 
 #[derive(Clone, Copy)]
 struct SurfaceMeta {
     widget_id: roles::WidgetId,
     surface: roles::SurfaceRole,
+    z_layer: ZLayer,
 }
 
 struct SolverCtx<'a> {
@@ -28,7 +28,7 @@ struct SolverCtx<'a> {
     meta_map: BTreeMap<u64, LeafMeta>,
     surface_map: BTreeMap<u64, SurfaceMeta>,
     controls: Vec<roles::ControlBounds>,
-    surfaces: Vec<lbox::SurfaceBounds>,
+    surfaces: Vec<super::taffy_specs::SurfaceBounds>,
     anatomy: BTreeMap<roles::WidgetId, BTreeSet<roles::AnatomyPart>>,
     dims: &'a M3eDimensions,
     breakpoint: lbox::ResponsiveBreakpoint,
@@ -67,7 +67,7 @@ pub fn solve_layout(
             super::taffy_specs::dim_to_f32(viewport_h),
         ),
     };
-    let root_id = build_node(&mut ctx, root)?;
+    let root_id = build_node(&mut ctx, root, ZLayer::Chrome)?;
     let avail = taffy::Size {
         width: AvailableSpace::Definite(super::taffy_specs::dim_to_f32(viewport_w)),
         height: AvailableSpace::Definite(super::taffy_specs::dim_to_f32(viewport_h)),
@@ -100,13 +100,14 @@ fn collect_abs(
         .map_err(|e| tree::LayoutError::Taffy(e.to_string()))?;
     let (abs_x, abs_y) = (origin.0 + layout.location.x, origin.1 + layout.location.y);
     if let Some(surf) = ctx.surface_map.get(&u64::from(node_id)) {
-        ctx.surfaces.push(lbox::SurfaceBounds {
+        ctx.surfaces.push(super::taffy_specs::SurfaceBounds {
             id: surf.widget_id,
             surface: surf.surface,
             x: abs_x,
             y: abs_y,
             width: layout.size.width,
             height: layout.size.height,
+            z_layer: surf.z_layer,
         });
     }
     if let Some(meta) = ctx.meta_map.get(&u64::from(node_id)) {
@@ -118,6 +119,7 @@ fn collect_abs(
             height: layout.size.height,
             min_hit_height: meta.min_hit_height,
             label: meta.label,
+            z_layer: meta.z_layer,
         });
     }
     let children = ctx
@@ -130,11 +132,17 @@ fn collect_abs(
     Ok(())
 }
 
-fn register_leaf(ctx: &mut SolverCtx<'_>, taffy_id: NodeId, spec: super::taffy_specs::LeafSpec) {
+fn register_leaf(
+    ctx: &mut SolverCtx<'_>,
+    taffy_id: NodeId,
+    spec: super::taffy_specs::LeafSpec,
+    z_layer: ZLayer,
+) {
     let meta = LeafMeta {
         widget_id: spec.id,
         min_hit_height: spec.min_hit_height,
         label: spec.label,
+        z_layer,
     };
     ctx.meta_map.insert(u64::from(taffy_id), meta);
 }
@@ -143,10 +151,15 @@ fn build_box(
     ctx: &mut SolverCtx<'_>,
     params: &super::taffy_box::BoxParams,
     children: &[tree::LayoutNode],
+    parent_z: ZLayer,
 ) -> Result<NodeId, tree::LayoutError> {
+    let z_layer = params
+        .layout
+        .overlay
+        .map_or(parent_z, super::z_layer::OverlayAnchor::z_layer);
     let ids: Vec<NodeId> = children
         .iter()
-        .map(|c| build_node(ctx, c))
+        .map(|c| build_node(ctx, c, z_layer))
         .collect::<Result<_, _>>()?;
     let style = super::taffy_box::build_box_style(
         params,
@@ -166,6 +179,7 @@ fn build_box(
             SurfaceMeta {
                 widget_id: params.id,
                 surface: params.surface,
+                z_layer,
             },
         );
     }
@@ -175,13 +189,14 @@ fn build_box(
 fn build_node(
     ctx: &mut SolverCtx<'_>,
     node: &tree::LayoutNode,
+    z_layer: ZLayer,
 ) -> Result<NodeId, tree::LayoutError> {
     if let Some((params, children)) = super::taffy_box::extract_container(node, ctx.dims) {
-        return build_box(ctx, &params, children);
+        return build_box(ctx, &params, children, z_layer);
     }
     let (taffy_id, spec) =
         super::taffy_anatomy::build_leaf_node(&mut ctx.tree, node, ctx.dims, &mut ctx.anatomy)?;
-    register_leaf(ctx, taffy_id, spec);
+    register_leaf(ctx, taffy_id, spec, z_layer);
     Ok(taffy_id)
 }
 

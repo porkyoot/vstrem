@@ -5,7 +5,7 @@ use vstrem_i18n::{AmbianceI18nKey, I18nKey};
 
 use crate::templates::StudioViewProps;
 use crate::templates::{self as w, BtnSpec};
-use crate::templates::{ShellPageSpec, build_shell_layout};
+use crate::templates::{ShellPageSpec, StageOverlaySlots, build_shell_layout};
 use crate::templates::{seg_item, subnav_group};
 use crate::{
     molecules::SegmentedItem,
@@ -86,13 +86,12 @@ fn screen_09_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
         ],
     );
     let mut nodes = vec![
-        LayoutNode::TelemetryBadge(crate::atoms::TelemetryBadge {
-            id: WidgetId(5901),
-            label: akey(AmbianceI18nKey::WindSandboxBanner),
-            value_text: format!("{} Δ", props.staged_diff_count),
-            value_template: None,
-            active: props.staged_diff_count > 0,
-        }),
+        w::badge(
+            5901,
+            akey(AmbianceI18nKey::WindSandboxBanner),
+            format!("{} Δ", props.staged_diff_count),
+            props.staged_diff_count > 0,
+        ),
         wind_header,
         w::slider_h(
             5905,
@@ -128,10 +127,13 @@ pub fn build_screen_09_ambiance_wind(
         route: vstrem_domain::StudioRoute::Ambiance(AmbianceSubView::Wind),
         inspector_title: akey(AmbianceI18nKey::TabWind),
         inspector_children: screen_09_inspector(props, state),
-        top_tabs: Some(ambiance_subnav(AmbianceSubView::Wind, state)),
         stage_overlay: StageOverlayMode::WindStreamlines,
-        stage_pods: vec![w::dec_btn(impulse, state)],
-        stage_bottom: None,
+        overlays: StageOverlaySlots {
+            top_left: Some(ambiance_subnav(AmbianceSubView::Wind, state)),
+            top_right: None,
+            right_center: None,
+            bottom_center: Some(w::dec_btn(impulse, state)),
+        },
     };
     build_shell_layout(props, state, spec)
 }

@@ -9,7 +9,7 @@ use crate::organisms::{CielabRadialColorPicker, OrbitalDirectionSphere, StageOve
 use crate::roles::{IconGlyph, InteractionState, WidgetId};
 use crate::templates::StudioViewProps;
 use crate::templates::slider_h;
-use crate::templates::{ShellPageSpec, build_shell_layout};
+use crate::templates::{ShellPageSpec, StageOverlaySlots, build_shell_layout};
 use crate::templates::{exclusive_group, seg_item};
 use crate::tree::LayoutNode;
 
@@ -74,10 +74,13 @@ pub fn build_screen_10_ambiance_cielab_lighting(
             route: StudioRoute::Ambiance(AmbianceSubView::CielabLighting),
             inspector_title: akey(AmbianceI18nKey::TabCielabLighting),
             inspector_children: screen_10_inspector(props, state),
-            top_tabs: Some(ambiance_subnav(AmbianceSubView::CielabLighting, state)),
             stage_overlay: StageOverlayMode::CielabLightRay,
-            stage_pods: vec![light_dir_sphere],
-            stage_bottom: None,
+            overlays: StageOverlaySlots {
+                top_left: Some(ambiance_subnav(AmbianceSubView::CielabLighting, state)),
+                top_right: None,
+                right_center: Some(light_dir_sphere),
+                bottom_center: None,
+            },
         },
     )
 }

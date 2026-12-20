@@ -1,0 +1,9 @@
+---
+id: atomic-pages-no-taffy-or-raw-layout
+valid:
+  - "use crate::templates::{ShellPageSpec, build_shell_layout};"
+invalid:
+  - "use crate::layout_box::{BoxLayout, EdgeInsets};"
+  - "let _ = BoxLayout::default();"
+  - "let _ = EdgeInsets::all(4.0);"
+  - "let _ = taffy::Style::default();"

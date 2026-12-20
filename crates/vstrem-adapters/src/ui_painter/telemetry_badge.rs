@@ -90,7 +90,11 @@ pub fn paint_telemetry_badge(
     let palette = &frame.styled.theme.palette;
     let badge_rect = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 32.0));
     paint_badge_shell(painter, badge_rect, badge.active, palette);
-    let pill_w = 72.0_f32.min(badge_rect.width() * 0.34);
+    let pill_text = resolve_badge_text(badge, frame);
+    let chars = f32::from(u16::try_from(pill_text.chars().count().min(32)).unwrap_or(8));
+    let pill_w = chars
+        .mul_add(7.6, 18.0)
+        .clamp(64.0, (badge_rect.width() * 0.62).max(64.0));
     let pill_rect = Rect::from_min_max(
         Pos2::new(
             badge_rect.max.x - pill_w - 6.0,
@@ -108,7 +112,6 @@ pub fn paint_telemetry_badge(
         CornerRadius::same(11),
         to_color32(ThemeColor::from_lab(pill_fill), 1.0),
     );
-    let pill_text = resolve_badge_text(badge, frame);
     painter.with_clip_rect(pill_rect).text(
         pill_rect.center(),
         Align2::CENTER_CENTER,
