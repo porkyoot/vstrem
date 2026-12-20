@@ -1,60 +1,59 @@
-//! Full 14-screen M3E Studio `winit` + `egui-wgpu` + `VrmRenderer` application loop.
+//! Full 14-screen M3E Studio `winit` host powered by zero-copy [`StudioFrameDriver`].
 
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use vstrem_adapters::ui_painter::{self, FluentLocalizer};
+use vstrem_adapters::{acquire_gpu_device_blocking, build_surface_config};
 use vstrem_domain::AppEvent;
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
-use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
 use crate::actor::HeadlessActor;
+use crate::studio_driver::StudioFrameDriver;
 pub use crate::studio_gpu::StudioConfig;
-use crate::studio_gpu::{self, StudioGpu, VrmPassParams};
-use crate::studio_screen::{build_live_studio_tree, load_studio_tokens};
+use crate::studio_input::{StudioInputEvent, StudioModifiers};
+use crate::studio_winit_input::translate_window_input;
 
-struct StudioFrameSnapshot {
-    live: vstrem_domain::AppState,
-    staged: vstrem_domain::AppState,
-    shell: vstrem_domain::RailShellState,
-    new_vrm: Option<vstrem_adapters::LoadedVrmAsset>,
-    root: vstrem_ui_layout::LayoutNode,
+struct WindowGpu {
+    window: Arc<Window>,
+    surface: wgpu::Surface<'static>,
+    surface_config: wgpu::SurfaceConfiguration,
+    device: Arc<wgpu::Device>,
+    queue: Arc<wgpu::Queue>,
+    driver: StudioFrameDriver,
 }
 
 struct StudioApp {
     config: StudioConfig,
     actor: Arc<Mutex<HeadlessActor>>,
     _event_tx: tokio::sync::mpsc::Sender<AppEvent>,
-    palettes: vstrem_tokens::PaletteTokens,
-    dims: vstrem_tokens::M3eDimensions,
-    localizer: FluentLocalizer,
-    gpu: Option<StudioGpu>,
+    gpu: Option<WindowGpu>,
+    pending_events: Vec<StudioInputEvent>,
+    mods: StudioModifiers,
     last_frame: Instant,
 }
 
-/// Launches the full 14-screen M3E Studio window backed by `HeadlessActor` & `VrmRenderer`.
+/// Launches the full 14-screen M3E Studio window backed by `HeadlessActor` & `StudioFrameDriver`.
 ///
 /// # Errors
 ///
-/// Returns an error string if tokens, `winit`, or `wgpu` initialization fails.
+/// Returns an error string if `winit` or `wgpu` initialization fails.
 pub fn run_studio_window(
     config: StudioConfig,
     actor: Arc<Mutex<HeadlessActor>>,
     event_tx: tokio::sync::mpsc::Sender<AppEvent>,
 ) -> Result<(), String> {
-    let (palettes, dims) = load_studio_tokens()?;
     let event_loop = EventLoop::new().map_err(|e| format!("studio event loop: {e}"))?;
-    event_loop.set_control_flow(winit::event_loop::ControlFlow::Poll);
+    event_loop.set_control_flow(ControlFlow::Poll);
     let mut app = StudioApp {
         config,
         actor,
         _event_tx: event_tx,
-        palettes,
-        dims,
-        localizer: FluentLocalizer::load(vstrem_adapters::ui_painter::UiLocale::FrFr),
         gpu: None,
+        pending_events: Vec::new(),
+        mods: StudioModifiers::NONE,
         last_frame: Instant::now(),
     };
     event_loop
@@ -73,44 +72,34 @@ impl ApplicationHandler for StudioApp {
                 self.config.width,
                 self.config.height,
             ));
-        let Ok(win) = event_loop.create_window(attrs) else {
+        let Ok(win) = event_loop.create_window(attrs).map(Arc::new) else {
             event_loop.exit();
             return;
         };
-        let gpu = match studio_gpu::init_studio_gpu(Arc::new(win), &self.config, &self.dims) {
-            Ok(g) => g,
-            Err(err) => {
-                tracing::error!(error = %err, "studio_gpu_init_failed");
-                event_loop.exit();
-                return;
+        match init_window_gpu(win, self.config) {
+            Ok(gpu) => {
+                if let Ok(mut guard) = self.actor.lock() {
+                    guard.set_pipewire_active(gpu.driver.pipewire_active());
+                }
+                self.gpu = Some(gpu);
             }
-        };
-        if let Ok(mut guard) = self.actor.lock() {
-            guard.set_pipewire_active(gpu.pipewire_sink.is_active());
+            Err(err) => {
+                tracing::error!(error = %err, "studio_window_gpu_init_failed");
+                event_loop.exit();
+            }
         }
-        self.gpu = Some(gpu);
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
-        if let Some(gpu) = &mut self.gpu {
-            let response = gpu.bundle.egui_winit.on_window_event(&gpu.window, &event);
-            if response.repaint {
-                gpu.window.request_redraw();
-            }
-        }
-        match event {
+        match &event {
             WindowEvent::CloseRequested => event_loop.exit(),
-            WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
-                if let Some(gpu) = &mut self.gpu {
-                    gpu.bundle.config.width = size.width;
-                    gpu.bundle.config.height = size.height;
-                    gpu.bundle
-                        .surface
-                        .configure(&gpu.bundle.device, &gpu.bundle.config);
+            WindowEvent::Resized(size) => self.handle_resize(size.width, size.height),
+            WindowEvent::RedrawRequested => self.render_frame(),
+            _ => {
+                if let Some(ev) = translate_window_input(&mut self.mods, &event) {
+                    self.pending_events.push(ev);
                 }
             }
-            WindowEvent::RedrawRequested => self.render_studio_frame(),
-            _ => {}
         }
     }
 
@@ -122,93 +111,77 @@ impl ApplicationHandler for StudioApp {
 }
 
 impl StudioApp {
-    fn snapshot_actor_frame(&self) -> Option<StudioFrameSnapshot> {
-        let mut guard = self.actor.lock().ok()?;
-        let (_, metrics) = guard.telemetry();
-        let store = guard.store();
-        let live = store.live().clone();
-        let staged = store.staged().clone();
-        let shell = *store.shell();
-        let fps_u32 = vstrem_tokens::f32_to_u32_round_clamped(metrics.fps, u32::from(u16::MAX));
-        let fps_u16 = u16::try_from(fps_u32).unwrap_or(u16::MAX);
-        let props = vstrem_ui_layout::templates::StudioViewProps::from_app_state(
-            &live,
-            &staged,
-            &shell,
-            store.staged_diff_count(),
-        )
-        .with_fps(fps_u16);
-        let root = build_live_studio_tree(&guard, &props);
-        Some(StudioFrameSnapshot {
-            live,
-            staged,
-            shell,
-            new_vrm: guard.take_pending_vrm(),
-            root,
-        })
+    fn handle_resize(&mut self, width: u32, height: u32) {
+        if let Some(gpu) = &mut self.gpu
+            && width > 0
+            && height > 0
+        {
+            gpu.surface_config.width = width;
+            gpu.surface_config.height = height;
+            gpu.surface.configure(&gpu.device, &gpu.surface_config);
+            gpu.driver.resize(width, height);
+        }
     }
 
-    fn render_studio_frame(&mut self) {
+    fn render_frame(&mut self) {
         let dt_s = next_clamped_dt(&mut self.last_frame);
-        let Some(snap) = self.snapshot_actor_frame() else {
-            return;
-        };
+        let events = std::mem::take(&mut self.pending_events);
         let Some(gpu) = &mut self.gpu else {
             return;
         };
-        let textures = studio_gpu::update_vrm_viewports(
-            gpu,
-            VrmPassParams {
-                live: &snap.live,
-                staged: &snap.staged,
-                route: snap.shell.route,
-                new_vrm: snap.new_vrm,
-                dt_s,
-            },
-        );
-        let cfg = &gpu.bundle.config;
-        let Ok(solved) =
-            vstrem_ui_layout::solve_layout(&snap.root, &self.dims, cfg.width, cfg.height)
+        let (wgpu::CurrentSurfaceTexture::Success(tex)
+        | wgpu::CurrentSurfaceTexture::Suboptimal(tex)) = gpu.surface.get_current_texture()
         else {
             return;
         };
-        let theme = vstrem_ui_theme::ResolvedTheme::resolve(
-            snap.shell.theme_mode,
-            &self.palettes,
-            &self.dims,
-        );
-        let styled =
-            vstrem_ui_theme::StyledTree::from_layout(&snap.root, theme.clone(), &self.dims);
-        let raw_input = gpu.bundle.egui_winit.take_egui_input(&gpu.window);
-        let mut captured = Vec::new();
-        let output = gpu.bundle.egui_ctx.run_ui(raw_input, |ui| {
-            let frame = ui_painter::PaintFrame {
-                root: &snap.root,
-                solved: &solved,
-                styled: &styled,
-                localizer: &self.localizer,
-                viewport_textures: textures,
-                switch_progress: None,
-            };
-            captured = ui_painter::paint_styled_region(ui, egui::Pos2::ZERO, &frame);
-        });
-        studio_gpu::present_studio_ui(gpu, &snap.root, &theme, output);
-        dispatch_captured_events(&self.actor, &captured);
+        let view = tex
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        if let Err(err) = gpu
+            .driver
+            .render_to_surface(&self.actor, &view, &events, dt_s)
+        {
+            tracing::warn!(error = %err, "studio_surface_render_failed");
+        }
+        gpu.queue.present(tex);
     }
 }
 
-fn dispatch_captured_events(
-    actor: &Arc<Mutex<HeadlessActor>>,
-    captured: &[ui_painter::UiInteractionEvent],
-) {
-    if !captured.is_empty()
-        && let Ok(mut guard) = actor.lock()
-    {
-        drop(crate::studio_events::dispatch_studio_ui_events(
-            guard.store_mut(),
-            captured,
-        ));
-    }
+fn init_window_gpu(window: Arc<Window>, cfg: StudioConfig) -> Result<WindowGpu, String> {
+    let inst = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle(Box::new(
+        Arc::clone(&window),
+    )));
+    let surface = inst
+        .create_surface(Arc::clone(&window))
+        .map_err(|e| format!("studio surface: {e}"))?;
+    let acquired = acquire_gpu_device_blocking(&inst, Some(&surface)).map_err(|e| e.to_string())?;
+    let size = window.inner_size();
+    let surface_config = build_surface_config(
+        &surface,
+        &acquired.adapter,
+        size.width.max(cfg.width),
+        size.height.max(cfg.height),
+    );
+    surface.configure(&acquired.device, &surface_config);
+    let device = Arc::new(acquired.device);
+    let queue = Arc::new(acquired.queue);
+    let driver = StudioFrameDriver::from_shared_gpu(
+        Arc::clone(&device),
+        Arc::clone(&queue),
+        surface_config.format,
+        StudioConfig {
+            width: surface_config.width,
+            height: surface_config.height,
+        },
+    )?;
+    Ok(WindowGpu {
+        window,
+        surface,
+        surface_config,
+        device,
+        queue,
+        driver,
+    })
 }
 
 fn next_clamped_dt(last: &mut Instant) -> f32 {
@@ -226,7 +199,6 @@ mod tests {
     #[test]
     fn clamps_studio_frame_dt() {
         let mut t = Instant::now();
-        let dt = next_clamped_dt(&mut t);
-        assert!((0.001..=0.05).contains(&dt));
+        assert!((0.001..=0.05).contains(&next_clamped_dt(&mut t)));
     }
 }

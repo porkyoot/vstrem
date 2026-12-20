@@ -1,7 +1,7 @@
 //! `wgpu` render pipeline construction helpers for [`VrmRenderer`].
 
 pub use super::pipeline_set::{MeshPipelineKind, VrmPipelineSet, depth_stencil_state};
-use super::shaders::{BLIT_WGSL, PARTICLE_WGSL, VRM_MTOON_WGSL};
+use super::shaders::{PARTICLE_WGSL, VRM_MTOON_WGSL};
 use super::uniforms::{GpuVertex, ParticleInstance};
 
 const VRM_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 9] = [
@@ -28,16 +28,6 @@ const VRM_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 9] = [
     texture_entry(6),
     texture_entry(7),
     texture_entry(8),
-];
-
-const BLIT_BGL_ENTRIES: [wgpu::BindGroupLayoutEntry; 2] = [
-    texture_entry(0),
-    wgpu::BindGroupLayoutEntry {
-        binding: 1,
-        visibility: wgpu::ShaderStages::FRAGMENT,
-        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-        count: None,
-    },
 ];
 
 struct PipelineSpec<'a> {
@@ -106,28 +96,6 @@ pub fn create_particle_pipeline(
             vertex_buffers: &[Some(particle_instance_layout())],
             color_format: wgpu::TextureFormat::Rgba8UnormSrgb,
             depth_stencil: Some(depth_stencil_state(false)),
-            cull_mode: None,
-        },
-    )
-}
-
-/// Creates a fullscreen blit pipeline for presenting the offscreen avatar on a `winit` surface.
-#[must_use]
-pub fn create_blit_pipeline(
-    device: &wgpu::Device,
-    surface_format: wgpu::TextureFormat,
-) -> (wgpu::BindGroupLayout, wgpu::RenderPipeline) {
-    build_pipeline_pair(
-        device,
-        &BLIT_BGL_ENTRIES,
-        &PipelineSpec {
-            label: "blit",
-            wgsl: BLIT_WGSL,
-            vs_entry: "vs_blit",
-            fs_entry: "fs_blit",
-            vertex_buffers: &[],
-            color_format: surface_format,
-            depth_stencil: None,
             cull_mode: None,
         },
     )

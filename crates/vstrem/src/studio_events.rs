@@ -7,7 +7,7 @@ use vstrem_i18n::I18nKey;
 
 use crate::storybook_routes::next_route_for_key;
 use crate::studio_events_pages::{route_page_click, route_page_scroll};
-use crate::studio_events_types::PageAction;
+use crate::studio_events_types::{PageAction, apply_store_edit};
 
 /// Dispatches a batch of [`UiInteractionEvent`]s against a [`BroadcastStore<AppState>`],
 /// returning any resulting [`AppEffect`]s for the Imperative Shell (or Storybook logger).
@@ -27,8 +27,14 @@ pub fn dispatch_studio_ui_events(
                 }
             }
             UiInteractionEvent::SliderDragged(_id, key, val) => {
-                let delta = (*val - 0.5) * 0.1;
-                if let PageAction::Event(app_ev) = route_page_scroll(store, *key, delta) {
+                effects.extend(dispatch_slider_drag(store, *key, *val));
+            }
+            UiInteractionEvent::NotchSelected(_id, idx) => {
+                let ratio = aspect_ratio_for_notch(*idx);
+                effects.extend(dispatch_event(store, AppEvent::SetAspectRatio(ratio)));
+            }
+            UiInteractionEvent::OrbitalDragged(id, d_az, d_el) => {
+                if let PageAction::Event(app_ev) = route_orbital_drag(store, *id, *d_az, *d_el) {
                     effects.extend(dispatch_event(store, app_ev));
                 }
             }
@@ -39,14 +45,71 @@ pub fn dispatch_studio_ui_events(
             UiInteractionEvent::Hovered(_)
             | UiInteractionEvent::PointerDown(_)
             | UiInteractionEvent::PointerUp(_)
-            | UiInteractionEvent::NotchSelected(_, _)
-            | UiInteractionEvent::OrbitalDragged(_, _, _)
             | UiInteractionEvent::SpringDragged(_, _, _)
             | UiInteractionEvent::TuiFilterSelected(_, _)
             | UiInteractionEvent::TuiSearchChanged(_, _) => {}
         }
     }
     effects
+}
+
+const fn aspect_ratio_for_notch(idx: usize) -> vstrem_domain::AspectRatioPreset {
+    match idx {
+        0 => vstrem_domain::AspectRatioPreset::Ultrawide21x9,
+        2 => vstrem_domain::AspectRatioPreset::Classic4x3,
+        3 => vstrem_domain::AspectRatioPreset::Square1x1,
+        4 => vstrem_domain::AspectRatioPreset::Vertical9x16,
+        _ => vstrem_domain::AspectRatioPreset::Widescreen16x9,
+    }
+}
+
+fn route_orbital_drag(
+    store: &mut BroadcastStore<AppState>,
+    id: vstrem_ui_layout::WidgetId,
+    d_az: f32,
+    d_el: f32,
+) -> PageAction {
+    if !d_az.is_finite() || !d_el.is_finite() {
+        return PageAction::Unhandled;
+    }
+    match id.0 {
+        5152 => PageAction::Event(AppEvent::CameraOrbit {
+            delta_yaw: d_az,
+            delta_pitch: d_el,
+        }),
+        5131 => apply_store_edit(store, |st| {
+            st.wind.direction_rad =
+                (st.wind.direction_rad + d_az).rem_euclid(std::f32::consts::TAU);
+        }),
+        5132 => apply_store_edit(store, |st| {
+            let dir = glam::Quat::from_rotation_y(d_az) * st.lighting.key_light.direction;
+            st.lighting.key_light.direction = dir.normalize_or_zero();
+        }),
+        _ => PageAction::Unhandled,
+    }
+}
+
+fn dispatch_slider_drag(
+    store: &mut BroadcastStore<AppState>,
+    key: I18nKey,
+    val: f32,
+) -> Vec<AppEffect> {
+    if key == I18nKey::Page(vstrem_i18n::PageI18nKey::LiveCameraZoom) && val.is_finite() {
+        let target_dist = val.clamp(0.0, 1.0).mul_add(-3.0, 3.6);
+        let cur = if store.shell().route.is_direct_live() {
+            store.live().camera.distance
+        } else {
+            store.staged().camera.distance
+        };
+        return dispatch_event(store, AppEvent::CameraZoom(target_dist - cur))
+            .into_iter()
+            .collect();
+    }
+    let delta = (val - 0.5) * 0.1;
+    if let PageAction::Event(app_ev) = route_page_scroll(store, key, delta) {
+        return dispatch_event(store, app_ev).into_iter().collect();
+    }
+    Vec::new()
 }
 
 fn dispatch_click(store: &mut BroadcastStore<AppState>, key: I18nKey) -> Vec<AppEffect> {

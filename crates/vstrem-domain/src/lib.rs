@@ -32,7 +32,10 @@ pub use {
     app::AppState,
     arkit::ArkitBlendshape,
     arkit_array::{BlendshapeArray, MorphMask},
-    camera::{AspectRatioPreset, CameraPreset, CameraPresetSlot, CameraVelocity, StageCameraState},
+    camera::{
+        AspectRatioPreset, CameraPreset, CameraPresetSlot, CameraProjection, CameraVelocity,
+        StageCameraState,
+    },
     environment::{LightingState, ScreenColorSync, ThreePointLight, TimedFlash, WindPhysicsState},
     error::DomainError,
     events::{AppEffect, AppEvent, TelemetryEvent},

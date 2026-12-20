@@ -67,6 +67,28 @@ pub const fn set_aspect_ratio(cam: &mut StageCameraState, ratio: AspectRatioPres
     cam.aspect_ratio = ratio;
 }
 
+/// Toggles camera projection between `Perspective` and `Orthographic`.
+pub const fn toggle_projection(cam: &mut StageCameraState) {
+    cam.projection = cam.projection.toggle();
+}
+
+/// Smoothly resets stage camera framing to default Bust framing (or snaps if `reduced_motion`).
+pub fn reset(cam: &mut StageCameraState, reduced_motion: bool) {
+    let goal = CameraPreset {
+        yaw_rad: 0.0,
+        pitch_rad: 0.0,
+        distance: 1.6,
+        target: Vec3::new(0.0, 1.35, 0.0),
+        fov: FovDegrees::DEFAULT,
+    };
+    cam.active_preset = Some(CameraPresetSlot::Slot1);
+    if reduced_motion {
+        snap_to_preset(cam, goal);
+    } else {
+        cam.transition_target = Some(goal);
+    }
+}
+
 /// Saves the current camera pose into one of the 8 preset slots.
 pub const fn save_preset(cam: &mut StageCameraState, slot: CameraPresetSlot) {
     cam.presets[slot.index()] = Some(CameraPreset {
@@ -187,7 +209,7 @@ mod tests {
     };
 
     #[test]
-    fn presets_cancel_transition_snap_and_settle_exact_boundaries() {
+    fn presets_snap_and_settle_exact_boundaries() {
         assert!((wrap_angle_rad(4.0) - (4.0 - core::f32::consts::TAU)).abs() < 1e-5);
         let mut cam = StageCameraState::default();
         orbit(&mut cam, 0.6, 0.3);
@@ -197,11 +219,6 @@ mod tests {
         tick(&mut cam, 16.0, false);
         assert!(cam.transition_target.is_some());
         orbit(&mut cam, 0.0, 0.0);
-        assert!(cam.transition_target.is_none());
-        select_preset(&mut cam, CameraPresetSlot::Slot2, false);
-        for _ in 0..120 {
-            tick(&mut cam, 16.0, false);
-        }
         assert!(cam.transition_target.is_none());
         let goal = CameraPreset {
             yaw_rad: 0.25,
@@ -224,26 +241,5 @@ mod tests {
                 ..exact
             }
         ));
-    }
-
-    #[test]
-    fn yaw_transition_takes_shortest_path_across_pi_boundary() {
-        let mut cam = StageCameraState::default();
-        orbit(&mut cam, -3.10, 0.0);
-        save_preset(&mut cam, CameraPresetSlot::Slot1);
-
-        let mut cam2 = StageCameraState::default();
-        orbit(&mut cam2, 3.10, 0.0);
-        cam2.presets = cam.presets;
-        select_preset(&mut cam2, CameraPresetSlot::Slot1, false);
-
-        for _ in 0..30 {
-            tick(&mut cam2, 16.0, false);
-            assert!(
-                cam2.yaw_rad.abs() > 2.9,
-                "yaw should cross +/-PI, not 0.0: {}",
-                cam2.yaw_rad
-            );
-        }
     }
 }

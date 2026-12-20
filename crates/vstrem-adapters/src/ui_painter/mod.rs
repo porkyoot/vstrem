@@ -54,7 +54,7 @@ pub use foundations::paint_foundations_showcase;
 pub use material_icons::{
     fetch_material_symbol_svg, fetch_material_symbols_catalog, try_paint_material_symbol,
 };
-pub use painter::{paint_styled_region, paint_styled_tree};
+pub use painter::{is_occluded_by_chrome, paint_styled_region, paint_styled_tree};
 pub use png_encode::encode_rgba_png;
 pub use png_snapshot::{HeadlessUiRenderer, SnapshotConfig};
 pub use sdf_callback::{SdfPaintCallback, SdfRenderResources};

@@ -101,7 +101,7 @@ tracing-subscriber = { version = "0.3.24", features = [
 tui-logger = { version = "0.18.3", features = ["crossterm", "tracing-support"] }
 unic-langid = "0.9.6"
 v4l = "0.14.0"
-wgpu = "31.0.1"
+wgpu = "30.0.2"
 winit = { version = "0.30.13", default-features = false, features = [
   "rwh_06",
   "wayland",

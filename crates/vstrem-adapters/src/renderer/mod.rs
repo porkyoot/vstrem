@@ -25,7 +25,9 @@ pub use self::gpu_init::{
     AcquiredGpuDevice, acquire_gpu_device_blocking, block_on_wgpu, build_surface_config,
     request_adapter_and_device, request_best_adapter,
 };
-pub use self::gpu_readback::aligned_rgba_bytes_per_row;
+pub use self::gpu_readback::{
+    OffscreenTargets, aligned_rgba_bytes_per_row, create_offscreen_targets, readback_offscreen_rgba,
+};
 pub use self::gpu_types::{RenderConfig, RenderedFrame};
 pub use self::morph::{MAX_MORPH_TARGETS, expression_weight_for_name, resolve_morph_weights};
 pub use self::pipeline_set::PreviewBlitResources;

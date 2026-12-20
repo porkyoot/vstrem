@@ -69,7 +69,7 @@ fn push_vec3_slice(bin: &mut Vec<u8>, items: &[[f32; 3]]) -> usize {
     off
 }
 
-fn pack_glb(json_bytes: &[u8], bin: &[u8]) -> Vec<u8> {
+pub(crate) fn pack_glb(json_bytes: &[u8], bin: &[u8]) -> Vec<u8> {
     let json_len = u32::try_from(json_bytes.len()).unwrap_or(0);
     let bin_len = u32::try_from(bin.len()).unwrap_or(0);
     let total_len = 12_u32

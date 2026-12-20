@@ -119,6 +119,8 @@ fn route_camera_event(state: &mut AppState, event: AppEvent) -> Option<AppEvent>
         }
         AppEvent::SaveCameraPreset(slot) => camera::save_preset(&mut state.camera, slot),
         AppEvent::SetAspectRatio(ratio) => camera::set_aspect_ratio(&mut state.camera, ratio),
+        AppEvent::ToggleCameraProjection => camera::toggle_projection(&mut state.camera),
+        AppEvent::ResetCamera => camera::reset(&mut state.camera, state.reduced_motion),
         other => return Some(other),
     }
     None
@@ -230,6 +232,13 @@ mod tests {
         );
         assert!(next.camera.yaw_rad > 0.2 && next.camera.yaw_rad < 0.8);
         assert!(next.motion.breathing_phase_rad > 0.0);
+        let (s5, _) = reduce(&next, AppEvent::ToggleCameraProjection);
+        assert_eq!(
+            s5.camera.projection,
+            vstrem_domain::CameraProjection::Orthographic
+        );
+        let (s6, _) = reduce(&s5, AppEvent::ResetCamera);
+        assert!(s6.camera.transition_target.is_some());
         Ok(())
     }
 }

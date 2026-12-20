@@ -6,7 +6,8 @@ pub use vstrem_vrm::{
     LoadedVrmAsset, MToonMaterialParams, MaterialAlphaMode, MaterialColorBind,
     MaterialColorChannel, MorphBind, ParsedSpringChain, ParsedVrmExtensions, TextureTransformBind,
     UvTransform, VrmError, VrmExpressionBinding, VrmMesh, VrmNode, VrmSkinJoint, VrmTexture,
-    VrmVertex, bones, build_synthetic_vrm_glb, load_vrm_bytes, parse_vrm_extensions,
+    VrmVertex, bones, build_asymmetric_calibration_vrm, build_synthetic_vrm_glb, load_vrm_bytes,
+    parse_vrm_extensions,
 };
 
 use crate::error::AdapterError;

@@ -12,15 +12,11 @@ use super::gpu_pass::{
     MeshPaletteFrame, ParticlePassInput, VrmPassInput, build_particle_scene, encode_offscreen_pass,
     upload_mesh_palettes,
 };
-use super::gpu_pipelines::{
-    VrmPipelineSet, create_blit_pipeline, create_particle_pipeline, create_vrm_pipeline_set,
-};
+use super::gpu_pipelines::{VrmPipelineSet, create_particle_pipeline, create_vrm_pipeline_set};
 use super::gpu_readback::{OffscreenTargets, create_offscreen_targets, readback_offscreen_rgba};
 use super::gpu_types::{
-    RenderConfig, RenderedFrame, create_blit_bind_group, create_init_buf, create_linear_sampler,
-    create_particle_bind_group,
+    RenderConfig, RenderedFrame, create_init_buf, create_linear_sampler, create_particle_bind_group,
 };
-use super::pipeline_set::PreviewBlitResources;
 use super::pose::{compute_camera_matrices, compute_posed_world_transforms};
 use super::spring::{SpringBoneSolver, spring_solver_from_asset};
 use super::uniforms::{CameraUniformInput, build_particle_instances};
@@ -128,58 +124,21 @@ impl VrmRenderer {
         (self.targets.width, self.targets.height)
     }
 
-    /// Creates blit pipeline & bind group resources targeting `surface_format` for `--preview-window`.
-    #[must_use]
-    pub fn create_preview_blit(&self, surface_format: wgpu::TextureFormat) -> PreviewBlitResources {
-        let (layout, pipeline) = create_blit_pipeline(&self.device, surface_format);
-        let sampler = create_linear_sampler(
-            &self.device,
-            "vstrem_preview_blit_sampler",
-            wgpu::AddressMode::ClampToEdge,
-        );
-        let bind_group =
-            create_blit_bind_group(&self.device, &layout, &self.targets.color_view, &sampler);
-        PreviewBlitResources {
-            layout,
-            pipeline,
-            bind_group,
-            sampler,
-        }
+    /// Renders one frame of the active VRM avatar + `StageFx` particles to the transparent
+    /// offscreen `Rgba8UnormSrgb` texture owned by this renderer.
+    pub fn render_offscreen(&mut self, state: &AppState, dt_s: f32) {
+        let aspect = f32::from(u16::try_from(self.targets.width).unwrap_or(1280))
+            / f32::from(u16::try_from(self.targets.height).unwrap_or(720)).max(1.0);
+        upload_frame_uniforms(self, state, dt_s, aspect);
+        encode_and_submit(self, &self.targets, state);
     }
 
-    /// Renders one frame of the active VRM avatar + `StageFx` particles to the transparent
-    /// offscreen `Rgba8UnormSrgb` texture.
-    pub fn render_offscreen(&mut self, state: &AppState, dt_s: f32) {
-        self.upload_frame_uniforms(state, dt_s);
-        let particles = build_particle_instances(state);
-        let particle_buf = (!particles.is_empty()).then(|| {
-            create_init_buf(
-                &self.device,
-                "stage_fx_particles",
-                bytemuck::cast_slice(&particles),
-                wgpu::BufferUsages::VERTEX,
-            )
-        });
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("vstrem_offscreen_enc"),
-            });
-        encode_offscreen_pass(
-            &mut encoder,
-            &self.targets,
-            &VrmPassInput {
-                pipelines: &self.vrm_pipelines,
-                meshes: &self.gpu_meshes,
-            },
-            &ParticlePassInput {
-                pipeline: &self.particle_pipeline,
-                bind_group: &self.particle_bg,
-                buffer: particle_buf.as_ref(),
-                count: u32::try_from(particles.len()).unwrap_or(0),
-            },
-        );
-        self.queue.submit(std::iter::once(encoder.finish()));
+    /// Renders one frame of the active VRM avatar + `StageFx` particles into an arbitrary
+    /// external [`OffscreenTargets`] (used for zero-copy dual-pass `Live` vs `Staged` viewports).
+    pub fn render_to_target(&mut self, targets: &OffscreenTargets, state: &AppState, dt_s: f32) {
+        let aspect = state.camera.aspect_ratio.ratio();
+        upload_frame_uniforms(self, state, dt_s, aspect);
+        encode_and_submit(self, targets, state);
     }
 
     /// Renders one frame and reads back tightly packed premultiplied RGBA8 bytes
@@ -196,32 +155,64 @@ impl VrmRenderer {
         self.render_offscreen(state, dt_s);
         readback_offscreen_rgba(&self.device, &self.queue, &self.targets)
     }
+}
 
-    fn upload_frame_uniforms(&mut self, state: &AppState, dt_s: f32) {
-        let aspect = f32::from(u16::try_from(self.targets.width).unwrap_or(1280))
-            / f32::from(u16::try_from(self.targets.height).unwrap_or(720)).max(1.0);
-        let (view_proj, eye) = compute_camera_matrices(&state.camera, aspect);
-        let cam = CameraUniformInput {
-            view_proj,
-            eye,
-            target: state.camera.target,
+fn encode_and_submit(renderer: &VrmRenderer, targets: &OffscreenTargets, state: &AppState) {
+    let particles = build_particle_instances(state);
+    let particle_buf = (!particles.is_empty()).then(|| {
+        create_init_buf(
+            &renderer.device,
+            "stage_fx_particles",
+            bytemuck::cast_slice(&particles),
+            wgpu::BufferUsages::VERTEX,
+        )
+    });
+    let mut encoder = renderer
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("vstrem_offscreen_enc"),
+        });
+    encode_offscreen_pass(
+        &mut encoder,
+        targets,
+        &VrmPassInput {
+            pipelines: &renderer.vrm_pipelines,
+            meshes: &renderer.gpu_meshes,
+        },
+        &ParticlePassInput {
+            pipeline: &renderer.particle_pipeline,
+            bind_group: &renderer.particle_bg,
+            buffer: particle_buf.as_ref(),
+            count: u32::try_from(particles.len()).unwrap_or(0),
+        },
+    );
+    renderer.queue.submit(std::iter::once(encoder.finish()));
+}
+
+fn upload_frame_uniforms(renderer: &mut VrmRenderer, state: &AppState, dt_s: f32, aspect: f32) {
+    let (view_proj, eye) = compute_camera_matrices(&state.camera, aspect);
+    let cam = CameraUniformInput {
+        view_proj,
+        eye,
+        target: state.camera.target,
+    };
+    let particle_scene = build_particle_scene(cam, state);
+    renderer.queue.write_buffer(
+        &renderer.uniforms.scene,
+        0,
+        bytemuck::bytes_of(&particle_scene),
+    );
+    if let Some(asset) = &renderer.asset {
+        let base_world = compute_posed_world_transforms(asset, state, &[]);
+        let springs = renderer.spring_solver.step(&base_world, &state.wind, dt_s);
+        let final_world = compute_posed_world_transforms(asset, state, &springs);
+        let frame = MeshPaletteFrame {
+            asset,
+            world_transforms: &final_world,
+            camera: cam,
+            state,
         };
-        let particle_scene = build_particle_scene(cam, state);
-        self.queue
-            .write_buffer(&self.uniforms.scene, 0, bytemuck::bytes_of(&particle_scene));
-
-        if let Some(asset) = &self.asset {
-            let base_world = compute_posed_world_transforms(asset, state, &[]);
-            let springs = self.spring_solver.step(&base_world, &state.wind, dt_s);
-            let final_world = compute_posed_world_transforms(asset, state, &springs);
-            let frame = MeshPaletteFrame {
-                asset,
-                world_transforms: &final_world,
-                camera: cam,
-                state,
-            };
-            upload_mesh_palettes(&self.queue, &self.gpu_meshes, &frame);
-        }
+        upload_mesh_palettes(&renderer.queue, &renderer.gpu_meshes, &frame);
     }
 }
 
@@ -231,8 +222,12 @@ mod tests {
 
     #[test]
     fn default_render_config_is_720p() {
-        let cfg = RenderConfig::default();
-        assert_eq!(cfg.width, 1280);
-        assert_eq!(cfg.height, 720);
+        assert_eq!(
+            RenderConfig::default(),
+            RenderConfig {
+                width: 1280,
+                height: 720
+            }
+        );
     }
 }

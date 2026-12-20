@@ -143,7 +143,6 @@ pub fn create_2d_texture(device: &wgpu::Device, spec: &Texture2dSpec<'_>) -> wgp
         format: spec.format,
         usage: spec.usage,
         view_formats: &[],
-        texture_binding_view_dimension: None,
     })
 }
 

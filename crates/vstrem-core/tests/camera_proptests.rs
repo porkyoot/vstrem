@@ -26,6 +26,41 @@ fn reduced_motion_snaps_directly_to_preset() {
     assert!(cam.transition_target.is_none());
 }
 
+#[test]
+fn yaw_transition_takes_shortest_path_across_pi_boundary() {
+    let mut cam = StageCameraState::default();
+    camera::orbit(&mut cam, -3.10, 0.0);
+    camera::save_preset(&mut cam, CameraPresetSlot::Slot1);
+    let mut cam2 = StageCameraState::default();
+    camera::orbit(&mut cam2, 3.10, 0.0);
+    cam2.presets = cam.presets;
+    camera::select_preset(&mut cam2, CameraPresetSlot::Slot1, false);
+    for _ in 0..30 {
+        camera::tick(&mut cam2, 16.0, false);
+        assert!(cam2.yaw_rad.abs() > 2.9);
+    }
+}
+
+#[test]
+fn toggle_projection_and_reset_transitions_settle_cleanly() {
+    let mut cam = StageCameraState::default();
+    camera::toggle_projection(&mut cam);
+    assert_eq!(
+        cam.projection,
+        vstrem_domain::CameraProjection::Orthographic
+    );
+    camera::orbit(&mut cam, 0.8, 0.2);
+    camera::reset(&mut cam, false);
+    assert!(cam.transition_target.is_some());
+    for _ in 0..120 {
+        camera::tick(&mut cam, 16.0, false);
+    }
+    assert!(cam.transition_target.is_none() && cam.yaw_rad.abs() < 1e-3);
+    camera::orbit(&mut cam, 1.0, 0.2);
+    camera::reset(&mut cam, true);
+    assert!(cam.transition_target.is_none() && cam.yaw_rad.abs() < 1e-5);
+}
+
 proptest! {
     #[test]
     fn camera_tick_takes_shortest_angular_path_to_preset(

@@ -1,43 +1,28 @@
-//! `wgpu` + `egui-wgpu` + `VrmRenderer` + `PipeWireVideoSink` host for `vstrem --studio`.
+//! Zero-copy dual-pass `wgpu` (`LiveTarget` + `StagedTarget`) + `PipeWireVideoSink` host.
 
 use std::sync::Arc;
 
-use egui::{ColorImage, Context, TextureHandle, TextureOptions};
+use egui::TextureId;
+use egui_wgpu::Renderer as EguiWgpuRenderer;
 use vstrem_adapters::ui_painter::ViewportTextures;
 use vstrem_adapters::{
-    LoadedVrmAsset, PipeWireConfig, PipeWireVideoSink, RenderConfig, VrmRenderer, block_on_wgpu,
+    LoadedVrmAsset, OffscreenTargets, PipeWireConfig, PipeWireVideoSink, RenderConfig,
+    RenderedFrame, VrmRenderer, create_offscreen_targets, readback_offscreen_rgba,
 };
 use vstrem_domain::{AppState, StudioRoute};
-use vstrem_tokens::M3eDimensions;
-use vstrem_ui_layout::LayoutNode;
-use vstrem_ui_theme::ResolvedTheme;
-use winit::window::Window;
 
-use crate::egui_wgpu_init::{EguiWgpuBundle, init_egui_wgpu_bundle};
-use crate::egui_wgpu_present::{PresentFrame, present_egui_frame};
-
-/// Configuration for the full 14-screen M3E Studio window (`--studio`).
-#[derive(Debug, Clone)]
+/// Configuration for the full 14-screen M3E Studio window (`--preview-window` / `--studio`).
+#[derive(Debug, Clone, Copy)]
 pub struct StudioConfig {
-    /// Window and offscreen render width in pixels.
+    /// Window / composite canvas width in pixels.
     pub width: u32,
-    /// Window and offscreen render height in pixels.
+    /// Window / composite canvas height in pixels.
     pub height: u32,
 }
 
-/// Combined `egui-wgpu` UI surface, `VrmRenderer` offscreen engine, and `PipeWire` sink.
-pub struct StudioGpu {
-    pub window: Arc<Window>,
-    pub bundle: EguiWgpuBundle,
-    pub vrm_renderer: VrmRenderer,
-    pub pipewire_sink: PipeWireVideoSink,
-    pub live_tex: Option<TextureHandle>,
-    pub staged_tex: Option<TextureHandle>,
-}
-
-/// Borrowed inputs for [`update_vrm_viewports`].
+/// Borrowed inputs for [`StudioDualTargets::render_passes`].
 pub struct VrmPassParams<'a> {
-    /// Authoritative `live` state (`PipeWire` + `LivePiP`).
+    /// Authoritative `live` state (`PipeWire` + `LivePiP` + `screen-01`).
     pub live: &'a AppState,
     /// Sandbox `staged` state (`StageViewportSlot` on staging views).
     pub staged: &'a AppState,
@@ -49,134 +34,131 @@ pub struct VrmPassParams<'a> {
     pub dt_s: f32,
 }
 
-#[derive(Clone, Copy)]
-struct RgbaUpload<'a> {
-    name: &'static str,
-    width: u32,
-    height: u32,
-    rgba: &'a [u8],
+/// Dual offscreen `wgpu` targets (`Live` + `Staged`) registered zero-copy into `egui_wgpu`.
+pub struct StudioDualTargets {
+    vrm_renderer: VrmRenderer,
+    live_target: OffscreenTargets,
+    staged_target: OffscreenTargets,
+    live_tex_id: TextureId,
+    staged_tex_id: TextureId,
+    pipewire_sink: PipeWireVideoSink,
 }
 
-/// Initializes the Studio `egui-wgpu` surface, `VrmRenderer`, and `PipeWireVideoSink`.
-///
-/// # Errors
-///
-/// Returns an error string if GPU device or surface initialization fails.
-pub fn init_studio_gpu(
-    window: Arc<Window>,
-    cfg: &StudioConfig,
-    dims: &M3eDimensions,
-) -> Result<StudioGpu, String> {
-    let bundle = init_egui_wgpu_bundle(&window, &dims.typography)?;
-    let vrm_renderer = block_on_wgpu(VrmRenderer::new_headless(RenderConfig {
-        width: cfg.width,
-        height: cfg.height,
-    }))
-    .map_err(|e| format!("studio vrm renderer: {e}"))?
-    .map_err(|e| format!("studio vrm renderer: {e}"))?;
-    let pipewire_sink = PipeWireVideoSink::open(PipeWireConfig {
-        width: cfg.width,
-        height: cfg.height,
-        ..PipeWireConfig::default()
-    });
-    Ok(StudioGpu {
-        window,
-        bundle,
-        vrm_renderer,
-        pipewire_sink,
-        live_tex: None,
-        staged_tex: None,
-    })
-}
-
-fn should_render_staged_pass(route: StudioRoute) -> bool {
-    !route.is_direct_live() && route != StudioRoute::SystemTelemetryTui
-}
-
-/// Renders the `live` VRM pass (always fed to `PipeWire` + `LivePiP`) and optional `staged` pass.
-pub fn update_vrm_viewports(gpu: &mut StudioGpu, params: VrmPassParams<'_>) -> ViewportTextures {
-    if let Some(asset) = params.new_vrm {
-        gpu.vrm_renderer.load_avatar(asset);
-    }
-    render_live_vrm_pass(gpu, params.live, params.dt_s);
-    let main_id = if should_render_staged_pass(params.route) {
-        render_staged_vrm_pass(gpu, params.staged, params.dt_s);
-        gpu.staged_tex.as_ref().map(TextureHandle::id)
-    } else {
-        gpu.live_tex.as_ref().map(TextureHandle::id)
-    };
-    ViewportTextures {
-        main: main_id,
-        live_pip: gpu.live_tex.as_ref().map(TextureHandle::id),
-    }
-}
-
-fn render_live_vrm_pass(gpu: &mut StudioGpu, live: &AppState, dt_s: f32) {
-    let Ok(frame) = gpu.vrm_renderer.render_and_readback(live, dt_s) else {
-        return;
-    };
-    if gpu.pipewire_sink.is_active()
-        && let Err(err) =
-            gpu.pipewire_sink
-                .submit_rgba_frame(frame.width, frame.height, &frame.rgba)
-    {
-        tracing::warn!(error = %err, "studio_pipewire_submit_failed");
-    }
-    upload_rgba_texture(
-        &gpu.bundle.egui_ctx,
-        &mut gpu.live_tex,
-        RgbaUpload {
-            name: "vstrem_live_vrm",
-            width: frame.width,
-            height: frame.height,
-            rgba: &frame.rgba,
-        },
-    );
-}
-
-fn render_staged_vrm_pass(gpu: &mut StudioGpu, staged: &AppState, dt_s: f32) {
-    if let Ok(frame) = gpu.vrm_renderer.render_and_readback(staged, dt_s) {
-        upload_rgba_texture(
-            &gpu.bundle.egui_ctx,
-            &mut gpu.staged_tex,
-            RgbaUpload {
-                name: "vstrem_staged_vrm",
-                width: frame.width,
-                height: frame.height,
-                rgba: &frame.rgba,
+impl StudioDualTargets {
+    /// Creates `LiveTarget` and `StagedTarget` on a single shared `wgpu::Device` / `Queue`
+    /// and registers both texture views zero-copy into `egui_wgpu`.
+    #[must_use]
+    pub fn new(
+        device: Arc<wgpu::Device>,
+        queue: Arc<wgpu::Queue>,
+        egui_wgpu: &mut EguiWgpuRenderer,
+        cfg: StudioConfig,
+    ) -> Self {
+        let vrm_w = cfg.width.clamp(320, 1280);
+        let vrm_h = cfg.height.clamp(180, 720);
+        let live_target = create_offscreen_targets(&device, vrm_w, vrm_h);
+        let staged_target = create_offscreen_targets(&device, vrm_w, vrm_h);
+        let live_tex_id = egui_wgpu.register_native_texture(
+            &device,
+            &live_target.color_view,
+            wgpu::FilterMode::Linear,
+        );
+        let staged_tex_id = egui_wgpu.register_native_texture(
+            &device,
+            &staged_target.color_view,
+            wgpu::FilterMode::Linear,
+        );
+        let vrm_renderer = VrmRenderer::from_device(
+            device,
+            queue,
+            RenderConfig {
+                width: vrm_w,
+                height: vrm_h,
             },
         );
+        let pipewire_sink = PipeWireVideoSink::open(PipeWireConfig {
+            width: vrm_w,
+            height: vrm_h,
+            ..PipeWireConfig::default()
+        });
+        Self {
+            vrm_renderer,
+            live_target,
+            staged_target,
+            live_tex_id,
+            staged_tex_id,
+            pipewire_sink,
+        }
+    }
+
+    /// Uploads a [`LoadedVrmAsset`] to the shared 3D `VrmRenderer`.
+    pub fn load_avatar(&mut self, asset: LoadedVrmAsset) {
+        self.vrm_renderer.load_avatar(asset);
+    }
+
+    /// Returns `true` when the `PipeWire` video output stream is actively connected.
+    #[must_use]
+    pub const fn pipewire_active(&self) -> bool {
+        self.pipewire_sink.is_active()
+    }
+
+    /// Renders `LiveTarget` (always) and `StagedTarget` (only on staging routes), returning
+    /// zero-copy `egui::TextureId`s. Triggers CPU readback only when `PipeWire` is active.
+    pub fn render_passes(&mut self, params: VrmPassParams<'_>) -> ViewportTextures {
+        if let Some(asset) = params.new_vrm {
+            self.vrm_renderer.load_avatar(asset);
+        }
+        self.vrm_renderer
+            .render_to_target(&self.live_target, params.live, params.dt_s);
+        if self.pipewire_sink.is_active() {
+            self.submit_live_to_pipewire();
+        }
+        let main_id = if should_render_staged_pass(params.route) {
+            self.vrm_renderer
+                .render_to_target(&self.staged_target, params.staged, params.dt_s);
+            self.staged_tex_id
+        } else {
+            self.live_tex_id
+        };
+        ViewportTextures {
+            main: Some(main_id),
+            live_pip: Some(self.live_tex_id),
+        }
+    }
+
+    /// Reads back the transparent `LiveTarget` RGBA8 buffer on demand (for E2E verification).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error string if GPU staging buffer mapping fails.
+    pub fn readback_live(&self) -> Result<RenderedFrame, String> {
+        readback_offscreen_rgba(
+            self.vrm_renderer.device(),
+            self.vrm_renderer.queue(),
+            &self.live_target,
+        )
+        .map_err(|e| e.to_string())
+    }
+
+    fn submit_live_to_pipewire(&mut self) {
+        match self.readback_live() {
+            Ok(frame) => {
+                if let Err(err) =
+                    self.pipewire_sink
+                        .submit_rgba_frame(frame.width, frame.height, &frame.rgba)
+                {
+                    tracing::warn!(error = %err, "studio_pipewire_submit_failed");
+                }
+            }
+            Err(err) => tracing::warn!(error = %err, "studio_pipewire_readback_failed"),
+        }
     }
 }
 
-fn upload_rgba_texture(ctx: &Context, slot: &mut Option<TextureHandle>, upload: RgbaUpload<'_>) {
-    let img = ColorImage::from_rgba_unmultiplied(
-        [upload.width as usize, upload.height as usize],
-        upload.rgba,
-    );
-    if let Some(handle) = slot {
-        handle.set(img, TextureOptions::LINEAR);
-    } else {
-        *slot = Some(ctx.load_texture(upload.name, img, TextureOptions::LINEAR));
-    }
-}
-
-/// Presents the tessellated `egui` + SDF UI frame onto the `wgpu` window surface.
-pub fn present_studio_ui(
-    gpu: &mut StudioGpu,
-    root: &LayoutNode,
-    theme: &ResolvedTheme,
-    output: egui::FullOutput,
-) {
-    present_egui_frame(
-        &mut gpu.bundle,
-        PresentFrame {
-            window: &gpu.window,
-            root,
-            theme,
-            output,
-        },
-    );
+/// Returns `true` when `StagedTarget` must be rendered (`Avatar`, `Face`, `Ambiance`, `PropsFx`).
+#[must_use]
+fn should_render_staged_pass(route: StudioRoute) -> bool {
+    !route.is_direct_live() && route != StudioRoute::SystemTelemetryTui
 }
 
 #[cfg(test)]
@@ -189,17 +171,13 @@ mod tests {
     fn staged_pass_skips_live_and_system_tui_routes() {
         assert!(!should_render_staged_pass(StudioRoute::LiveStudio));
         assert!(!should_render_staged_pass(StudioRoute::SystemTelemetryTui));
-        assert!(should_render_staged_pass(StudioRoute::default_for(
-            NavDestination::Avatar
-        )));
-        assert!(should_render_staged_pass(StudioRoute::default_for(
-            NavDestination::Face
-        )));
-        assert!(should_render_staged_pass(StudioRoute::default_for(
-            NavDestination::Ambiance
-        )));
-        assert!(should_render_staged_pass(StudioRoute::default_for(
-            NavDestination::PropsFx
-        )));
+        for dest in [
+            NavDestination::Avatar,
+            NavDestination::Face,
+            NavDestination::Ambiance,
+            NavDestination::PropsFx,
+        ] {
+            assert!(should_render_staged_pass(StudioRoute::default_for(dest)));
+        }
     }
 }

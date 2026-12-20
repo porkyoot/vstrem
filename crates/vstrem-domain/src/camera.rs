@@ -5,6 +5,27 @@ use serde::{Deserialize, Serialize};
 
 use super::primitives::FovDegrees;
 
+/// Stage camera projection mode (`Perspective` vs `Orthographic`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum CameraProjection {
+    /// Perspective projection with vertical FOV.
+    #[default]
+    Perspective,
+    /// Orthographic projection preserving apparent size at target distance.
+    Orthographic,
+}
+
+impl CameraProjection {
+    /// Toggles between `Perspective` and `Orthographic` projection.
+    #[must_use]
+    pub const fn toggle(self) -> Self {
+        match self {
+            Self::Perspective => Self::Orthographic,
+            Self::Orthographic => Self::Perspective,
+        }
+    }
+}
+
 /// Canonical camera framing aspect ratio presets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum AspectRatioPreset {
@@ -128,6 +149,8 @@ pub struct StageCameraState {
     pub target: Vec3,
     /// Current vertical field of view in degrees.
     pub fov: FovDegrees,
+    /// Active camera projection mode (`Perspective` vs `Orthographic`).
+    pub projection: CameraProjection,
     /// Active framing aspect ratio preset.
     pub aspect_ratio: AspectRatioPreset,
     /// Currently selected preset slot, if any.
@@ -140,6 +163,33 @@ pub struct StageCameraState {
     pub presets: [Option<CameraPreset>; 8],
 }
 
+impl StageCameraState {
+    /// Returns the 4 default studio camera presets (`Bust`, `Close-Up`, `Full Body`, `Desk`)
+    /// in slots `1..=4`, leaving slots `5..=8` empty for user assignment.
+    #[must_use]
+    pub const fn default_presets() -> [Option<CameraPreset>; 8] {
+        const fn p(yaw: f32, pitch: f32, dist: f32, y: f32) -> CameraPreset {
+            CameraPreset {
+                yaw_rad: yaw,
+                pitch_rad: pitch,
+                distance: dist,
+                target: Vec3::new(0.0, y, 0.0),
+                fov: FovDegrees::DEFAULT,
+            }
+        }
+        [
+            Some(p(0.0, 0.0, 1.6, 1.35)),
+            Some(p(0.0, 0.0, 0.85, 1.48)),
+            Some(p(0.0, 0.0, 3.1, 0.95)),
+            Some(p(0.18, 0.08, 1.9, 1.25)),
+            None,
+            None,
+            None,
+            None,
+        ]
+    }
+}
+
 impl Default for StageCameraState {
     fn default() -> Self {
         Self {
@@ -148,24 +198,33 @@ impl Default for StageCameraState {
             distance: 1.6,
             target: Vec3::new(0.0, 1.35, 0.0),
             fov: FovDegrees::DEFAULT,
+            projection: CameraProjection::Perspective,
             aspect_ratio: AspectRatioPreset::Widescreen16x9,
             active_preset: None,
             transition_target: None,
             velocity: CameraVelocity::default(),
-            presets: [None; 8],
+            presets: Self::default_presets(),
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{AspectRatioPreset, CameraPresetSlot, StageCameraState};
+    use super::{AspectRatioPreset, CameraPresetSlot, CameraProjection, StageCameraState};
 
     #[test]
     fn preset_slots_map_bijectively_to_indices() {
         for (expected, slot) in CameraPresetSlot::ALL.iter().enumerate() {
             assert_eq!(slot.index(), expected);
         }
+        assert_eq!(
+            CameraProjection::Perspective.toggle(),
+            CameraProjection::Orthographic
+        );
+        assert_eq!(
+            CameraProjection::Orthographic.toggle(),
+            CameraProjection::Perspective
+        );
         assert!((AspectRatioPreset::Ultrawide21x9.ratio() - (21.0 / 9.0)).abs() < 1e-6);
         assert!((AspectRatioPreset::Widescreen16x9.ratio() - (16.0 / 9.0)).abs() < 1e-6);
         assert!((AspectRatioPreset::Vertical9x16.ratio() - (9.0 / 16.0)).abs() < 1e-6);
@@ -174,6 +233,10 @@ mod tests {
 
         let cam = StageCameraState::default();
         assert!((cam.distance - 1.6).abs() < f32::EPSILON);
+        assert_eq!(cam.projection, CameraProjection::Perspective);
         assert_eq!(cam.presets.len(), 8);
+        assert!(cam.presets[0].is_some() && cam.presets[1].is_some());
+        assert!(cam.presets[2].is_some() && cam.presets[3].is_some());
+        assert!(cam.presets[4].is_none());
     }
 }

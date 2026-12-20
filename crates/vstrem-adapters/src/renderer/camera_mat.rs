@@ -1,7 +1,7 @@
 //! Pure orbit camera view-projection matrix math for the 3D VRM stage.
 
 use glam::{Mat4, Vec3, Vec4};
-use vstrem_domain::StageCameraState;
+use vstrem_domain::{CameraProjection, StageCameraState};
 
 /// Computes the camera `view_proj` matrix and world-space eye position from [`StageCameraState`].
 #[must_use]
@@ -22,8 +22,25 @@ pub fn compute_camera_matrices(camera: &StageCameraState, viewport_aspect: f32) 
     );
     let eye = camera.target + offset;
     let view = look_at_rh(eye, camera.target, Vec3::Y);
-    let proj = perspective_rh(camera.fov.get().to_radians(), aspect, 0.05, 50.0);
+    let fov_rad = camera.fov.get().to_radians();
+    let proj = match camera.projection {
+        CameraProjection::Perspective => perspective_rh(fov_rad, aspect, 0.05, 50.0),
+        CameraProjection::Orthographic => {
+            let half_h = dist * (fov_rad * 0.5).tan();
+            orthographic_rh(half_h * aspect, half_h, 0.05, 50.0)
+        }
+    };
     (proj * view, eye)
+}
+
+fn orthographic_rh(half_w: f32, half_h: f32, z_near: f32, z_far: f32) -> Mat4 {
+    let inv_z = 1.0 / (z_far - z_near);
+    Mat4::from_cols(
+        Vec4::new(1.0 / half_w.max(1e-4), 0.0, 0.0, 0.0),
+        Vec4::new(0.0, 1.0 / half_h.max(1e-4), 0.0, 0.0),
+        Vec4::new(0.0, 0.0, -inv_z, 0.0),
+        Vec4::new(0.0, 0.0, -z_near * inv_z, 1.0),
+    )
 }
 
 fn look_at_rh(eye: Vec3, center: Vec3, up: Vec3) -> Mat4 {
@@ -57,10 +74,15 @@ mod tests {
 
     #[test]
     fn computes_finite_view_projection_looking_at_avatar() {
-        let cam = StageCameraState::default();
+        let mut cam = StageCameraState::default();
         let (vp, eye) = compute_camera_matrices(&cam, 16.0 / 9.0);
         assert!(vp.is_finite());
         assert!(eye.is_finite());
         assert!(eye.z > 0.0);
+        cam.projection = vstrem_domain::CameraProjection::Orthographic;
+        let (ortho_vp, ortho_eye) = compute_camera_matrices(&cam, 16.0 / 9.0);
+        assert!(ortho_vp.is_finite());
+        assert_eq!(ortho_eye, eye);
+        assert!((ortho_vp.col(3).w - 1.0).abs() < 1e-5);
     }
 }

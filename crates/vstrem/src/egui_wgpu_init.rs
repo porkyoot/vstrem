@@ -19,8 +19,8 @@ use winit::window::Window;
 pub struct EguiWgpuBundle {
     pub surface: Surface<'static>,
     pub config: SurfaceConfiguration,
-    pub device: Device,
-    pub queue: Queue,
+    pub device: Arc<Device>,
+    pub queue: Arc<Queue>,
     pub egui_ctx: Context,
     pub egui_winit: EguiWinitState,
     pub egui_wgpu: Renderer,
@@ -121,8 +121,8 @@ pub fn init_egui_wgpu_bundle(
     Ok(EguiWgpuBundle {
         surface,
         config,
-        device: acquired.device,
-        queue: acquired.queue,
+        device: Arc::new(acquired.device),
+        queue: Arc::new(acquired.queue),
         egui_ctx,
         egui_winit,
         egui_wgpu,

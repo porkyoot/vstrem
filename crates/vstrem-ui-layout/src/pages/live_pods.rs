@@ -124,6 +124,12 @@ pub fn build_camera_vertical_pod(props: &StudioViewProps, state: InteractionStat
     floating_pod_col(
         5150,
         vec![
+            LayoutNode::IconButton(crate::atoms::IconButton {
+                id: WidgetId(5151),
+                label: pkey(PageI18nKey::LiveCameraProjection),
+                icon: IconGlyph::Camera,
+                state,
+            }),
             LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
                 id: WidgetId(5152),
                 label: I18nKey::OrbitalElevationLabel,
@@ -191,7 +197,7 @@ mod tests {
             matches!(build_telemetry_chip(), LayoutNode::SegmentedGroup(g) if g.items.len() == 3)
         );
         assert!(
-            matches!(build_camera_vertical_pod(&props, InteractionState::Resting), LayoutNode::Box { children, .. } if children.len() == 2)
+            matches!(build_camera_vertical_pod(&props, InteractionState::Resting), LayoutNode::Box { children, .. } if children.len() == 3)
         );
         Ok(())
     }

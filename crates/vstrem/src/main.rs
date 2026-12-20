@@ -7,7 +7,6 @@ use std::sync::{Arc, Mutex};
 use clap::Parser;
 use tokio::sync::{mpsc, watch};
 use vstrem::actor::HeadlessActor;
-use vstrem::preview::{PreviewConfig, run_preview_window};
 use vstrem::runtime::{RuntimeConfig, create_shared_actor, run_runtime_loop};
 use vstrem::studio_window::{StudioConfig, run_studio_window};
 use vstrem_domain::AppEvent;
@@ -63,22 +62,13 @@ fn main() -> ExitCode {
         external_preview: args.preview_window || args.studio,
     };
     let actor = create_shared_actor(Some(reload_handle));
-    if args.studio {
+    if args.studio || args.preview_window {
         let cfg = StudioConfig {
             width: runtime_cfg.width,
             height: runtime_cfg.height,
         };
         run_with_window(runtime_cfg, actor, move |a, tx| {
             run_studio_window(cfg, a, tx)
-        })
-    } else if args.preview_window {
-        let cfg = PreviewConfig {
-            width: runtime_cfg.width,
-            height: runtime_cfg.height,
-            camera_device: args.camera,
-        };
-        run_with_window(runtime_cfg, actor, move |a, tx| {
-            run_preview_window(cfg, a, tx)
         })
     } else {
         run_headless_daemon(runtime_cfg, actor)

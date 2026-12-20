@@ -129,6 +129,31 @@ fn paint_control(
     }
 }
 
+/// Returns `true` when `pos` falls inside any `ZLayer::Chrome` surface or control,
+/// ensuring floating HUD pods and chrome strictly occlude the `ZLayer::StageBackground` 3D stage.
+#[must_use]
+pub fn is_occluded_by_chrome(
+    solved: &layout::SolvedLayout,
+    pos: egui::Pos2,
+    origin: egui::Pos2,
+) -> bool {
+    let hit_surface = solved.surfaces.iter().any(|s| {
+        s.z_layer == layout::ZLayer::Chrome
+            && egui::Rect::from_min_size(
+                egui::Pos2::new(origin.x + s.x, origin.y + s.y),
+                egui::Vec2::new(s.width, s.height),
+            )
+            .contains(pos)
+    });
+    if hit_surface {
+        return true;
+    }
+    solved
+        .controls
+        .iter()
+        .any(|c| c.z_layer == layout::ZLayer::Chrome && bounds_to_rect(c, origin).contains(pos))
+}
+
 fn paint_controls_for_layer(
     ui: &Ui,
     origin: egui::Pos2,
@@ -136,6 +161,9 @@ fn paint_controls_for_layer(
     layer: layout::ZLayer,
 ) -> Vec<UiInteractionEvent> {
     let mut events = Vec::new();
+    let ptr = ui.input(|i| i.pointer.hover_pos().or_else(|| i.pointer.interact_pos()));
+    let chrome_occluded = layer == layout::ZLayer::StageBackground
+        && ptr.is_some_and(|p| is_occluded_by_chrome(frame.solved, p, origin));
     for ctrl in frame.solved.controls.iter().filter(|c| c.z_layer == layer) {
         let rect = bounds_to_rect(ctrl, origin);
         if let Some(colors) = super::cielab_geom::find_picker_colors(frame.root, ctrl.id) {
@@ -146,9 +174,11 @@ fn paint_controls_for_layer(
             }
             continue;
         }
-        events.extend(super::painter_interact::interact_standard_control(
-            ui, rect, ctrl, frame,
-        ));
+        if !chrome_occluded {
+            events.extend(super::painter_interact::interact_standard_control(
+                ui, rect, ctrl, frame,
+            ));
+        }
         paint_control(ui.painter(), rect, ctrl, frame);
     }
     events

@@ -19,8 +19,12 @@ pub use self::pipewire_out::{
     negotiate_transport_mode,
 };
 pub use self::renderer::{
-    AcquiredGpuDevice, PreviewBlitResources, RenderConfig, RenderedFrame, VrmRenderer,
-    acquire_gpu_device_blocking, aligned_rgba_bytes_per_row, block_on_wgpu, build_surface_config,
+    AcquiredGpuDevice, OffscreenTargets, PreviewBlitResources, RenderConfig, RenderedFrame,
+    VrmRenderer, acquire_gpu_device_blocking, aligned_rgba_bytes_per_row, block_on_wgpu,
+    build_surface_config, create_offscreen_targets, readback_offscreen_rgba,
     request_adapter_and_device, request_best_adapter,
 };
-pub use self::vrm::{LoadedVrmAsset, build_synthetic_vrm_glb, load_vrm_bytes, load_vrm_file};
+pub use self::vrm::{
+    LoadedVrmAsset, build_asymmetric_calibration_vrm, build_synthetic_vrm_glb, load_vrm_bytes,
+    load_vrm_file,
+};

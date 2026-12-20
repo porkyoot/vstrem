@@ -9,7 +9,8 @@ pub const VRM_MTOON_WGSL: &str = include_str!("wgsl/vrm_mtoon.wgsl");
 pub const PARTICLE_WGSL: &str = include_str!("wgsl/particle.wgsl");
 
 /// Fullscreen texture blit shader for presenting the offscreen avatar in `--preview-window`.
-pub const BLIT_WGSL: &str = include_str!("wgsl/blit.wgsl");
+#[cfg(test)]
+const BLIT_WGSL: &str = include_str!("wgsl/blit.wgsl");
 
 #[cfg(test)]
 mod tests {

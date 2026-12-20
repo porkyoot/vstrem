@@ -56,6 +56,10 @@ pub enum AppEvent {
     SaveCameraPreset(CameraPresetSlot),
     /// Switch the stage framing aspect ratio preset.
     SetAspectRatio(AspectRatioPreset),
+    /// Toggle stage camera projection between `Perspective` and `Orthographic`.
+    ToggleCameraProjection,
+    /// Softly reset stage camera framing to default Bust framing via spring transition.
+    ResetCamera,
     /// Update the avatar's head orientation quaternion (e.g., from OSC tracking).
     SetHeadRotation(Quat),
     /// Update the avatar's neck orientation quaternion (e.g., from OSC VMC tracking).

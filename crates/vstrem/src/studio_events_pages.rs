@@ -116,11 +116,16 @@ fn route_core_page_click(store: &mut BroadcastStore<AppState>, p: PageI18nKey) -
     if let Some((_, id)) = CORE_CLICK_PROPS.iter().find(|(k, _)| *k == p) {
         return PageAction::Event(build_auto_toggle_prop(store.live(), (*id).to_owned()));
     }
+    route_core_page_toggle(store, p)
+}
+
+fn route_core_page_toggle(store: &mut BroadcastStore<AppState>, p: PageI18nKey) -> PageAction {
     match p {
         PageI18nKey::LiveAspectRatio => {
             let next = step_aspect_ratio(store.live().camera.aspect_ratio, 1);
             PageAction::Event(AppEvent::SetAspectRatio(next))
         }
+        PageI18nKey::LiveCameraProjection => PageAction::Event(AppEvent::ToggleCameraProjection),
         PageI18nKey::LiveAutoScreenSync => toggle_screen_sync(store),
         PageI18nKey::SpringAffectedByWind => {
             apply_store_edit(store, |st| st.wind.enabled = !st.wind.enabled)

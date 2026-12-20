@@ -38,6 +38,7 @@ fn camera_differs(a: &StageCameraState, b: &StageCameraState) -> bool {
         || !f32_eq(a.distance, b.distance)
         || !vec3_eq(a.target, b.target)
         || a.fov != b.fov
+        || a.projection != b.projection
         || a.aspect_ratio != b.aspect_ratio
         || a.active_preset != b.active_preset
         || a.presets != b.presets
@@ -158,6 +159,9 @@ mod tests {
         b.system.osc_in_port = 39_540;
         assert_eq!(a.diff_count(&a), 0);
         assert_eq!(a.diff_count(&b), 3);
+        let mut proj = a.clone();
+        proj.camera.projection = proj.camera.projection.toggle();
+        assert_eq!(a.diff_count(&proj), 1);
 
         let mut neg_zero = a.clone();
         neg_zero.wind.direction_rad = -0.0;
