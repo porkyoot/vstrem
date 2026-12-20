@@ -1,0 +1,12 @@
+---
+id: single-egui-color32-bridge
+valid:
+  - "let c = color_bridge::theme_to_color32(color, 1.0);"
+  - "let w = egui::Color32::WHITE;"
+invalid:
+  - "let c = Color32::from_rgba_unmultiplied(10, 20, 30, 255);"
+  - "let c = egui::Color32::from_rgba_unmultiplied(10, 20, 30, 255);"
+  - "let c = Color32::from_rgba_premultiplied(10, 20, 30, 255);"
+  - "let c = egui::Color32::from_rgba_premultiplied(10, 20, 30, 255);"
+  - "let c = Color32::from_rgb(10, 20, 30);"
+  - "let c = egui::Color32::from_rgb(10, 20, 30);"

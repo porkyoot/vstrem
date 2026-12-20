@@ -11,6 +11,7 @@ mod catalog_organisms;
 mod catalog_organisms_editors;
 mod catalog_pages;
 mod catalog_shapes;
+mod fixture_props;
 mod fixtures;
 mod layout_audit;
 mod layout_audit_rules;

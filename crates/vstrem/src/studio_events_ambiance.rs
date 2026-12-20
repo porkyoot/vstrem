@@ -14,8 +14,11 @@ pub fn route_ambiance_click(
     a: AmbianceI18nKey,
 ) -> PageAction {
     match a {
-        AmbianceI18nKey::WindEnableStudio | AmbianceI18nKey::WindPeriodicGusts => {
+        AmbianceI18nKey::WindEnableStudio => {
             apply_store_edit(store, |st| st.wind.enabled = !st.wind.enabled)
+        }
+        AmbianceI18nKey::WindPeriodicGusts => {
+            apply_store_edit(store, |st| st.wind.periodic_gusts = !st.wind.periodic_gusts)
         }
         AmbianceI18nKey::WindFireManualGust => apply_store_edit(store, |st| {
             st.wind.enabled = true;
@@ -90,16 +93,18 @@ pub fn route_ambiance_scroll(
     delta: f32,
 ) -> PageAction {
     match a {
-        AmbianceI18nKey::WindBaseStrength | AmbianceI18nKey::WindGustInterval => {
-            apply_store_edit(store, |st| {
-                st.wind.speed = UnitFloat::clamped(st.wind.speed.get() + delta);
-            })
-        }
-        AmbianceI18nKey::WindTurbulence | AmbianceI18nKey::WindGustPeak => {
-            apply_store_edit(store, |st| {
-                st.wind.gust_strength = UnitFloat::clamped(st.wind.gust_strength.get() + delta);
-            })
-        }
+        AmbianceI18nKey::WindBaseStrength => apply_store_edit(store, |st| {
+            st.wind.speed = UnitFloat::clamped(st.wind.speed.get() + delta);
+        }),
+        AmbianceI18nKey::WindTurbulence => apply_store_edit(store, |st| {
+            st.wind.gust_strength = UnitFloat::clamped(st.wind.gust_strength.get() + delta);
+        }),
+        AmbianceI18nKey::WindGustPeak => apply_store_edit(store, |st| {
+            st.wind.gust_peak = UnitFloat::clamped(st.wind.gust_peak.get() + delta);
+        }),
+        AmbianceI18nKey::WindGustInterval => apply_store_edit(store, |st| {
+            st.wind.gust_interval = UnitFloat::clamped(st.wind.gust_interval.get() + delta);
+        }),
         AmbianceI18nKey::LightMainKeyStrength => apply_store_edit(store, |st| {
             let light = &mut st.lighting.key_light;
             light.intensity = UnitFloat::clamped(light.intensity.get() + delta);

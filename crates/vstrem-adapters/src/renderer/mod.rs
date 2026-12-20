@@ -27,8 +27,8 @@ pub mod uniforms;
 mod uniforms_gpu;
 
 pub use self::gizmo_scene::{
-    BONE_GIZMO_RADIUS_M, PROP_GIZMO_AXIS_LEN_M, active_prop_world_center, resolve_bone_world,
-    resolve_prop_anchor_world,
+    BONE_GIZMO_RADIUS_M, PROP_GIZMO_AXIS_LEN_M, active_prop_world_center, avatar_gizmo_scale,
+    resolve_bone_world, resolve_prop_anchor_world,
 };
 pub use self::gpu::VrmRenderer;
 pub use self::gpu_init::{

@@ -27,9 +27,9 @@ require_lock = true
 sync_policy = "auto"
 remote_skills = true
 
-# [mutation] — enforced via `task mutate` / `garde check --mutants mutants.out/outcomes.json`
-# min_mutation_score = 100
-# report_path = "mutants.out/outcomes.json"
+[mutation]
+min_mutation_score = 100
+report_path = "mutants.out/outcomes.json"
 
 [scanners]
 secrets = "auto"

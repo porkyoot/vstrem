@@ -16,7 +16,14 @@ serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tracing.workspace = true
-vstrem-adapters.workspace = true
+vstrem-adapters = { workspace = true, features = [
+  "video-capture",
+  "osc",
+  "pipewire-out",
+  "wgpu-renderer",
+  "egui-painter",
+  "desktop-input",
+] }
 vstrem-core.workspace = true
 vstrem-domain.workspace = true
 vstrem-i18n.workspace = true

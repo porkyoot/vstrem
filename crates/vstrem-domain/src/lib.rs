@@ -4,12 +4,15 @@ mod app;
 mod arkit;
 mod arkit_array;
 mod arkit_names;
+mod avatar_bounds;
+mod avatar_library;
 mod camera;
 mod environment;
 mod error;
 mod events;
 mod expression;
 mod facial;
+mod humanoid_bone;
 mod motion;
 mod navigation;
 mod particles;
@@ -22,7 +25,9 @@ mod shell;
 mod spring1d;
 mod stage;
 mod studio;
+mod studio_modes;
 mod system;
+mod tracked_frame;
 mod tracking;
 mod unit_quat;
 mod vrcft;
@@ -32,6 +37,8 @@ pub use {
     app::AppState,
     arkit::ArkitBlendshape,
     arkit_array::{BlendshapeArray, MorphMask},
+    avatar_bounds::AvatarBounds,
+    avatar_library::{AvatarCatalogEntry, AvatarLibraryState},
     camera::{
         AspectRatioPreset, CameraPreset, CameraPresetSlot, CameraProjection, CameraVelocity,
         StageCameraState,
@@ -69,7 +76,10 @@ pub use {
         GhostThreshold, SphericalDirection, SpringBoneGroup, SymmetricBoneOffset,
         ThresholdComparator,
     },
-    system::{SystemRuntimeConfig, VramTextureCap},
+    studio_modes::{
+        BoneGizmoMode, ExpressionBlendMode, FaceCameraSource, OcularClamps, PropGizmoMode,
+    },
+    system::{PipeWireTransportMode, SystemRuntimeConfig, VramTextureCap},
     tracking::{
         GazeMode, OscChannel, OscChannelMask, TrackedFaceFrame, TrackingTuning, blendshape_index,
     },

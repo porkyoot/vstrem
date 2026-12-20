@@ -1,4 +1,4 @@
-//! Structured `tracing` instrumentation and `ratatui`/`tui-logger` telemetry bridge for `vstrem`.
+//! Structured `tracing` instrumentation and Solarized `ratatui` telemetry bridge for `vstrem`.
 
 mod config;
 mod dashboard_state;
@@ -15,10 +15,9 @@ mod remote_log_view;
 mod scrub;
 mod scrub_ansi;
 mod snapshot;
-mod widget;
 
 pub use config::{OutputMode, TelemetryConfig};
-pub use dashboard_state::{TuiDashboardState, TuiKeyAction};
+pub use dashboard_state::{TuiDashboardState, TuiKeyAction, TuiNavCommand};
 pub use dashboard_view::render_dashboard;
 pub use error::TelemetryError;
 pub use filter::{FilterSpec, LogLevel, TargetDirective};
@@ -31,4 +30,3 @@ pub use pipeline::{TelemetryReloadHandle, build_subscriber, init_global_telemetr
 pub use remote_log_view::render_dashboard_with_logs;
 pub use scrub::scrub_sensitive_log_text;
 pub use snapshot::{SnapshotMetrics, TelemetrySnapshot};
-pub use widget::configure_tui_logger_widget;

@@ -12,7 +12,7 @@ rosc.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
-vstrem-adapters.workspace = true
+vstrem-adapters = { workspace = true, features = ["video-capture"] }
 vstrem-core.workspace = true
 vstrem-domain.workspace = true
 vstrem-ipc.workspace = true
@@ -21,6 +21,7 @@ vstrem-tokens.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

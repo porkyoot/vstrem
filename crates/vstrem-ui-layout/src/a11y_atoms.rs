@@ -1,6 +1,6 @@
 //! Atom accessibility node builders (`accesskit`) for [`crate::a11y`].
 
-use accesskit::{Node, Role, Toggled};
+use accesskit::{Action, Node, Role, Toggled};
 use vstrem_i18n::I18nKey;
 
 use super::roles::{InteractionState, WidgetId};
@@ -18,19 +18,29 @@ pub fn make_labeled(role: Role, label: String, state: InteractionState) -> Node 
     acc
 }
 
+pub fn make_clickable(role: Role, label: String, state: InteractionState) -> Node {
+    let mut acc = make_labeled(role, label, state);
+    if !state.is_disabled() {
+        acc.add_action(Action::Click);
+    }
+    acc
+}
+
 fn build_atom_controls_a11y<F>(node: &LayoutNode, resolve: &F) -> Option<(WidgetId, Node)>
 where
     F: Fn(I18nKey) -> String,
 {
     match node {
-        LayoutNode::DecoratorButton(b) => {
-            Some((b.id, make_labeled(Role::Button, resolve(b.label), b.state)))
-        }
-        LayoutNode::IconButton(b) => {
-            Some((b.id, make_labeled(Role::Button, resolve(b.label), b.state)))
-        }
+        LayoutNode::DecoratorButton(b) => Some((
+            b.id,
+            make_clickable(Role::Button, resolve(b.label), b.state),
+        )),
+        LayoutNode::IconButton(b) => Some((
+            b.id,
+            make_clickable(Role::Button, resolve(b.label), b.state),
+        )),
         LayoutNode::UnambiguousSwitch(s) => {
-            let mut acc = make_labeled(Role::Switch, resolve(s.label), s.state);
+            let mut acc = make_clickable(Role::Switch, resolve(s.label), s.state);
             acc.set_toggled(if s.checked {
                 Toggled::True
             } else {
@@ -40,10 +50,10 @@ where
         }
         LayoutNode::ComparatorButton(c) => Some((
             c.id,
-            make_labeled(Role::Button, resolve(c.accessible_label()), c.state),
+            make_clickable(Role::Button, resolve(c.accessible_label()), c.state),
         )),
         LayoutNode::MaterialChip(c) => {
-            let mut acc = make_labeled(Role::Button, resolve(c.label), c.state);
+            let mut acc = make_clickable(Role::Button, resolve(c.label), c.state);
             acc.set_selected(c.selected);
             Some((c.id, acc))
         }

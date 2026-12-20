@@ -1,7 +1,7 @@
 //! Autonomous UI organisms (`StudioNavRail`, `FloatingToolbar`, `TonalInspectorCard`, `LivePiPMonitorFrame`, spatial/color/curve editors).
 
 use serde::{Deserialize, Serialize};
-use vstrem_domain::{PipAnchorCorner, RailShellState, SphericalDirection};
+use vstrem_domain::{PipAnchorCorner, RailShellState, SphericalDirection, UnitFloat};
 use vstrem_i18n::{AmbianceI18nKey, FaceI18nKey, I18nKey, PropsFxI18nKey};
 use vstrem_tokens::{LabColor, SpringSpec};
 
@@ -68,6 +68,9 @@ pub struct OrbitalDirectionSphere {
     /// Optional subtle contextual corner icon (`Wind` / `Light`) rendered inside `Mini`.
     #[serde(default)]
     pub icon: Option<IconGlyph>,
+    /// Optional concentric rotary arc slider value `[0.0, 1.0]` around `Mini` spheres (`screen-01`).
+    #[serde(default)]
+    pub rotary_value: Option<UnitFloat>,
     /// Current interaction state.
     pub state: InteractionState,
 }

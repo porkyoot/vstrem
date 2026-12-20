@@ -1,6 +1,6 @@
 //! Declarative composition for Destination 2 — `Avatar` (`screen-02-avatar-library`).
 
-use vstrem_domain::{AvatarSubView, StudioRoute};
+use vstrem_domain::{AvatarSubView, StudioRoute, TurntableState, VrmVersion};
 use vstrem_i18n::{I18nKey, PageI18nKey};
 
 use crate::organisms::StageOverlayMode;
@@ -31,59 +31,117 @@ const fn vrm_thumb(
     })
 }
 
-fn screen_02_thumbs(state: InteractionState) -> LayoutNode {
+fn thumb_for_slot(props: &StudioViewProps, slot: usize, base: InteractionState) -> LayoutNode {
+    let id = 5206 + u64::try_from(slot).unwrap_or(0);
+    let Some(entry) = props.avatar_library.entries.get(slot) else {
+        return vrm_thumb(
+            id,
+            PageI18nKey::AvatarFilterVrm10,
+            None,
+            InteractionState::Disabled,
+        );
+    };
+    let label = match entry.version {
+        VrmVersion::Vrm10 => PageI18nKey::AvatarFilterVrm10,
+        VrmVersion::Vrm0x => PageI18nKey::AvatarFilterVrm0x,
+    };
+    let is_active = props.active_avatar_path.as_ref() == Some(&entry.path);
+    let st = if !props.avatar_library.matches_version(entry.version) {
+        InteractionState::Disabled
+    } else if is_active {
+        InteractionState::Selected
+    } else {
+        base
+    };
+    let badge = if is_active {
+        Some(I18nKey::StatusAvatarLoaded)
+    } else {
+        Some(pkey(label))
+    };
+    vrm_thumb(id, label, badge, st)
+}
+
+fn screen_02_thumbs(props: &StudioViewProps, state: InteractionState) -> LayoutNode {
     grid_2x2(
         5205,
         [5215, 5216],
         SurfaceRole::InspectorCard,
         [
-            vrm_thumb(
-                5206,
-                PageI18nKey::AvatarFilterVrm10,
-                Some(I18nKey::StatusAvatarLoaded),
-                InteractionState::Selected,
-            ),
-            vrm_thumb(
-                5207,
-                PageI18nKey::AvatarFilterVrm0x,
-                Some(pkey(PageI18nKey::AvatarFilterVrm0x)),
-                state,
-            ),
-            vrm_thumb(
-                5208,
-                PageI18nKey::AvatarFilterVrm10,
-                Some(pkey(PageI18nKey::AvatarFilterVrm10)),
-                state,
-            ),
-            vrm_thumb(5209, PageI18nKey::AvatarFilterVrm0x, None, state),
+            thumb_for_slot(props, 0, state),
+            thumb_for_slot(props, 1, state),
+            thumb_for_slot(props, 2, state),
+            thumb_for_slot(props, 3, state),
         ],
     )
 }
 
-fn screen_02_inspector(state: InteractionState) -> Vec<LayoutNode> {
-    let filters = inspector_row(
+fn build_version_filters(lib: &vstrem_domain::AvatarLibraryState) -> LayoutNode {
+    inspector_row(
         5202,
         8.0,
         vec![
             filter_chip(
                 5203,
                 pkey(PageI18nKey::AvatarFilterVrm10),
-                Some(IconGlyph::Check),
-                true,
+                lib.show_vrm10.then_some(IconGlyph::Check),
+                lib.show_vrm10,
             ),
-            filter_chip(5204, pkey(PageI18nKey::AvatarFilterVrm0x), None, false),
+            filter_chip(
+                5204,
+                pkey(PageI18nKey::AvatarFilterVrm0x),
+                lib.show_vrm0x.then_some(IconGlyph::Check),
+                lib.show_vrm0x,
+            ),
         ],
-    );
-    let import = dec_btn(
-        BtnSpec {
-            id: 5201,
-            label: pkey(PageI18nKey::AvatarImportVrm),
-            icon: IconGlyph::Plus,
-            variant: DecoratorButtonVariant::PrimaryFilled,
-        },
-        state,
-    );
-    vec![import, filters, screen_02_thumbs(state)]
+    )
+}
+
+fn build_pedestal_bar(
+    tt: TurntableState,
+    forced: Option<InteractionState>,
+    state: InteractionState,
+) -> LayoutNode {
+    let tt_state = |target: TurntableState| {
+        if forced.is_none() && tt == target {
+            InteractionState::Selected
+        } else {
+            state
+        }
+    };
+    let playing = forced.is_none() && tt != TurntableState::Paused;
+    icon_toolbar_org(
+        5210,
+        pkey(PageI18nKey::AvatarTurntablePlayPause),
+        true,
+        &[
+            ToolbarIconSpec {
+                id: 5211,
+                label: pkey(PageI18nKey::AvatarTurntableSpeed05x),
+                icon: IconGlyph::Minus,
+                state: tt_state(TurntableState::Playing05x),
+            },
+            ToolbarIconSpec {
+                id: 5212,
+                label: pkey(PageI18nKey::AvatarTurntablePlayPause),
+                icon: if tt == TurntableState::Paused {
+                    IconGlyph::Play
+                } else {
+                    IconGlyph::Pause
+                },
+                state: if playing {
+                    InteractionState::Selected
+                } else {
+                    state
+                },
+            },
+            ToolbarIconSpec {
+                id: 5213,
+                label: pkey(PageI18nKey::AvatarTurntableSpeed10x),
+                icon: IconGlyph::Plus,
+                state: tt_state(TurntableState::Playing10x),
+            },
+        ],
+    )
 }
 
 /// Declaratively composes `screen-02-avatar-library` inside `ShellLayout`.
@@ -93,42 +151,31 @@ pub fn build_screen_02_avatar_library(
     forced: Option<InteractionState>,
 ) -> LayoutNode {
     let state = forced.unwrap_or(InteractionState::Resting);
-    let pedestal_bar = icon_toolbar_org(
-        5210,
-        pkey(PageI18nKey::AvatarTurntablePlayPause),
-        true,
-        &[
-            ToolbarIconSpec {
-                id: 5211,
-                label: pkey(PageI18nKey::AvatarTurntableSpeed05x),
-                icon: IconGlyph::Minus,
-                state,
-            },
-            ToolbarIconSpec {
-                id: 5212,
-                label: pkey(PageI18nKey::AvatarTurntablePlayPause),
-                icon: IconGlyph::Play,
-                state,
-            },
-            ToolbarIconSpec {
-                id: 5213,
-                label: pkey(PageI18nKey::AvatarTurntableSpeed10x),
-                icon: IconGlyph::Plus,
-                state,
-            },
-        ],
+    let import = dec_btn(
+        BtnSpec {
+            id: 5201,
+            label: pkey(PageI18nKey::AvatarImportVrm),
+            icon: IconGlyph::Plus,
+            variant: DecoratorButtonVariant::PrimaryFilled,
+        },
+        state,
     );
+    let inspector_children = vec![
+        import,
+        build_version_filters(&props.avatar_library),
+        screen_02_thumbs(props, state),
+    ];
     build_shell_layout(
         props,
         state,
         ShellPageSpec {
             route: StudioRoute::Avatar(AvatarSubView::Library),
             inspector_title: pkey(PageI18nKey::AvatarTabLibrary),
-            inspector_children: screen_02_inspector(state),
+            inspector_children,
             stage_overlay: StageOverlayMode::TurntablePedestal,
             overlays: StageOverlaySlots::top_left_and_bottom(
                 avatar_subnav(AvatarSubView::Library, state),
-                pedestal_bar,
+                build_pedestal_bar(props.shell.turntable, forced, state),
             ),
         },
     )

@@ -66,6 +66,29 @@ pub enum MToonShaderPreset {
 }
 
 impl MToonShaderPreset {
+    /// All 4 canonical `screen-11` shader presets.
+    pub const ALL: [Self; 4] = [
+        Self::AnimeCel,
+        Self::SoftPastel,
+        Self::BackRim,
+        Self::NightGlow,
+    ];
+
+    /// Returns `true` when `params` matches this preset within floating-point slider tolerance.
+    #[must_use]
+    pub fn matches_params(self, params: MToonShaderParams) -> bool {
+        let target = self.to_params();
+        let eps = 1e-3;
+        target.pipeline == params.pipeline
+            && (target.shade_toony.get() - params.shade_toony.get()).abs() <= eps
+            && (target.shade_shift.get() - params.shade_shift.get()).abs() <= eps
+            && (target.rim_intensity.get() - params.rim_intensity.get()).abs() <= eps
+            && (target.rim_fresnel_power.get() - params.rim_fresnel_power.get()).abs() <= eps
+            && (target.rim_lift.get() - params.rim_lift.get()).abs() <= eps
+            && (target.outline_width.get() - params.outline_width.get()).abs() <= eps
+            && (target.emissive_multiplier - params.emissive_multiplier).abs() <= eps
+    }
+
     /// Materializes the preset into deterministic [`MToonShaderParams`].
     #[must_use]
     pub const fn to_params(self) -> MToonShaderParams {
@@ -138,5 +161,43 @@ mod tests {
         assert!(rim.shade_shift.get() < 0.0);
         assert!(night.emissive_multiplier > 2.0);
         assert!(night.shade_shift.get() < 0.0);
+    }
+
+    #[test]
+    fn matches_params_checks_every_field_within_epsilon() {
+        for preset in MToonShaderPreset::ALL {
+            let p = preset.to_params();
+            assert!(preset.matches_params(p));
+            for other in MToonShaderPreset::ALL {
+                if other != preset {
+                    assert!(!preset.matches_params(other.to_params()));
+                }
+            }
+        }
+        let base = MToonShaderPreset::AnimeCel.to_params();
+        let mut d = base;
+        d.pipeline = ShaderPipelineMode::Unlit;
+        assert!(!MToonShaderPreset::AnimeCel.matches_params(d));
+        let mut d = base;
+        d.shade_toony = super::UnitFloat::clamped(base.shade_toony.get() - 0.002);
+        assert!(!MToonShaderPreset::AnimeCel.matches_params(d));
+        let mut d = base;
+        d.shade_shift = super::SignedUnitFloat::clamped(base.shade_shift.get() + 0.002);
+        assert!(!MToonShaderPreset::AnimeCel.matches_params(d));
+        let mut d = base;
+        d.rim_intensity = super::UnitFloat::clamped(base.rim_intensity.get() + 0.002);
+        assert!(!MToonShaderPreset::AnimeCel.matches_params(d));
+        let mut d = base;
+        d.rim_fresnel_power = super::UnitFloat::clamped(base.rim_fresnel_power.get() - 0.002);
+        assert!(!MToonShaderPreset::AnimeCel.matches_params(d));
+        let mut d = base;
+        d.rim_lift = super::UnitFloat::clamped(base.rim_lift.get() + 0.002);
+        assert!(!MToonShaderPreset::AnimeCel.matches_params(d));
+        let mut d = base;
+        d.outline_width = super::UnitFloat::clamped(base.outline_width.get() - 0.002);
+        assert!(!MToonShaderPreset::AnimeCel.matches_params(d));
+        let mut d = base;
+        d.emissive_multiplier = base.emissive_multiplier + 0.002;
+        assert!(!MToonShaderPreset::AnimeCel.matches_params(d));
     }
 }

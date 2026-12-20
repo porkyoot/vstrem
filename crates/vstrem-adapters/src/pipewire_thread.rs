@@ -5,27 +5,32 @@ use std::thread::JoinHandle;
 
 use pipewire as pw;
 use pw::{properties::properties, spa};
-use spa::param::video::VideoFormat;
-use spa::pod::{Pod, Property, Value};
+use spa::pod::Pod;
 
-/// Parameters required by the background `PipeWire` video producer thread.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PipeWireStreamParams {
-    pub node_name: String,
-    pub width: u32,
-    pub height: u32,
-    pub fps: u32,
+use crate::pipewire_pod::{PipeWireStreamParams, build_rgba_format_pod};
+
+#[derive(Default)]
+struct SharedFrameSlot {
+    rgba: Vec<u8>,
+    ready: bool,
 }
 
 pub struct PipeWireProducer {
-    latest_frame: Arc<Mutex<Option<Vec<u8>>>>,
+    latest_frame: Arc<Mutex<SharedFrameSlot>>,
     quit_tx: pw::channel::Sender<()>,
     worker: Option<JoinHandle<()>>,
 }
 
 impl PipeWireProducer {
     pub fn spawn(params: PipeWireStreamParams) -> Result<Self, String> {
-        let latest_frame = Arc::new(Mutex::new(None));
+        let cap = usize::try_from(params.width)
+            .unwrap_or(0)
+            .saturating_mul(usize::try_from(params.height).unwrap_or(0))
+            .saturating_mul(4);
+        let latest_frame = Arc::new(Mutex::new(SharedFrameSlot {
+            rgba: Vec::with_capacity(cap),
+            ready: false,
+        }));
         let (quit_tx, quit_rx) = pw::channel::channel::<()>();
         let (ready_tx, ready_rx) = mpsc::sync_channel::<Result<(), String>>(1);
 
@@ -53,7 +58,9 @@ impl PipeWireProducer {
 
     pub fn push_latest_frame(&self, rgba: &[u8]) {
         if let Ok(mut slot) = self.latest_frame.try_lock() {
-            *slot = Some(rgba.to_vec());
+            slot.rgba.clear();
+            slot.rgba.extend_from_slice(rgba);
+            slot.ready = true;
         }
     }
 }
@@ -83,7 +90,7 @@ fn send_ready(ready_tx: &mpsc::SyncSender<Result<(), String>>, result: Result<()
 
 fn run_pipewire_loop(
     params: &PipeWireStreamParams,
-    latest_frame: &Arc<Mutex<Option<Vec<u8>>>>,
+    latest_frame: &Arc<Mutex<SharedFrameSlot>>,
     quit_rx: pw::channel::Receiver<()>,
     ready_tx: &mpsc::SyncSender<Result<(), String>>,
 ) {
@@ -105,7 +112,7 @@ fn run_pipewire_loop(
 fn connect_and_run_stream(
     mainloop: &pw::main_loop::MainLoopRc,
     params: &PipeWireStreamParams,
-    latest_frame: &Arc<Mutex<Option<Vec<u8>>>>,
+    latest_frame: &Arc<Mutex<SharedFrameSlot>>,
     ready_tx: &mpsc::SyncSender<Result<(), String>>,
 ) -> Result<(), String> {
     let context = pw::context::ContextRc::new(mainloop, None)
@@ -159,7 +166,7 @@ fn create_video_stream<'c>(
 
 fn write_next_buffer(
     stream: &pw::stream::Stream,
-    latest: &Arc<Mutex<Option<Vec<u8>>>>,
+    latest: &Arc<Mutex<SharedFrameSlot>>,
     stride: i32,
 ) {
     let Some(mut buffer) = stream.dequeue_buffer() else {
@@ -169,73 +176,41 @@ fn write_next_buffer(
     let Some(data) = datas.first_mut() else {
         return;
     };
-    let Some(frame) = latest.try_lock().ok().and_then(|mut s| s.take()) else {
+    let Ok(mut slot) = latest.try_lock() else {
         return;
     };
+    if !slot.ready {
+        return;
+    }
+    slot.ready = false;
+    let frame = slot.rgba.as_slice();
     let copied = data.data().map_or(0, |slice| {
         let n = frame.len().min(slice.len());
         slice[..n].copy_from_slice(&frame[..n]);
         n
     });
+    drop(slot);
     let chunk = data.chunk_mut();
     *chunk.offset_mut() = 0;
     *chunk.stride_mut() = stride;
     *chunk.size_mut() = u32::try_from(copied).unwrap_or(0);
 }
 
-fn build_rgba_format_pod(params: &PipeWireStreamParams) -> Result<Vec<u8>, String> {
-    let properties = vec![
-        Property::new(
-            spa::sys::SPA_FORMAT_mediaType,
-            Value::Id(spa::utils::Id(spa::sys::SPA_MEDIA_TYPE_video)),
-        ),
-        Property::new(
-            spa::sys::SPA_FORMAT_mediaSubtype,
-            Value::Id(spa::utils::Id(spa::sys::SPA_MEDIA_SUBTYPE_raw)),
-        ),
-        Property::new(
-            spa::sys::SPA_FORMAT_VIDEO_format,
-            Value::Id(spa::utils::Id(VideoFormat::RGBA.as_raw())),
-        ),
-        Property::new(
-            spa::sys::SPA_FORMAT_VIDEO_size,
-            Value::Rectangle(spa::utils::Rectangle {
-                width: params.width.max(1),
-                height: params.height.max(1),
-            }),
-        ),
-        Property::new(
-            spa::sys::SPA_FORMAT_VIDEO_framerate,
-            Value::Fraction(spa::utils::Fraction {
-                num: params.fps.max(1),
-                denom: 1,
-            }),
-        ),
-    ];
-    let obj = Value::Object(spa::pod::Object {
-        type_: spa::sys::SPA_TYPE_OBJECT_Format,
-        id: spa::sys::SPA_PARAM_EnumFormat,
-        properties,
-    });
-    let (cursor, _) =
-        spa::pod::serialize::PodSerializer::serialize(std::io::Cursor::new(Vec::new()), &obj)
-            .map_err(|_| "pod serialize failed".to_owned())?;
-    Ok(cursor.into_inner())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{PipeWireStreamParams, build_rgba_format_pod};
+    use super::SharedFrameSlot;
 
     #[test]
-    fn serializes_valid_spa_rgba_video_format_pod() -> Result<(), String> {
-        let pod = build_rgba_format_pod(&PipeWireStreamParams {
-            node_name: "vstrem-test".to_owned(),
-            width: 640,
-            height: 480,
-            fps: 60,
-        })?;
-        assert_ne!(pod, Vec::<u8>::new());
-        Ok(())
+    fn shared_frame_slot_reuses_allocated_capacity_across_updates() {
+        let mut slot = SharedFrameSlot {
+            rgba: Vec::with_capacity(16),
+            ready: false,
+        };
+        let ptr_before = slot.rgba.as_ptr();
+        slot.rgba.clear();
+        slot.rgba.extend_from_slice(&[1, 2, 3, 4]);
+        slot.ready = true;
+        assert!(slot.ready);
+        assert_eq!(slot.rgba.as_ptr(), ptr_before);
     }
 }

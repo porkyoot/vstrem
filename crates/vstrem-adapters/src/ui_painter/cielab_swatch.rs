@@ -7,15 +7,15 @@ use vstrem_tokens::LabColor;
 use vstrem_ui_theme::{StyledTree, ThemeColor};
 
 use super::cielab_geom::PickerColors;
+use super::color_bridge::{lab_color32, theme_color32_alpha};
 use super::events::UiInteractionEvent;
 
 fn c32(color: ThemeColor, alpha: u8) -> Color32 {
-    let [r, g, b, a] = color.to_srgba8(alpha);
-    Color32::from_rgba_unmultiplied(r, g, b, a)
+    theme_color32_alpha(color, alpha)
 }
 
 fn lab_c32(lab: LabColor) -> Color32 {
-    c32(ThemeColor::from_lab(lab), 255)
+    lab_color32(lab)
 }
 
 fn paint_readout_pills(
@@ -120,20 +120,29 @@ fn draw_split_halves(
     );
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct SwatchSpec<'a> {
+    pub card_rect: Rect,
+    pub colors: PickerColors,
+    pub styled: &'a StyledTree,
+}
+
 /// Paints the split `Live / Staged` swatch over an alpha checkerboard and 4 monospace pills.
 pub fn paint_swatch_and_readout(
     ui: &Ui,
-    card_rect: Rect,
-    colors: PickerColors,
-    styled: &StyledTree,
+    painter: &egui::Painter,
+    spec: SwatchSpec<'_>,
 ) -> Option<UiInteractionEvent> {
+    let card_rect = spec.card_rect;
+    let colors = spec.colors;
+    let styled = spec.styled;
     let swatch_rect = Rect::from_min_max(
         Pos2::new(card_rect.min.x + 14.0, card_rect.max.y - 66.0),
         Pos2::new(card_rect.max.x - 14.0, card_rect.max.y - 38.0),
     );
-    paint_checker_swatch(ui.painter(), swatch_rect, styled);
-    draw_split_halves(ui.painter(), swatch_rect, colors, styled);
-    paint_readout_pills(ui.painter(), card_rect, colors.staged, styled);
+    paint_checker_swatch(painter, swatch_rect, styled);
+    draw_split_halves(painter, swatch_rect, colors, styled);
+    paint_readout_pills(painter, card_rect, colors.staged, styled);
     let live_half = Rect::from_min_max(
         swatch_rect.min,
         Pos2::new(swatch_rect.center().x, swatch_rect.max.y),
@@ -156,7 +165,7 @@ mod tests {
     use vstrem_ui_layout::{CielabRadialColorPicker, InteractionState, LayoutNode, WidgetId};
     use vstrem_ui_theme::{ResolvedTheme, StyledTree};
 
-    use super::paint_swatch_and_readout;
+    use super::{SwatchSpec, paint_swatch_and_readout};
     use crate::ui_painter::cielab_geom::PickerColors;
 
     #[test]
@@ -181,7 +190,16 @@ mod tests {
         let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(252.0, 316.0));
         let ctx = Context::default();
         let mut out = ctx.run_ui(RawInput::default(), |ui| {
-            let _ = paint_swatch_and_readout(ui, rect, colors, &styled);
+            let p = ui.painter().with_clip_rect(rect.expand(4.0));
+            let _ = paint_swatch_and_readout(
+                ui,
+                &p,
+                SwatchSpec {
+                    card_rect: rect,
+                    colors,
+                    styled: &styled,
+                },
+            );
         });
         let text_count = out
             .shapes

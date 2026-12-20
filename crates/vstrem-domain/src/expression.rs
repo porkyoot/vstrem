@@ -60,6 +60,15 @@ pub struct ExpressionState {
     pub emotion_weight: UnitFloat,
     /// Damped current emotion blend weight converging toward `emotion_weight`.
     pub current_emotion_weight: UnitFloat,
+    /// Current 1D spring velocity (`weight/s`) driving `current_emotion_weight` (`screen-08`).
+    #[serde(default)]
+    pub emotion_velocity: f32,
+    /// Normalized auto-blink interval setting in `[0.0, 1.0]` (`screen-07`).
+    #[serde(default = "default_half_unit")]
+    pub blink_interval: UnitFloat,
+    /// Normalized auto-blink pulse speed setting in `[0.0, 1.0]` (`screen-07`).
+    #[serde(default = "default_half_unit")]
+    pub blink_speed: UnitFloat,
     /// Whether deterministic auto-blink is enabled.
     pub auto_blink: AutoBlinkMode,
     /// Countdown timer in seconds until the next automatic blink.
@@ -74,6 +83,10 @@ pub struct ExpressionState {
     pub wink: WinkState,
 }
 
+const fn default_half_unit() -> UnitFloat {
+    UnitFloat::clamped(0.5)
+}
+
 impl Default for ExpressionState {
     fn default() -> Self {
         Self {
@@ -82,6 +95,9 @@ impl Default for ExpressionState {
             emotion: EmotionPreset::Neutral,
             emotion_weight: UnitFloat::ZERO,
             current_emotion_weight: UnitFloat::ZERO,
+            emotion_velocity: 0.0,
+            blink_interval: default_half_unit(),
+            blink_speed: default_half_unit(),
             auto_blink: AutoBlinkMode::Enabled,
             blink_timer_s: 3.0,
             blink_phase_s: 0.0,

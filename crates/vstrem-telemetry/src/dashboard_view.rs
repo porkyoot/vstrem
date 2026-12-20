@@ -1,23 +1,19 @@
-//! Solarized `ratatui` + `TuiLoggerSmartWidget` dashboard renderer derived strictly from tokens.
+//! Solarized `ratatui` dashboard renderer derived strictly from CIELAB tokens.
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout};
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
-use tui_logger::{TuiLoggerSmartWidget, TuiWidgetState};
 
 use super::palette::{TelemetryPalette, lab_to_tui};
 use super::snapshot::TelemetrySnapshot;
 
-/// Renders the complete Solarized `vstrem` telemetry cockpit:
-/// - Real-time status header (`.vrm`, FPS/frame-time, OSC & `PipeWire`, camera, emotion, wind, CIELAB swatch)
-/// - Interactive [`TuiLoggerSmartWidget`] body for per-crate navigation and dynamic level filtering.
+/// Renders the Solarized `vstrem` telemetry cockpit header and `DaemonLogRing` log pane.
 pub fn render_dashboard(
     frame: &mut Frame<'_>,
     palette: &TelemetryPalette,
     snapshot: &TelemetrySnapshot,
-    logger_state: &TuiWidgetState,
 ) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
@@ -37,17 +33,18 @@ pub fn render_dashboard(
     );
     frame.render_widget(header, chunks[0]);
 
-    let smart_logger = TuiLoggerSmartWidget::default()
-        .style_error(palette.error_style())
-        .style_warn(palette.warn_style())
-        .style_info(palette.info_style())
-        .style_debug(palette.debug_style())
-        .style_trace(palette.trace_style())
-        .border_style(palette.border_style())
-        .title_log(" Logs ")
-        .title_target(" Targets ")
-        .state(logger_state);
-    frame.render_widget(smart_logger, chunks[1]);
+    let logs = Paragraph::new(vec![Line::from(Span::styled(
+        "Use `render_dashboard_with_logs` to stream live DaemonLogRing records.",
+        palette.muted_style(),
+    ))])
+    .style(palette.surface_style())
+    .block(
+        Block::default()
+            .title(" Logs ")
+            .borders(Borders::ALL)
+            .border_style(palette.border_style()),
+    );
+    frame.render_widget(logs, chunks[1]);
 }
 
 pub fn header_line_status<'a>(
@@ -115,7 +112,7 @@ pub fn header_line_cielab<'a>(
         ),
         Span::styled("████", swatch_style),
         Span::styled(
-            "  [q:quit arrows:nav +/-:level h:hide f:focus]",
+            "  [q:quit PgUp/PgDn:scroll +/-:level e:export]",
             palette.muted_style(),
         ),
     ])
@@ -125,7 +122,6 @@ pub fn header_line_cielab<'a>(
 mod tests {
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
-    use tui_logger::TuiWidgetState;
     use vstrem_tokens::TelemetryTokens;
 
     use super::{TelemetryPalette, TelemetrySnapshot, render_dashboard};
@@ -134,9 +130,8 @@ mod tests {
     fn renders_default_dashboard_into_test_backend() -> Result<(), core::convert::Infallible> {
         let palette = TelemetryPalette::from_tokens(&TelemetryTokens::solarized_dark());
         let snapshot = TelemetrySnapshot::default();
-        let state = TuiWidgetState::new();
         let mut terminal = Terminal::new(TestBackend::new(80, 14))?;
-        terminal.draw(|frame| render_dashboard(frame, &palette, &snapshot, &state))?;
+        terminal.draw(|frame| render_dashboard(frame, &palette, &snapshot))?;
         let buf = terminal.backend().buffer();
         let text: String = buf
             .content

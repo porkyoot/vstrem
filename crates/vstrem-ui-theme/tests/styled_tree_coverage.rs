@@ -124,6 +124,7 @@ fn theme_spatial_organisms(dims: &M3eDimensions) -> Vec<LayoutNode> {
             direction: SphericalDirection::default(),
             variant: vstrem_ui_layout::OrbitalSphereVariant::Full,
             icon: None,
+            rotary_value: None,
             state: InteractionState::Resting,
         }),
         LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {

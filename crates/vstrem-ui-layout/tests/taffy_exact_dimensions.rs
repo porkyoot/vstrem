@@ -191,6 +191,7 @@ fn extra_media_nodes(dims: &M3eDimensions) -> Result<Vec<LayoutNode>, vstrem_tok
             direction: vstrem_domain::SphericalDirection::default(),
             variant: vstrem_ui_layout::OrbitalSphereVariant::Full,
             icon: None,
+            rotary_value: None,
             state: vstrem_ui_layout::InteractionState::Resting,
         }),
         LayoutNode::CielabRadialColorPicker(vstrem_ui_layout::CielabRadialColorPicker {

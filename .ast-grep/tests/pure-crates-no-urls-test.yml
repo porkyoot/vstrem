@@ -1,0 +1,9 @@
+---
+id: pure-crates-no-urls
+valid:
+  - 'let rel = "rounded/play_arrow/default_24px.svg";'
+  - 'let svg = r#"<svg viewBox="0 -960 960 960"><path d="M0 0Z"/></svg>"#;'
+invalid:
+  - 'let url = "https://fonts.gstatic.com/s/i/short-term/release/icon.svg";'
+  - 'let insecure = "http://example.com/resource";'
+  - 'let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"/>"#;'

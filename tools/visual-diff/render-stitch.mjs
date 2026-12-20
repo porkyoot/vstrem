@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -46,12 +46,26 @@ function extractDomLandmarks() {
   return Object.fromEntries(entries);
 }
 
+export function isStitchCacheStale(htmlMtimeMs, pngMtimeMs, jsonMtimeMs) {
+  return htmlMtimeMs > pngMtimeMs || htmlMtimeMs > jsonMtimeMs;
+}
+
+async function needsRender(screen, force) {
+  if (force) return true;
+  const imgPath = path.join(OUT_DIR, screen.id + IMG_EXT);
+  const jsonPath = path.join(OUT_DIR, `${screen.id}.landmarks.json`);
+  if (!(await pathExists(imgPath)) || !(await pathExists(jsonPath))) {
+    return true;
+  }
+  const htmlStat = await stat(screen.html);
+  const [imgStat, jsonStat] = await Promise.all([stat(imgPath), stat(jsonPath)]);
+  return isStitchCacheStale(htmlStat.mtimeMs, imgStat.mtimeMs, jsonStat.mtimeMs);
+}
+
 async function filterPending(screens, force) {
   const pending = [];
   for (const screen of screens) {
-    const imgPath = path.join(OUT_DIR, screen.id + IMG_EXT);
-    const jsonPath = path.join(OUT_DIR, `${screen.id}.landmarks.json`);
-    if (force || !(await pathExists(imgPath)) || !(await pathExists(jsonPath))) {
+    if (await needsRender(screen, force)) {
       pending.push(screen);
     }
   }
@@ -63,17 +77,26 @@ async function renderAll(pending) {
     headless: true,
     executablePath: await findBrowserExecutable(),
   });
-  const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
-  for (const screen of pending) {
-    await page.goto(pathToFileURL(screen.html).href, { waitUntil: 'domcontentloaded', timeout: 15000 });
-    await page.waitForTimeout(450);
-    await page.screenshot({ path: path.join(OUT_DIR, screen.id + IMG_EXT), fullPage: false });
-    const landmarks = await page.evaluate(extractDomLandmarks);
-    const payload = { id: screen.id, source: 'stitch', viewport: VIEWPORT, landmarks };
-    await writeFile(path.join(OUT_DIR, `${screen.id}.landmarks.json`), JSON.stringify(payload, null, 2));
-    console.log(`rendered stitch: ${screen.id}`);
+  try {
+    const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+    for (const screen of pending) {
+      await page.goto(pathToFileURL(screen.html).href, {
+        waitUntil: 'domcontentloaded',
+        timeout: 15000,
+      });
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: path.join(OUT_DIR, screen.id + IMG_EXT), fullPage: false });
+      const landmarks = await page.evaluate(extractDomLandmarks);
+      const payload = { id: screen.id, source: 'stitch', viewport: VIEWPORT, landmarks };
+      await writeFile(
+        path.join(OUT_DIR, `${screen.id}.landmarks.json`),
+        JSON.stringify(payload, null, 2),
+      );
+      console.log(`rendered stitch: ${screen.id}`);
+    }
+  } finally {
+    await browser.close();
   }
-  await browser.close();
 }
 
 export async function runStitchRender(argv = process.argv.slice(2)) {

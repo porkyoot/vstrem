@@ -11,9 +11,10 @@ use vstrem_ui_layout::{MaterialSymbolSpec, rasterize_svg_alpha};
 use vstrem_ui_theme::ResolvedWidgetStyle;
 
 use super::box_painter::to_color32;
+use super::color_bridge::white_alpha_color32;
 use super::icon_assets::{embedded_catalog_names, lookup_embedded_svg};
 
-const ICON_RASTER_PX: usize = 64;
+const ICON_RASTER_PX: u16 = 64;
 
 fn alpha_cache() -> &'static Mutex<HashMap<String, Vec<u8>>> {
     static CACHE: OnceLock<Mutex<HashMap<String, Vec<u8>>>> = OnceLock::new();
@@ -33,12 +34,28 @@ pub fn fetch_material_symbols_catalog() -> Vec<String> {
     embedded_catalog_names()
 }
 
-fn alpha_to_color_image(alpha: &[u8], size: usize) -> ColorImage {
+/// Builds the official Google Fonts CDN SVG URL in the adapter layer (outside pure `vstrem-ui-layout`).
+#[must_use]
+pub fn material_symbol_cdn_url(spec: &MaterialSymbolSpec) -> Option<String> {
+    if !spec.is_valid_name() {
+        return None;
+    }
+    Some(format!(
+        "https://fonts.gstatic.com/s/i/short-term/release/materialsymbols{}/{}/{}/{}px.svg",
+        spec.style.slug(),
+        spec.name,
+        spec.axes_segment(),
+        spec.optical_size.px()
+    ))
+}
+
+fn alpha_to_color_image(alpha: &[u8], edge_px: u16) -> ColorImage {
     let mut pixels = Vec::with_capacity(alpha.len());
     for &a in alpha {
-        pixels.push(Color32::from_rgba_unmultiplied(255, 255, 255, a));
+        pixels.push(white_alpha_color32(a));
     }
-    ColorImage::new([size, size], pixels)
+    let dim = usize::from(edge_px);
+    ColorImage::new([dim, dim], pixels)
 }
 
 fn rasterize_cached(key: &str, svg: &str) -> Vec<u8> {
@@ -157,43 +174,39 @@ pub fn paint_material_icon_card(
 
 #[cfg(test)]
 mod tests {
-    use vstrem_ui_layout::{IconGlyph, MaterialSymbolSpec, rasterize_svg_alpha};
+    use vstrem_ui_layout::{
+        IconGlyph, MaterialSymbolGrade, MaterialSymbolOpticalSize, MaterialSymbolSpec,
+        MaterialSymbolStyle, MaterialSymbolWeight, rasterize_svg_alpha,
+    };
 
     use super::{
         alpha_to_color_image, fetch_material_symbol_svg, fetch_material_symbols_catalog,
-        rasterize_cached,
+        material_symbol_cdn_url, rasterize_cached,
     };
 
     #[test]
-    fn resolves_all_embedded_icon_glyphs_and_rasterizes_offline() {
+    fn resolves_all_embedded_icon_glyphs_cdn_urls_and_rasterizes_offline() {
         let catalog = fetch_material_symbols_catalog();
         assert!(catalog.contains(&"videocam".to_owned()));
         assert!(catalog.contains(&"rocket_launch".to_owned()));
 
-        let all_glyphs = [
-            IconGlyph::Camera,
-            IconGlyph::Avatar,
-            IconGlyph::Face,
-            IconGlyph::Ambiance,
-            IconGlyph::PropsFx,
-            IconGlyph::System,
-            IconGlyph::Minus,
-            IconGlyph::Plus,
-            IconGlyph::Check,
-            IconGlyph::Chevron,
-            IconGlyph::Play,
-            IconGlyph::Pause,
-            IconGlyph::Discard,
-            IconGlyph::Commit,
-            IconGlyph::ThemeMode,
-            IconGlyph::AspectRatio,
-            IconGlyph::Wind,
-            IconGlyph::Light,
-            IconGlyph::Particles,
-        ];
-        for glyph in all_glyphs {
-            let spec = MaterialSymbolSpec::from_glyph(glyph, true);
-            let svg = fetch_material_symbol_svg(&spec);
+        let spec = MaterialSymbolSpec::new("play_arrow")
+            .with_style(MaterialSymbolStyle::Rounded)
+            .with_weight(MaterialSymbolWeight::W600)
+            .with_grade(MaterialSymbolGrade::High)
+            .with_optical_size(MaterialSymbolOpticalSize::Px40)
+            .with_filled(true);
+        assert_eq!(
+            material_symbol_cdn_url(&spec).as_deref(),
+            Some(
+                "https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/play_arrow/wght600grad200fill1/40px.svg"
+            )
+        );
+        assert!(material_symbol_cdn_url(&MaterialSymbolSpec::new("../etc/passwd")).is_none());
+
+        for glyph in IconGlyph::ALL {
+            let filled_spec = MaterialSymbolSpec::from_glyph(glyph, true);
+            let svg = fetch_material_symbol_svg(&filled_spec);
             assert!(svg.is_some(), "missing embedded SVG for {glyph:?}");
         }
 

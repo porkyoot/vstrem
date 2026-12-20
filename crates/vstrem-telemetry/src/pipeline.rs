@@ -1,23 +1,24 @@
-//! Modular `tracing-subscriber` pipeline with hot `ReloadHandle` and `tui-logger` routing.
+//! Modular `tracing-subscriber` pipeline with hot `ReloadHandle` and `DaemonLogRing` routing.
+
+use std::sync::{Arc, Mutex};
+
+use tracing::Dispatch;
+use tracing_subscriber::prelude::*;
+use tracing_subscriber::{EnvFilter, Registry, fmt, reload};
 
 use super::config::{OutputMode, TelemetryConfig};
 use super::error::TelemetryError;
 use super::filter::{FilterSpec, LogLevel, TargetDirective};
 use super::log_layer::DaemonLogLayer;
 use super::log_ring::DaemonLogRing;
-use std::sync::{Arc, Mutex};
-use tracing::Dispatch;
-use tracing_subscriber::prelude::*;
-use tracing_subscriber::{EnvFilter, Registry, fmt, reload};
 
 type ReloadFn = dyn Fn(EnvFilter) -> Result<(), TelemetryError> + Send + Sync;
 
-/// Thread-safe handle allowing hot runtime updates of `tracing` and `tui-logger` levels.
+/// Thread-safe handle allowing hot runtime updates of `tracing` verbosity levels.
 #[derive(Clone)]
 pub struct TelemetryReloadHandle {
     spec: Arc<Mutex<FilterSpec>>,
     reload_fn: Arc<ReloadFn>,
-    sync_tui: bool,
     log_ring: DaemonLogRing,
 }
 
@@ -27,6 +28,7 @@ impl TelemetryReloadHandle {
     pub const fn log_ring(&self) -> &DaemonLogRing {
         &self.log_ring
     }
+
     /// Updates the default verbosity level at runtime.
     ///
     /// # Errors
@@ -83,16 +85,8 @@ impl TelemetryReloadHandle {
             mutate(&mut guard);
             guard.clone()
         };
-        self.apply_spec(&snapshot)
-    }
-
-    fn apply_spec(&self, spec: &FilterSpec) -> Result<(), TelemetryError> {
-        let env_filter = spec.build_env_filter()?;
-        (self.reload_fn)(env_filter)?;
-        if self.sync_tui {
-            sync_tui_logger_levels(spec);
-        }
-        Ok(())
+        let env_filter = snapshot.build_env_filter()?;
+        (self.reload_fn)(env_filter)
     }
 }
 
@@ -106,11 +100,6 @@ pub fn build_subscriber(
 ) -> Result<(Dispatch, TelemetryReloadHandle), TelemetryError> {
     let env_filter = config.filter().build_env_filter()?;
     let (filter_layer, reload_handle) = reload::Layer::new(env_filter);
-    let sync_tui = !matches!(config.output_mode(), OutputMode::ConsoleOnly);
-
-    if sync_tui {
-        sync_tui_logger_levels(config.filter());
-    }
 
     let reload_fn: Arc<ReloadFn> = Arc::new(move |next_filter| {
         reload_handle
@@ -124,7 +113,6 @@ pub fn build_subscriber(
     let handle = TelemetryReloadHandle {
         spec: Arc::new(Mutex::new(config.filter().clone())),
         reload_fn,
-        sync_tui,
         log_ring,
     };
 
@@ -138,7 +126,7 @@ fn build_dispatch(
 ) -> Dispatch {
     let ring_layer = DaemonLogLayer::new(log_ring);
     match config.output_mode() {
-        OutputMode::ConsoleOnly => {
+        OutputMode::ConsoleOnly | OutputMode::ConsoleAndTui => {
             let fmt_layer = fmt::layer()
                 .with_ansi(config.ansi_console())
                 .with_target(true)
@@ -151,27 +139,7 @@ fn build_dispatch(
             )
         }
         OutputMode::TuiOnly => {
-            let tui_layer = tui_logger::TuiTracingSubscriberLayer;
-            Dispatch::new(
-                Registry::default()
-                    .with(filter_layer)
-                    .with(ring_layer)
-                    .with(tui_layer),
-            )
-        }
-        OutputMode::ConsoleAndTui => {
-            let fmt_layer = fmt::layer()
-                .with_ansi(config.ansi_console())
-                .with_target(true)
-                .with_writer(std::io::stderr);
-            let tui_layer = tui_logger::TuiTracingSubscriberLayer;
-            Dispatch::new(
-                Registry::default()
-                    .with(filter_layer)
-                    .with(ring_layer)
-                    .with(fmt_layer)
-                    .with(tui_layer),
-            )
+            Dispatch::new(Registry::default().with(filter_layer).with(ring_layer))
         }
     }
 }
@@ -189,13 +157,6 @@ pub fn init_global_telemetry(
     tracing::dispatcher::set_global_default(dispatch)
         .map_err(|err| TelemetryError::GlobalInitFailed(err.to_string()))?;
     Ok(handle)
-}
-
-fn sync_tui_logger_levels(spec: &FilterSpec) {
-    tui_logger::set_default_level(spec.default_level().to_tui_level_filter());
-    for (target, level) in spec.targets() {
-        tui_logger::set_level_for_target(target, level.to_tui_level_filter());
-    }
 }
 
 #[cfg(test)]
@@ -217,7 +178,9 @@ mod tests {
 
         tracing::dispatcher::with_default(&dispatch, || {
             assert!(tracing::enabled!(target: "vstrem_core", tracing::Level::DEBUG));
+            tracing::info!(target: "vstrem_core", "ring_event_captured");
         });
+        assert_eq!(handle.log_ring().since(0).0.len(), 1);
 
         handle.replace_filter(FilterSpec::new(LogLevel::Error))?;
         assert_eq!(handle.current_spec()?.default_level(), LogLevel::Error);

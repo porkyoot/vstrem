@@ -19,17 +19,78 @@ pub struct RawFaceEstimate {
     pub confidence: f32,
 }
 
-/// Context parameters for decoding 3D `MediaPipe` landmarks into pose & ROI.
+/// Output activation semantics of the ONNX face-presence head (`Logit` vs `Probability`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ScoreActivation {
+    /// Raw unbounded logit score mapped through a smooth logistic sigmoid (`0.0 -> 0.5`).
+    #[default]
+    Logit,
+    /// Pre-activated probability score in `[0.0, 1.0]`.
+    Probability,
+}
+
+impl ScoreActivation {
+    /// Infers [`ScoreActivation`] from an ONNX graph output tensor name.
+    #[must_use]
+    pub fn from_output_name(name: &str) -> Self {
+        let lower = name.to_ascii_lowercase();
+        if lower.contains("prob") || lower.contains("conf") {
+            Self::Probability
+        } else {
+            Self::Logit
+        }
+    }
+
+    /// Maps a raw scalar model output into a continuous `[0.0, 1.0]` confidence score.
+    #[must_use]
+    pub fn eval(self, raw: f32) -> f32 {
+        if !raw.is_finite() {
+            return 0.0;
+        }
+        match self {
+            Self::Logit => 1.0 / (1.0 + (-raw.clamp(-20.0, 20.0)).exp()),
+            Self::Probability => raw.clamp(0.0, 1.0),
+        }
+    }
+}
+
+/// Context parameters for decoding 3D `MediaPipe` landmarks into full-frame pose & next ROI.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LandmarkDecodeCtx {
-    /// Raw face presence logit or probability.
+    /// Raw face presence scalar from the model output tensor.
     pub presence_score: f32,
+    /// Whether `presence_score` is a raw logit or a pre-activated probability.
+    pub score_activation: ScoreActivation,
     /// Model input tensor edge size in pixels (e.g. `256.0`).
     pub input_size: f32,
     /// Source camera frame width in pixels.
     pub frame_w: u32,
     /// Source camera frame height in pixels.
     pub frame_h: u32,
+    /// Active crop ROI used to produce the input tensor (`None` = full frame).
+    pub roi: Option<FaceRoi>,
+}
+
+fn u32_px_to_f32(px: u32) -> f32 {
+    f32::from(u16::try_from(px.min(u32::from(u16::MAX))).unwrap_or(u16::MAX))
+}
+
+fn reproject_crop_point(local_norm: Vec3, ctx: &LandmarkDecodeCtx) -> Vec3 {
+    let Some(roi) = ctx.roi else {
+        return local_norm;
+    };
+    if ctx.frame_w == 0 || ctx.frame_h == 0 {
+        return local_norm;
+    }
+    let fw = u32_px_to_f32(ctx.frame_w).max(1.0);
+    let fh = u32_px_to_f32(ctx.frame_h).max(1.0);
+    let rw = u32_px_to_f32(roi.width);
+    let rh = u32_px_to_f32(roi.height);
+    Vec3::new(
+        local_norm.x.mul_add(rw, u32_px_to_f32(roi.x)) / fw,
+        local_norm.y.mul_add(rh, u32_px_to_f32(roi.y)) / fh,
+        local_norm.z * (rw / fw),
+    )
 }
 
 /// Extracts a 6DoF head transform, core `ARKit` blendshapes, and next [`FaceRoi`]
@@ -44,7 +105,10 @@ pub fn decode_mediapipe_landmarks(
         .as_chunks::<3>()
         .0
         .iter()
-        .map(|c| Vec3::new(c[0] / scale, c[1] / scale, c[2] / scale))
+        .map(|c| {
+            let local = Vec3::new(c[0] / scale, c[1] / scale, c[2] / scale);
+            reproject_crop_point(local, &ctx)
+        })
         .collect();
     if points.len() < MIN_LANDMARKS {
         return None;
@@ -72,7 +136,7 @@ pub fn decode_mediapipe_landmarks(
         RawFaceEstimate {
             transform: Mat4::from_rotation_translation(rot, pos),
             blendshapes,
-            confidence: sigmoid(ctx.presence_score),
+            confidence: ctx.score_activation.eval(ctx.presence_score),
         },
         next_roi,
     ))
@@ -98,22 +162,12 @@ fn compute_landmark_blendshapes(points: &[Vec3], eye_span: f32, face_height: f32
     blendshapes
 }
 
-fn sigmoid(x: f32) -> f32 {
-    if !x.is_finite() {
-        return 0.0;
-    }
-    if (0.0..=1.0).contains(&x) {
-        return x;
-    }
-    1.0 / (1.0 + (-x.clamp(-20.0, 20.0)).exp())
-}
-
 #[cfg(test)]
 mod tests {
     use vstrem_core::tracking::blendshape_index;
     use vstrem_domain::ArkitBlendshape;
 
-    use super::{LandmarkDecodeCtx, decode_mediapipe_landmarks};
+    use super::{LandmarkDecodeCtx, ScoreActivation, decode_mediapipe_landmarks};
 
     #[test]
     fn decodes_468_landmarks_into_finite_pose_blinks_and_jaw() {
@@ -131,9 +185,11 @@ mod tests {
 
         let ctx = LandmarkDecodeCtx {
             presence_score: 4.0,
+            score_activation: ScoreActivation::Logit,
             input_size: 256.0,
             frame_w: 640,
             frame_h: 480,
+            roi: None,
         };
         let res = decode_mediapipe_landmarks(&coords, ctx);
         assert!(res.is_some());
@@ -144,5 +200,13 @@ mod tests {
             assert!(roi.is_some());
         }
         assert!(decode_mediapipe_landmarks(&[0.0; 12], ctx).is_none());
+        assert_eq!(
+            ScoreActivation::from_output_name("face_probability"),
+            ScoreActivation::Probability
+        );
+        assert_eq!(
+            ScoreActivation::from_output_name("conv2d_21"),
+            ScoreActivation::Logit
+        );
     }
 }

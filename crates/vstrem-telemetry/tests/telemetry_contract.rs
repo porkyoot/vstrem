@@ -3,7 +3,7 @@
 use ratatui::style::Color;
 use vstrem_telemetry::{
     FilterSpec, LogLevel, OutputMode, TargetDirective, TelemetryConfig, TelemetryError,
-    TelemetryPalette, build_subscriber, configure_tui_logger_widget,
+    TelemetryPalette, build_subscriber,
 };
 use vstrem_tokens::TelemetryTokens;
 
@@ -111,16 +111,18 @@ fn reload_handle_updates_level_dynamically_at_runtime() -> Result<(), TelemetryE
 }
 
 #[test]
-fn tui_pipeline_and_widget_wire_without_hardcoded_colors() -> Result<(), TelemetryError> {
-    let config = TelemetryConfig::new(LogLevel::Info, OutputMode::ConsoleAndTui);
+fn tui_pipeline_wires_daemon_log_ring_without_hardcoded_colors() -> Result<(), TelemetryError> {
+    let config =
+        TelemetryConfig::new(LogLevel::Info, OutputMode::ConsoleAndTui).with_ansi_console(false);
     let (dispatch, handle) = build_subscriber(&config)?;
     let palette = TelemetryPalette::from_tokens(&TelemetryTokens::solarized_dark());
-    let state = tui_logger::TuiWidgetState::new();
-    let _widget = configure_tui_logger_widget(&palette, &state);
+    assert!(palette.surface_style().bg.is_some());
 
     handle.set_default_level(LogLevel::Debug)?;
     tracing::dispatcher::with_default(&dispatch, || {
         assert!(tracing::enabled!(target: "vstrem_telemetry", tracing::Level::DEBUG));
+        tracing::debug!(target: "vstrem_telemetry", "ring_debug_event");
     });
+    assert_eq!(handle.log_ring().since(0).0.len(), 1);
     Ok(())
 }

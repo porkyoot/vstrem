@@ -21,8 +21,7 @@ use crate::storybook_args::StorybookArgs;
 use crate::storybook_slugs::{output_slug_for_story, parse_canvas_size, resolve_story_id};
 
 fn c32(color: ThemeColor) -> Color32 {
-    let [r, g, b, a] = color.to_srgba8(255);
-    Color32::from_rgba_unmultiplied(r, g, b, a)
+    vstrem_adapters::ui_painter::theme_color32_opaque(color)
 }
 
 fn select_stories(target: &str) -> Result<Vec<&'static StoryDescriptor>, String> {

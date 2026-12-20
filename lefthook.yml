@@ -4,6 +4,8 @@ pre-commit:
   commands:
     garde:
       run: garde check --staged --format agent
+    ast-grep:
+      run: ast-grep scan
 
 commit-msg:
   commands:
@@ -15,3 +17,9 @@ pre-push:
   commands:
     garde-full:
       run: garde check --no-cache
+    ast-grep-test:
+      run: ast-grep test --skip-snapshot-tests
+    cargo-deny:
+      run: cargo deny check
+    storybook-check:
+      run: cargo run --bin storybook -- --check-all

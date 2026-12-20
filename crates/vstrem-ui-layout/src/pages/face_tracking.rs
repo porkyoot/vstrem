@@ -1,6 +1,6 @@
 //! Declarative composition for Destination 3 — `Face` (`screen-06-face-camera-thresholds`).
 
-use vstrem_domain::{FaceSubView, StudioRoute, UnitFloat};
+use vstrem_domain::{EmotionPreset, FaceSubView, StudioRoute};
 use vstrem_i18n::{FaceI18nKey, I18nKey};
 
 use crate::molecules::{ExpressionDetectEditTile, SegmentedItem};
@@ -46,9 +46,6 @@ pub fn face_subnav(active: FaceSubView, state: InteractionState) -> LayoutNode {
 
 fn expr_grid(props: &StudioViewProps) -> LayoutNode {
     let tr = &props.tracking;
-    let joy_live = UnitFloat::clamped(tr.brow_inner_up_live.get().max(props.live_wave_value.get()));
-    let joy_detected = tr.brow_rule.is_triggered(tr.brow_inner_up_live) || props.live_detected;
-    let jaw_detected = tr.jaw_rule.is_triggered(tr.jaw_open_live);
     grid_2x2(
         5603,
         [5614, 5615],
@@ -57,30 +54,30 @@ fn expr_grid(props: &StudioViewProps) -> LayoutNode {
             LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
                 id: WidgetId(5604),
                 label: fkey(FaceI18nKey::ExprJoy),
-                live_intensity: joy_live,
-                live_detected: joy_detected,
-                is_edit_target: false,
+                live_intensity: tr.brow_inner_up_live,
+                live_detected: tr.brow_rule.is_triggered(tr.brow_inner_up_live),
+                is_edit_target: tr.selected_emotion == EmotionPreset::Happy,
             }),
             LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
                 id: WidgetId(5605),
                 label: fkey(FaceI18nKey::ExprSurprised),
                 live_intensity: tr.jaw_open_live,
-                live_detected: jaw_detected,
-                is_edit_target: true,
+                live_detected: tr.jaw_rule.is_triggered(tr.jaw_open_live),
+                is_edit_target: tr.selected_emotion == EmotionPreset::Surprised,
             }),
             LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
                 id: WidgetId(5606),
                 label: fkey(FaceI18nKey::ExprAngry),
-                live_intensity: UnitFloat::clamped(0.14),
-                live_detected: false,
-                is_edit_target: false,
+                live_intensity: tr.angry_live,
+                live_detected: tr.angry_rule.is_triggered(tr.angry_live),
+                is_edit_target: tr.selected_emotion == EmotionPreset::Angry,
             }),
             LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
                 id: WidgetId(5607),
                 label: fkey(FaceI18nKey::ExprSmirk),
-                live_intensity: UnitFloat::clamped(0.32),
-                live_detected: false,
-                is_edit_target: false,
+                live_intensity: tr.smirk_live,
+                live_detected: tr.smirk_rule.is_triggered(tr.smirk_live),
+                is_edit_target: tr.selected_emotion == EmotionPreset::Relaxed,
             }),
         ],
     )
@@ -102,7 +99,7 @@ fn screen_06_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
         w::slider_h(
             5602,
             fkey(FaceI18nKey::GlobalSensitivity),
-            props.slider_value,
+            tr.global_sensitivity,
             state,
         ),
         expr_grid(props),
@@ -149,7 +146,7 @@ pub fn build_screen_06_face_camera_thresholds(
                 icon: IconGlyph::Face,
             },
         ],
-        props.selected_segment % 2,
+        props.tracking.camera_source.index(),
     );
     build_shell_layout(
         props,
@@ -211,7 +208,7 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
         let mut fix = StudioViewProps::default_with_tokens(&p, &d);
-        fix.selected_segment = 5;
+        fix.tracking.camera_source = vstrem_domain::FaceCameraSource::Vmc;
         let tree = build_screen_06_face_camera_thresholds(&fix, None);
         let solved = solve_layout(&tree, &d, 1600, 1000)?;
         assert!(solved.controls.iter().any(|c| c.id.0 == 5605));
@@ -219,7 +216,7 @@ mod tests {
         assert!(solved.controls.iter().any(|c| c.id.0 == 5611));
         assert!(has_seg_selected(&tree, 5611, 1));
         let mut wave_props = fix.clone();
-        wave_props.live_detected = true;
+        wave_props.tracking.brow_inner_up_live = vstrem_domain::UnitFloat::ONE;
         let wave_insp = screen_06_inspector(&wave_props, InteractionState::Resting);
         assert!(has_detected_tile(&wave_insp[2], 5604));
         let insp = screen_06_inspector(&fix, InteractionState::Resting);

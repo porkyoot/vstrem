@@ -50,6 +50,9 @@ pub struct CamdArgs {
     /// Optional maximum number of frames to emit before exiting cleanly.
     #[arg(long)]
     pub max_frames: Option<u64>,
+    /// Optional `0o600` Unix socket path publishing live preview frames to `vstrem` without double V4L2 locks.
+    #[arg(long)]
+    pub preview_socket: Option<PathBuf>,
 }
 
 const fn default_osc_target() -> SocketAddr {

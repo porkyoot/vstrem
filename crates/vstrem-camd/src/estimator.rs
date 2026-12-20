@@ -10,7 +10,9 @@ use ort::value::Tensor;
 use crate::capture::RgbFrame;
 use crate::cli::DEFAULT_MODEL_FILENAME;
 use crate::error::CamdError;
-use crate::landmarks::{LandmarkDecodeCtx, RawFaceEstimate, decode_mediapipe_landmarks};
+use crate::landmarks::{
+    LandmarkDecodeCtx, RawFaceEstimate, ScoreActivation, decode_mediapipe_landmarks,
+};
 use crate::preprocess::{CropSpec, FaceRoi, TensorLayout, crop_and_resize_tensor};
 
 const DEFAULT_MODEL_INPUT_SIZE: u32 = 256;
@@ -32,6 +34,7 @@ pub struct OnnxFaceEstimator {
     session: Session,
     input_size: u32,
     layout: TensorLayout,
+    score_activation: ScoreActivation,
     last_roi: Option<FaceRoi>,
 }
 
@@ -58,10 +61,17 @@ impl OnnxFaceEstimator {
             .commit_from_file(&model_path)
             .map_err(|e| CamdError::Inference(format!("load {}: {e}", model_path.display())))?;
         let (input_size, layout) = detect_input_spec(&session);
+        let score_activation = session
+            .outputs()
+            .get(1)
+            .map_or(ScoreActivation::Logit, |o| {
+                ScoreActivation::from_output_name(o.name())
+            });
         Ok(Self {
             session,
             input_size,
             layout,
+            score_activation,
             last_roi: None,
         })
     }
@@ -109,7 +119,14 @@ impl FaceEstimator for OnnxFaceEstimator {
             .session
             .run(ort::inputs![input])
             .map_err(|e| CamdError::Inference(format!("session run: {e}")))?;
-        let parsed = decode_onnx_outputs(&outputs, self.input_size, frame.width, frame.height)?;
+        let spec = DecodeFrameSpec {
+            input_size: self.input_size,
+            frame_w: frame.width,
+            frame_h: frame.height,
+            roi: self.last_roi,
+            score_activation: self.score_activation,
+        };
+        let parsed = decode_onnx_outputs(&outputs, spec)?;
         if let Some((estimate, next_roi)) = parsed {
             self.last_roi = next_roi;
             Ok(Some(estimate))
@@ -120,11 +137,18 @@ impl FaceEstimator for OnnxFaceEstimator {
     }
 }
 
-fn decode_onnx_outputs(
-    outputs: &SessionOutputs<'_>,
+#[derive(Clone, Copy)]
+struct DecodeFrameSpec {
     input_size: u32,
     frame_w: u32,
     frame_h: u32,
+    roi: Option<FaceRoi>,
+    score_activation: ScoreActivation,
+}
+
+fn decode_onnx_outputs(
+    outputs: &SessionOutputs<'_>,
+    spec: DecodeFrameSpec,
 ) -> Result<Option<(RawFaceEstimate, Option<FaceRoi>)>, CamdError> {
     if outputs.len() == 0 {
         return Ok(None);
@@ -133,15 +157,18 @@ fn decode_onnx_outputs(
         .try_extract_tensor::<f32>()
         .map_err(|e| CamdError::Inference(format!("extract output[0]: {e}")))?;
     if primary.len() >= 468 * 3 {
-        let presence = extract_first_score(outputs, 1).unwrap_or(1.0);
-        let side = f32::from(u16::try_from(input_size.min(u32::from(u16::MAX))).unwrap_or(256));
+        let presence = extract_first_score(outputs, 1).unwrap_or(4.0);
+        let side =
+            f32::from(u16::try_from(spec.input_size.min(u32::from(u16::MAX))).unwrap_or(256));
         return Ok(decode_mediapipe_landmarks(
             primary,
             LandmarkDecodeCtx {
                 presence_score: presence,
+                score_activation: spec.score_activation,
                 input_size: side,
-                frame_w,
-                frame_h,
+                frame_w: spec.frame_w,
+                frame_h: spec.frame_h,
+                roi: spec.roi,
             },
         ));
     }

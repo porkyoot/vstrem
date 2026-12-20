@@ -5,19 +5,18 @@ use std::sync::{Arc, Mutex};
 use egui::{Context, PlatformOutput};
 use egui_wgpu::Renderer as EguiWgpuRenderer;
 use vstrem_adapters::ui_painter::{FluentLocalizer, UiLocale};
-use vstrem_adapters::{
-    LoadedVrmAsset, OffscreenTargets, RenderedFrame, create_offscreen_targets,
-    readback_offscreen_rgba,
-};
-use vstrem_ui_layout::SolvedLayout;
+use vstrem_adapters::{LoadedVrmAsset, OffscreenTargets, RenderedFrame, create_offscreen_targets};
 
 use crate::actor::HeadlessActor;
-use crate::studio_driver_init::{acquire_headless_device, init_studio_egui, present_ui_pass};
+use crate::studio_driver_init::{
+    acquire_headless_device, init_studio_egui, present_ui_pass, readback_headless_result,
+    render_dual_vrm_passes,
+};
 pub use crate::studio_driver_pass::StudioFrameResult;
 use crate::studio_driver_pass::{
     EguiPassHost, FrameIngestCfg, UiPaintCtx, UiPassOutput, ingest_studio_events, run_ui_paint_pass,
 };
-use crate::studio_gpu::{StudioConfig, StudioDualTargets, VrmPassParams};
+use crate::studio_gpu::{StudioConfig, StudioDualTargets};
 use crate::studio_input::{StudioInputController, StudioInputEvent};
 use crate::studio_screen::load_studio_tokens;
 
@@ -29,7 +28,7 @@ pub struct StudioFrameDriver {
     queue: Arc<wgpu::Queue>,
     egui_ctx: Context,
     egui_wgpu: EguiWgpuRenderer,
-    dual: StudioDualTargets,
+    pub(crate) dual: StudioDualTargets,
     headless_target: Option<OffscreenTargets>,
     palettes: vstrem_tokens::PaletteTokens,
     dims: vstrem_tokens::M3eDimensions,
@@ -38,19 +37,40 @@ pub struct StudioFrameDriver {
     size: (u32, u32),
 }
 
+/// Initializes a headless offscreen [`StudioFrameDriver`] caching `FluentLocalizer` for `locale`.
+///
+/// # Errors
+///
+/// Returns an error string if tokens or headless `wgpu` initialization fails.
+pub fn new_headless_with_locale(
+    width: u32,
+    height: u32,
+    locale: UiLocale,
+) -> Result<StudioFrameDriver, String> {
+    let (device, queue) = acquire_headless_device()?;
+    let cfg = StudioConfig {
+        width,
+        height,
+        locale,
+    };
+    let mut driver = StudioFrameDriver::from_shared_gpu(
+        Arc::new(device),
+        Arc::new(queue),
+        HEADLESS_FORMAT,
+        cfg,
+    )?;
+    driver.headless_target = Some(create_offscreen_targets(&driver.device, width, height));
+    Ok(driver)
+}
+
 impl StudioFrameDriver {
-    /// Initializes a headless offscreen `StudioFrameDriver`.
+    /// Initializes a headless offscreen `StudioFrameDriver` with default `fr-FR` locale.
     ///
     /// # Errors
     ///
     /// Returns an error string if tokens or headless `wgpu` initialization fails.
     pub fn new_headless(width: u32, height: u32) -> Result<Self, String> {
-        let (device, queue) = acquire_headless_device()?;
-        let cfg = StudioConfig { width, height };
-        let mut driver =
-            Self::from_shared_gpu(Arc::new(device), Arc::new(queue), HEADLESS_FORMAT, cfg)?;
-        driver.headless_target = Some(create_offscreen_targets(&driver.device, width, height));
-        Ok(driver)
+        new_headless_with_locale(width, height, UiLocale::FrFr)
     }
 
     /// Creates a `StudioFrameDriver` from an existing shared `wgpu::Device` / `Queue` (`winit`).
@@ -77,20 +97,21 @@ impl StudioFrameDriver {
             headless_target: None,
             palettes,
             dims,
-            localizer: FluentLocalizer::load(UiLocale::FrFr),
+            localizer: FluentLocalizer::load(cfg.locale),
             input: StudioInputController::new(),
             size: (cfg.width.max(1), cfg.height.max(1)),
         })
     }
 
+    /// Returns the cached [`FluentLocalizer`] loaded at startup (zero per-frame `.ftl` parsing).
+    #[must_use]
+    pub const fn localizer(&self) -> &FluentLocalizer {
+        &self.localizer
+    }
+
     /// Uploads a [`LoadedVrmAsset`] directly into the shared 3D `VrmRenderer`.
     pub fn load_avatar(&mut self, asset: LoadedVrmAsset) {
         self.dual.load_avatar(asset);
-    }
-    /// Returns `true` when `PipeWire` video output is actively streaming.
-    #[must_use]
-    pub const fn pipewire_active(&self) -> bool {
-        self.dual.pipewire_active()
     }
     /// Resolves the active 3D interactive gizmo world origin (`screen-04`, `07`, `12`).
     #[must_use]
@@ -126,23 +147,19 @@ impl StudioFrameDriver {
             actor.tick(dt_s);
         }
         let ui_out = run_studio_frame(self, actor, events, dt_s)?;
-        let err = || "headless target not initialized".to_owned();
         let view = self
             .headless_target
             .as_ref()
-            .ok_or_else(err)?
+            .ok_or_else(|| "headless target not initialized".to_owned())?
             .color_tex
             .create_view(&wgpu::TextureViewDescriptor::default());
-        let (solved, _) = present_studio_pass(self, &view, ui_out);
-        let target = self.headless_target.as_ref().ok_or_else(err)?;
-        let f = readback_offscreen_rgba(&self.device, &self.queue, target)
-            .map_err(|e| e.to_string())?;
-        Ok(StudioFrameResult {
+        let (solved, _) = present_ui_pass(&mut make_egui_host(self), &view, ui_out);
+        readback_headless_result(
+            &self.device,
+            &self.queue,
+            self.headless_target.as_ref(),
             solved,
-            rgba: f.rgba,
-            width: f.width,
-            height: f.height,
-        })
+        )
     }
 
     /// Renders one frame onto a live `winit` swapchain `TextureView`.
@@ -162,7 +179,7 @@ impl StudioFrameDriver {
             .map_err(|_| "actor mutex poisoned".to_owned())?;
         let ui_out = run_studio_frame(self, &mut guard, events, dt_s)?;
         drop(guard);
-        let (_, plat) = present_studio_pass(self, view, ui_out);
+        let (_, plat) = present_ui_pass(&mut make_egui_host(self), view, ui_out);
         Ok(plat)
     }
 
@@ -180,19 +197,14 @@ impl StudioFrameDriver {
     }
 }
 
-fn present_studio_pass(
-    d: &mut StudioFrameDriver,
-    view: &wgpu::TextureView,
-    ui_out: UiPassOutput,
-) -> (SolvedLayout, PlatformOutput) {
-    let mut host = EguiPassHost {
+fn make_egui_host(d: &mut StudioFrameDriver) -> EguiPassHost<'_> {
+    EguiPassHost {
         device: &d.device,
         queue: &d.queue,
         egui_ctx: &d.egui_ctx,
         egui_wgpu: &mut d.egui_wgpu,
         size: d.size,
-    };
-    present_ui_pass(&mut host, view, ui_out)
+    }
 }
 
 fn run_studio_frame(
@@ -208,18 +220,7 @@ fn run_studio_frame(
         gizmo_origin: driver.active_gizmo_origin(actor),
     };
     let raw = ingest_studio_events(&mut driver.input, actor, events, &cfg)?;
-    let live = actor.store().live().clone();
-    let staged = actor.store().staged().clone();
-    let shell = *actor.store().shell();
-    let textures = driver.dual.render_passes(VrmPassParams {
-        live: &live,
-        staged: &staged,
-        route: shell.route,
-        new_vrm: actor.take_pending_vrm(),
-        dt_s,
-        debug_view: shell.shader_debug_view,
-        turntable: shell.turntable,
-    });
+    let textures = render_dual_vrm_passes(&mut driver.dual, actor, dt_s);
     let ctx = UiPaintCtx {
         palettes: &driver.palettes,
         dims: &driver.dims,

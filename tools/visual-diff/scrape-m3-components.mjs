@@ -58,17 +58,21 @@ export async function runM3Scrape() {
     headless: true,
     executablePath: await findBrowserExecutable(),
   });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(INDEX_URL, { waitUntil: 'networkidle', timeout: 30000 });
-  const items = await page.evaluate(collectVisibleCards);
   const manifest = [];
-  for (const item of items) {
-    if (await captureComponent(page, item)) {
-      manifest.push({ slug: item.slug, title: item.title, url: item.url, image: item.slug + IMG_EXT });
-      console.log(`scraped m3: ${item.slug}`);
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(INDEX_URL, { waitUntil: 'networkidle', timeout: 30000 });
+    await page.evaluate(() => document.fonts.ready);
+    const items = await page.evaluate(collectVisibleCards);
+    for (const item of items) {
+      if (await captureComponent(page, item)) {
+        manifest.push({ slug: item.slug, title: item.title, url: item.url, image: item.slug + IMG_EXT });
+        console.log(`scraped m3: ${item.slug}`);
+      }
     }
+  } finally {
+    await browser.close();
   }
-  await browser.close();
   await writeFile(path.join(OUT_DIR, 'index.json'), JSON.stringify(manifest, null, 2));
   console.log(`m3 scrape OK: ${manifest.length} component images saved`);
 }

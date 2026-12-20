@@ -1,6 +1,7 @@
 //! Helper pods, `2x2` grids, and toolbars for `screen-01-live-studio`.
 
-use vstrem_i18n::{I18nKey, PageI18nKey, SystemI18nKey};
+use vstrem_domain::CameraPresetSlot;
+use vstrem_i18n::{AmbianceI18nKey, I18nKey, PageI18nKey, SystemI18nKey};
 
 use crate::molecules::{SegmentedItem, SliderKind, SliderMolecule};
 use crate::organisms::{
@@ -21,16 +22,36 @@ const fn pkey(k: PageI18nKey) -> I18nKey {
 
 /// Builds the `2x2` Camera Presets grid (`Bust`, `Close-Up`, `Full Body`, `Desk`).
 #[must_use]
-pub fn build_camera_presets_grid() -> LayoutNode {
+pub fn build_camera_presets_grid(active: Option<CameraPresetSlot>) -> LayoutNode {
     grid_2x2(
         5101,
         [5106, 5107],
         SurfaceRole::InspectorCard,
         [
-            filter_chip(5102, pkey(PageI18nKey::LivePresetBust), None, true),
-            filter_chip(5103, pkey(PageI18nKey::LivePresetCloseUp), None, false),
-            filter_chip(5104, pkey(PageI18nKey::LivePresetFullBody), None, false),
-            filter_chip(5105, pkey(PageI18nKey::LivePresetDesk), None, false),
+            filter_chip(
+                5102,
+                pkey(PageI18nKey::LivePresetBust),
+                None,
+                active == Some(CameraPresetSlot::Slot1),
+            ),
+            filter_chip(
+                5103,
+                pkey(PageI18nKey::LivePresetCloseUp),
+                None,
+                active == Some(CameraPresetSlot::Slot2),
+            ),
+            filter_chip(
+                5104,
+                pkey(PageI18nKey::LivePresetFullBody),
+                None,
+                active == Some(CameraPresetSlot::Slot3),
+            ),
+            filter_chip(
+                5105,
+                pkey(PageI18nKey::LivePresetDesk),
+                None,
+                active == Some(CameraPresetSlot::Slot4),
+            ),
         ],
     )
 }
@@ -59,18 +80,20 @@ pub fn build_env_pod(props: &StudioViewProps, state: InteractionState) -> Layout
         vec![
             LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
                 id: WidgetId(5131),
-                label: I18nKey::OrbitalSphereRole,
+                label: I18nKey::Ambiance(AmbianceI18nKey::WindBaseStrength),
                 direction: props.orbital_direction,
                 variant: OrbitalSphereVariant::Mini,
                 icon: Some(IconGlyph::Wind),
+                rotary_value: Some(props.live_wind_strength),
                 state,
             }),
             LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
                 id: WidgetId(5132),
-                label: I18nKey::OrbitalElevationLabel,
+                label: I18nKey::Ambiance(AmbianceI18nKey::LightMainKeyStrength),
                 direction: props.key_light_direction,
                 variant: OrbitalSphereVariant::Mini,
                 icon: Some(IconGlyph::Light),
+                rotary_value: Some(props.live_key_light_strength),
                 state,
             }),
             LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
@@ -83,7 +106,7 @@ pub fn build_env_pod(props: &StudioViewProps, state: InteractionState) -> Layout
             switch_atom(
                 5134,
                 pkey(PageI18nKey::LiveAutoScreenSync),
-                props.switch_checked,
+                props.live.auto_screen_sync,
                 state,
             ),
         ],
@@ -132,16 +155,17 @@ pub fn build_camera_vertical_pod(props: &StudioViewProps, state: InteractionStat
             LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
                 id: WidgetId(5152),
                 label: I18nKey::OrbitalElevationLabel,
-                direction: props.orbital_direction,
+                direction: props.live.camera_orbit,
                 variant: OrbitalSphereVariant::Full,
                 icon: None,
+                rotary_value: None,
                 state,
             }),
             LayoutNode::Slider(SliderMolecule {
                 id: WidgetId(5153),
                 label: pkey(PageI18nKey::LiveCameraZoom),
                 kind: SliderKind::VrStepperVertical {
-                    value: props.slider_value,
+                    value: props.live.camera_zoom,
                 },
                 state,
                 scroll_wheel_first: true,
@@ -167,7 +191,7 @@ mod tests {
         let (p, d) = (PaletteTokens::embedded()?, M3eDimensions::embedded()?);
         let props = StudioViewProps::default_with_tokens(&p, &d);
         assert!(
-            matches!(build_camera_presets_grid(), LayoutNode::Box { children, .. } if children.len() == 2)
+            matches!(build_camera_presets_grid(None), LayoutNode::Box { children, .. } if children.len() == 2)
         );
         assert!(
             matches!(build_fx_pads_grid(), LayoutNode::Box { children, .. } if children.len() == 2)

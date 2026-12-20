@@ -57,6 +57,8 @@ pub fn build_actor_studio_tree(actor: &HeadlessActor) -> LayoutNode {
         store.staged_diff_count(),
     )
     .with_fps(u16::try_from(fps_u32).unwrap_or(u16::MAX))
+    .with_frame_time_ms(metrics.frame_time_ms)
+    .with_pipewire_mode(actor.pipewire_mode)
     .with_osc_badge(osc_badge, osc_recv);
     build_live_studio_tree(actor, &props)
 }

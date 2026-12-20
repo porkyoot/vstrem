@@ -4,8 +4,8 @@ use smallvec::SmallVec;
 use vstrem_domain::{AppEffect, AppEvent, AppState, DeltaTime, TelemetryEvent};
 
 use super::{
-    avatar, camera, environment, expression, facial, lighting, motion, peripheral, pointer, props,
-    stage_fx, studio, tracking_tuning,
+    avatar, camera, camera_framing, environment, expression, facial, lighting, motion, peripheral,
+    pointer, props, stage_fx, studio, tracking_tuning,
 };
 
 /// Pure Haskell-style state transition for the `vstrem` Functional Core.
@@ -24,6 +24,7 @@ pub fn reduce(state: &AppState, event: AppEvent) -> (AppState, SmallVec<[AppEffe
             )
         }
         AppEvent::LoadAvatarRequested(path) => {
+            next.avatar_path = Some(path.clone());
             (next, smallvec::smallvec![avatar::request_load(path)])
         }
         AppEvent::AvatarLoaded { path, metadata } => {
@@ -65,16 +66,18 @@ fn reduce_tick(state: &mut AppState, dt: DeltaTime) {
     camera::tick(&mut state.camera, frame_ms, state.reduced_motion);
     motion::tick(&mut state.motion, seconds, state.reduced_motion);
     tracking_tuning::tick_transition_loop(state, seconds);
-    expression::tick(
-        &mut state.expression,
-        &mut state.rng,
-        seconds,
-        state.reduced_motion,
-    );
+    let spring_cfg = expression::ExpressionSpringCfg {
+        stiffness: state.tracking_tuning.transition_stiffness,
+        damping_ratio: state.tracking_tuning.transition_damping,
+        mixer_sensitivity: state.tracking_tuning.mixer_sensitivity,
+        reduced_motion: state.reduced_motion,
+    };
+    expression::tick_with_spring(&mut state.expression, &mut state.rng, seconds, spring_cfg);
     facial::tick_ocular_dynamics(state, elapsed_ms);
     environment::tick(&mut state.wind, &mut state.rng, seconds);
     lighting::tick(&mut state.lighting, elapsed_ms, state.reduced_motion);
-    stage_fx::tick(&mut state.stage_fx, seconds, elapsed_ms);
+    let preset = &state.particle_preset;
+    stage_fx::tick_with_preset(&mut state.stage_fx, preset, &mut state.rng, seconds);
     peripheral::tick(&mut state.peripheral_rig, seconds);
     pointer::tick(&mut state.pointer, elapsed_ms);
 }
@@ -122,7 +125,10 @@ fn route_camera_event(state: &mut AppState, event: AppEvent) -> Option<AppEvent>
             camera::select_preset(&mut state.camera, slot, state.reduced_motion);
         }
         AppEvent::SaveCameraPreset(slot) => camera::save_preset(&mut state.camera, slot),
-        AppEvent::SetAspectRatio(ratio) => camera::set_aspect_ratio(&mut state.camera, ratio),
+        AppEvent::SetAspectRatio(ratio) => {
+            let bounds = state.avatar.as_ref().and_then(|a| a.bounds);
+            camera_framing::set_aspect_ratio_with_bounds(&mut state.camera, ratio, bounds);
+        }
         AppEvent::ToggleCameraProjection => camera::toggle_projection(&mut state.camera),
         AppEvent::ResetCamera => camera::reset(&mut state.camera, state.reduced_motion),
         other => return Some(other),
@@ -207,28 +213,19 @@ mod tests {
         assert_eq!(seconds_to_ms_u32(100.0), 60_000);
 
         let state = AppState::default();
-        let (s1, _) = reduce(
-            &state,
-            AppEvent::CameraOrbit {
-                delta_yaw: 1.0,
-                delta_pitch: 0.0,
-            },
-        );
-        let (s2, _) = reduce(
-            &s1,
-            AppEvent::SaveCameraPreset(vstrem_domain::CameraPresetSlot::Slot1),
-        );
-        let (s3, _) = reduce(
-            &s2,
-            AppEvent::CameraOrbit {
-                delta_yaw: -1.0,
-                delta_pitch: 0.0,
-            },
-        );
-        let (s4, _) = reduce(
-            &s3,
-            AppEvent::SelectCameraPreset(vstrem_domain::CameraPresetSlot::Slot1),
-        );
+        let orbit_pos = AppEvent::CameraOrbit {
+            delta_yaw: 1.0,
+            delta_pitch: 0.0,
+        };
+        let orbit_neg = AppEvent::CameraOrbit {
+            delta_yaw: -1.0,
+            delta_pitch: 0.0,
+        };
+        let slot1 = vstrem_domain::CameraPresetSlot::Slot1;
+        let (s1, _) = reduce(&state, orbit_pos);
+        let (s2, _) = reduce(&s1, AppEvent::SaveCameraPreset(slot1));
+        let (s3, _) = reduce(&s2, orbit_neg);
+        let (s4, _) = reduce(&s3, AppEvent::SelectCameraPreset(slot1));
         let (next, effects) = reduce(&s4, AppEvent::Tick(DeltaTime::new(0.1)?));
         assert_eq!(
             effects.as_slice(),

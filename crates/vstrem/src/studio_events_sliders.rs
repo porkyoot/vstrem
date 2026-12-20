@@ -1,75 +1,75 @@
 //! Direct normalized `[0.0, 1.0]` slider drag handlers for `Ambiance` and `Avatar` screens.
 
-use vstrem_core::BroadcastStore;
-use vstrem_domain::{
-    AppEvent, AppState, HumanoidBone, OscChannel, SignedUnitFloat, SpringBoneGroup,
-    SymmetricBoneOffset, TurntableState, UnitFloat,
-};
-use vstrem_i18n::{AmbianceI18nKey, PageI18nKey};
+use vstrem_core::{BroadcastStore, dispatch_event};
+use vstrem_domain::{AppEffect, AppEvent, AppState, SignedUnitFloat, UnitFloat};
+use vstrem_i18n::{AmbianceI18nKey, I18nKey, PageI18nKey};
 
+use crate::studio_events_avatar::{current_bone_offset, ensure_selected_spring_group_mut};
+use crate::studio_events_props::route_particle_orbital;
 use crate::studio_events_types::{PageAction, apply_store_edit};
 
-const EDITABLE_BONES: [HumanoidBone; 5] = [
-    HumanoidBone::LeftUpperArm,
-    HumanoidBone::LeftLowerArm,
-    HumanoidBone::Head,
-    HumanoidBone::Spine,
-    HumanoidBone::LeftHand,
-];
-
-fn next_editable_bone(current: HumanoidBone) -> HumanoidBone {
-    let idx = EDITABLE_BONES
-        .iter()
-        .position(|&b| b == current)
-        .unwrap_or(0);
-    EDITABLE_BONES[(idx + 1) % EDITABLE_BONES.len()]
-}
-
-/// Returns the active selected bone offset (or zero default with current mirror symmetry).
-pub fn current_bone_offset(store: &BroadcastStore<AppState>) -> SymmetricBoneOffset {
-    let bone = store.staged().tracking_tuning.selected_bone;
-    let mirror = store.staged().tracking_tuning.bone_mirror_symmetry;
-    store
-        .staged()
-        .bone_offsets
-        .get(&bone)
-        .copied()
-        .unwrap_or(SymmetricBoneOffset {
-            bone,
-            euler_offset_rad: glam::Vec3::ZERO,
-            mirror_symmetry: mirror,
-        })
-}
-
-/// Routes `screen-03` OSC channel toggles and `screen-04` bone selector/reset/mirror clicks.
-pub fn route_osc_and_bone_click(store: &BroadcastStore<AppState>, p: PageI18nKey) -> PageAction {
-    let mask = store.staged().tracking_tuning.osc_channels;
-    match p {
-        PageI18nKey::OscChannelBody => {
-            PageAction::Event(AppEvent::SetOscChannelMask(mask.toggle(OscChannel::Body)))
-        }
-        PageI18nKey::OscChannelHands => {
-            PageAction::Event(AppEvent::SetOscChannelMask(mask.toggle(OscChannel::Hands)))
-        }
-        PageI18nKey::OscChannelFace => {
-            PageAction::Event(AppEvent::SetOscChannelMask(mask.toggle(OscChannel::Face)))
-        }
-        PageI18nKey::BoneSelectorTitle => PageAction::Event(AppEvent::SelectBoneOffset(
-            next_editable_bone(store.staged().tracking_tuning.selected_bone),
-        )),
-        PageI18nKey::BoneResetSelected => PageAction::Event(AppEvent::ResetBoneOffset(
-            store.staged().tracking_tuning.selected_bone,
-        )),
-        PageI18nKey::BoneResetAll => PageAction::Event(AppEvent::ResetAllBoneOffsets),
-        PageI18nKey::BoneMirrorSymmetry => {
-            let prev = current_bone_offset(store);
-            PageAction::Event(AppEvent::SetBoneOffset(SymmetricBoneOffset {
-                mirror_symmetry: !prev.mirror_symmetry,
-                ..prev
-            }))
-        }
+pub fn route_orbital_drag(
+    store: &mut BroadcastStore<AppState>,
+    id: vstrem_ui_layout::WidgetId,
+    d_az: f32,
+    d_el: f32,
+) -> PageAction {
+    if !d_az.is_finite() || !d_el.is_finite() {
+        return PageAction::Unhandled;
+    }
+    match id.0 {
+        5152 => PageAction::Event(AppEvent::CameraOrbit {
+            delta_yaw: d_az,
+            delta_pitch: d_el,
+        }),
+        5131 | 5904 => apply_store_edit(store, |st| {
+            let az = std::f32::consts::FRAC_PI_2 - st.wind.direction_rad + d_az;
+            st.wind.direction_rad =
+                (std::f32::consts::FRAC_PI_2 - az).rem_euclid(std::f32::consts::TAU);
+        }),
+        5132 | 6005 => apply_store_edit(store, |st| {
+            let cur = vstrem_domain::SphericalDirection::from_vec3(st.lighting.key_light.direction);
+            let next = vstrem_domain::SphericalDirection::new(
+                cur.azimuth_rad + d_az,
+                cur.elevation_rad + d_el,
+            );
+            st.lighting.key_light.direction = next.to_unit_vec3();
+        }),
+        6323 => route_particle_orbital(store, d_az, d_el),
         _ => PageAction::Unhandled,
     }
+}
+
+pub fn try_dispatch_live_rotary_or_zoom(
+    store: &mut BroadcastStore<AppState>,
+    id: u64,
+    key: I18nKey,
+    val: f32,
+) -> Option<Vec<AppEffect>> {
+    if id == 5131 {
+        let u = UnitFloat::clamped(val);
+        drop(store.apply_edit(|st| {
+            st.wind.speed = u;
+            st.wind.enabled = u.get() > 0.001;
+        }));
+        return Some(Vec::new());
+    }
+    if id == 5132 {
+        let u = UnitFloat::clamped(val);
+        drop(store.apply_edit(|st| st.lighting.key_light.intensity = u));
+        return Some(Vec::new());
+    }
+    if key == I18nKey::Page(PageI18nKey::LiveCameraZoom) {
+        let target_dist = val.clamp(0.0, 1.0).mul_add(-3.0, 3.6);
+        let cur = if store.shell().route.is_direct_live() {
+            store.live().camera.distance
+        } else {
+            store.staged().camera.distance
+        };
+        let fx = dispatch_event(store, AppEvent::CameraZoom(target_dist - cur));
+        return Some(fx.into_iter().collect());
+    }
+    None
 }
 
 /// Applies an absolute normalized `[0.0, 1.0]` slider drag on `Ambiance` screens (`09`..`11`).
@@ -80,11 +80,13 @@ pub fn route_ambiance_slider_set(
 ) -> PageAction {
     let unit = UnitFloat::clamped(val);
     match a {
-        AmbianceI18nKey::WindBaseStrength | AmbianceI18nKey::WindGustInterval => {
-            apply_store_edit(store, |st| st.wind.speed = unit)
-        }
-        AmbianceI18nKey::WindTurbulence | AmbianceI18nKey::WindGustPeak => {
+        AmbianceI18nKey::WindBaseStrength => apply_store_edit(store, |st| st.wind.speed = unit),
+        AmbianceI18nKey::WindTurbulence => {
             apply_store_edit(store, |st| st.wind.gust_strength = unit)
+        }
+        AmbianceI18nKey::WindGustPeak => apply_store_edit(store, |st| st.wind.gust_peak = unit),
+        AmbianceI18nKey::WindGustInterval => {
+            apply_store_edit(store, |st| st.wind.gust_interval = unit)
         }
         AmbianceI18nKey::LightMainKeyStrength => {
             apply_store_edit(store, |st| st.lighting.key_light.intensity = unit)
@@ -117,24 +119,6 @@ fn set_mtoon_slider(
     PageAction::Event(AppEvent::SetMToonParams(mtoon))
 }
 
-/// Synchronizes global wind/spring sliders into the primary `SpringBoneGroup` entry.
-pub fn sync_first_spring_group(st: &mut AppState) {
-    if st.spring_groups.is_empty() {
-        st.spring_groups.push(SpringBoneGroup {
-            name: "Hair".to_owned(),
-            stiffness: st.wind.spring_stiffness_scale,
-            damping: st.wind.spring_damping,
-            gravity: st.wind.gravity_scale,
-            affected_by_wind: st.wind.enabled,
-        });
-    } else if let Some(g) = st.spring_groups.first_mut() {
-        g.stiffness = st.wind.spring_stiffness_scale;
-        g.damping = st.wind.spring_damping;
-        g.gravity = st.wind.gravity_scale;
-        g.affected_by_wind = st.wind.enabled;
-    }
-}
-
 /// Applies an absolute normalized `[0.0, 1.0]` slider drag on `Avatar` `SpringBones` (`screen-05`).
 pub fn route_core_page_slider_set(
     store: &mut BroadcastStore<AppState>,
@@ -144,32 +128,20 @@ pub fn route_core_page_slider_set(
     let unit = UnitFloat::clamped(val);
     match p {
         PageI18nKey::SpringStiffness => apply_store_edit(store, |st| {
+            ensure_selected_spring_group_mut(st).stiffness = unit;
             st.wind.spring_stiffness_scale = unit;
-            sync_first_spring_group(st);
         }),
         PageI18nKey::SpringDamping => apply_store_edit(store, |st| {
+            ensure_selected_spring_group_mut(st).damping = unit;
             st.wind.spring_damping = unit;
-            sync_first_spring_group(st);
         }),
         PageI18nKey::SpringGravity => apply_store_edit(store, |st| {
+            ensure_selected_spring_group_mut(st).gravity = unit;
             st.wind.gravity_scale = unit;
-            sync_first_spring_group(st);
         }),
         PageI18nKey::KalmanSmoothingTitle => PageAction::Event(AppEvent::SetKalmanSmoothing(unit)),
         PageI18nKey::BoneOffsetX | PageI18nKey::BoneOffsetY | PageI18nKey::BoneOffsetZ => {
-            let bone = store.staged().tracking_tuning.selected_bone;
-            let mirror = store.staged().tracking_tuning.bone_mirror_symmetry;
-            let mut offset =
-                store
-                    .staged()
-                    .bone_offsets
-                    .get(&bone)
-                    .copied()
-                    .unwrap_or(SymmetricBoneOffset {
-                        bone,
-                        euler_offset_rad: glam::Vec3::ZERO,
-                        mirror_symmetry: mirror,
-                    });
+            let mut offset = current_bone_offset(store);
             let rad = (unit.get() - 0.5) * core::f32::consts::PI;
             match p {
                 PageI18nKey::BoneOffsetX => offset.euler_offset_rad.x = rad,
@@ -178,40 +150,6 @@ pub fn route_core_page_slider_set(
             }
             PageAction::Event(AppEvent::SetBoneOffset(offset))
         }
-        _ => PageAction::Unhandled,
-    }
-}
-
-/// Routes `screen-02` turntable and `screen-05` `SpringBone` clicks.
-pub fn route_turntable_and_spring_click(
-    store: &mut BroadcastStore<AppState>,
-    p: PageI18nKey,
-) -> PageAction {
-    match p {
-        PageI18nKey::AvatarTurntablePlayPause => {
-            store.update_shell(|s| s.turntable = s.turntable.toggle_play());
-            PageAction::Applied
-        }
-        PageI18nKey::AvatarTurntableSpeed05x => {
-            store.update_shell(|s| s.turntable = TurntableState::Playing05x);
-            PageAction::Applied
-        }
-        PageI18nKey::AvatarTurntableSpeed10x => {
-            store.update_shell(|s| s.turntable = TurntableState::Playing10x);
-            PageAction::Applied
-        }
-        PageI18nKey::SpringAffectedByWind => apply_store_edit(store, |st| {
-            st.wind.enabled = !st.wind.enabled;
-            if let Some(g) = st.spring_groups.first_mut() {
-                g.affected_by_wind = st.wind.enabled;
-            }
-        }),
-        PageI18nKey::SpringTriggerTestGust => apply_store_edit(store, |st| {
-            st.wind.enabled = true;
-            st.wind.speed = UnitFloat::clamped(0.85);
-            st.wind.gust_strength = UnitFloat::clamped(0.95);
-            st.wind.gust_phase_rad = std::f32::consts::FRAC_PI_2;
-        }),
         _ => PageAction::Unhandled,
     }
 }
@@ -242,6 +180,6 @@ mod tests {
             PageAction::Applied
         ));
         assert!((store.live().wind.spring_damping.get() - 0.7).abs() < 1e-5);
-        assert_eq!(store.live().spring_groups.len(), 1);
+        assert_eq!(store.live().spring_groups.len(), 3);
     }
 }

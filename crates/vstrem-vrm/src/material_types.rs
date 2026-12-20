@@ -86,6 +86,8 @@ pub struct MToonMaterialParams {
     pub rim_lift: f32,
     /// Parametric rim lighting mix (`rimLightingMixFactor`, default `1.0`).
     pub rim_lighting_mix: f32,
+    /// Normalized silhouette outline width (`outlineWidthFactor`, `[0.0, 1.0]`, default `0.0`).
+    pub outline_width: f32,
     /// `MatCap` RGB multiplier (`matcapFactor`).
     pub matcap_factor: [f32; 3],
     /// Render queue draw-order offset (`renderQueueOffsetNumber`, ascending).
@@ -107,6 +109,7 @@ impl Default for MToonMaterialParams {
             rim_fresnel_power: 5.0,
             rim_lift: 0.0,
             rim_lighting_mix: 1.0,
+            outline_width: 0.0,
             matcap_factor: [0.0, 0.0, 0.0],
             render_queue_offset: 0,
             transparent_with_z_write: false,

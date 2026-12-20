@@ -33,7 +33,8 @@ pub use atoms::{
 };
 pub use icons::{
     MaterialIconNode, MaterialSymbolGrade, MaterialSymbolOpticalSize, MaterialSymbolSpec,
-    MaterialSymbolStyle, MaterialSymbolWeight, glyph_to_material_name, rasterize_svg_alpha,
+    MaterialSymbolStyle, MaterialSymbolWeight, glyph_to_material_name, material_name_to_glyph,
+    rasterize_svg_alpha,
 };
 pub use layout_box::{BoxLayout, EdgeInsets, ResolvedBoxSpacing, ResponsiveBreakpoint};
 pub use molecules::{

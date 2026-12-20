@@ -8,6 +8,21 @@ use vstrem_ui_theme::ThemeColor;
 use super::box_painter::to_color32;
 use super::events::{PaintFrame, UiInteractionEvent};
 
+const TUI_LEVEL_SPECS: [(TuiLogFilterLevel, SystemI18nKey); 6] = [
+    (TuiLogFilterLevel::All, SystemI18nKey::TuiLevelAll),
+    (TuiLogFilterLevel::Trace, SystemI18nKey::TuiLevelTrace),
+    (TuiLogFilterLevel::Debug, SystemI18nKey::TuiLevelDebug),
+    (TuiLogFilterLevel::Info, SystemI18nKey::TuiLevelInfo),
+    (TuiLogFilterLevel::Warn, SystemI18nKey::TuiLevelWarn),
+    (TuiLogFilterLevel::Error, SystemI18nKey::TuiLevelError),
+];
+
+const TUI_ACTION_SPECS: [(SystemI18nKey, f32); 3] = [
+    (SystemI18nKey::TuiCopySelected, 118.0),
+    (SystemI18nKey::TuiCopyAll, 102.0),
+    (SystemI18nKey::TuiExportScrubbed, 200.0),
+];
+
 pub const fn mono_font(size: f32) -> FontId {
     FontId::monospace(size)
 }
@@ -39,13 +54,15 @@ fn paint_search_box(painter: &egui::Painter, rect: Rect, query: &str, frame: &Pa
     } else {
         query
     };
-    painter.text(
-        Pos2::new(search_rect.min.x + 10.0, search_rect.center().y),
-        Align2::LEFT_CENTER,
-        query_txt,
-        mono_font(11.5),
-        if query.is_empty() { muted } else { ink },
-    );
+    painter
+        .with_clip_rect(search_rect.shrink2(Vec2::new(8.0, 2.0)))
+        .text(
+            Pos2::new(search_rect.min.x + 10.0, search_rect.center().y),
+            Align2::LEFT_CENTER,
+            query_txt,
+            mono_font(11.5),
+            if query.is_empty() { muted } else { ink },
+        );
 }
 
 fn paint_level_chips(
@@ -62,16 +79,8 @@ fn paint_level_chips(
         1.0,
         to_color32(ThemeColor::from_lab(p.outline_variant), 1.0),
     );
-    let levels = [
-        (TuiLogFilterLevel::All, SystemI18nKey::TuiLevelAll),
-        (TuiLogFilterLevel::Trace, SystemI18nKey::TuiLevelTrace),
-        (TuiLogFilterLevel::Debug, SystemI18nKey::TuiLevelDebug),
-        (TuiLogFilterLevel::Info, SystemI18nKey::TuiLevelInfo),
-        (TuiLogFilterLevel::Warn, SystemI18nKey::TuiLevelWarn),
-        (TuiLogFilterLevel::Error, SystemI18nKey::TuiLevelError),
-    ];
     let mut cx = rect.min.x + 192.0;
-    for (lvl, key) in levels {
+    for (lvl, key) in TUI_LEVEL_SPECS {
         let pill = Rect::from_min_size(Pos2::new(cx, rect.min.y + 10.0), Vec2::new(56.0, 28.0));
         if pill.max.x <= rect.max.x - 12.0 {
             let fill = if term.filter_level == lvl {
@@ -86,13 +95,15 @@ fn paint_level_chips(
                 border,
                 StrokeKind::Inside,
             );
-            painter.text(
-                pill.center(),
-                Align2::CENTER_CENTER,
-                frame.localizer.get(I18nKey::System(key)),
-                mono_font(10.5),
-                ink,
-            );
+            painter
+                .with_clip_rect(pill.shrink2(Vec2::new(3.0, 2.0)))
+                .text(
+                    pill.center(),
+                    Align2::CENTER_CENTER,
+                    frame.localizer.get(I18nKey::System(key)),
+                    mono_font(10.5),
+                    ink,
+                );
         }
         cx += 59.0;
     }
@@ -106,13 +117,8 @@ fn paint_action_pills(painter: &egui::Painter, rect: Rect, frame: &PaintFrame<'_
         1.0,
         to_color32(ThemeColor::from_lab(p.outline_variant), 1.0),
     );
-    let actions = [
-        (SystemI18nKey::TuiCopySelected, 118.0),
-        (SystemI18nKey::TuiCopyAll, 102.0),
-        (SystemI18nKey::TuiExportScrubbed, 200.0),
-    ];
     let mut ax = rect.max.x - 12.0;
-    for (key, w) in actions.into_iter().rev() {
+    for (key, w) in TUI_ACTION_SPECS.into_iter().rev() {
         let pill = Rect::from_min_size(Pos2::new(ax - w, rect.min.y + 44.0), Vec2::new(w, 24.0));
         if pill.min.x >= rect.min.x + 12.0 {
             painter.rect(
@@ -122,13 +128,15 @@ fn paint_action_pills(painter: &egui::Painter, rect: Rect, frame: &PaintFrame<'_
                 border,
                 StrokeKind::Inside,
             );
-            painter.text(
-                pill.center(),
-                Align2::CENTER_CENTER,
-                frame.localizer.get(I18nKey::System(key)),
-                mono_font(10.0),
-                ink,
-            );
+            painter
+                .with_clip_rect(pill.shrink2(Vec2::new(6.0, 2.0)))
+                .text(
+                    pill.center(),
+                    Align2::CENTER_CENTER,
+                    frame.localizer.get(I18nKey::System(key)),
+                    mono_font(10.0),
+                    ink,
+                );
         }
         ax -= w + 6.0;
     }
@@ -152,29 +160,16 @@ pub(super) fn interact_tui_filter_chips(
     rect: Rect,
     pos: Pos2,
 ) -> Option<UiInteractionEvent> {
-    let levels = [
-        TuiLogFilterLevel::All,
-        TuiLogFilterLevel::Trace,
-        TuiLogFilterLevel::Debug,
-        TuiLogFilterLevel::Info,
-        TuiLogFilterLevel::Warn,
-        TuiLogFilterLevel::Error,
-    ];
     let mut cx = rect.min.x + 192.0;
-    for lvl in levels {
+    for (lvl, _) in TUI_LEVEL_SPECS {
         let pill = Rect::from_min_size(Pos2::new(cx, rect.min.y + 10.0), Vec2::new(56.0, 28.0));
         if pill.contains(pos) {
             return Some(UiInteractionEvent::TuiFilterSelected(term.id, lvl));
         }
         cx += 59.0;
     }
-    let actions = [
-        (SystemI18nKey::TuiCopySelected, 118.0),
-        (SystemI18nKey::TuiCopyAll, 102.0),
-        (SystemI18nKey::TuiExportScrubbed, 200.0),
-    ];
     let mut ax = rect.max.x - 12.0;
-    for (key, w) in actions.into_iter().rev() {
+    for (key, w) in TUI_ACTION_SPECS.into_iter().rev() {
         let pill = Rect::from_min_size(Pos2::new(ax - w, rect.min.y + 44.0), Vec2::new(w, 24.0));
         if pill.contains(pos) {
             return Some(UiInteractionEvent::Clicked(term.id, I18nKey::System(key)));
@@ -240,9 +235,7 @@ mod tests {
             .iter()
             .filter(|s| matches!(s.shape, Shape::Text(_)))
             .count();
-        // 1 search box + 6 level chips + 3 action pills = 10 rects and 10 texts
-        assert_eq!(rect_count, 10);
-        assert_eq!(text_count, 10);
+        assert_eq!((rect_count, text_count), (10, 10));
         Ok(())
     }
 }

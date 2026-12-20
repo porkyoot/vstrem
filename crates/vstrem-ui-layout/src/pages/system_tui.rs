@@ -28,15 +28,21 @@ fn card_frame_media(props: &StudioViewProps, _state: InteractionState) -> Layout
         120 => 2,
         _ => 1,
     };
-    let frame_ms = 1000.0 / f32::from(props.fps.max(1));
-    let pw_ok = props.shell.virtual_camera_enabled;
-    let pw_txt = if pw_ok { "OK" } else { "IDLE" }.to_owned();
-    let health = w::badge(
-        6416,
-        skey(SystemI18nKey::HealthPipeWire),
-        format!("{pw_txt} · AB24 · 0.4ms"),
-        pw_ok,
-    );
+    let frame_ms = if props.telemetry.frame_time_ms > 0.0 {
+        props.telemetry.frame_time_ms
+    } else {
+        1000.0 / f32::from(props.fps.max(1))
+    };
+    let vcam_on = props.shell.virtual_camera_enabled;
+    let pw_mode = props.telemetry.pipewire_mode;
+    let pw_ok = vcam_on && pw_mode.is_active();
+    let pw_txt = if vcam_on {
+        pw_mode.badge_label().to_owned()
+    } else {
+        "SUSPENDED".to_owned()
+    };
+    let dmabuf_ok = vcam_on && pw_mode.is_zero_copy_dmabuf();
+    let dmabuf_txt = if dmabuf_ok { "ZERO-COPY" } else { "INACTIVE" }.to_owned();
     let fps_tabs = [
         seg_item(6413, skey(SystemI18nKey::Fps60), IconGlyph::System),
         seg_item(6414, skey(SystemI18nKey::Fps90), IconGlyph::System),
@@ -52,7 +58,13 @@ fn card_frame_media(props: &StudioViewProps, _state: InteractionState) -> Layout
                 props.fps >= 60,
             ),
             exclusive_group(6412, &fps_tabs, fps_idx),
-            health,
+            w::badge(6416, skey(SystemI18nKey::HealthPipeWire), pw_txt, pw_ok),
+            w::badge(
+                6417,
+                skey(SystemI18nKey::HealthDmaBuf),
+                dmabuf_txt,
+                dmabuf_ok,
+            ),
         ],
     )
 }
@@ -74,8 +86,11 @@ fn card_network_osc(props: &StudioViewProps, _state: InteractionState) -> Layout
             w::badge(
                 6421,
                 skey(SystemI18nKey::OscActiveParams),
-                format!("68 / 256 @ {} Hz", sys.target_fps_cap),
-                true,
+                format!(
+                    "{} / 52 @ {} Hz",
+                    props.telemetry.osc_active_params, sys.target_fps_cap
+                ),
+                props.tracking.osc_receiving,
             ),
             ports,
         ],
@@ -130,6 +145,7 @@ fn build_tui_terminal(props: &StudioViewProps, state: InteractionState) -> Layou
         osc_in_port: props.system.osc_in_port,
         ipc_ws_port: props.system.ipc_ws_port,
         pw_active: props.shell.virtual_camera_enabled,
+        pw_mode: props.telemetry.pipewire_mode,
         state,
     }))
 }

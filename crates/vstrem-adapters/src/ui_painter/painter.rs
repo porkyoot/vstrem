@@ -38,18 +38,10 @@ fn find_card_title(
     node: &layout::LayoutNode,
     target: layout::WidgetId,
 ) -> Option<vstrem_i18n::I18nKey> {
-    match node {
-        layout::LayoutNode::Container { children, .. }
-        | layout::LayoutNode::Box { children, .. } => {
-            children.iter().find_map(|c| find_card_title(c, target))
-        }
+    find_layout_node(node, &|n| match n {
         layout::LayoutNode::TonalInspectorCard(card) if card.id == target => Some(card.title),
-        layout::LayoutNode::TonalInspectorCard(card) => card
-            .children
-            .iter()
-            .find_map(|c| find_card_title(c, target)),
         _ => None,
-    }
+    })
 }
 
 fn paint_surfaces_for_layer(
@@ -179,7 +171,12 @@ fn paint_controls_for_layer(
                 ui, rect, ctrl, frame,
             ));
         }
-        paint_control(ui.painter(), rect, ctrl, frame);
+        paint_control(
+            &ui.painter().with_clip_rect(rect.expand(4.0)),
+            rect,
+            ctrl,
+            frame,
+        );
     }
     events
 }
@@ -214,8 +211,10 @@ mod tests {
 
     #[test]
     fn paints_styled_tree_headlessly_in_egui_context() -> Result<(), Box<dyn std::error::Error>> {
-        let palettes = vstrem_tokens::PaletteTokens::embedded()?;
-        let dims = vstrem_tokens::M3eDimensions::embedded()?;
+        let (palettes, dims) = (
+            vstrem_tokens::PaletteTokens::embedded()?,
+            vstrem_tokens::M3eDimensions::embedded()?,
+        );
         let node = vstrem_ui_layout::LayoutNode::IconButton(vstrem_ui_layout::IconButton {
             id: vstrem_ui_layout::WidgetId(1),
             label: vstrem_i18n::I18nKey::ShellThemeToggle,
@@ -230,7 +229,6 @@ mod tests {
         );
         let styled = vstrem_ui_theme::StyledTree::from_layout(&node, theme, &dims);
         let localizer = vstrem_i18n::FluentLocalizer::load(vstrem_i18n::UiLocale::FrFr);
-
         let ctx = egui::Context::default();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             let frame = super::PaintFrame {

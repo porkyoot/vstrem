@@ -4,36 +4,80 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = []
+video-capture = ["dep:tracing", "dep:v4l", "dep:zune-jpeg"]
+osc = [
+  "dep:rosc",
+  "dep:tokio",
+  "dep:tracing",
+  "dep:vstrem-domain",
+  "dep:vstrem-ipc",
+]
+pipewire-out = ["dep:pipewire", "dep:tracing", "dep:vstrem-domain"]
+desktop-input = [
+  "dep:evdev",
+  "dep:gilrs",
+  "dep:glam",
+  "dep:tracing",
+  "dep:vstrem-domain",
+  "dep:vstrem-tokens",
+]
+wgpu-renderer = [
+  "dep:bytemuck",
+  "dep:glam",
+  "dep:smallvec",
+  "dep:tokio",
+  "dep:tracing",
+  "dep:vstrem-core",
+  "dep:vstrem-domain",
+  "dep:vstrem-tokens",
+  "dep:vstrem-vrm",
+  "dep:wgpu",
+]
+egui-painter = [
+  "wgpu-renderer",
+  "dep:egui",
+  "dep:egui-wgpu",
+  "dep:serde",
+  "dep:serde_json",
+  "dep:vstrem-i18n",
+  "dep:vstrem-telemetry",
+  "dep:vstrem-ui-layout",
+  "dep:vstrem-ui-theme",
+]
+
 [dependencies]
-bytemuck.workspace = true
-egui.workspace = true
-egui-wgpu.workspace = true
-evdev.workspace = true
-gilrs.workspace = true
-glam.workspace = true
-pipewire.workspace = true
-rosc.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-smallvec.workspace = true
+bytemuck = { workspace = true, optional = true }
+egui = { workspace = true, optional = true }
+egui-wgpu = { workspace = true, optional = true }
+evdev = { workspace = true, optional = true }
+gilrs = { workspace = true, optional = true }
+glam = { workspace = true, optional = true }
+pipewire = { workspace = true, optional = true }
+rosc = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+smallvec = { workspace = true, optional = true }
 thiserror.workspace = true
-tokio.workspace = true
-tracing.workspace = true
-v4l.workspace = true
-vstrem-core.workspace = true
-vstrem-domain.workspace = true
-vstrem-i18n.workspace = true
-vstrem-ipc.workspace = true
-vstrem-telemetry.workspace = true
-vstrem-tokens.workspace = true
-vstrem-ui-layout.workspace = true
-vstrem-ui-theme.workspace = true
-vstrem-vrm.workspace = true
-wgpu.workspace = true
-zune-jpeg.workspace = true
+tokio = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+v4l = { workspace = true, optional = true }
+vstrem-core = { workspace = true, optional = true }
+vstrem-domain = { workspace = true, optional = true }
+vstrem-i18n = { workspace = true, optional = true }
+vstrem-ipc = { workspace = true, optional = true }
+vstrem-telemetry = { workspace = true, optional = true }
+vstrem-tokens = { workspace = true, optional = true }
+vstrem-ui-layout = { workspace = true, optional = true }
+vstrem-ui-theme = { workspace = true, optional = true }
+vstrem-vrm = { workspace = true, optional = true }
+wgpu = { workspace = true, optional = true }
+zune-jpeg = { workspace = true, optional = true }
 
 [dev-dependencies]
 proptest.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

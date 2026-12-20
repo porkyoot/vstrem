@@ -1,13 +1,13 @@
 //! Declarative composition for Destination 3 — `Face` (`screen-08-face-transitions-spring`).
 
-use vstrem_domain::{FaceSubView, StudioRoute, UnitFloat};
+use vstrem_domain::{EmotionPreset, FaceSubView, StudioRoute, UnitFloat};
 use vstrem_i18n::{FaceI18nKey, I18nKey};
 
 use super::face_tracking::face_subnav;
 use crate::templates::StudioViewProps;
-use crate::templates::{BtnSpec, slider_h};
+use crate::templates::{BtnSpec, filter_chip, inspector_row, slider_h};
 use crate::templates::{StagedRouteMeta, StagedScreenParts, build_staged_screen};
-use crate::templates::{chip_row_4, exclusive_group, seg_item};
+use crate::templates::{exclusive_group, seg_item};
 use crate::{
     molecules::SegmentedItem,
     organisms::{SpringSpeedCurveEditor, StageOverlayMode},
@@ -29,24 +29,60 @@ const BLEND_MODES: &[SegmentedItem] = &[
     seg_item(5809, fkey(FaceI18nKey::BlendExclusive), IconGlyph::Check),
 ];
 
+struct EmotionChipSpec {
+    id: u64,
+    label: I18nKey,
+    preset: EmotionPreset,
+}
+
+const EMOTION_CHIPS: [EmotionChipSpec; 4] = [
+    EmotionChipSpec {
+        id: 5802,
+        label: fkey(FaceI18nKey::ExprJoy),
+        preset: EmotionPreset::Happy,
+    },
+    EmotionChipSpec {
+        id: 5803,
+        label: fkey(FaceI18nKey::ExprSurprised),
+        preset: EmotionPreset::Surprised,
+    },
+    EmotionChipSpec {
+        id: 5804,
+        label: fkey(FaceI18nKey::ExprAngry),
+        preset: EmotionPreset::Angry,
+    },
+    EmotionChipSpec {
+        id: 5805,
+        label: fkey(FaceI18nKey::ExprSmirk),
+        preset: EmotionPreset::Relaxed,
+    },
+];
+
 fn screen_08_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
-    let target_chips = chip_row_4(
+    let sel_em = props.tracking.selected_emotion;
+    let target_chips = inspector_row(
         5801,
-        IconGlyph::Face,
-        [
-            (5802, fkey(FaceI18nKey::ExprJoy)),
-            (5803, fkey(FaceI18nKey::ExprSurprised)),
-            (5804, fkey(FaceI18nKey::ExprAngry)),
-            (5805, fkey(FaceI18nKey::ExprSmirk)),
-        ],
+        8.0,
+        EMOTION_CHIPS
+            .iter()
+            .map(|spec| {
+                let active = sel_em == spec.preset;
+                filter_chip(
+                    spec.id,
+                    spec.label,
+                    active.then_some(IconGlyph::Face),
+                    active,
+                )
+            })
+            .collect(),
     );
     vec![
         target_chips,
-        exclusive_group(5806, BLEND_MODES, props.selected_segment),
+        exclusive_group(5806, BLEND_MODES, props.tracking.blend_mode.index()),
         slider_h(
             5810,
             fkey(FaceI18nKey::MixerSensitivity),
-            props.slider_value,
+            props.tracking.mixer_sensitivity,
             state,
         ),
         LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {
@@ -58,13 +94,13 @@ fn screen_08_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
         slider_h(
             5812,
             fkey(FaceI18nKey::AttackStiffness),
-            UnitFloat::clamped(props.spring.stiffness / 600.0),
+            UnitFloat::clamped((props.spring.stiffness - 60.0) / 740.0),
             state,
         ),
         slider_h(
             5813,
             fkey(FaceI18nKey::ReleaseDamping),
-            UnitFloat::clamped(props.spring.damping_ratio),
+            UnitFloat::clamped((props.spring.damping_ratio - 0.2) / 1.6),
             state,
         ),
     ]

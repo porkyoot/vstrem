@@ -3,13 +3,35 @@
 use core::f32::consts::PI;
 
 use vstrem_domain::{
-    ArkitBlendshape, AutoBlinkMode, EmotionPreset, ExpressionState, RngState, UnitFloat, WinkState,
+    ArkitBlendshape, AutoBlinkMode, EmotionPreset, ExpressionState, RngState, Spring1D, UnitFloat,
+    WinkState,
 };
+use vstrem_tokens::SpringSpec;
 
-const BLINK_DURATION_S: f32 = 0.16;
-const MIN_BLINK_INTERVAL_S: f32 = 2.0;
-const BLINK_INTERVAL_SPAN_S: f32 = 4.0;
-const EMOTION_SMOOTH_RATE: f32 = 10.0;
+const DEFAULT_STIFFNESS: f32 = 380.0;
+const DEFAULT_DAMPING: f32 = 0.85;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct ExpressionSpringCfg {
+    pub stiffness: f32,
+    pub damping_ratio: f32,
+    pub mixer_sensitivity: UnitFloat,
+    pub reduced_motion: bool,
+}
+
+fn blink_duration_s(blink_speed: UnitFloat) -> f32 {
+    let s = blink_speed.get();
+    if s <= 0.5 {
+        (s * 2.0).mul_add(-0.12, 0.28)
+    } else {
+        ((s - 0.5) * 2.0).mul_add(-0.08, 0.16)
+    }
+}
+
+fn blink_interval_bounds_s(blink_interval: UnitFloat) -> (f32, f32) {
+    let scale = blink_interval.get().mul_add(1.5, 0.25);
+    (2.0 * scale, 4.0 * scale)
+}
 
 fn tracking_timeout_s(timeout_ms: u32) -> f32 {
     let clamped = u16::try_from(timeout_ms.min(60_000)).unwrap_or(60_000);
@@ -43,13 +65,32 @@ pub const fn set_auto_blink(expr: &mut ExpressionState, mode: AutoBlinkMode) {
     expr.auto_blink = mode;
 }
 
-/// Advances auto-blink and damped emotion superposition by `dt_s` seconds without mutating `tracked_blendshapes`.
+/// Advances auto-blink and damped emotion superposition by `dt_s` seconds using default spring tuning.
 pub fn tick(expr: &mut ExpressionState, rng: &mut RngState, dt_s: f32, reduced_motion: bool) {
+    tick_with_spring(
+        expr,
+        rng,
+        dt_s,
+        ExpressionSpringCfg {
+            stiffness: DEFAULT_STIFFNESS,
+            damping_ratio: DEFAULT_DAMPING,
+            mixer_sensitivity: UnitFloat::ONE,
+            reduced_motion,
+        },
+    );
+}
+
+pub(crate) fn tick_with_spring(
+    expr: &mut ExpressionState,
+    rng: &mut RngState,
+    dt_s: f32,
+    cfg: ExpressionSpringCfg,
+) {
     if !dt_s.is_finite() || dt_s <= 0.0 {
         return;
     }
     let dt = dt_s.min(10.0);
-    update_emotion_damping(expr, dt, reduced_motion);
+    update_emotion_spring(expr, dt, cfg);
     expr.osc_eye_override_s = (expr.osc_eye_override_s - dt).max(0.0);
     advance_auto_blink(expr, rng, dt);
 }
@@ -63,21 +104,41 @@ pub fn current_auto_blink_weight(expr: &ExpressionState) -> f32 {
     {
         return 0.0;
     }
-    (PI * (expr.blink_phase_s / BLINK_DURATION_S))
-        .sin()
-        .clamp(0.0, 1.0)
+    let duration = blink_duration_s(expr.blink_speed);
+    (PI * (expr.blink_phase_s / duration)).sin().clamp(0.0, 1.0)
 }
 
-fn update_emotion_damping(expr: &mut ExpressionState, dt: f32, reduced_motion: bool) {
-    let target = expr.emotion_weight.get();
-    let next = if reduced_motion {
-        target
+fn update_emotion_spring(expr: &mut ExpressionState, dt: f32, cfg: ExpressionSpringCfg) {
+    let target = (expr.emotion_weight.get() * cfg.mixer_sensitivity.get()).clamp(0.0, 1.0);
+    if cfg.reduced_motion {
+        expr.current_emotion_weight = UnitFloat::clamped(target);
+        expr.emotion_velocity = 0.0;
+        return;
+    }
+    let k = if cfg.stiffness.is_finite() {
+        cfg.stiffness.clamp(60.0, 800.0)
     } else {
-        let alpha = (1.0 - (-dt * EMOTION_SMOOTH_RATE).exp()).clamp(0.0, 1.0);
-        let current = expr.current_emotion_weight.get();
-        (target - current).mul_add(alpha, current)
+        DEFAULT_STIFFNESS
     };
-    expr.current_emotion_weight = UnitFloat::clamped(next);
+    let zeta = if cfg.damping_ratio.is_finite() {
+        cfg.damping_ratio.clamp(0.2, 1.8)
+    } else {
+        DEFAULT_DAMPING
+    };
+    let spec = SpringSpec {
+        stiffness: k,
+        damping_ratio: zeta,
+        allow_overshoot: true,
+    };
+    let mut spring = Spring1D::from_state(
+        expr.current_emotion_weight.get(),
+        expr.emotion_velocity,
+        target,
+        spec,
+    );
+    spring.step(dt);
+    expr.current_emotion_weight = UnitFloat::clamped(spring.value());
+    expr.emotion_velocity = spring.velocity();
 }
 
 fn advance_auto_blink(expr: &mut ExpressionState, rng: &mut RngState, dt: f32) {
@@ -85,18 +146,18 @@ fn advance_auto_blink(expr: &mut ExpressionState, rng: &mut RngState, dt: f32) {
         expr.blink_phase_s = 0.0;
         return;
     }
+    let duration = blink_duration_s(expr.blink_speed);
     if expr.blink_phase_s > 0.0 {
         expr.blink_phase_s += dt;
-        if expr.blink_phase_s >= BLINK_DURATION_S {
+        if expr.blink_phase_s >= duration {
             expr.blink_phase_s = 0.0;
-            expr.blink_timer_s = rng
-                .next_unit_f32()
-                .mul_add(BLINK_INTERVAL_SPAN_S, MIN_BLINK_INTERVAL_S);
+            let (min_s, span_s) = blink_interval_bounds_s(expr.blink_interval);
+            expr.blink_timer_s = rng.next_unit_f32().mul_add(span_s, min_s);
         }
     } else {
         expr.blink_timer_s -= dt;
         if expr.blink_timer_s <= 0.0 {
-            expr.blink_phase_s = dt.min(BLINK_DURATION_S * 0.5);
+            expr.blink_phase_s = dt.min(duration * 0.5);
         }
     }
 }
@@ -149,8 +210,7 @@ mod tests {
         );
         expr.blink_timer_s = 0.01;
         tick(&mut expr, &mut rng, 0.02, false);
-        assert!((expr.osc_eye_override_s - 0.98).abs() < 1e-5);
-        assert!((expr.blink_phase_s).abs() < f32::EPSILON);
+        assert!((expr.osc_eye_override_s - 0.98).abs() < 1e-5 && expr.blink_phase_s == 0.0);
 
         expr.osc_eye_override_s = 0.0;
         expr.blink_timer_s = 0.01;
@@ -158,7 +218,7 @@ mod tests {
         expr.blink_phase_s = 0.08;
         assert!(current_auto_blink_weight(&expr).abs() < f32::EPSILON);
         tick(&mut expr, &mut rng, 0.2, false);
-        assert!((expr.blink_phase_s).abs() < f32::EPSILON);
+        assert!(expr.blink_phase_s.abs() < f32::EPSILON);
 
         set_auto_blink(&mut expr, AutoBlinkMode::Enabled);
         expr.osc_eye_override_s = 0.5;
@@ -174,12 +234,15 @@ mod tests {
         let mut rng = RngState::new(9);
         set_emotion(&mut expr, EmotionPreset::Happy, UnitFloat::ONE);
         set_wink(&mut expr, WinkState::Right);
-        tick(&mut expr, &mut rng, 0.1, false);
+        tick(&mut expr, &mut rng, 0.05, false);
+        tick(&mut expr, &mut rng, 0.05, false);
         let raised = expr.current_emotion_weight.get();
-        assert!(raised > 0.5 && raised < 0.8);
+        assert!(raised > 0.35 && raised <= 1.0);
         assert_eq!(expr.wink, WinkState::Right);
         set_emotion(&mut expr, EmotionPreset::Happy, UnitFloat::ZERO);
-        tick(&mut expr, &mut rng, 0.1, false);
+        for _ in 0..4 {
+            tick(&mut expr, &mut rng, 0.05, false);
+        }
         assert!(expr.current_emotion_weight.get() < raised);
     }
 }

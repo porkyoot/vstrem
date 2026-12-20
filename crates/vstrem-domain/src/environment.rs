@@ -9,14 +9,23 @@ use super::primitives::UnitFloat;
 /// Pure wind field and `SpringBone` secondary-physics state.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct WindPhysicsState {
-    /// Whether directional wind forces are active.
+    /// Whether directional wind forces are active (`5903`).
     pub enabled: bool,
+    /// Whether periodic wind gust pulses are enabled (`5907`).
+    #[serde(default = "default_periodic_gusts")]
+    pub periodic_gusts: bool,
     /// Horizontal wind direction angle in radians.
     pub direction_rad: f32,
-    /// Base wind speed normalized to `[0.0, 1.0]`.
+    /// Base wind speed normalized to `[0.0, 1.0]` (`5905`).
     pub speed: UnitFloat,
-    /// Deterministic gust turbulence intensity in `[0.0, 1.0]`.
+    /// Deterministic gust turbulence intensity in `[0.0, 1.0]` (`5906`).
     pub gust_strength: UnitFloat,
+    /// Peak periodic gust impulse intensity in `[0.0, 1.0]` (`5908`).
+    #[serde(default = "default_gust_half")]
+    pub gust_peak: UnitFloat,
+    /// Normalized periodic gust interval in `[0.0, 1.0]` (`5909`).
+    #[serde(default = "default_gust_half")]
+    pub gust_interval: UnitFloat,
     /// Global `SpringBone` damping factor in `[0.0, 1.0]`.
     pub spring_damping: UnitFloat,
     /// Global `SpringBone` stiffness multiplier in `[0.0, 1.0]`.
@@ -29,13 +38,24 @@ pub struct WindPhysicsState {
     pub current_wind_force: Vec3,
 }
 
+const fn default_periodic_gusts() -> bool {
+    true
+}
+
+const fn default_gust_half() -> UnitFloat {
+    UnitFloat::clamped(0.5)
+}
+
 impl Default for WindPhysicsState {
     fn default() -> Self {
         Self {
             enabled: false,
+            periodic_gusts: true,
             direction_rad: 0.0,
             speed: UnitFloat::ZERO,
             gust_strength: UnitFloat::ZERO,
+            gust_peak: default_gust_half(),
+            gust_interval: default_gust_half(),
             spring_damping: UnitFloat::clamped(0.5),
             spring_stiffness_scale: UnitFloat::ONE,
             gravity_scale: UnitFloat::ONE,
@@ -147,5 +167,6 @@ mod tests {
         assert!((light.key_light.intensity.get() - 0.85).abs() < f32::EPSILON);
         assert_eq!(light.screen_sync, ScreenColorSync::Off);
         assert_eq!(light.active_flashes.len(), 0);
+        assert!(super::default_periodic_gusts());
     }
 }

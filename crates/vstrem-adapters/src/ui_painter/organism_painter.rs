@@ -11,6 +11,7 @@ use super::{sdf_callback::SdfPaintCallback, sdf_shaders::SdfShaderKind};
 
 #[derive(Clone, Copy)]
 struct ToolbarItemSpec {
+    id: WidgetId,
     center: Pos2,
     icon: IconGlyph,
     use_sphere: bool,
@@ -20,7 +21,7 @@ fn paint_toolbar_item(painter: &egui::Painter, spec: ToolbarItemSpec, frame: &Pa
     if spec.use_sphere {
         let sphere_rect = Rect::from_center_size(spec.center, egui::Vec2::splat(48.0));
         painter.add(
-            SdfPaintCallback::new(SdfShaderKind::OrbitalDirectionSphere)
+            SdfPaintCallback::for_widget(SdfShaderKind::OrbitalDirectionSphere, spec.id)
                 .into_paint_callback(sphere_rect),
         );
         return;
@@ -72,6 +73,7 @@ fn paint_floating_toolbar(
             Pos2::new(rect.center().x, rect.height().mul_add(frac, rect.min.y))
         };
         let spec = ToolbarItemSpec {
+            id: item.id,
             center,
             icon: item.icon,
             use_sphere: is_camera_vertical && idx == 1,

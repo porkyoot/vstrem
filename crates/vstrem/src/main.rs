@@ -8,8 +8,10 @@ use clap::Parser;
 use tokio::sync::{mpsc, watch};
 use vstrem::actor::HeadlessActor;
 use vstrem::runtime::{RuntimeConfig, create_shared_actor, run_runtime_loop};
+use vstrem::studio_gpu::parse_cli_ui_locale;
 use vstrem::studio_window::{StudioConfig, run_studio_window};
 use vstrem_domain::AppEvent;
+use vstrem_i18n::UiLocale;
 use vstrem_ipc::{DEFAULT_OSC_PORT, default_socket_path};
 use vstrem_telemetry::{LogLevel, OutputMode, TelemetryConfig, init_global_telemetry};
 
@@ -43,6 +45,9 @@ struct VstremArgs {
     /// Optional `V4L2` camera device path (e.g. `/dev/video10`) for face-tracking preview.
     #[arg(long)]
     camera: Option<String>,
+    /// Interface language for `--studio` (`fr` or `en`).
+    #[arg(long, default_value = "fr", value_parser = parse_cli_ui_locale)]
+    lang: UiLocale,
 }
 
 fn main() -> ExitCode {
@@ -66,6 +71,7 @@ fn main() -> ExitCode {
         let cfg = StudioConfig {
             width: runtime_cfg.width,
             height: runtime_cfg.height,
+            locale: args.lang,
         };
         run_with_window(runtime_cfg, actor, move |a, tx| {
             run_studio_window(cfg, a, tx)

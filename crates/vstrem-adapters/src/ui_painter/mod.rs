@@ -9,9 +9,11 @@ mod checker_mask;
 mod cielab_geom;
 mod cielab_picker;
 mod cielab_swatch;
+pub mod color_bridge;
 mod events;
 mod fonts;
 mod foundations;
+pub mod hit_geometry;
 mod icon_assets;
 mod live_pip_painter;
 mod m3_badges_chips;
@@ -48,11 +50,19 @@ mod tui_header_painter;
 mod tui_terminal_painter;
 mod tui_toolbar_painter;
 
+pub use color_bridge::{
+    lab_color32, theme_color32, theme_color32_alpha, theme_color32_opaque, white_alpha_color32,
+};
 pub use events::{PaintFrame, UiInteractionEvent, ViewportTextures};
 pub use fonts::{FONT_TELEMETRY_MONO, FONT_UI_CASUAL, configure_recursive_fonts};
 pub use foundations::paint_foundations_showcase;
+pub use hit_geometry::{
+    NavRailSlotRects, compute_nav_rail_rects, compute_segmented_rects, hit_test_nav_rail,
+    hit_test_segmented_group,
+};
 pub use material_icons::{
-    fetch_material_symbol_svg, fetch_material_symbols_catalog, try_paint_material_symbol,
+    fetch_material_symbol_svg, fetch_material_symbols_catalog, material_symbol_cdn_url,
+    try_paint_material_symbol,
 };
 pub use painter::{is_occluded_by_chrome, paint_styled_region, paint_styled_tree};
 pub use png_encode::encode_rgba_png;

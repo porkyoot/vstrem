@@ -6,19 +6,32 @@ use glam::{Quat, Vec3};
 use vstrem_domain::{HumanoidBone, ParticleEmitterShape};
 
 use super::gizmo_anchors::{GizmoSceneCtx, resolve_bone_world};
-use super::gizmo_primitives::{GizmoMeshBuilder, GizmoPalette};
+use super::gizmo_primitives::GizmoMeshBuilder;
 
-pub fn build_pedestal(b: &mut GizmoMeshBuilder, pal: &GizmoPalette) {
-    let c = Vec3::new(0.0, 0.02, 0.0);
-    b.set_color(pal.cyan);
-    b.ring(c, Vec3::Y, 0.72);
+pub fn build_pedestal(b: &mut GizmoMeshBuilder, ctx: &GizmoSceneCtx<'_>) {
+    let bounds = ctx
+        .state
+        .avatar
+        .as_ref()
+        .and_then(|a| a.bounds)
+        .or_else(|| ctx.asset.and_then(|a| a.metadata.bounds));
+    let (c, outer_r) = bounds.map_or((Vec3::new(0.0, 0.02, 0.0), 0.72), |ab| {
+        let ctr = ab.center();
+        let r = (ab.horizontal_radius() * 1.45).clamp(0.32, 2.20);
+        (Vec3::new(ctr.x, ab.foot_y() + 0.02, ctr.z), r)
+    });
+    let inner_r = outer_r * (0.48 / 0.72);
+    let tick_in = outer_r * (0.62 / 0.72);
+    let tick_out = outer_r * (0.78 / 0.72);
+    b.set_color(ctx.pal.cyan);
+    b.ring(c, Vec3::Y, outer_r);
     for i in 0..12_u8 {
         let ang = TAU * f32::from(i) / 12.0;
         let dir = Vec3::new(ang.cos(), 0.0, ang.sin());
-        b.beam(c + dir * 0.62, c + dir * 0.78, 0.008);
+        b.beam(c + dir * tick_in, c + dir * tick_out, 0.008);
     }
-    b.set_color(pal.z);
-    b.ring(c, Vec3::Y, 0.48);
+    b.set_color(ctx.pal.z);
+    b.ring(c, Vec3::Y, inner_r);
 }
 
 pub fn build_xray_armature(b: &mut GizmoMeshBuilder, ctx: &GizmoSceneCtx<'_>) {
@@ -135,9 +148,10 @@ pub fn build_emitter_volume(b: &mut GizmoMeshBuilder, ctx: &GizmoSceneCtx<'_>) {
 mod tests {
     use vstrem_domain::{AppState, ParticleEmitterShape};
 
+    use super::super::gizmo_primitives::GizmoPalette;
     use super::{
-        GizmoMeshBuilder, GizmoPalette, GizmoSceneCtx, build_emitter_volume, build_light_ray,
-        build_pedestal, build_wind_streamlines,
+        GizmoMeshBuilder, GizmoSceneCtx, build_emitter_volume, build_light_ray, build_pedestal,
+        build_wind_streamlines,
     };
 
     #[test]
@@ -151,7 +165,7 @@ mod tests {
             pal: &pal,
         };
         let mut b = GizmoMeshBuilder::new(pal.cyan);
-        build_pedestal(&mut b, &pal);
+        build_pedestal(&mut b, &ctx);
         build_wind_streamlines(&mut b, &ctx);
         build_light_ray(&mut b, &ctx);
         for shape in [

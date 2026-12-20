@@ -31,6 +31,7 @@ struct ParticleIn {
 struct ParticleOut {
     @builtin(position) clip_pos: vec4<f32>,
     @location(0) color: vec4<f32>,
+    @location(1) uv: vec2<f32>,
 };
 
 @vertex
@@ -39,15 +40,24 @@ fn vs_particle(in: ParticleIn) -> ParticleOut {
         vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0),
         vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, 1.0),
     );
-    let c = corners[in.v_idx % 6u] * in.pos_size.w;
-    let world = vec4<f32>(in.pos_size.x + c.x, in.pos_size.y + c.y, in.pos_size.z, 1.0);
+    let uv = corners[in.v_idx % 6u];
+    let right = scene.cam_right.xyz;
+    let up = scene.cam_up.xyz;
+    let offset = right * (uv.x * in.pos_size.w) + up * (uv.y * in.pos_size.w);
+    let world = vec4<f32>(in.pos_size.xyz + offset, 1.0);
     var out: ParticleOut;
     out.clip_pos = scene.view_proj * world;
     out.color = in.color;
+    out.uv = uv;
     return out;
 }
 
 @fragment
 fn fs_particle(in: ParticleOut) -> @location(0) vec4<f32> {
-    return in.color;
+    let r2 = dot(in.uv, in.uv);
+    if (r2 > 1.0) {
+        discard;
+    }
+    let edge = 1.0 - smoothstep(0.62, 1.0, r2);
+    return vec4<f32>(in.color.rgb * edge, in.color.a * edge);
 }

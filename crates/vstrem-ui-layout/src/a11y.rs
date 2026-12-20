@@ -1,15 +1,23 @@
 //! Pure WCAG 2.2 `accesskit` tree generator for every `LayoutNode`.
 
-use accesskit::{Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
+use accesskit::{Action, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
 use vstrem_i18n::I18nKey;
 
-use super::a11y_atoms::{build_atom_a11y, make_labeled};
+use super::a11y_atoms::{build_atom_a11y, make_clickable, make_labeled};
 use super::molecules::SliderKind;
 use super::roles::{InteractionState, WidgetId};
 use super::tree::LayoutNode;
 
 const fn to_node_id(id: WidgetId) -> NodeId {
     NodeId(id.0)
+}
+
+fn add_range_actions(acc: &mut Node, state: InteractionState) {
+    if !state.is_disabled() {
+        acc.add_action(Action::Increment);
+        acc.add_action(Action::Decrement);
+        acc.add_action(Action::SetValue);
+    }
 }
 
 /// Builds a complete `accesskit::TreeUpdate` from a [`LayoutNode`] and a label resolver.
@@ -34,6 +42,7 @@ where
     match node {
         LayoutNode::Slider(s) => {
             let mut acc = make_labeled(Role::Slider, resolve(s.label), s.state);
+            add_range_actions(&mut acc, s.state);
             acc.set_min_numeric_value(0.0);
             acc.set_max_numeric_value(1.0);
             let val = match &s.kind {
@@ -58,16 +67,16 @@ where
         }
         LayoutNode::SegmentedGroup(g) => Some((
             g.id,
-            make_labeled(Role::TabList, resolve(g.role_label), g.state),
+            make_clickable(Role::TabList, resolve(g.role_label), g.state),
         )),
         LayoutNode::ExpressionDetectEditTile(t) => {
-            let mut acc = make_labeled(Role::Button, resolve(t.label), InteractionState::Resting);
+            let mut acc = make_clickable(Role::Button, resolve(t.label), InteractionState::Resting);
             acc.set_selected(t.is_edit_target);
             Some((t.id, acc))
         }
         LayoutNode::StagingCommitBar(b) => Some((
             b.id,
-            make_labeled(
+            make_clickable(
                 Role::Toolbar,
                 resolve(I18nKey::StagingCommitToLive),
                 b.state,
@@ -77,33 +86,15 @@ where
     }
 }
 
-fn build_organism_a11y<F>(node: &LayoutNode, resolve: &F) -> Option<(WidgetId, Node)>
+fn build_editor_organism_a11y<F>(node: &LayoutNode, resolve: &F) -> Option<(WidgetId, Node)>
 where
     F: Fn(I18nKey) -> String,
 {
     match node {
-        LayoutNode::StudioNavRail(r) => Some((
-            r.id,
-            make_labeled(
-                Role::Navigation,
-                resolve(I18nKey::NavLive),
-                InteractionState::Resting,
-            ),
-        )),
-        LayoutNode::FloatingToolbar(tb) => Some((
-            tb.id,
-            make_labeled(Role::Toolbar, resolve(tb.label), InteractionState::Resting),
-        )),
-        LayoutNode::LivePiPMonitorFrame(p) => Some((
-            p.id,
-            make_labeled(
-                Role::Region,
-                resolve(I18nKey::PipLiveBadge),
-                InteractionState::Resting,
-            ),
-        )),
         LayoutNode::OrbitalDirectionSphere(o) => {
-            Some((o.id, make_labeled(Role::Slider, resolve(o.label), o.state)))
+            let mut acc = make_labeled(Role::Slider, resolve(o.label), o.state);
+            add_range_actions(&mut acc, o.state);
+            Some((o.id, acc))
         }
         LayoutNode::CielabRadialColorPicker(p) => Some((
             p.id,
@@ -116,6 +107,38 @@ where
         LayoutNode::SpringSpeedCurveEditor(c) => {
             Some((c.id, make_labeled(Role::Canvas, resolve(c.label), c.state)))
         }
+        _ => None,
+    }
+}
+
+fn build_organism_a11y<F>(node: &LayoutNode, resolve: &F) -> Option<(WidgetId, Node)>
+where
+    F: Fn(I18nKey) -> String,
+{
+    if let Some(editor) = build_editor_organism_a11y(node, resolve) {
+        return Some(editor);
+    }
+    match node {
+        LayoutNode::StudioNavRail(r) => Some((
+            r.id,
+            make_labeled(
+                Role::Navigation,
+                resolve(I18nKey::NavLive),
+                InteractionState::Resting,
+            ),
+        )),
+        LayoutNode::FloatingToolbar(tb) => Some((
+            tb.id,
+            make_clickable(Role::Toolbar, resolve(tb.label), InteractionState::Resting),
+        )),
+        LayoutNode::LivePiPMonitorFrame(p) => Some((
+            p.id,
+            make_labeled(
+                Role::Region,
+                resolve(I18nKey::PipLiveBadge),
+                InteractionState::Resting,
+            ),
+        )),
         LayoutNode::StageViewportSlot(s) => Some((
             s.id,
             make_labeled(Role::Region, resolve(s.label), InteractionState::Resting),

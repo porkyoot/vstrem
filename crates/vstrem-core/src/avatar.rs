@@ -11,7 +11,8 @@ pub const fn request_load(path: AvatarAssetPath) -> AppEffect {
     AppEffect::LoadVrmFromDisk(path)
 }
 
-/// Applies newly loaded VRM metadata and maps available `ARKit` blendshapes cleanly.
+/// Applies newly loaded VRM metadata, maps available `ARKit` blendshapes, and auto-frames
+/// stage camera presets and 3D gaze convergence to `metadata.bounds` when present.
 pub fn apply_loaded(state: &mut AppState, path: AvatarAssetPath, metadata: VrmMetadata) {
     state.expression.tracked_blendshapes = BlendshapeArray::ZERO;
     state.expression.available_morph_mask =
@@ -20,6 +21,13 @@ pub fn apply_loaded(state: &mut AppState, path: AvatarAssetPath, metadata: VrmMe
     state.expression.emotion_weight = UnitFloat::ZERO;
     state.expression.current_emotion_weight = UnitFloat::ZERO;
     state.expression.wink = WinkState::None;
+    if let Some(bounds) = metadata.bounds {
+        super::camera_framing::adapt_to_avatar_bounds(&mut state.camera, bounds, true);
+        let center = bounds.center();
+        let scale = bounds.scale_factor();
+        state.tracking_tuning.gaze_target =
+            glam::Vec3::new(center.x, bounds.head_y, scale.mul_add(0.70, bounds.max.z));
+    }
     state.avatar_path = Some(path);
     state.avatar = Some(metadata);
 }

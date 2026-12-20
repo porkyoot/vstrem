@@ -1,7 +1,9 @@
 //! Interactive 3D gizmo mouse raycast picking and drag controller (`screen-04`, `07`, `12`).
 
 use glam::{Vec2, Vec3};
-use vstrem_adapters::{BONE_GIZMO_RADIUS_M, PROP_GIZMO_AXIS_LEN_M, compute_camera_matrices};
+use vstrem_adapters::{
+    BONE_GIZMO_RADIUS_M, PROP_GIZMO_AXIS_LEN_M, avatar_gizmo_scale, compute_camera_matrices,
+};
 use vstrem_core::BroadcastStore;
 use vstrem_core::gizmo::{
     GizmoHandle, MoveScaleSpec, Ray3, ScreenViewport, pick_move_scale_gizmo, pick_rotation_ring,
@@ -78,21 +80,25 @@ impl GizmoDragState {
         let Some(ray) = screen_ray_for_staged(ctx.store.staged(), ctx.solved, pos) else {
             return false;
         };
+        let scale = avatar_gizmo_scale(ctx.store.staged());
         let handle = match ctx.store.shell().route {
-            StudioRoute::Avatar(AvatarSubView::BoneOffsets) => {
-                pick_rotation_ring(ray, center, BONE_GIZMO_RADIUS_M, RING_PICK_TOL_M)
-                    .map(GizmoHandle::RotateRing)
-            }
+            StudioRoute::Avatar(AvatarSubView::BoneOffsets) => pick_rotation_ring(
+                ray,
+                center,
+                BONE_GIZMO_RADIUS_M * scale,
+                RING_PICK_TOL_M * scale,
+            )
+            .map(GizmoHandle::RotateRing),
             StudioRoute::Face(FaceSubView::EyesBlink) => {
-                ray_sphere_distance(ray, center, GAZE_PICK_RADIUS_M)
+                ray_sphere_distance(ray, center, GAZE_PICK_RADIUS_M * scale)
                     .map(|_| GizmoHandle::GazeReticle)
             }
             StudioRoute::PropsFx(PropsFxSubView::PropsAnchors) => pick_move_scale_gizmo(
                 ray,
                 MoveScaleSpec {
                     center,
-                    axis_len: PROP_GIZMO_AXIS_LEN_M,
-                    hit_radius: PROP_HIT_RADIUS_M,
+                    axis_len: PROP_GIZMO_AXIS_LEN_M * scale,
+                    hit_radius: PROP_HIT_RADIUS_M * scale,
                 },
             ),
             _ => None,

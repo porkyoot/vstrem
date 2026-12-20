@@ -1,58 +1,10 @@
-//! Low-level SVG path numeric cursor and Bezier curve flattener.
+//! Low-level SVG numeric path cursor and Bezier curve flattener.
+
+pub use super::svg_xml::{SvgViewBox, extract_xml_attr_values, parse_svg_viewbox};
 
 const CURVE_STEPS: u8 = 8;
 
-/// Normalized SVG `viewBox` rectangle `(min_x, min_y, width, height)`.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SvgViewBox {
-    /// Minimum X coordinate.
-    pub min_x: f32,
-    /// Minimum Y coordinate.
-    pub min_y: f32,
-    /// Box width.
-    pub width: f32,
-    /// Box height.
-    pub height: f32,
-}
-
-impl Default for SvgViewBox {
-    fn default() -> Self {
-        Self {
-            min_x: 0.0,
-            min_y: -960.0,
-            width: 960.0,
-            height: 960.0,
-        }
-    }
-}
-
-/// Extracts `viewBox="x y w h"` from an SVG document, falling back to Material Symbols `0 -960 960 960`.
-#[must_use]
-pub fn parse_svg_viewbox(svg: &str) -> SvgViewBox {
-    let Some(rest) = svg.split("viewBox=\"").nth(1) else {
-        return SvgViewBox::default();
-    };
-    let Some(val) = rest.split('"').next() else {
-        return SvgViewBox::default();
-    };
-    let nums: Vec<f32> = val
-        .split(|c: char| c.is_ascii_whitespace() || c == ',')
-        .filter(|s| !s.is_empty())
-        .filter_map(|s| s.parse::<f32>().ok())
-        .collect();
-    if nums.len() == 4 && nums[2] > 0.0 && nums[3] > 0.0 {
-        SvgViewBox {
-            min_x: nums[0],
-            min_y: nums[1],
-            width: nums[2],
-            height: nums[3],
-        }
-    } else {
-        SvgViewBox::default()
-    }
-}
-
-/// Byte cursor for tokenizing SVG `d="..."` command letters and floating-point numbers.
+/// Byte cursor for tokenizing SVG `d="..."` command letters, flags, and scientific-notation numbers.
 pub struct PathCursor<'a> {
     bytes: &'a [u8],
     idx: usize,
@@ -91,6 +43,39 @@ impl<'a> PathCursor<'a> {
         }
     }
 
+    pub fn next_arc_flag(&mut self) -> Option<bool> {
+        self.skip_sep();
+        match self.bytes.get(self.idx)? {
+            b'0' => {
+                self.idx += 1;
+                Some(false)
+            }
+            b'1' => {
+                self.idx += 1;
+                Some(true)
+            }
+            _ => None,
+        }
+    }
+
+    fn consume_exponent(&mut self) {
+        let saved = self.idx;
+        if !matches!(self.bytes.get(self.idx), Some(b'e' | b'E')) {
+            return;
+        }
+        self.idx += 1;
+        if matches!(self.bytes.get(self.idx), Some(b'+' | b'-')) {
+            self.idx += 1;
+        }
+        let exp_start = self.idx;
+        while self.bytes.get(self.idx).is_some_and(u8::is_ascii_digit) {
+            self.idx += 1;
+        }
+        if self.idx == exp_start {
+            self.idx = saved;
+        }
+    }
+
     pub fn next_f32(&mut self) -> Option<f32> {
         self.skip_sep();
         let start = self.idx;
@@ -98,8 +83,10 @@ impl<'a> PathCursor<'a> {
             self.idx += 1;
         }
         let mut seen_dot = false;
+        let mut seen_digit = false;
         while let Some(&b) = self.bytes.get(self.idx) {
             if b.is_ascii_digit() {
+                seen_digit = true;
                 self.idx += 1;
             } else if b == b'.' && !seen_dot {
                 seen_dot = true;
@@ -108,9 +95,11 @@ impl<'a> PathCursor<'a> {
                 break;
             }
         }
-        if self.idx == start {
+        if !seen_digit {
+            self.idx = start;
             return None;
         }
+        self.consume_exponent();
         std::str::from_utf8(&self.bytes[start..self.idx])
             .ok()?
             .parse::<f32>()
@@ -159,34 +148,25 @@ pub fn flatten_cubic(pts: [[f32; 2]; 4], out: &mut Vec<[f32; 2]>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{PathCursor, SvgViewBox, flatten_cubic, flatten_quad, parse_svg_viewbox};
+    use super::{PathCursor, flatten_cubic, flatten_quad};
 
     #[test]
-    fn parses_viewbox_and_tokenizes_packed_svg_numbers() {
-        assert_eq!(
-            parse_svg_viewbox(r#"<svg viewBox="10,-20,200,100">"#),
-            SvgViewBox {
-                min_x: 10.0,
-                min_y: -20.0,
-                width: 200.0,
-                height: 100.0,
-            }
-        );
-        assert_eq!(
-            parse_svg_viewbox(r#"<svg viewBox="0 0 0 100">"#),
-            SvgViewBox::default()
-        );
-        assert_eq!(
-            parse_svg_viewbox(r#"<svg viewBox="0 0 100 0">"#),
-            SvgViewBox::default()
-        );
-        let mut cur = PathCursor::new("M+10-20.5,30.25");
+    fn tokenizes_scientific_notation_and_arc_flags() {
+        let mut cur = PathCursor::new("M+1e1-2.05e1,3025E-2 012");
         assert!(cur.has_more());
         assert_eq!(cur.take_cmd(), Some(b'M'));
         assert_eq!(cur.next_pair(), Some([10.0, -20.5]));
         assert_eq!(cur.next_f32(), Some(30.25));
-        assert!(!cur.has_more());
-        assert!(cur.next_f32().is_none());
+        assert_eq!(cur.next_arc_flag(), Some(false));
+        assert_eq!(cur.next_arc_flag(), Some(true));
+        assert!(cur.next_arc_flag().is_none());
+
+        let mut trail_e = PathCursor::new("12eZ");
+        assert_eq!(trail_e.next_f32(), Some(12.0));
+        assert_eq!(trail_e.take_cmd(), Some(b'e'));
+        assert_eq!(trail_e.take_cmd(), Some(b'Z'));
+        assert!(!trail_e.has_more());
+        assert!(PathCursor::new("+").next_f32().is_none());
     }
 
     #[test]

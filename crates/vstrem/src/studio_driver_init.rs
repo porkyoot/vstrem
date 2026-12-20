@@ -3,13 +3,17 @@
 use egui::{Context, PlatformOutput};
 use egui_wgpu::{Renderer as EguiWgpuRenderer, RendererOptions};
 use vstrem_adapters::ui_painter::{SdfRenderResources, configure_recursive_fonts};
-use vstrem_adapters::{block_on_wgpu, request_best_adapter};
+use vstrem_adapters::{
+    OffscreenTargets, block_on_wgpu, readback_offscreen_rgba, request_best_adapter,
+};
 use vstrem_tokens::TypographyTokens;
 use vstrem_ui_layout::SolvedLayout;
 
+use crate::actor::HeadlessActor;
 use crate::studio_driver_pass::{
-    EguiPassHost, EguiPassScene, UiPassOutput, submit_studio_egui_pass,
+    EguiPassHost, EguiPassScene, StudioFrameResult, UiPassOutput, submit_studio_egui_pass,
 };
+use crate::studio_gpu::{StudioDualTargets, VrmPassParams};
 
 /// Submits one `egui-wgpu` frame pass onto `view` and returns the solved layout + platform output.
 pub fn present_ui_pass(
@@ -60,6 +64,50 @@ pub fn acquire_headless_device() -> Result<(wgpu::Device, wgpu::Queue), String> 
             .map_err(|e| format!("headless studio device: {e}"))
     })
     .map_err(|e| e.to_string())?
+}
+
+/// Reads back a rendered headless [`OffscreenTargets`] into a [`StudioFrameResult`].
+///
+/// # Errors
+///
+/// Returns an error string if the target is missing or GPU buffer mapping fails.
+pub fn readback_headless_result(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    target: Option<&OffscreenTargets>,
+    solved: SolvedLayout,
+) -> Result<StudioFrameResult, String> {
+    let t = target.ok_or_else(|| "headless target not initialized".to_owned())?;
+    let f = readback_offscreen_rgba(device, queue, t).map_err(|e| e.to_string())?;
+    Ok(StudioFrameResult {
+        solved,
+        rgba: f.rgba,
+        width: f.width,
+        height: f.height,
+    })
+}
+
+/// Renders both `LiveTarget` and `StagedTarget` 3D passes for `actor` and updates its `PipeWire` mode.
+pub fn render_dual_vrm_passes(
+    dual: &mut StudioDualTargets,
+    actor: &mut HeadlessActor,
+    dt_s: f32,
+) -> vstrem_adapters::ui_painter::ViewportTextures {
+    let live = actor.store().live().clone();
+    let staged = actor.store().staged().clone();
+    let shell = *actor.store().shell();
+    let textures = dual.render_passes(VrmPassParams {
+        live: &live,
+        staged: &staged,
+        route: shell.route,
+        new_vrm: actor.take_pending_vrm(),
+        dt_s,
+        debug_view: shell.shader_debug_view,
+        turntable: shell.turntable,
+        virtual_camera_enabled: shell.virtual_camera_enabled,
+    });
+    actor.set_pipewire_mode(dual.pipewire_transport_mode());
+    textures
 }
 
 #[cfg(test)]

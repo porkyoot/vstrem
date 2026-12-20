@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
+use super::avatar_bounds::AvatarBounds;
 use super::error::DomainError;
+pub use super::humanoid_bone::HumanoidBone;
 use super::primitives::UnitFloat;
 
 /// Validated pure `.vrm` asset path (zero filesystem I/O).
@@ -56,6 +58,10 @@ impl AvatarAssetPath {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    pub(crate) fn from_validated_literal(literal: &'static str) -> Self {
+        Self(literal.to_owned())
+    }
 }
 
 /// VRM specification version detected from a loaded `.vrm` glTF container.
@@ -65,57 +71,6 @@ pub enum VrmVersion {
     Vrm0x,
     /// Modern VRM 1.0 (`VRMC_vrm` glTF extension).
     Vrm10,
-}
-
-/// Standard VRM humanoid bone identifiers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub enum HumanoidBone {
-    /// Pelvis / root humanoid bone.
-    Hips,
-    /// Lower spine bone.
-    Spine,
-    /// Mid-chest bone.
-    Chest,
-    /// Upper chest bone.
-    UpperChest,
-    /// Neck bone.
-    Neck,
-    /// Head bone.
-    Head,
-    /// Left shoulder / clavicle.
-    LeftShoulder,
-    /// Left upper arm.
-    LeftUpperArm,
-    /// Left forearm.
-    LeftLowerArm,
-    /// Left hand wrist.
-    LeftHand,
-    /// Right shoulder / clavicle.
-    RightShoulder,
-    /// Right upper arm.
-    RightUpperArm,
-    /// Right forearm.
-    RightLowerArm,
-    /// Right hand wrist.
-    RightHand,
-    /// Left thigh.
-    LeftUpperLeg,
-    /// Left shin.
-    LeftLowerLeg,
-    /// Left foot.
-    LeftFoot,
-    /// Right thigh.
-    RightUpperLeg,
-    /// Right shin.
-    RightLowerLeg,
-    /// Right foot.
-    RightFoot,
-    /// Left eye bone.
-    LeftEye,
-    /// Right eye bone.
-    RightEye,
-    /// Jaw bone.
-    Jaw,
 }
 
 /// Descriptor for a VRM `SpringBone` secondary-motion chain (hair, ears, ribbons, cloth).
@@ -146,6 +101,9 @@ pub struct VrmMetadata {
     pub available_morphs: BTreeSet<String>,
     /// `SpringBone` chains detected on the avatar.
     pub spring_chains: Vec<SpringBoneChain>,
+    /// Bind-pose world-space bounding box and humanoid landmark heights, if computed.
+    #[serde(default)]
+    pub bounds: Option<AvatarBounds>,
 }
 
 impl VrmMetadata {
@@ -158,6 +116,7 @@ impl VrmMetadata {
             humanoid_bones: BTreeSet::new(),
             available_morphs: BTreeSet::new(),
             spring_chains: Vec::new(),
+            bounds: None,
         }
     }
 }

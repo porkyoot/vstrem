@@ -7,3 +7,5 @@ invalid:
   - "egui::SidePanel::left(\"nav\").show(ui, |_| {});"
   - "ui.horizontal(|ui| {});"
   - "ui.vertical(|ui| {});"
+  - "ui.horizontal_wrapped(|ui| {});"
+  - "ui.allocate_exact_size(Vec2::splat(48.0), egui::Sense::hover());"

@@ -18,8 +18,7 @@ pub struct XRayOverlayInput<'a> {
 }
 
 fn color32(color: ThemeColor, alpha: u8) -> Color32 {
-    let [r, g, b, a] = color.to_srgba8(alpha);
-    Color32::from_rgba_unmultiplied(r, g, b, a)
+    crate::ui_painter::color_bridge::theme_color32_alpha(color, alpha)
 }
 
 /// Paints `taffy` bounding boxes, `8/16/24px` spacing guides, and red `< 56px` / collision frames.

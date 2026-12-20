@@ -2,11 +2,13 @@
 
 use vstrem_domain::AppState;
 
+use super::gizmo_pipeline::{
+    OverlayBufferPool, OverlayPipelineSet, OverlayUploadSlices, UploadedOverlayBuffers,
+};
 use super::gizmo_primitives::GizmoVertex;
 use super::gpu_mesh::GpuMesh;
 use super::gpu_pipelines::{MeshPipelineKind, VrmPipelineSet};
 use super::gpu_readback::OffscreenTargets;
-use super::gpu_types::create_init_buf;
 use super::uniforms::build_particle_instances;
 
 struct VrmPassInput<'a> {
@@ -35,42 +37,30 @@ struct GizmoDrawInput<'a> {
 pub struct OffscreenSubmitCtx<'a> {
     pub pipelines: &'a VrmPipelineSet,
     pub meshes: &'a [GpuMesh],
-    pub particle_pipeline: &'a wgpu::RenderPipeline,
-    pub particle_bg: &'a wgpu::BindGroup,
-    pub prop_pipeline: &'a wgpu::RenderPipeline,
-    pub gizmo_pipeline: &'a wgpu::RenderPipeline,
-    pub gizmo_bg: &'a wgpu::BindGroup,
+    pub overlays: &'a mut OverlayPipelineSet,
     pub prop_verts: &'a [GizmoVertex],
     pub gizmo_verts: &'a [GizmoVertex],
     pub state: &'a AppState,
 }
 
-fn upload_vertex_slice<T: bytemuck::Pod>(
-    device: &wgpu::Device,
-    label: &str,
-    items: &[T],
-) -> Option<wgpu::Buffer> {
-    (!items.is_empty()).then(|| {
-        create_init_buf(
-            device,
-            label,
-            bytemuck::cast_slice(items),
-            wgpu::BufferUsages::VERTEX,
-        )
-    })
-}
-
-/// Uploads `StageFx` particles + props/gizmos, encodes VRM + overlay passes, and submits to `queue`.
+/// Uploads `StageFx` particles + props/gizmos into pre-allocated buffers, encodes VRM + overlay passes, and submits to `queue`.
 pub fn submit_offscreen_frame(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     targets: &OffscreenTargets,
-    pass_ctx: &OffscreenSubmitCtx<'_>,
+    pass_ctx: &mut OffscreenSubmitCtx<'_>,
 ) {
     let particles = build_particle_instances(pass_ctx.state);
-    let particle_buf = upload_vertex_slice(device, "stage_fx_particles", &particles);
-    let prop_buf = upload_vertex_slice(device, "attached_props_3d", pass_ctx.prop_verts);
-    let gizmo_buf = upload_vertex_slice(device, "staged_gizmo_3d", pass_ctx.gizmo_verts);
+    let p_count = u32::try_from(particles.len()).unwrap_or(0);
+    let prop_count = u32::try_from(pass_ctx.prop_verts.len()).unwrap_or(0);
+    let gizmo_count = u32::try_from(pass_ctx.gizmo_verts.len()).unwrap_or(0);
+    let ov = &mut *pass_ctx.overlays;
+    let slices = OverlayUploadSlices {
+        particles: &particles,
+        props: pass_ctx.prop_verts,
+        gizmos: pass_ctx.gizmo_verts,
+    };
+    let uploaded = upload_pass_overlays(device, queue, &mut ov.buffers, &slices);
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
         label: Some("vstrem_offscreen_enc"),
     });
@@ -82,26 +72,35 @@ pub fn submit_offscreen_frame(
             meshes: pass_ctx.meshes,
         },
         &ParticlePassInput {
-            pipeline: pass_ctx.particle_pipeline,
-            bind_group: pass_ctx.particle_bg,
-            buffer: particle_buf.as_ref(),
-            count: u32::try_from(particles.len()).unwrap_or(0),
+            pipeline: &ov.particle,
+            bind_group: &ov.particle_bg,
+            buffer: uploaded.particles,
+            count: p_count,
         },
     );
     draw_props_and_gizmos(
         &mut encoder,
         targets,
         &GizmoDrawInput {
-            prop_pipeline: pass_ctx.prop_pipeline,
-            gizmo_pipeline: pass_ctx.gizmo_pipeline,
-            bind_group: pass_ctx.gizmo_bg,
-            prop_buf: prop_buf.as_ref(),
-            prop_count: u32::try_from(pass_ctx.prop_verts.len()).unwrap_or(0),
-            gizmo_buf: gizmo_buf.as_ref(),
-            gizmo_count: u32::try_from(pass_ctx.gizmo_verts.len()).unwrap_or(0),
+            prop_pipeline: &ov.prop,
+            gizmo_pipeline: &ov.gizmo,
+            bind_group: &ov.gizmo_bg,
+            prop_buf: uploaded.props,
+            prop_count,
+            gizmo_buf: uploaded.gizmos,
+            gizmo_count,
         },
     );
     queue.submit(std::iter::once(encoder.finish()));
+}
+
+fn upload_pass_overlays<'a>(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    buffers: &'a mut OverlayBufferPool,
+    slices: &OverlayUploadSlices<'_>,
+) -> UploadedOverlayBuffers<'a> {
+    buffers.upload_frame(device, queue, slices)
 }
 
 fn draw_props_and_gizmos(

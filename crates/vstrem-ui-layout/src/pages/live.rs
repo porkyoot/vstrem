@@ -20,21 +20,17 @@ const fn pkey(k: PageI18nKey) -> I18nKey {
 }
 
 fn build_live_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
+    let vis = props.live.visible_props;
     let props_card = tonal_module_card(
         5110,
         vec![
-            switch_atom(
-                5111,
-                pkey(PageI18nKey::LivePropHeadphones),
-                props.switch_checked,
-                state,
-            ),
-            switch_atom(5112, pkey(PageI18nKey::LivePropMic), true, state),
-            switch_atom(5113, pkey(PageI18nKey::LivePropGlasses), false, state),
+            switch_atom(5111, pkey(PageI18nKey::LivePropHeadphones), vis[0], state),
+            switch_atom(5112, pkey(PageI18nKey::LivePropMic), vis[1], state),
+            switch_atom(5113, pkey(PageI18nKey::LivePropGlasses), vis[2], state),
         ],
     );
     vec![
-        build_camera_presets_grid(),
+        build_camera_presets_grid(props.live.active_camera_preset),
         props_card,
         build_fx_pads_grid(),
     ]

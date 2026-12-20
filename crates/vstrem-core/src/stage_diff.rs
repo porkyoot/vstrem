@@ -1,10 +1,7 @@
 //! Pure structural difference counter (`StageDiff`) for Safe-Stream Staging (`BroadcastStore`).
 
 use glam::{Quat, Vec3};
-use vstrem_domain::{
-    AppState, ExpressionState, LightingState, MToonShaderParams, MotionState, StageCameraState,
-    UnifiedFacialState, WindPhysicsState,
-};
+use vstrem_domain::{AppState, ExpressionState, MotionState, StageCameraState, UnifiedFacialState};
 
 /// Pure structural difference counter used by [`super::BroadcastStore`] to drive `StagingCommitBar`.
 pub trait StageDiff {
@@ -20,7 +17,7 @@ const fn norm_f32_bits(value: f32) -> u32 {
     }
 }
 
-const fn f32_eq(a: f32, b: f32) -> bool {
+pub(crate) const fn f32_eq(a: f32, b: f32) -> bool {
     norm_f32_bits(a) == norm_f32_bits(b)
 }
 
@@ -60,6 +57,8 @@ fn expression_differs(a: &ExpressionState, b: &ExpressionState) -> bool {
         || a.available_morph_mask != b.available_morph_mask
         || a.emotion != b.emotion
         || a.emotion_weight != b.emotion_weight
+        || a.blink_interval != b.blink_interval
+        || a.blink_speed != b.blink_speed
         || a.auto_blink != b.auto_blink
         || a.tracking_timeout_ms != b.tracking_timeout_ms
         || a.wink != b.wink
@@ -94,6 +93,7 @@ impl StageDiff for AppState {
             self.expression_thresholds != other.expression_thresholds,
             tracking_tuning_differs(&self.tracking_tuning, &other.tracking_tuning),
             self.particle_preset != other.particle_preset,
+            self.avatar_library != other.avatar_library,
         ];
         checks.into_iter().filter(|changed| *changed).count()
     }
@@ -103,7 +103,7 @@ fn tracking_tuning_differs(
     a: &vstrem_domain::TrackingTuning,
     b: &vstrem_domain::TrackingTuning,
 ) -> bool {
-    a.osc_channels != b.osc_channels
+    let basic = a.osc_channels != b.osc_channels
         || a.kalman_smoothing != b.kalman_smoothing
         || a.gaze_mode != b.gaze_mode
         || !f32_eq(a.transition_stiffness, b.transition_stiffness)
@@ -111,59 +111,27 @@ fn tracking_tuning_differs(
         || a.selected_bone != b.selected_bone
         || a.bone_mirror_symmetry != b.bone_mirror_symmetry
         || a.transition_loop_active != b.transition_loop_active
-        || !vec3_eq(a.gaze_target, b.gaze_target)
+        || !vec3_eq(a.gaze_target, b.gaze_target);
+    basic || tracking_modes_differ(a, b)
 }
 
-impl StageDiff for WindPhysicsState {
-    fn diff_count(&self, other: &Self) -> usize {
-        let checks = [
-            self.enabled != other.enabled,
-            !f32_eq(self.direction_rad, other.direction_rad),
-            self.speed != other.speed,
-            self.gust_strength != other.gust_strength,
-            self.spring_damping != other.spring_damping,
-            self.spring_stiffness_scale != other.spring_stiffness_scale,
-            self.gravity_scale != other.gravity_scale,
-        ];
-        checks.into_iter().filter(|changed| *changed).count()
-    }
-}
-
-impl StageDiff for LightingState {
-    fn diff_count(&self, other: &Self) -> usize {
-        let checks = [
-            self.ambient_color != other.ambient_color,
-            self.ambient_intensity != other.ambient_intensity,
-            self.key_light != other.key_light,
-            self.fill_light != other.fill_light,
-            self.rim_light != other.rim_light,
-            self.screen_sync != other.screen_sync,
-        ];
-        checks.into_iter().filter(|changed| *changed).count()
-    }
-}
-
-impl StageDiff for MToonShaderParams {
-    fn diff_count(&self, other: &Self) -> usize {
-        let checks = [
-            self.pipeline != other.pipeline,
-            self.shade_toony != other.shade_toony,
-            self.shade_shift != other.shade_shift,
-            self.rim_intensity != other.rim_intensity,
-            self.rim_fresnel_power != other.rim_fresnel_power,
-            self.rim_lift != other.rim_lift,
-            self.outline_width != other.outline_width,
-            !f32_eq(self.emissive_multiplier, other.emissive_multiplier),
-        ];
-        checks.into_iter().filter(|changed| *changed).count()
-    }
+fn tracking_modes_differ(
+    a: &vstrem_domain::TrackingTuning,
+    b: &vstrem_domain::TrackingTuning,
+) -> bool {
+    a.bone_gizmo_mode != b.bone_gizmo_mode
+        || a.selected_spring_group != b.selected_spring_group
+        || a.camera_source != b.camera_source
+        || a.global_sensitivity != b.global_sensitivity
+        || a.selected_emotion != b.selected_emotion
+        || a.blend_mode != b.blend_mode
+        || a.mixer_sensitivity != b.mixer_sensitivity
+        || a.ocular_clamps != b.ocular_clamps
 }
 
 #[cfg(test)]
 mod tests {
-    use vstrem_domain::{
-        AppState, LightingState, MToonShaderParams, ShaderPipelineMode, UnitFloat, WindPhysicsState,
-    };
+    use vstrem_domain::{AppState, MToonShaderParams, UnitFloat};
 
     use super::StageDiff;
 
@@ -193,22 +161,6 @@ mod tests {
         assert_eq!(mtoon_pos.diff_count(&mtoon_neg), 0);
         mtoon_pos.emissive_multiplier = 1.0;
         assert_eq!(mtoon_pos.diff_count(&mtoon_neg), 1);
-
-        let w1 = WindPhysicsState::default();
-        let mut w2 = w1;
-        w2.direction_rad = 1.25;
-        assert_eq!(w1.diff_count(&w2), 1);
-
-        let l1 = LightingState::default();
-        let mut l2 = l1.clone();
-        l2.ambient_intensity = UnitFloat::ONE;
-        assert_eq!(l1.diff_count(&l2), 1);
-
-        let m1 = MToonShaderParams::default();
-        let mut m2 = m1;
-        m2.pipeline = ShaderPipelineMode::Unlit;
-        m2.emissive_multiplier = 2.0;
-        assert_eq!(m1.diff_count(&m2), 2);
     }
 
     #[test]
@@ -238,5 +190,38 @@ mod tests {
         let mut p = base.clone();
         p.particle_preset.emission.rate_per_sec = 42.0;
         assert_eq!(base.diff_count(&p), 1);
+
+        let expr_muts: [fn(&mut AppState); 2] = [
+            |s| s.expression.blink_interval = UnitFloat::ONE,
+            |s| s.expression.blink_speed = UnitFloat::ONE,
+        ];
+        for mutate in expr_muts {
+            let mut next = base.clone();
+            mutate(&mut next);
+            assert_eq!(base.diff_count(&next), 1);
+        }
+    }
+
+    #[test]
+    fn stage_diff_counts_every_tracking_mode_field() {
+        let base = AppState::default();
+        let mode_cases: [fn(&mut AppState); 8] = [
+            |s| s.tracking_tuning.bone_gizmo_mode = vstrem_domain::BoneGizmoMode::Translate,
+            |s| s.tracking_tuning.selected_spring_group = 1,
+            |s| s.tracking_tuning.camera_source = vstrem_domain::FaceCameraSource::Vmc,
+            |s| s.tracking_tuning.global_sensitivity = UnitFloat::ONE,
+            |s| s.tracking_tuning.selected_emotion = vstrem_domain::EmotionPreset::Happy,
+            |s| s.tracking_tuning.blend_mode = vstrem_domain::ExpressionBlendMode::Exclusive,
+            |s| s.tracking_tuning.mixer_sensitivity = UnitFloat::ZERO,
+            |s| {
+                let clamps = &mut s.tracking_tuning.ocular_clamps;
+                clamps.blink_left.threshold = UnitFloat::ONE;
+            },
+        ];
+        for mutate in mode_cases {
+            let mut next = base.clone();
+            mutate(&mut next);
+            assert_eq!(base.diff_count(&next), 1);
+        }
     }
 }

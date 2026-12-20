@@ -136,7 +136,7 @@ impl VrmRenderer {
             world: &world,
             gizmo_route: None,
         };
-        encode_and_submit(self, &self.targets, input);
+        encode_and_submit(self, None, input);
     }
 
     /// Renders one frame into an external [`OffscreenTargets`] with default (`FullRender`) options.
@@ -162,7 +162,7 @@ impl VrmRenderer {
             world: &world,
             gizmo_route: opts.gizmo_route,
         };
-        encode_and_submit(self, targets, input);
+        encode_and_submit(self, Some(targets), input);
     }
 
     /// Renders one frame and reads back tightly packed premultiplied RGBA8 bytes
@@ -188,7 +188,11 @@ struct EncodeInput<'a> {
     gizmo_route: Option<vstrem_domain::StudioRoute>,
 }
 
-fn encode_and_submit(renderer: &VrmRenderer, targets: &OffscreenTargets, input: EncodeInput<'_>) {
+fn encode_and_submit(
+    renderer: &mut VrmRenderer,
+    targets_override: Option<&OffscreenTargets>,
+    input: EncodeInput<'_>,
+) {
     let gctx = GizmoSceneCtx {
         state: input.state,
         asset: renderer.asset.as_ref(),
@@ -199,19 +203,16 @@ fn encode_and_submit(renderer: &VrmRenderer, targets: &OffscreenTargets, input: 
     let gizmo_verts = input
         .gizmo_route
         .map_or_else(Vec::new, |r| build_gizmo_vertices(r, &gctx));
-    let ctx = OffscreenSubmitCtx {
+    let targets = targets_override.unwrap_or(&renderer.targets);
+    let mut ctx = OffscreenSubmitCtx {
         pipelines: &renderer.vrm_pipelines,
         meshes: &renderer.gpu_meshes,
-        particle_pipeline: &renderer.overlays.particle,
-        particle_bg: &renderer.overlays.particle_bg,
-        prop_pipeline: &renderer.overlays.prop,
-        gizmo_pipeline: &renderer.overlays.gizmo,
-        gizmo_bg: &renderer.overlays.gizmo_bg,
+        overlays: &mut renderer.overlays,
         prop_verts: &prop_verts,
         gizmo_verts: &gizmo_verts,
         state: input.state,
     };
-    submit_offscreen_frame(&renderer.device, &renderer.queue, targets, &ctx);
+    submit_offscreen_frame(&renderer.device, &renderer.queue, targets, &mut ctx);
 }
 
 fn upload_frame_uniforms(

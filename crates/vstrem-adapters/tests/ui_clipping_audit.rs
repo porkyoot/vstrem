@@ -1,4 +1,5 @@
 //! Automated clipping audit verifying painted primitives stay within solved `taffy` `LayoutRect`s.
+#![cfg(feature = "egui-painter")]
 
 use egui::{Context, Pos2, Rect, Shape, Vec2};
 use vstrem_adapters::ui_painter::{PaintFrame, ViewportTextures, paint_styled_region};
@@ -149,6 +150,7 @@ fn painted_atoms_and_organisms_stay_inside_layout_rect() -> Result<(), Box<dyn s
         direction: SphericalDirection::new(0.6, 0.3),
         variant: OrbitalSphereVariant::Mini,
         icon: Some(IconGlyph::Wind),
+        rotary_value: Some(vstrem_domain::UnitFloat::clamped(0.75)),
         state: InteractionState::Resting,
     });
     assert_no_painted_primitive_escapes_layout_rect(&mini_sphere, false)?;

@@ -1,6 +1,6 @@
 //! Declarative composition for Destination 4 — `Ambiance` (`screen-11-ambiance-mtoon-shader`).
 
-use vstrem_domain::{MToonShaderParams, ShaderPipelineMode};
+use vstrem_domain::{MToonShaderParams, MToonShaderPreset, ShaderPipelineMode};
 use vstrem_i18n::{AmbianceI18nKey, I18nKey};
 
 use super::ambiance_env::ambiance_subnav;
@@ -55,8 +55,11 @@ fn shader_pipeline_chip(mode: ShaderPipelineMode) -> LayoutNode {
     )
 }
 
-fn shader_preset_chips() -> LayoutNode {
-    let chip = |id, key, icon, sel| t::filter_chip(id, akey(key), icon, sel);
+fn shader_preset_chips(mtoon: MToonShaderParams) -> LayoutNode {
+    let chip = |id, key, preset: MToonShaderPreset| {
+        let sel = preset.matches_params(mtoon);
+        t::filter_chip(id, akey(key), sel.then_some(IconGlyph::Ambiance), sel)
+    };
     t::grid_2x2(
         6105,
         [6123, 6124],
@@ -65,12 +68,23 @@ fn shader_preset_chips() -> LayoutNode {
             chip(
                 6106,
                 AmbianceI18nKey::ShaderPresetAnimeCel,
-                Some(IconGlyph::Ambiance),
-                true,
+                MToonShaderPreset::AnimeCel,
             ),
-            chip(6107, AmbianceI18nKey::ShaderPresetSoftPastel, None, false),
-            chip(6108, AmbianceI18nKey::ShaderPresetBackRim, None, false),
-            chip(6109, AmbianceI18nKey::ShaderPresetNightGlow, None, false),
+            chip(
+                6107,
+                AmbianceI18nKey::ShaderPresetSoftPastel,
+                MToonShaderPreset::SoftPastel,
+            ),
+            chip(
+                6108,
+                AmbianceI18nKey::ShaderPresetBackRim,
+                MToonShaderPreset::BackRim,
+            ),
+            chip(
+                6109,
+                AmbianceI18nKey::ShaderPresetNightGlow,
+                MToonShaderPreset::NightGlow,
+            ),
         ],
     )
 }
@@ -166,7 +180,7 @@ pub fn build_screen_11_ambiance_mtoon_shader(
     let mtoon = props.mtoon;
     let inspector_children = vec![
         shader_pipeline_chip(mtoon.pipeline),
-        shader_preset_chips(),
+        shader_preset_chips(mtoon),
         toon_shadows_card(mtoon, state),
         rim_tip_card(mtoon, state),
         t::slider_h(
@@ -216,17 +230,11 @@ mod tests {
         assert!((signed_to_unit(s(1.0)).get() - 1.0).abs() < 1e-5);
         assert!((emissive_to_unit(1.5).get() - 0.5).abs() < 1e-5);
 
-        let (p, d) = (
-            vstrem_tokens::PaletteTokens::embedded()?,
-            vstrem_tokens::M3eDimensions::embedded()?,
-        );
+        let p = vstrem_tokens::PaletteTokens::embedded()?;
+        let d = vstrem_tokens::M3eDimensions::embedded()?;
         let fix = StudioViewProps::default_with_tokens(&p, &d);
-        let solved = solve_layout(
-            &build_screen_11_ambiance_mtoon_shader(&fix, None),
-            &d,
-            1440,
-            900,
-        )?;
+        let root = build_screen_11_ambiance_mtoon_shader(&fix, None);
+        let solved = solve_layout(&root, &d, 1440, 900)?;
         assert!(solved.controls.len() >= 15);
         assert!(solved.controls.iter().any(|c| c.id.0 == 6118));
         assert!(solved.controls.iter().any(|c| c.id.0 == 6119));

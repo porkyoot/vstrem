@@ -1,6 +1,5 @@
 //! Pure TUI key reducer and dashboard state container.
 
-use tui_logger::TuiWidgetEvent;
 use vstrem_tokens::{LabColor, TelemetryTokens};
 
 use super::metrics_ring::FrameMetricsRing;
@@ -39,22 +38,51 @@ pub enum TuiKeyAction {
     ExportLogs,
 }
 
-const ACTION_BINDINGS: [(TuiKeyAction, TuiWidgetEvent); 12] = [
-    (TuiKeyAction::Space, TuiWidgetEvent::SpaceKey),
-    (TuiKeyAction::Up, TuiWidgetEvent::UpKey),
-    (TuiKeyAction::Down, TuiWidgetEvent::DownKey),
-    (TuiKeyAction::Left, TuiWidgetEvent::LeftKey),
-    (TuiKeyAction::Right, TuiWidgetEvent::RightKey),
-    (TuiKeyAction::Plus, TuiWidgetEvent::PlusKey),
-    (TuiKeyAction::Minus, TuiWidgetEvent::MinusKey),
-    (TuiKeyAction::ToggleHideOff, TuiWidgetEvent::HideKey),
-    (TuiKeyAction::FocusTarget, TuiWidgetEvent::FocusKey),
-    (TuiKeyAction::PageUp, TuiWidgetEvent::PrevPageKey),
-    (TuiKeyAction::PageDown, TuiWidgetEvent::NextPageKey),
-    (TuiKeyAction::Escape, TuiWidgetEvent::EscapeKey),
+/// Pure navigation/filter command produced by [`TuiDashboardState::reduce_action`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TuiNavCommand {
+    /// Toggle target pane visibility (`Space`).
+    ToggleTargets,
+    /// Move target cursor up (`Up`).
+    SelectPrevTarget,
+    /// Move target cursor down (`Down`).
+    SelectNextTarget,
+    /// Lower target display verbosity (`Left`).
+    DecreaseTargetLevel,
+    /// Raise target display verbosity (`Right`).
+    IncreaseTargetLevel,
+    /// Raise minimum log filter verbosity (`+`).
+    IncreaseCaptureLevel,
+    /// Lower minimum log filter verbosity (`-`).
+    DecreaseCaptureLevel,
+    /// Toggle hiding muted targets (`h`).
+    ToggleHideOff,
+    /// Toggle single-target focus (`f`).
+    FocusTarget,
+    /// Scroll log history backward (`PageUp`).
+    ScrollPageUp,
+    /// Scroll log history forward (`PageDown`).
+    ScrollPageDown,
+    /// Snap back to live tail (`Esc`).
+    LiveTail,
+}
+
+const ACTION_BINDINGS: [(TuiKeyAction, TuiNavCommand); 12] = [
+    (TuiKeyAction::Space, TuiNavCommand::ToggleTargets),
+    (TuiKeyAction::Up, TuiNavCommand::SelectPrevTarget),
+    (TuiKeyAction::Down, TuiNavCommand::SelectNextTarget),
+    (TuiKeyAction::Left, TuiNavCommand::DecreaseTargetLevel),
+    (TuiKeyAction::Right, TuiNavCommand::IncreaseTargetLevel),
+    (TuiKeyAction::Plus, TuiNavCommand::IncreaseCaptureLevel),
+    (TuiKeyAction::Minus, TuiNavCommand::DecreaseCaptureLevel),
+    (TuiKeyAction::ToggleHideOff, TuiNavCommand::ToggleHideOff),
+    (TuiKeyAction::FocusTarget, TuiNavCommand::FocusTarget),
+    (TuiKeyAction::PageUp, TuiNavCommand::ScrollPageUp),
+    (TuiKeyAction::PageDown, TuiNavCommand::ScrollPageDown),
+    (TuiKeyAction::Escape, TuiNavCommand::LiveTail),
 ];
 
-/// Pure state container for the Solarized `ratatui` + `tui-logger` dashboard.
+/// Pure state container for the Solarized `ratatui` telemetry dashboard.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TuiDashboardState {
     /// Latest header telemetry snapshot.
@@ -88,8 +116,8 @@ impl Default for TuiDashboardState {
 }
 
 impl TuiDashboardState {
-    /// Pure key-event reducer returning an optional `tui-logger` widget transition.
-    pub fn reduce_action(&mut self, action: TuiKeyAction) -> Option<TuiWidgetEvent> {
+    /// Pure key-event reducer updating scroll/filter state and returning a [`TuiNavCommand`].
+    pub fn reduce_action(&mut self, action: TuiKeyAction) -> Option<TuiNavCommand> {
         match action {
             TuiKeyAction::Quit => {
                 self.should_quit = true;

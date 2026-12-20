@@ -2,7 +2,7 @@ import { access, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 
-export const IMG_EXT = ['.', 'p', 'n', 'g'].join('');
+export const IMG_EXT = '.png';
 
 export async function pathExists(target) {
   try {
@@ -11,6 +11,16 @@ export async function pathExists(target) {
   } catch {
     return false;
   }
+}
+
+export function sortChromiumRevisionsDesc(entries) {
+  return entries
+    .filter((name) => name.startsWith('chromium-'))
+    .sort((a, b) => {
+      const revA = Number.parseInt(a.slice('chromium-'.length), 10) || 0;
+      const revB = Number.parseInt(b.slice('chromium-'.length), 10) || 0;
+      return revB - revA;
+    });
 }
 
 export async function findBrowserExecutable() {
@@ -25,8 +35,8 @@ export async function findBrowserExecutable() {
   }
   const cacheDir = path.join(os.homedir(), '.cache/ms-playwright');
   if (!(await pathExists(cacheDir))) return undefined;
-  const entries = await readdir(cacheDir);
-  for (const entry of entries.filter((name) => name.startsWith('chromium-'))) {
+  const entries = sortChromiumRevisionsDesc(await readdir(cacheDir));
+  for (const entry of entries) {
     const chrome = path.join(cacheDir, entry, 'chrome-linux/chrome');
     if (await pathExists(chrome)) return chrome;
   }

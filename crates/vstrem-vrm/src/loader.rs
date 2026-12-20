@@ -3,6 +3,7 @@
 use glam::{Mat4, Quat, Vec3};
 use serde_json::Value;
 
+use super::bounds::compute_bind_pose_bounds;
 use super::error::VrmError;
 use super::material_read::parse_materials_meta;
 use super::mesh_read::extract_meshes;
@@ -28,7 +29,7 @@ pub fn load_vrm_bytes(bytes: &[u8]) -> Result<LoadedVrmAsset, VrmError> {
     let mat_meta = parse_materials_meta(&root_json);
     let meshes = extract_meshes(&imported.0, &imported.1, &imported.2, &mat_meta);
 
-    let asset = LoadedVrmAsset {
+    let mut asset = LoadedVrmAsset {
         metadata: parsed_ext.metadata,
         nodes,
         humanoid_node_map: parsed_ext.humanoid_node_map,
@@ -38,6 +39,7 @@ pub fn load_vrm_bytes(bytes: &[u8]) -> Result<LoadedVrmAsset, VrmError> {
         spring_chains: parsed_ext.spring_joint_chains,
     };
     validate_loaded_asset(&asset)?;
+    asset.metadata.bounds = compute_bind_pose_bounds(&asset);
     Ok(asset)
 }
 

@@ -134,6 +134,7 @@ fn appearance_card(props: &StudioViewProps, state: InteractionState) -> LayoutNo
                 direction: mo.force_direction,
                 variant: OrbitalSphereVariant::Full,
                 icon: None,
+                rotary_value: None,
                 state,
             }),
             LayoutNode::SpringSpeedCurveEditor(SpringSpeedCurveEditor {
@@ -166,8 +167,11 @@ pub fn build_screen_13_particle_fx_creator(
     let count_badge = w::badge(
         6341,
         pkey(PropsFxI18nKey::FxActiveCount),
-        "48 / 64".to_owned(),
-        true,
+        format!(
+            "{} / {}",
+            props.props_fx.active_particles, props.props_fx.max_particles
+        ),
+        props.props_fx.active_particles > 0,
     );
     build_shell_layout(
         props,
@@ -212,18 +216,18 @@ mod tests {
         assert!(solved.controls.len() >= 4);
 
         let base_card = emission_card(&fix, InteractionState::Resting);
-        fix.particles.emission.mode = ParticleEmitMode::OneShotBurst;
-        let burst_card = emission_card(&fix, InteractionState::Resting);
-        assert_ne!(base_card, burst_card);
+        fix.particles.emission.mode = ParticleEmitMode::ContinuousLoop;
+        let cont_card = emission_card(&fix, InteractionState::Resting);
+        assert_ne!(base_card, cont_card);
         fix.particles.emission.rate_per_sec = 30.0;
         let half_rate_card = emission_card(&fix, InteractionState::Resting);
-        assert_ne!(burst_card, half_rate_card);
+        assert_ne!(cont_card, half_rate_card);
         let LayoutNode::Box { children, .. } = half_rate_card else {
             return Err("expected Box from emission_card".into());
         };
         assert!(matches!(
             &children[0],
-            LayoutNode::SegmentedGroup(g) if g.selected_index == 1
+            LayoutNode::SegmentedGroup(g) if g.selected_index == 0
         ));
         Ok(())
     }

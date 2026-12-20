@@ -4,6 +4,31 @@ use serde::{Deserialize, Serialize};
 
 use crate::roles::IconGlyph;
 
+impl IconGlyph {
+    /// All 19 semantic icon glyph variants in canonical declaration order.
+    pub const ALL: [Self; 19] = [
+        Self::Camera,
+        Self::Avatar,
+        Self::Face,
+        Self::Ambiance,
+        Self::PropsFx,
+        Self::System,
+        Self::Minus,
+        Self::Plus,
+        Self::Check,
+        Self::Chevron,
+        Self::Play,
+        Self::Pause,
+        Self::Discard,
+        Self::Commit,
+        Self::ThemeMode,
+        Self::AspectRatio,
+        Self::Wind,
+        Self::Light,
+        Self::Particles,
+    ];
+}
+
 /// Corner geometry family (controls roundness of Material Symbols).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum MaterialSymbolStyle {
@@ -17,7 +42,7 @@ pub enum MaterialSymbolStyle {
 }
 
 impl MaterialSymbolStyle {
-    /// Google Fonts CDN family slug (`outlined` | `rounded` | `sharp`).
+    /// Material Symbols family slug (`outlined` | `rounded` | `sharp`).
     #[must_use]
     pub const fn slug(self) -> &'static str {
         match self {
@@ -77,7 +102,7 @@ pub enum MaterialSymbolGrade {
 }
 
 impl MaterialSymbolGrade {
-    /// Google Fonts CDN `grad` axis token (empty for `Normal`).
+    /// Variable `grad` axis token (empty for `Normal`).
     #[must_use]
     pub const fn cdn_token(self) -> &'static str {
         match self {
@@ -115,44 +140,84 @@ impl MaterialSymbolOpticalSize {
     }
 }
 
-const GLYPH_NAMES: [&str; 19] = [
-    "videocam",
-    "person",
-    "face",
-    "air",
-    "auto_awesome",
-    "terminal",
-    "remove",
-    "add",
-    "check",
-    "chevron_right",
-    "play_arrow",
-    "pause",
-    "close",
-    "check_circle",
-    "dark_mode",
-    "aspect_ratio",
-    "air",
-    "light_mode",
-    "auto_awesome",
-];
+const fn nav_glyph_name(glyph: IconGlyph) -> &'static str {
+    match glyph {
+        IconGlyph::Camera => "videocam",
+        IconGlyph::Avatar => "person",
+        IconGlyph::Face => "face",
+        IconGlyph::Ambiance => "wb_sunny",
+        IconGlyph::PropsFx => "auto_awesome",
+        _ => "terminal",
+    }
+}
 
-/// Maps a semantic [`IconGlyph`] to its canonical Google Material Symbols `snake_case` name.
+const fn control_glyph_name(glyph: IconGlyph) -> &'static str {
+    match glyph {
+        IconGlyph::Minus => "remove",
+        IconGlyph::Plus => "add",
+        IconGlyph::Check => "check",
+        IconGlyph::Chevron => "chevron_right",
+        IconGlyph::Play => "play_arrow",
+        _ => "pause",
+    }
+}
+
+const fn stage_glyph_name(glyph: IconGlyph) -> &'static str {
+    match glyph {
+        IconGlyph::Discard => "close",
+        IconGlyph::Commit => "check_circle",
+        IconGlyph::ThemeMode => "dark_mode",
+        IconGlyph::AspectRatio => "aspect_ratio",
+        IconGlyph::Wind => "air",
+        IconGlyph::Light => "light_mode",
+        _ => "star",
+    }
+}
+
+/// Bijectively maps a semantic [`IconGlyph`] via an exhaustive `match` to its distinct Material Symbol name.
 #[must_use]
 pub const fn glyph_to_material_name(glyph: IconGlyph) -> &'static str {
-    GLYPH_NAMES[glyph as usize]
+    match glyph {
+        IconGlyph::Camera
+        | IconGlyph::Avatar
+        | IconGlyph::Face
+        | IconGlyph::Ambiance
+        | IconGlyph::PropsFx
+        | IconGlyph::System => nav_glyph_name(glyph),
+        IconGlyph::Minus
+        | IconGlyph::Plus
+        | IconGlyph::Check
+        | IconGlyph::Chevron
+        | IconGlyph::Play
+        | IconGlyph::Pause => control_glyph_name(glyph),
+        IconGlyph::Discard
+        | IconGlyph::Commit
+        | IconGlyph::ThemeMode
+        | IconGlyph::AspectRatio
+        | IconGlyph::Wind
+        | IconGlyph::Light
+        | IconGlyph::Particles => stage_glyph_name(glyph),
+    }
+}
+
+/// Inverse lookup resolving a canonical Material Symbols name back to its [`IconGlyph`].
+#[must_use]
+pub fn material_name_to_glyph(name: &str) -> Option<IconGlyph> {
+    IconGlyph::ALL
+        .into_iter()
+        .find(|&g| glyph_to_material_name(g) == name)
 }
 
 #[cfg(test)]
 mod tests {
     use super::{
         MaterialSymbolGrade, MaterialSymbolOpticalSize, MaterialSymbolStyle, MaterialSymbolWeight,
-        glyph_to_material_name,
+        glyph_to_material_name, material_name_to_glyph,
     };
     use crate::roles::IconGlyph;
 
     #[test]
-    fn resolves_all_material_symbol_axes_and_glyph_names() {
+    fn resolves_all_material_symbol_axes_and_bijective_glyph_names() {
         assert_eq!(MaterialSymbolStyle::Outlined.slug(), "outlined");
         assert_eq!(MaterialSymbolStyle::Rounded.slug(), "rounded");
         assert_eq!(MaterialSymbolStyle::Sharp.slug(), "sharp");
@@ -166,7 +231,10 @@ mod tests {
         assert_eq!(MaterialSymbolOpticalSize::Px24.px(), 24);
         assert_eq!(MaterialSymbolOpticalSize::Px40.px(), 40);
         assert_eq!(MaterialSymbolOpticalSize::Px48.px(), 48);
-        assert_eq!(glyph_to_material_name(IconGlyph::Camera), "videocam");
-        assert_eq!(glyph_to_material_name(IconGlyph::Play), "play_arrow");
+        for glyph in IconGlyph::ALL {
+            let name = glyph_to_material_name(glyph);
+            assert_eq!(material_name_to_glyph(name), Some(glyph));
+        }
+        assert_eq!(material_name_to_glyph("unknown_symbol"), None);
     }
 }

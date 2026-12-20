@@ -1,0 +1,16 @@
+---
+id: pure-crates-no-urls
+language: rust
+severity: error
+message: "Purity violation: HTTP(S) URL literals are forbidden in pure foundation crates (vstrem-domain, vstrem-core, vstrem-ui-layout, vstrem-ui-theme)."
+files:
+  - crates/vstrem-domain/**/*.rs
+  - crates/vstrem-core/**/*.rs
+  - crates/vstrem-ui-layout/**/*.rs
+  - crates/vstrem-ui-theme/**/*.rs
+rule:
+  any:
+    - kind: string_literal
+      regex: 'https?://'
+    - kind: raw_string_literal
+      regex: 'https?://'

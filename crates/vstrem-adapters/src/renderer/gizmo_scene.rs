@@ -14,10 +14,20 @@ use super::gizmo_overlays::{
 };
 use super::gizmo_primitives::{GizmoMeshBuilder, GizmoVertex};
 
-/// Canonical radius for `screen-04` spherical rotation rings in meters.
+/// Canonical radius for `screen-04` spherical rotation rings in meters (`1.60m` reference avatar).
 pub const BONE_GIZMO_RADIUS_M: f32 = 0.24;
-/// Canonical arrow length for `screen-12` combined Move + Scale gizmo in meters.
+/// Canonical arrow length for `screen-12` combined Move + Scale gizmo in meters (`1.60m` reference avatar).
 pub const PROP_GIZMO_AXIS_LEN_M: f32 = 0.32;
+
+/// Returns the proportional gizmo scale factor for `state.avatar` (`1.0` when `None` or `1.60m`).
+#[must_use]
+pub fn avatar_gizmo_scale(state: &vstrem_domain::AppState) -> f32 {
+    state
+        .avatar
+        .as_ref()
+        .and_then(|a| a.bounds)
+        .map_or(1.0, vstrem_domain::AvatarBounds::scale_factor)
+}
 
 /// Builds 3D geometry for all visible attached props (rendered in both `LiveTarget` and `StagedTarget`).
 #[must_use]
@@ -52,7 +62,7 @@ pub fn build_gizmo_vertices(route: StudioRoute, ctx: &GizmoSceneCtx<'_>) -> Vec<
 
 fn build_avatar_gizmo(b: &mut GizmoMeshBuilder, sub: AvatarSubView, ctx: &GizmoSceneCtx<'_>) {
     match sub {
-        AvatarSubView::Library => build_pedestal(b, ctx.pal),
+        AvatarSubView::Library => build_pedestal(b, ctx),
         AvatarSubView::OscKalman => build_xray_armature(b, ctx),
         AvatarSubView::BoneOffsets => build_bone_gizmo(b, ctx),
         AvatarSubView::SpringBones => build_spring_overlay(b, ctx),
@@ -83,6 +93,8 @@ fn build_props_fx_gizmo(b: &mut GizmoMeshBuilder, sub: PropsFxSubView, ctx: &Giz
 }
 
 fn build_bone_gizmo(b: &mut GizmoMeshBuilder, ctx: &GizmoSceneCtx<'_>) {
+    let scale = avatar_gizmo_scale(ctx.state);
+    let ring_r = BONE_GIZMO_RADIUS_M * scale;
     let bone = ctx.state.tracking_tuning.selected_bone;
     let center = resolve_bone_world(bone, ctx.asset, ctx.world);
     for (axis, col) in [
@@ -91,19 +103,19 @@ fn build_bone_gizmo(b: &mut GizmoMeshBuilder, ctx: &GizmoSceneCtx<'_>) {
         (Vec3::Z, ctx.pal.z),
     ] {
         b.set_color(col);
-        b.ring(center, axis, BONE_GIZMO_RADIUS_M);
+        b.ring(center, axis, ring_r);
     }
     b.set_color(ctx.pal.cyan);
-    b.octahedron(center, Quat::IDENTITY, 0.032);
+    b.octahedron(center, Quat::IDENTITY, 0.032 * scale);
     if ctx.state.tracking_tuning.bone_mirror_symmetry
         && let Some(mirror) = vstrem_core::studio::sagittal_twin(bone)
     {
         let mpos = resolve_bone_world(mirror, ctx.asset, ctx.world);
         b.set_color(ctx.pal.magenta);
         for axis in [Vec3::X, Vec3::Y, Vec3::Z] {
-            b.ring(mpos, axis, BONE_GIZMO_RADIUS_M);
+            b.ring(mpos, axis, ring_r);
         }
-        b.octahedron(mpos, Quat::IDENTITY, 0.032);
+        b.octahedron(mpos, Quat::IDENTITY, 0.032 * scale);
     }
 }
 
@@ -119,6 +131,8 @@ fn build_gaze_reticle(b: &mut GizmoMeshBuilder, ctx: &GizmoSceneCtx<'_>) {
 }
 
 fn build_prop_gizmo(b: &mut GizmoMeshBuilder, ctx: &GizmoSceneCtx<'_>) {
+    let scale = avatar_gizmo_scale(ctx.state);
+    let axis_len = PROP_GIZMO_AXIS_LEN_M * scale;
     let center = active_prop_world_center(ctx.state, ctx.asset, ctx.world);
     for (axis, col) in [
         (Vec3::X, ctx.pal.x),
@@ -126,10 +140,10 @@ fn build_prop_gizmo(b: &mut GizmoMeshBuilder, ctx: &GizmoSceneCtx<'_>) {
         (Vec3::Z, ctx.pal.z),
     ] {
         b.set_color(col);
-        b.arrow(center, axis, PROP_GIZMO_AXIS_LEN_M);
+        b.arrow(center, axis, axis_len);
     }
     b.set_color(ctx.pal.magenta);
-    b.octahedron(center, Quat::IDENTITY, 0.048);
+    b.octahedron(center, Quat::IDENTITY, 0.048 * scale);
 }
 
 #[cfg(test)]

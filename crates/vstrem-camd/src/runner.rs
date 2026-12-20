@@ -7,11 +7,9 @@ use tokio::net::UdpSocket;
 use vstrem_core::tracking::{BlendshapeCurve, OneEuroParams, PoseConfig, TrackingPipeline};
 use vstrem_ipc::encode_vmc_frame_bytes;
 
-use crate::capture::{FrameSource, SyntheticFrameSource, V4l2FrameSource};
-use crate::cli::{CamdArgs, resolve_device_path, resolve_model_dir};
+use crate::backends::{TrackingBackends, build_backends};
+use crate::cli::CamdArgs;
 use crate::error::CamdError;
-use crate::estimator::{FaceEstimator, OnnxFaceEstimator};
-use crate::synthetic::SyntheticFaceEstimator;
 
 /// Runtime summary returned when `run_camd` exits cleanly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,12 +75,7 @@ async fn run_tracking_loop(
         tokio::select! {
             _ = ticker.tick() => {
                 let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-                let step = step_tracking_frame(
-                    backends.source.as_mut(),
-                    backends.estimator.as_mut(),
-                    pipeline,
-                    now_ms,
-                )?;
+                let step = step_with_deps(backends, pipeline, now_ms)?;
                 face_acquired = log_face_transition(face_acquired, step.as_ref());
                 stats.frames_processed = stats.frames_processed.saturating_add(1);
                 if let Some(bytes) = step.and_then(|s| s.osc_bytes) {
@@ -126,18 +119,20 @@ struct FrameStep {
     osc_bytes: Option<Vec<u8>>,
 }
 
-fn step_tracking_frame(
-    source: &mut dyn FrameSource,
-    estimator: &mut dyn FaceEstimator,
+fn step_with_deps(
+    backends: &mut TrackingBackends,
     pipeline: &mut TrackingPipeline,
     now_ms: u64,
 ) -> Result<Option<FrameStep>, CamdError> {
     let cap_t0 = Instant::now();
-    let frame = source.next_frame(now_ms)?;
+    let frame = backends.source.next_frame(now_ms)?;
     let capture_ms = u64::try_from(cap_t0.elapsed().as_millis()).unwrap_or(u64::MAX);
+    if let Some(relay) = backends.relay.as_ref() {
+        relay.publish_rgb(frame.width, frame.height, &frame.rgb);
+    }
 
     let inf_t0 = Instant::now();
-    let estimate = estimator.estimate(&frame)?;
+    let estimate = backends.estimator.estimate(&frame)?;
     let infer_ms = u64::try_from(inf_t0.elapsed().as_millis()).unwrap_or(u64::MAX);
 
     let Some(raw) = estimate else {
@@ -184,28 +179,6 @@ fn log_face_transition(was_acquired: bool, step: Option<&FrameStep>) -> bool {
         }
         (false, None) => false,
     }
-}
-
-struct TrackingBackends {
-    source: Box<dyn FrameSource>,
-    estimator: Box<dyn FaceEstimator>,
-}
-
-fn build_backends(args: &CamdArgs) -> Result<TrackingBackends, CamdError> {
-    if args.synthetic {
-        return Ok(TrackingBackends {
-            source: Box::new(SyntheticFrameSource::new(args.width, args.height)),
-            estimator: Box::new(SyntheticFaceEstimator),
-        });
-    }
-    let model_dir = resolve_model_dir(args.model_dir.as_deref());
-    let estimator = OnnxFaceEstimator::load(&model_dir)?;
-    let dev_path = resolve_device_path(&args.device);
-    let source = V4l2FrameSource::open(&dev_path, args.width, args.height)?;
-    Ok(TrackingBackends {
-        source: Box::new(source),
-        estimator: Box::new(estimator),
-    })
 }
 
 #[cfg(test)]

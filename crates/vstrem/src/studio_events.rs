@@ -9,9 +9,12 @@ use crate::{
     storybook_routes::next_route_for_key,
     studio_events_face::{route_face_slider_set, toggle_ghost_comparator},
     studio_events_pages::{route_page_click, route_page_scroll},
-    studio_events_props::{route_particle_orbital, route_props_fx_slider},
-    studio_events_sliders::{route_ambiance_slider_set, route_core_page_slider_set},
-    studio_events_types::{PageAction, apply_store_edit},
+    studio_events_props::route_props_fx_slider,
+    studio_events_sliders::{
+        route_ambiance_slider_set, route_core_page_slider_set, route_orbital_drag,
+        try_dispatch_live_rotary_or_zoom,
+    },
+    studio_events_types::PageAction,
 };
 
 /// Dispatches a batch of [`UiInteractionEvent`]s against a [`BroadcastStore<AppState>`],
@@ -34,18 +37,19 @@ fn dispatch_single_ui_event(
 ) {
     match ev {
         UiInteractionEvent::Clicked(id, I18nKey::ComparatorGreaterEqual) => {
-            if let PageAction::Event(app_ev) = toggle_ghost_comparator(store, id.0) {
-                effects.extend(dispatch_event(store, app_ev));
+            match toggle_ghost_comparator(store, id.0) {
+                PageAction::Event(app_ev) => effects.extend(dispatch_event(store, app_ev)),
+                PageAction::Applied | PageAction::Unhandled => {}
             }
         }
-        UiInteractionEvent::Clicked(_id, key) => effects.extend(dispatch_click(store, *key)),
+        UiInteractionEvent::Clicked(id, key) => effects.extend(dispatch_click(store, *id, *key)),
         UiInteractionEvent::Scrolled(_id, key, delta) => {
             if let PageAction::Event(app_ev) = route_page_scroll(store, *key, *delta) {
                 effects.extend(dispatch_event(store, app_ev));
             }
         }
-        UiInteractionEvent::SliderDragged(_id, key, val) => {
-            effects.extend(dispatch_slider_drag(store, *key, *val));
+        UiInteractionEvent::SliderDragged(id, key, val) => {
+            effects.extend(dispatch_slider_drag(store, *id, *key, *val));
         }
         other => dispatch_continuous_widget_event(store, other, effects),
     }
@@ -93,45 +97,17 @@ const fn aspect_ratio_for_notch(idx: usize) -> vstrem_domain::AspectRatioPreset 
     }
 }
 
-fn route_orbital_drag(
-    store: &mut BroadcastStore<AppState>,
-    id: vstrem_ui_layout::WidgetId,
-    d_az: f32,
-    d_el: f32,
-) -> PageAction {
-    if !d_az.is_finite() || !d_el.is_finite() {
-        return PageAction::Unhandled;
-    }
-    match id.0 {
-        5152 => PageAction::Event(AppEvent::CameraOrbit {
-            delta_yaw: d_az,
-            delta_pitch: d_el,
-        }),
-        5131 | 5904 => apply_store_edit(store, |st| {
-            let az = std::f32::consts::FRAC_PI_2 - st.wind.direction_rad + d_az;
-            st.wind.direction_rad =
-                (std::f32::consts::FRAC_PI_2 - az).rem_euclid(std::f32::consts::TAU);
-        }),
-        5132 | 6005 => apply_store_edit(store, |st| {
-            let cur = vstrem_domain::SphericalDirection::from_vec3(st.lighting.key_light.direction);
-            let next = vstrem_domain::SphericalDirection::new(
-                cur.azimuth_rad + d_az,
-                cur.elevation_rad + d_el,
-            );
-            st.lighting.key_light.direction = next.to_unit_vec3();
-        }),
-        6323 => route_particle_orbital(store, d_az, d_el),
-        _ => PageAction::Unhandled,
-    }
-}
-
 fn dispatch_slider_drag(
     store: &mut BroadcastStore<AppState>,
+    id: vstrem_ui_layout::WidgetId,
     key: I18nKey,
     val: f32,
 ) -> Vec<AppEffect> {
-    if key == I18nKey::Page(vstrem_i18n::PageI18nKey::LiveCameraZoom) && val.is_finite() {
-        return dispatch_zoom_slider(store, val);
+    if !val.is_finite() {
+        return Vec::new();
+    }
+    if let Some(fx) = try_dispatch_live_rotary_or_zoom(store, id.0, key, val) {
+        return fx;
     }
     let direct = match key {
         I18nKey::Ambiance(a) => route_ambiance_slider_set(store, a, val),
@@ -140,29 +116,21 @@ fn dispatch_slider_drag(
         I18nKey::PropsFx(p) => route_props_fx_slider(store, p, val),
         _ => PageAction::Unhandled,
     };
-    match direct {
+    let resolved = match direct {
+        PageAction::Unhandled => route_page_scroll(store, key, (val - 0.5) * 0.1),
+        other => other,
+    };
+    match resolved {
         PageAction::Event(app_ev) => dispatch_event(store, app_ev).into_iter().collect(),
-        PageAction::Applied => Vec::new(),
-        PageAction::Unhandled => match route_page_scroll(store, key, (val - 0.5) * 0.1) {
-            PageAction::Event(app_ev) => dispatch_event(store, app_ev).into_iter().collect(),
-            _ => Vec::new(),
-        },
+        PageAction::Applied | PageAction::Unhandled => Vec::new(),
     }
 }
 
-fn dispatch_zoom_slider(store: &mut BroadcastStore<AppState>, val: f32) -> Vec<AppEffect> {
-    let target_dist = val.clamp(0.0, 1.0).mul_add(-3.0, 3.6);
-    let cur = if store.shell().route.is_direct_live() {
-        store.live().camera.distance
-    } else {
-        store.staged().camera.distance
-    };
-    dispatch_event(store, AppEvent::CameraZoom(target_dist - cur))
-        .into_iter()
-        .collect()
-}
-
-fn dispatch_click(store: &mut BroadcastStore<AppState>, key: I18nKey) -> Vec<AppEffect> {
+fn dispatch_click(
+    store: &mut BroadcastStore<AppState>,
+    id: vstrem_ui_layout::WidgetId,
+    key: I18nKey,
+) -> Vec<AppEffect> {
     if key == I18nKey::ShellThemeToggle {
         store.update_shell(|s| s.theme_mode = s.theme_mode.toggle());
         return Vec::new();
@@ -188,7 +156,7 @@ fn dispatch_click(store: &mut BroadcastStore<AppState>, key: I18nKey) -> Vec<App
             store.update_shell(|s| s.inspector_collapsed = !s.inspector_collapsed);
             Vec::new()
         }
-        _ => match route_page_click(store, key) {
+        _ => match route_page_click(store, id, key) {
             PageAction::Event(app_ev) => dispatch_event(store, app_ev).into_iter().collect(),
             PageAction::Applied | PageAction::Unhandled => Vec::new(),
         },
@@ -208,12 +176,10 @@ mod tests {
     #[test]
     fn routes_live_and_staged_controls_without_dummy_fallbacks() {
         let mut store = BroadcastStore::new(AppState::default());
+        let click = |id, k| UiInteractionEvent::Clicked(WidgetId(id), k);
         drop(dispatch_studio_ui_events(
             &mut store,
-            &[UiInteractionEvent::Clicked(
-                WidgetId(5130),
-                I18nKey::Page(PageI18nKey::LiveAspectRatio),
-            )],
+            &[click(5130, I18nKey::Page(PageI18nKey::LiveAspectRatio))],
         ));
         assert_eq!(
             store.live().camera.aspect_ratio,
@@ -223,13 +189,18 @@ mod tests {
         drop(dispatch_studio_ui_events(
             &mut store,
             &[
-                UiInteractionEvent::Clicked(WidgetId(5001), I18nKey::NavSystem),
-                UiInteractionEvent::Clicked(WidgetId(6415), I18nKey::System(SystemI18nKey::Fps120)),
+                click(5001, I18nKey::NavSystem),
+                click(6415, I18nKey::System(SystemI18nKey::Fps120)),
             ],
         ));
         assert_eq!(store.shell().route, StudioRoute::SystemTelemetryTui);
-        assert_eq!(store.staged().system.target_fps_cap, 120);
-        assert_eq!(store.live().system.target_fps_cap, 90);
+        assert_eq!(
+            (
+                store.staged().system.target_fps_cap,
+                store.live().system.target_fps_cap
+            ),
+            (120, 90)
+        );
 
         let light_before = store.staged().lighting.key_light;
         drop(dispatch_studio_ui_events(
@@ -240,7 +211,7 @@ mod tests {
                     I18nKey::Ambiance(AmbianceI18nKey::LightMainKeyStrength),
                     0.1,
                 ),
-                UiInteractionEvent::Clicked(WidgetId(5001), I18nKey::ShellThemeToggle),
+                click(5001, I18nKey::ShellThemeToggle),
             ],
         ));
         assert!(store.staged().lighting.key_light.intensity.get() > light_before.intensity.get());

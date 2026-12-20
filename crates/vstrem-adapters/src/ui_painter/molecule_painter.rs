@@ -78,13 +78,15 @@ fn paint_expression_tile(
         StrokeKind::Inside,
     );
     paint_expression_meter(painter, rect, tile, frame);
-    painter.text(
-        Pos2::new(rect.min.x + 12.0, rect.center().y - 4.0),
-        Align2::LEFT_CENTER,
-        frame.localizer.get(tile.label),
-        FontId::proportional(13.0),
-        to_color32(ThemeColor::from_lab(p.on_surface), 1.0),
-    );
+    painter
+        .with_clip_rect(rect.shrink2(Vec2::new(10.0, 2.0)))
+        .text(
+            Pos2::new(rect.min.x + 12.0, rect.center().y - 4.0),
+            Align2::LEFT_CENTER,
+            frame.localizer.get(tile.label),
+            FontId::proportional(13.0),
+            to_color32(ThemeColor::from_lab(p.on_surface), 1.0),
+        );
 }
 
 fn find_molecule(root: &LayoutNode, target: WidgetId) -> Option<&LayoutNode> {

@@ -5,7 +5,9 @@ use vstrem_i18n::I18nKey;
 use vstrem_ui_layout as layout;
 
 use super::events::{PaintFrame, UiInteractionEvent};
+use super::hit_geometry::{hit_test_nav_rail, hit_test_segmented_group};
 use super::painter_interact_widgets::{find_widget_node, interact_specialized_widget};
+use super::staging_bar_painter::hit_test_staging_bar;
 
 fn resolve_segmented_click(
     node: &layout::LayoutNode,
@@ -23,13 +25,7 @@ fn resolve_segmented_click(
             .iter()
             .find_map(|c| resolve_segmented_click(c, target, rect, pos)),
         layout::LayoutNode::SegmentedGroup(g) if g.id == target && !g.items.is_empty() => {
-            let rel = ((pos.x - rect.min.x) / rect.width().max(1.0)).clamp(0.0, 0.999);
-            let len_f = f32::from(u16::try_from(g.items.len()).unwrap_or(1));
-            let idx = (0..g.items.len())
-                .find(|&i| rel < f32::from(u16::try_from(i + 1).unwrap_or(1)) / len_f)
-                .unwrap_or(0);
-            let item = g.items[idx];
-            Some((item.id, item.label))
+            hit_test_segmented_group(rect, g, pos)
         }
         layout::LayoutNode::FloatingToolbar(tb) if tb.id == target && !tb.items.is_empty() => {
             let rel = if tb.horizontal {
@@ -49,51 +45,28 @@ fn resolve_segmented_click(
 }
 
 fn resolve_rail_click(rect: Rect, pos: egui::Pos2) -> I18nKey {
-    if pos.y < rect.min.y + 56.0 {
-        return I18nKey::ShellVirtualCamera;
-    }
-    if pos.y < rect.min.y + 104.0 {
-        return I18nKey::ShellInspectorCollapse;
-    }
-    if pos.y > rect.max.y - 44.0 {
-        return I18nKey::ShellThemeToggle;
-    }
-    let rel = ((pos.y - (rect.min.y + 104.0)) / (rect.height() - 148.0).max(1.0)).clamp(0.0, 0.999);
-    let dests = [
-        I18nKey::NavLive,
-        I18nKey::NavAvatar,
-        I18nKey::NavFace,
-        I18nKey::NavAmbiance,
-        I18nKey::NavPropsFx,
-        I18nKey::NavSystem,
-    ];
-    let idx = (0..dests.len())
-        .find(|&i| rel < f32::from(u16::try_from(i + 1).unwrap_or(1)) / 6.0)
-        .unwrap_or(0);
-    dests[idx]
+    hit_test_nav_rail(rect, pos)
 }
 
 fn resolve_click_target(
+    ui: &Ui,
     rect: Rect,
     ctrl: &layout::ControlBounds,
-    pos: Option<egui::Pos2>,
-    root: &layout::LayoutNode,
+    frame: &PaintFrame<'_>,
 ) -> UiInteractionEvent {
-    let Some(p) = pos else {
+    let Some(p) = ui.input(|i| i.pointer.interact_pos()) else {
         return UiInteractionEvent::Clicked(ctrl.id, ctrl.label);
     };
     if ctrl.label == I18nKey::StagingCommitToLive {
-        let key = if p.x < rect.center().x {
-            I18nKey::StagingDiscardDraft
-        } else {
-            I18nKey::StagingCommitToLive
-        };
-        return UiInteractionEvent::Clicked(ctrl.id, key);
+        return UiInteractionEvent::Clicked(
+            ctrl.id,
+            hit_test_staging_bar(ui.painter(), rect, p, frame),
+        );
     }
     if ctrl.id == layout::WidgetId(5001) || ctrl.id == layout::WidgetId(3001) {
         return UiInteractionEvent::Clicked(ctrl.id, resolve_rail_click(rect, p));
     }
-    if let Some((seg_id, seg_key)) = resolve_segmented_click(root, ctrl.id, rect, p) {
+    if let Some((seg_id, seg_key)) = resolve_segmented_click(frame.root, ctrl.id, rect, p) {
         return UiInteractionEvent::Clicked(seg_id, seg_key);
     }
     UiInteractionEvent::Clicked(ctrl.id, ctrl.label)
@@ -128,12 +101,7 @@ pub fn interact_standard_control(
         return out;
     }
     if resp.clicked() {
-        out.push(resolve_click_target(
-            rect,
-            ctrl,
-            resp.interact_pointer_pos(),
-            frame.root,
-        ));
+        out.push(resolve_click_target(ui, rect, ctrl, frame));
     }
     if resp.hovered() && scroll_y.abs() > 0.1 {
         out.push(UiInteractionEvent::Scrolled(
@@ -160,15 +128,15 @@ mod tests {
             I18nKey::ShellVirtualCamera
         );
         assert_eq!(
-            resolve_rail_click(rail, Pos2::new(44.0, 80.0)),
+            resolve_rail_click(rail, Pos2::new(44.0, 108.0)),
             I18nKey::ShellInspectorCollapse
         );
         assert_eq!(
-            resolve_rail_click(rail, Pos2::new(44.0, 580.0)),
+            resolve_rail_click(rail, Pos2::new(44.0, 560.0)),
             I18nKey::ShellThemeToggle
         );
         assert_eq!(
-            resolve_rail_click(rail, Pos2::new(44.0, 120.0)),
+            resolve_rail_click(rail, Pos2::new(44.0, 180.0)),
             I18nKey::NavLive
         );
     }

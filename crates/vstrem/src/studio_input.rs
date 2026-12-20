@@ -137,6 +137,9 @@ impl StudioInputController {
             let raw_pos = self.pointer.raw_position_dp;
             if pressed && self.has_pos {
                 self.pointer.stabilized_position_dp = raw_pos;
+                ctx.raw
+                    .events
+                    .push(egui::Event::PointerMoved(Pos2::new(raw_pos.x, raw_pos.y)));
             }
             pointer::apply_input(&mut self.pointer, raw_pos, pressed);
         }

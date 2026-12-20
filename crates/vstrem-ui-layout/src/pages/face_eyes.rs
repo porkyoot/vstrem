@@ -25,36 +25,32 @@ const GAZE_MODES: &[SegmentedItem] = &[
 
 fn blink_and_clamp_nodes(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     let tr = &props.tracking;
+    let clamps = tr.ocular_clamps;
     vec![
         slider_h(
             5709,
             fkey(FaceI18nKey::BlinkInterval),
-            props.live_wave_value,
+            tr.blink_interval,
             state,
         ),
-        slider_h(
-            5710,
-            fkey(FaceI18nKey::BlinkSpeed),
-            props.threshold_rule.threshold,
-            state,
-        ),
+        slider_h(5710, fkey(FaceI18nKey::BlinkSpeed), tr.blink_speed, state),
         ghost_slider(
             5711,
             fkey(FaceI18nKey::ClampBlinkLeft),
             tr.blink_left_live,
-            props.threshold_rule,
+            clamps.blink_left,
         ),
         ghost_slider(
             5712,
             fkey(FaceI18nKey::ClampBlinkRight),
             tr.blink_right_live,
-            props.threshold_rule,
+            clamps.blink_right,
         ),
         ghost_slider(
             5713,
             fkey(FaceI18nKey::ClampLookUpDown),
             tr.eye_y_live,
-            props.threshold_rule,
+            clamps.look_up_down,
         ),
     ]
 }

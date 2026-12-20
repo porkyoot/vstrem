@@ -11,18 +11,11 @@ use vstrem_adapters::{
     create_offscreen_targets, readback_offscreen_rgba, resolve_bone_world,
 };
 use vstrem_domain::{
-    AppState, AvatarSubView, FaceSubView, PropsFxSubView, ShaderDebugView, StudioRoute,
-    TurntableState,
+    AppState, AvatarSubView, FaceSubView, PipeWireTransportMode, PropsFxSubView, ShaderDebugView,
+    StudioRoute, TurntableState,
 };
 
-/// Configuration for the full 14-screen M3E Studio window (`--preview-window` / `--studio`).
-#[derive(Debug, Clone, Copy)]
-pub struct StudioConfig {
-    /// Window / composite canvas width in pixels.
-    pub width: u32,
-    /// Window / composite canvas height in pixels.
-    pub height: u32,
-}
+pub use crate::studio_config::{StudioConfig, parse_cli_ui_locale};
 
 /// Borrowed inputs for [`StudioDualTargets::render_passes`].
 pub struct VrmPassParams<'a> {
@@ -40,6 +33,8 @@ pub struct VrmPassParams<'a> {
     pub debug_view: ShaderDebugView,
     /// Pedestal turntable presentation state (`screen-02` `StagedTarget` only).
     pub turntable: TurntableState,
+    /// Master `PipeWire` virtual camera toggle (`shell.virtual_camera_enabled`).
+    pub virtual_camera_enabled: bool,
 }
 
 /// Dual offscreen `wgpu` targets (`Live` + `Staged`) registered zero-copy into `egui_wgpu`.
@@ -112,6 +107,12 @@ impl StudioDualTargets {
         self.pipewire_sink.is_active()
     }
 
+    /// Returns the honest negotiated `PipeWire` transport mode.
+    #[must_use]
+    pub const fn pipewire_transport_mode(&self) -> PipeWireTransportMode {
+        self.pipewire_sink.mode()
+    }
+
     /// Resolves the active 3D interactive gizmo world origin for `route` (`screen-04`, `07`, `12`).
     #[must_use]
     pub fn active_gizmo_origin(&self, route: StudioRoute, staged: &AppState) -> Option<glam::Vec3> {
@@ -136,9 +137,11 @@ impl StudioDualTargets {
         if let Some(asset) = params.new_vrm {
             self.vrm_renderer.load_avatar(asset);
         }
+        self.pipewire_sink
+            .set_enabled(params.virtual_camera_enabled);
         self.vrm_renderer
             .render_to_target(&self.live_target, params.live, params.dt_s);
-        if self.pipewire_sink.is_active() {
+        if params.virtual_camera_enabled && self.pipewire_sink.is_active() {
             self.submit_live_to_pipewire();
         }
         let main_id = if should_render_staged_pass(params.route) {
@@ -176,9 +179,7 @@ impl StudioDualTargets {
     }
 
     /// Reads back the transparent `LiveTarget` RGBA8 buffer on demand (for E2E verification).
-    ///
     /// # Errors
-    ///
     /// Returns an error string if GPU staging buffer mapping fails.
     pub fn readback_live(&self) -> Result<RenderedFrame, String> {
         readback_offscreen_rgba(
@@ -190,9 +191,7 @@ impl StudioDualTargets {
     }
 
     /// Reads back the transparent `StagedTarget` RGBA8 buffer on demand (for E2E verification).
-    ///
     /// # Errors
-    ///
     /// Returns an error string if GPU staging buffer mapping fails.
     pub fn readback_staged(&self) -> Result<RenderedFrame, String> {
         readback_offscreen_rgba(

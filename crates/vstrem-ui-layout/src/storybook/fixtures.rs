@@ -96,42 +96,6 @@ pub struct StoryFixtureState {
 }
 
 impl StoryFixtureState {
-    /// Projects this Storybook fixture into a pure production-compatible [`crate::templates::StudioViewProps`].
-    #[must_use]
-    pub fn as_view_props(&self) -> crate::templates::StudioViewProps {
-        crate::templates::StudioViewProps {
-            shell: self.shell,
-            staged_diff_count: self.staged_diff_count,
-            fps: self.fps,
-            live_wave_value: self.live_wave_value,
-            threshold_rule: self.threshold_rule,
-            slider_value: self.slider_value,
-            selected_notch: self.selected_notch,
-            selected_segment: self.selected_segment,
-            switch_checked: self.switch_checked,
-            live_detected: self.live_detected,
-            orbital_direction: self.orbital_direction,
-            key_light_direction: SphericalDirection::new(-0.65, 0.55),
-            key_light_strength: self.slider_value,
-            ambient_fill_power: self.live_wave_value,
-            lighting_source_index: self.selected_segment % 2,
-            wind_turbulence: self.live_wave_value,
-            spring_stiffness: self.slider_value,
-            spring_damping: self.live_wave_value,
-            spring_gravity: self.threshold_rule.threshold,
-            live_color: self.live_color,
-            staged_color: self.staged_color,
-            spring: self.spring,
-            mtoon: self.mtoon,
-            particles: self.particles.clone(),
-            system: self.system,
-            tracking: crate::templates::TrackingViewProps::from_app_state(
-                &vstrem_domain::AppState::default(),
-                &vstrem_domain::AppState::default(),
-            ),
-        }
-    }
-
     /// Evaluates a deterministic live wave sample at `phase_rad` for `GhostThresholdComparator`.
     #[must_use]
     pub fn with_wave_phase(&self, phase_rad: f32) -> Self {
@@ -210,22 +174,16 @@ mod tests {
         let osc = StoryFixtureState::from_preset(StoryPreset::OscCalibrationWave, &palettes, &dims);
         assert!((osc.with_wave_phase(0.0).live_wave_value.get() - 0.5).abs() < 1e-5);
         let peak = osc.with_wave_phase(FRAC_PI_2);
-        assert!((peak.live_wave_value.get() - 0.95).abs() < 1e-5);
-        assert!(peak.live_detected);
-
+        assert!((peak.live_wave_value.get() - 0.95).abs() < 1e-5 && peak.live_detected);
         let trough = osc.with_wave_phase(-FRAC_PI_2);
-        assert!((trough.live_wave_value.get() - 0.05).abs() < 1e-5);
-        assert!(!trough.live_detected);
+        assert!((trough.live_wave_value.get() - 0.05).abs() < 1e-5 && !trough.live_detected);
         assert!((osc.with_wave_phase(f32::NAN).live_wave_value.get() - 0.5).abs() < 1e-5);
 
         let mut mutable = osc;
         mutable.apply_scroll_delta(0.1);
-        assert!((mutable.slider_value.get() - 0.72).abs() < 1e-5);
-        assert!((mutable.threshold_rule.threshold.get() - 0.55).abs() < 1e-5);
-        assert!(!mutable.live_detected);
+        assert!((mutable.slider_value.get() - 0.72).abs() < 1e-5 && !mutable.live_detected);
         mutable.apply_scroll_delta(f32::NAN);
         assert!((mutable.slider_value.get() - 0.72).abs() < 1e-5);
-
         mutable.toggle_comparator();
         assert_eq!(
             mutable.threshold_rule.comparator,

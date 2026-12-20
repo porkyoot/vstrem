@@ -5,17 +5,19 @@ use vstrem_domain::{
     AppEvent, AppState, AspectRatioPreset, CameraPresetSlot, ScreenColorSync, StageFxKind,
     UnitFloat,
 };
-use vstrem_i18n::{I18nKey, PageI18nKey, PropsFxI18nKey};
+use vstrem_i18n::{I18nKey, PageI18nKey};
 
 use crate::actor_ops::build_auto_toggle_prop;
 use crate::studio_events_ambiance::{
     route_ambiance_click, route_ambiance_scroll, route_system_click, route_system_port_edit,
 };
+use crate::studio_events_avatar::{
+    current_bone_offset, ensure_selected_spring_group_mut, route_osc_and_bone_click,
+    route_turntable_and_spring_click,
+};
 use crate::studio_events_face::{route_face_click, route_face_scroll};
-use crate::studio_events_props::{route_props_fx_click, spawn_particle_burst};
-use crate::studio_events_sliders::{
-    current_bone_offset, route_osc_and_bone_click, route_turntable_and_spring_click,
-    sync_first_spring_group,
+use crate::studio_events_props::{
+    route_props_fx_click, route_props_fx_scroll, spawn_particle_burst,
 };
 use crate::studio_events_types::{PageAction, apply_store_edit};
 
@@ -54,7 +56,21 @@ fn step_aspect_ratio(current: AspectRatioPreset, step: isize) -> AspectRatioPres
     ASPECT_CYCLE[usize::try_from(next).unwrap_or(1)]
 }
 
-pub fn route_page_click(store: &mut BroadcastStore<AppState>, key: I18nKey) -> PageAction {
+pub fn route_page_click(
+    store: &mut BroadcastStore<AppState>,
+    id: vstrem_ui_layout::WidgetId,
+    key: I18nKey,
+) -> PageAction {
+    if (5206..=5209).contains(&id.0) {
+        let slot = usize::try_from(id.0 - 5206).unwrap_or(0);
+        let lib = &store.staged().avatar_library;
+        if let Some(entry) = lib.entries.get(slot)
+            && lib.matches_version(entry.version)
+        {
+            return PageAction::Event(AppEvent::LoadAvatarRequested(entry.path.clone()));
+        }
+        return PageAction::Unhandled;
+    }
     match key {
         I18nKey::Page(p) => route_core_page_click(store, p),
         I18nKey::Face(f) => route_face_click(store, f),
@@ -86,29 +102,10 @@ pub fn route_page_scroll(
         I18nKey::Page(p) => route_core_page_scroll(store, p, delta),
         I18nKey::Face(f) => route_face_scroll(store, f, delta),
         I18nKey::Ambiance(a) => route_ambiance_scroll(store, a, delta),
-        I18nKey::PropsFx(p) => route_props_scroll(store, p, delta),
+        I18nKey::PropsFx(p) => route_props_fx_scroll(store, p, delta),
         I18nKey::System(s) => route_system_port_edit(store, s, if delta >= 0.0 { 1 } else { -1 }),
         _ => PageAction::Unhandled,
     }
-}
-
-fn route_props_scroll(
-    store: &mut BroadcastStore<AppState>,
-    p: PropsFxI18nKey,
-    delta: f32,
-) -> PageAction {
-    if matches!(
-        p,
-        PropsFxI18nKey::PropsOffsetX | PropsFxI18nKey::PropsPhysicsLag
-    ) {
-        return apply_store_edit(store, |st| {
-            let props_map = &mut st.props.props;
-            if let Some(prop) = props_map.values_mut().next() {
-                prop.local_offset.x = (prop.local_offset.x + delta).clamp(-2.0, 2.0);
-            }
-        });
-    }
-    PageAction::Unhandled
 }
 
 fn route_core_page_click(store: &mut BroadcastStore<AppState>, p: PageI18nKey) -> PageAction {
@@ -166,19 +163,19 @@ fn route_core_page_scroll(
         }
         PageI18nKey::LiveCameraZoom => PageAction::Event(AppEvent::CameraZoom(-delta * 2.0)),
         PageI18nKey::SpringStiffness => apply_store_edit(store, |st| {
-            let next = UnitFloat::clamped(st.wind.spring_stiffness_scale.get() + delta);
-            st.wind.spring_stiffness_scale = next;
-            sync_first_spring_group(st);
+            let g = ensure_selected_spring_group_mut(st);
+            g.stiffness = UnitFloat::clamped(g.stiffness.get() + delta);
+            st.wind.spring_stiffness_scale = g.stiffness;
         }),
         PageI18nKey::SpringDamping => apply_store_edit(store, |st| {
-            let next = UnitFloat::clamped(st.wind.spring_damping.get() + delta);
-            st.wind.spring_damping = next;
-            sync_first_spring_group(st);
+            let g = ensure_selected_spring_group_mut(st);
+            g.damping = UnitFloat::clamped(g.damping.get() + delta);
+            st.wind.spring_damping = g.damping;
         }),
         PageI18nKey::SpringGravity => apply_store_edit(store, |st| {
-            let next = UnitFloat::clamped(st.wind.gravity_scale.get() + delta);
-            st.wind.gravity_scale = next;
-            sync_first_spring_group(st);
+            let g = ensure_selected_spring_group_mut(st);
+            g.gravity = UnitFloat::clamped(g.gravity.get() + delta);
+            st.wind.gravity_scale = g.gravity;
         }),
         PageI18nKey::KalmanSmoothingTitle => {
             let tuning = store.staged().tracking_tuning;
@@ -224,7 +221,11 @@ mod tests {
     fn routes_presets_and_zoom_scroll() {
         let mut store = BroadcastStore::new(AppState::default());
         assert!(matches!(
-            route_page_click(&mut store, I18nKey::Page(PageI18nKey::LivePresetCloseUp)),
+            route_page_click(
+                &mut store,
+                vstrem_ui_layout::WidgetId(5103),
+                I18nKey::Page(PageI18nKey::LivePresetCloseUp)
+            ),
             PageAction::Event(AppEvent::SelectCameraPreset(CameraPresetSlot::Slot2))
         ));
         assert!(matches!(

@@ -71,6 +71,7 @@ pub fn build_screen_10_ambiance_cielab_lighting(
         direction: props.key_light_direction,
         variant: OrbitalSphereVariant::Full,
         icon: Some(IconGlyph::Light),
+        rotary_value: None,
         state,
     });
     build_shell_layout(

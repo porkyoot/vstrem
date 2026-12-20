@@ -75,10 +75,9 @@ fn screen_03_blendshape_tile(props: &StudioViewProps) -> LayoutNode {
     let tr = &props.tracking;
     let jaw = tr.jaw_open_live.get();
     let brow = tr.brow_inner_up_live.get();
-    let monitor_live = UnitFloat::clamped(jaw.max(brow).max(props.live_wave_value.get()));
+    let monitor_live = UnitFloat::clamped(jaw.max(brow));
     let monitor_detected = tr.jaw_rule.is_triggered(tr.jaw_open_live)
-        || tr.brow_rule.is_triggered(tr.brow_inner_up_live)
-        || props.live_detected;
+        || tr.brow_rule.is_triggered(tr.brow_inner_up_live);
     LayoutNode::ExpressionDetectEditTile(ExpressionDetectEditTile {
         id: WidgetId(5312),
         label: pkey(PageI18nKey::BlendshapeMonitorTitle),
@@ -166,10 +165,10 @@ mod tests {
             super::screen_03_blendshape_tile(&by_brow),
             crate::tree::LayoutNode::ExpressionDetectEditTile(t) if t.live_detected
         ));
-        let mut by_wave = fix;
-        by_wave.live_detected = true;
+        let mut by_jaw = fix;
+        by_jaw.tracking.jaw_open_live = vstrem_domain::UnitFloat::ONE;
         assert!(matches!(
-            super::screen_03_blendshape_tile(&by_wave),
+            super::screen_03_blendshape_tile(&by_jaw),
             crate::tree::LayoutNode::ExpressionDetectEditTile(t) if t.live_detected
         ));
         Ok(())

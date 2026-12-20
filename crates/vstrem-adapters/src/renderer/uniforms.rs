@@ -151,6 +151,20 @@ const fn pack_mtoon_params(mt: MToonMaterialParams, debug_view: ShaderDebugView)
     ]
 }
 
+fn pack_light_dir(light: &vstrem_domain::ThreePointLight) -> [f32; 4] {
+    let dir = light.direction.normalize_or_zero();
+    [dir.x, dir.y, dir.z, light.intensity.get()]
+}
+
+const fn pack_rim_color_outline(mt: MToonMaterialParams) -> [f32; 4] {
+    [
+        mt.rim_color[0],
+        mt.rim_color[1],
+        mt.rim_color[2],
+        mt.outline_width.clamp(0.0, 1.0),
+    ]
+}
+
 /// Builds [`SceneUniforms`] from [`LightingState`], camera matrices, and `MToon` material inputs.
 #[must_use]
 pub fn build_scene_uniforms(
@@ -158,8 +172,6 @@ pub fn build_scene_uniforms(
     lighting: &LightingState,
     material: MaterialUniformInput,
 ) -> SceneUniforms {
-    let key_dir = lighting.key_light.direction.normalize_or_zero();
-    let rim_dir = lighting.rim_light.direction.normalize_or_zero();
     let (cam_right, cam_up) = camera_matcap_basis(camera.eye, camera.target);
     let mt = material.mtoon;
     let uv = material.uv_transform;
@@ -171,25 +183,15 @@ pub fn build_scene_uniforms(
         cam_right,
         cam_up,
         ambient_color: lab_to_linear_vec4(eff_ambient, lighting.ambient_intensity.get()),
-        key_dir_intensity: [
-            key_dir.x,
-            key_dir.y,
-            key_dir.z,
-            lighting.key_light.intensity.get(),
-        ],
+        key_dir_intensity: pack_light_dir(&lighting.key_light),
         key_color: lab_to_linear_vec4(lighting.key_light.color, 1.0),
-        rim_dir_intensity: [
-            rim_dir.x,
-            rim_dir.y,
-            rim_dir.z,
-            lighting.rim_light.intensity.get(),
-        ],
+        rim_dir_intensity: pack_light_dir(&lighting.rim_light),
         rim_color: lab_to_linear_vec4(lighting.rim_light.color, 1.0),
         base_color: material.base_color,
         shade_color: material.shade_color,
         emissive_factor: pad_rgb(mt.emissive_factor),
         mtoon_params: pack_mtoon_params(mt, material.debug_view),
-        mtoon_rim_color: pad_rgb(mt.rim_color),
+        mtoon_rim_color: pack_rim_color_outline(mt),
         mtoon_rim_params: [
             mt.rim_fresnel_power,
             mt.rim_lift,

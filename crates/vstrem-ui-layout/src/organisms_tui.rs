@@ -1,6 +1,7 @@
 //! Kitty-compatible Solarized TUI & log terminal organism types (`screen-14`).
 
 use serde::{Deserialize, Serialize};
+use vstrem_domain::PipeWireTransportMode;
 use vstrem_i18n::I18nKey;
 
 use super::roles::{InteractionState, WidgetId};
@@ -64,12 +65,12 @@ fn sample_tui_entries() -> Vec<TuiLogEntry> {
     let rows = [
         LogSeed {
             level: TuiLogFilterLevel::Info,
-            line: "13:52:01.104 INFO  vstrem_adapters::pipewire: DMA-BUF AB24 ready",
+            line: "13:52:01.104 INFO  vstrem_adapters::pipewire: stream connected",
             selected: false,
         },
         LogSeed {
             level: TuiLogFilterLevel::Debug,
-            line: "13:52:01.218 DEBUG vstrem_adapters::osc_vmc: rx 68/256 params :9000",
+            line: "13:52:01.218 DEBUG vstrem_adapters::osc_vmc: udp listener bound :39539",
             selected: true,
         },
         LogSeed {
@@ -108,8 +109,10 @@ pub struct KittyTuiSeed {
     pub osc_in_port: u16,
     /// Local IPC / WebSocket port.
     pub ipc_ws_port: u16,
-    /// Whether `PipeWire` virtual camera is active.
+    /// Whether `PipeWire` virtual camera toggle is active.
     pub pw_active: bool,
+    /// Negotiated `PipeWire` frame transport mode.
+    pub pw_mode: PipeWireTransportMode,
     /// Current interaction state.
     pub state: InteractionState,
 }
@@ -117,17 +120,25 @@ pub struct KittyTuiSeed {
 /// Builds the [`KittyCompatibleTuiLogTerminal`] organism from live telemetry parameters.
 #[must_use]
 pub fn build_kitty_tui_terminal(seed: KittyTuiSeed) -> KittyCompatibleTuiLogTerminal {
-    let pw = if seed.pw_active { "active" } else { "idle" };
+    let pw = if seed.pw_active && seed.pw_mode.is_active() {
+        "active"
+    } else {
+        "idle"
+    };
+    let transport = if seed.pw_active && seed.pw_mode.is_zero_copy_dmabuf() {
+        "DMA-BUF: zero-copy"
+    } else if seed.pw_active && seed.pw_mode == PipeWireTransportMode::CpuShmRgba {
+        "Transport: cpu-shm"
+    } else {
+        "Transport: idle"
+    };
     let header_lines = vec![
         "╭─── vstrem telemetry (Kitty TUI) ───────────────────────────────────────────╮".to_owned(),
         format!(
-            "│ VRM: Seed-san.vrm | FPS: {}.0 ▂▃▄▅▃▂ | OSC: rx:{} | PipeWire: {} │",
+            "│ FPS: {}.0 ▂▃▄▅▃▂ | OSC: :{} | PipeWire: {} │",
             seed.fps, seed.osc_in_port, pw
         ),
-        format!(
-            "│ Cam: P1 (16:9) | Expr: relaxed | DMA-BUF: AB24 | IPC: :{} │",
-            seed.ipc_ws_port
-        ),
+        format!("│ Cam: 16:9 | {} | IPC: :{} │", transport, seed.ipc_ws_port),
         "╰────────────────────────────────────────────────────────────────────────────╯".to_owned(),
     ];
     KittyCompatibleTuiLogTerminal {

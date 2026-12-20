@@ -11,9 +11,9 @@ use super::studio::SphericalDirection;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum ParticleEmitMode {
     /// Continuous looping particle stream.
-    #[default]
     ContinuousLoop,
-    /// Single discrete burst.
+    /// Single discrete burst (resting default so idle startup does not auto-emit).
+    #[default]
     OneShotBurst,
 }
 
@@ -92,7 +92,7 @@ pub struct ParticleAppearanceModule {
 impl Default for ParticleEmissionModule {
     fn default() -> Self {
         Self {
-            mode: ParticleEmitMode::ContinuousLoop,
+            mode: ParticleEmitMode::OneShotBurst,
             shape: ParticleEmitterShape::Cone,
             rate_per_sec: 16.0,
             lifetime_s: 2.0,
@@ -147,7 +147,7 @@ mod tests {
         let preset = ParticleFxPreset::default();
         assert_eq!(preset.name, "");
         assert!(preset.anchor.is_none());
-        assert_eq!(preset.emission.mode, ParticleEmitMode::ContinuousLoop);
+        assert_eq!(preset.emission.mode, ParticleEmitMode::OneShotBurst);
         assert_eq!(preset.emission.shape, ParticleEmitterShape::Cone);
         assert!((preset.emission.rate_per_sec - 16.0).abs() < f32::EPSILON);
         assert!((preset.emission.lifetime_s - 2.0).abs() < f32::EPSILON);

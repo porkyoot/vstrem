@@ -32,11 +32,17 @@ pub fn tick(wind: &mut WindPhysicsState, rng: &mut RngState, dt_s: f32) {
         return;
     }
     let dt = dt_s.min(10.0);
-    wind.gust_phase_rad = (TAU * GUST_FREQ_HZ)
+    let interval_scale = wind.gust_interval.get().mul_add(1.5, 0.25);
+    let freq_hz = GUST_FREQ_HZ / interval_scale;
+    wind.gust_phase_rad = (TAU * freq_hz)
         .mul_add(dt, wind.gust_phase_rad)
         .rem_euclid(TAU);
 
-    let gust_wave = f32::midpoint(1.0, wind.gust_phase_rad.sin());
+    let gust_wave = if wind.periodic_gusts {
+        f32::midpoint(1.0, wind.gust_phase_rad.sin()) * (wind.gust_peak.get() * 2.0)
+    } else {
+        0.0
+    };
     let micro_jitter = (rng.next_unit_f32() - 0.5) * 0.1 * wind.gust_strength.get();
     let magnitude = (wind
         .gust_strength
@@ -130,5 +136,25 @@ mod tests {
         assert!((wind.current_wind_force.y - expected_y).abs() < 1e-4);
         assert!((wind.current_wind_force.z - expected_z).abs() < 1e-4);
         assert_eq!(spring_multipliers(&wind), (0.8, 0.75));
+
+        // Non-default gust_interval (1.0 -> interval_scale=1.75) and gust_peak (0.25)
+        let mut custom = WindPhysicsState {
+            enabled: true,
+            direction_rad: 0.0,
+            speed: UnitFloat::clamped(0.1),
+            gust_strength: UnitFloat::clamped(0.5),
+            gust_peak: UnitFloat::clamped(0.25),
+            gust_interval: UnitFloat::ONE,
+            ..WindPhysicsState::default()
+        };
+        let mut rng_c = RngState::new(3);
+        let mut rng_cr = rng_c;
+        tick(&mut custom, &mut rng_c, 0.5);
+        let exp_phase = (TAU * (GUST_FREQ_HZ / 1.75) * 0.5).rem_euclid(TAU);
+        assert!((custom.gust_phase_rad - exp_phase).abs() < 1e-5);
+        let exp_wave = f32::midpoint(1.0, exp_phase.sin()) * 0.5;
+        let exp_jit = (rng_cr.next_unit_f32() - 0.5) * 0.1 * 0.5;
+        let exp_fx = (0.5_f32.mul_add(exp_wave, 0.1) + exp_jit) * MAX_WIND_FORCE_N;
+        assert!((custom.current_wind_force.x - exp_fx).abs() < 1e-4);
     }
 }

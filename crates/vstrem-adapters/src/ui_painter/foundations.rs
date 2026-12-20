@@ -1,9 +1,10 @@
 //! Chapter 00 Foundations showcase: Solarized CIELAB swatches, WCAG ratios, `Recursive` fonts, alpha checker.
 
-use egui::{Color32, CornerRadius, FontId, RichText, Stroke, StrokeKind, Ui, Vec2};
+use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Stroke, StrokeKind, Ui, Vec2};
 use vstrem_tokens::{LabColor, contrast_ratio};
-use vstrem_ui_theme::{StyledTree, ThemeColor};
+use vstrem_ui_theme::StyledTree;
 
+use super::color_bridge::lab_color32;
 use super::sdf_callback::SdfPaintCallback;
 use super::sdf_shaders::SdfShaderKind;
 
@@ -14,8 +15,7 @@ struct SwatchSpec {
 }
 
 fn to_color32(lab: LabColor) -> Color32 {
-    let [r, g, b, a] = ThemeColor::from_lab(lab).to_srgba8(255);
-    Color32::from_rgba_unmultiplied(r, g, b, a)
+    lab_color32(lab)
 }
 
 const fn swatch(name: &'static str, bg: LabColor, fg: LabColor) -> SwatchSpec {
@@ -66,69 +66,91 @@ const fn palette_swatches(styled: &StyledTree) -> [SwatchSpec; 14] {
     ]
 }
 
-fn paint_swatches(ui: &mut Ui, styled: &StyledTree) {
+fn paint_swatches(painter: &egui::Painter, bounds: Rect, styled: &StyledTree) -> f32 {
     let border_col = to_color32(styled.theme.palette.outline_variant);
-    ui.horizontal_wrapped(|ui| {
-        for sw in palette_swatches(styled) {
-            let ratio = contrast_ratio(sw.fg, sw.bg);
-            let (rect, _) = ui.allocate_exact_size(Vec2::new(158.0, 62.0), egui::Sense::hover());
-            ui.painter().rect(
-                rect,
-                CornerRadius::same(12),
-                to_color32(sw.bg),
-                Stroke::new(1.0, border_col),
-                StrokeKind::Inside,
-            );
-            let text = format!(
-                "{}\nL*{:.1} a*{:.1} b*{:.1}\nWCAG {:.2}:1",
-                sw.name,
-                sw.bg.l(),
-                sw.bg.a(),
-                sw.bg.b(),
-                ratio
-            );
-            ui.painter().with_clip_rect(rect).text(
-                rect.center(),
-                egui::Align2::CENTER_CENTER,
-                text,
-                FontId::monospace(10.0),
-                to_color32(sw.fg),
-            );
-        }
-    });
+    let card_w = 158.0_f32;
+    let card_h = 62.0_f32;
+    let gap = 8.0_f32;
+    let avail_w = bounds.width().max(card_w);
+    let cols =
+        vstrem_tokens::f32_to_usize_round_clamped(((avail_w + gap) / (card_w + gap)).floor(), 7)
+            .max(1);
+    let mut bottom_y = bounds.min.y;
+
+    for (idx, sw) in palette_swatches(styled).into_iter().enumerate() {
+        let col = f32::from(u8::try_from(idx % cols).unwrap_or(0));
+        let row = f32::from(u8::try_from(idx / cols).unwrap_or(0));
+        let min = Pos2::new(
+            col.mul_add(card_w + gap, bounds.min.x),
+            row.mul_add(card_h + gap, bounds.min.y),
+        );
+        let rect = Rect::from_min_size(min, Vec2::new(card_w, card_h));
+        bottom_y = bottom_y.max(rect.max.y);
+        let ratio = contrast_ratio(sw.fg, sw.bg);
+        painter.rect(
+            rect,
+            CornerRadius::same(12),
+            to_color32(sw.bg),
+            Stroke::new(1.0, border_col),
+            StrokeKind::Inside,
+        );
+        let text = format!(
+            "{}\nL*{:.1} a*{:.1} b*{:.1}\nWCAG {:.2}:1",
+            sw.name,
+            sw.bg.l(),
+            sw.bg.a(),
+            sw.bg.b(),
+            ratio
+        );
+        painter.with_clip_rect(rect).text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            text,
+            FontId::monospace(10.0),
+            to_color32(sw.fg),
+        );
+    }
+    bottom_y
 }
 
-fn paint_typography_and_checker(ui: &mut Ui, styled: &StyledTree) {
+fn paint_typography_and_checker(painter: &egui::Painter, origin: Pos2, styled: &StyledTree) {
     let on_surf = to_color32(styled.theme.palette.on_surface);
     let body = to_color32(styled.theme.palette.on_surface_body);
-    ui.add_space(12.0);
-    ui.label(
-        RichText::new(format!(
-            "Recursive Casual (MONO={:.1}, CASL={:.1})",
-            styled.theme.ui_casual.mono, styled.theme.ui_casual.casl
-        ))
-        .font(FontId::proportional(16.0))
-        .color(on_surf),
+    let casual = format!(
+        "Recursive Casual (MONO={:.1}, CASL={:.1})",
+        styled.theme.ui_casual.mono, styled.theme.ui_casual.casl
     );
-    ui.label(
-        RichText::new(format!(
-            "Recursive Mono   (MONO={:.1}, CASL={:.1})  120 FPS | L*58.0 a*-35.0 b*-6.0",
-            styled.theme.telemetry_mono.mono, styled.theme.telemetry_mono.casl
-        ))
-        .font(FontId::monospace(14.0))
-        .color(body),
+    let mono = format!(
+        "Recursive Mono   (MONO={:.1}, CASL={:.1})  120 FPS | L*58.0 a*-35.0 b*-6.0",
+        styled.theme.telemetry_mono.mono, styled.theme.telemetry_mono.casl
     );
-    ui.add_space(8.0);
-    let (checker_rect, _) = ui.allocate_exact_size(Vec2::new(220.0, 64.0), egui::Sense::hover());
-    ui.painter().add(
+    painter.text(
+        Pos2::new(origin.x, origin.y + 12.0),
+        Align2::LEFT_TOP,
+        casual,
+        FontId::proportional(16.0),
+        on_surf,
+    );
+    painter.text(
+        Pos2::new(origin.x, origin.y + 36.0),
+        Align2::LEFT_TOP,
+        mono,
+        FontId::monospace(14.0),
+        body,
+    );
+    let checker_rect =
+        Rect::from_min_size(Pos2::new(origin.x, origin.y + 62.0), Vec2::new(220.0, 64.0));
+    painter.add(
         SdfPaintCallback::new(SdfShaderKind::AlphaCheckerboard).into_paint_callback(checker_rect),
     );
 }
 
 /// Renders Solarized CIELAB `L*a*b*` swatches with WCAG contrast ratios, `Recursive` specimens, and alpha checker.
 pub fn paint_foundations_showcase(ui: &mut Ui, styled: &StyledTree) {
-    paint_swatches(ui, styled);
-    paint_typography_and_checker(ui, styled);
+    let bounds = ui.max_rect().shrink(12.0);
+    let painter = ui.painter();
+    let bottom_y = paint_swatches(painter, bounds, styled);
+    paint_typography_and_checker(painter, Pos2::new(bounds.min.x, bottom_y), styled);
 }
 
 #[cfg(test)]

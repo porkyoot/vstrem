@@ -8,6 +8,7 @@ use vstrem_ui_theme::ThemeColor;
 use super::atom_icons::draw_vector_icon;
 use super::box_painter::{CornerRadii, to_color32};
 use super::events::PaintFrame;
+use super::hit_geometry::{compute_segmented_rects, segmented_chip_gap};
 use super::segmented_painter::segment_text_box;
 
 #[derive(Clone, Copy)]
@@ -113,14 +114,6 @@ fn paint_chip_item(
     );
 }
 
-const fn chip_gap(sep: SegmentedSeparator) -> f32 {
-    match sep {
-        SegmentedSeparator::Hairline => 0.0,
-        SegmentedSeparator::Dot => 20.0,
-        SegmentedSeparator::SplitCut => 3.0,
-    }
-}
-
 fn should_draw_chip_sep(sep: SegmentedSeparator, idx: usize, selected: usize) -> bool {
     if idx == 0 {
         return false;
@@ -152,18 +145,18 @@ pub fn paint_segmented_chip(
     let palette = &frame.styled.theme.palette;
     let bar = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 48.0));
     let count = group.items.len().max(1);
-    let gap = chip_gap(sep);
-    let gaps = f32::from(u16::try_from(count.saturating_sub(1)).unwrap_or(0));
-    let seg_w =
-        (gap.mul_add(-gaps, bar.width()) / f32::from(u16::try_from(count).unwrap_or(1))).max(36.0);
+    let gap = segmented_chip_gap(sep);
+    let chip_group = SegmentedGroupMolecule {
+        kind: vstrem_ui_layout::SegmentedGroupKind::CustomChip(sep),
+        ..group.clone()
+    };
+    let seg_rects = compute_segmented_rects(rect, &chip_group);
     if sep != SegmentedSeparator::SplitCut {
         let outline = Stroke::new(1.0, to_color32(ThemeColor::from_lab(palette.outline), 1.0));
         let bg = to_color32(ThemeColor::from_lab(palette.surface_container_low), 1.0);
         painter.rect(bar, CornerRadius::same(24), bg, outline, StrokeKind::Inside);
     }
-    for (idx, item) in group.items.iter().enumerate() {
-        let x0 = f32::from(u16::try_from(idx).unwrap_or(0)).mul_add(seg_w + gap, bar.min.x);
-        let seg = Rect::from_min_size(Pos2::new(x0, bar.min.y), Vec2::new(seg_w, bar.height()));
+    for (idx, (item, &seg)) in group.items.iter().zip(seg_rects.iter()).enumerate() {
         let draw = ChipSegDraw {
             seg,
             selected: idx == group.selected_index,
@@ -173,7 +166,7 @@ pub fn paint_segmented_chip(
         };
         paint_chip_item(painter, draw, item, frame);
         if should_draw_chip_sep(sep, idx, group.selected_index) {
-            let sep_x = chip_sep_x(sep, x0, gap);
+            let sep_x = chip_sep_x(sep, seg.min.x, gap);
             paint_chip_sep(painter, bar, sep_x, ChipSepSpec { sep, palette });
         }
     }

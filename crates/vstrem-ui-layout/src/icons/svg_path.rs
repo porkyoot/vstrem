@@ -1,27 +1,21 @@
 //! Pure SVG `<path d="...">` extractor and contour parser for Material Symbols.
 
-use super::svg_cursor::{PathCursor, SvgViewBox, flatten_cubic, flatten_quad};
+use super::svg_arc::{ArcFlags, ArcMode, SvgArcSpec, flatten_elliptical_arc};
+use super::svg_cursor::{
+    PathCursor, SvgViewBox, extract_xml_attr_values, flatten_cubic, flatten_quad,
+};
 
-/// Extracts all `<path d="...">` attribute strings from an SVG document.
+/// Extracts all `<path d="...">` (double- or single-quoted) attribute strings from an SVG document.
 #[must_use]
 pub fn extract_svg_paths(svg: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut rest = svg;
-    while let Some(pos) = rest.find(" d=\"") {
-        let after = &rest[pos + 4..];
-        let Some((path, tail)) = after.split_once('"') else {
-            break;
-        };
-        out.push(path);
-        rest = tail;
-    }
-    out
+    extract_xml_attr_values(svg, "d")
 }
 
 struct PathState {
     cur: [f32; 2],
     start: [f32; 2],
-    last_ctrl: Option<[f32; 2]>,
+    last_cubic_ctrl: Option<[f32; 2]>,
+    last_quad_ctrl: Option<[f32; 2]>,
     contours: Vec<Vec<[f32; 2]>>,
     active: Vec<[f32; 2]>,
 }
@@ -31,10 +25,16 @@ impl PathState {
         Self {
             cur: [0.0, 0.0],
             start: [0.0, 0.0],
-            last_ctrl: None,
+            last_cubic_ctrl: None,
+            last_quad_ctrl: None,
             contours: Vec::new(),
             active: Vec::new(),
         }
+    }
+
+    const fn clear_ctrls(&mut self) {
+        self.last_cubic_ctrl = None;
+        self.last_quad_ctrl = None;
     }
 
     fn finish_contour(&mut self) {
@@ -53,8 +53,8 @@ impl PathState {
         }
     }
 
-    fn reflected_ctrl(&self) -> [f32; 2] {
-        self.last_ctrl.map_or(self.cur, |prev| {
+    fn reflect(&self, prev_ctrl: Option<[f32; 2]>) -> [f32; 2] {
+        prev_ctrl.map_or(self.cur, |prev| {
             [
                 2.0_f32.mul_add(self.cur[0], -prev[0]),
                 2.0_f32.mul_add(self.cur[1], -prev[1]),
@@ -76,7 +76,7 @@ impl PathState {
                 }
                 self.cur = pt;
                 self.active.push(pt);
-                self.last_ctrl = None;
+                self.clear_ctrls();
                 true
             }
             b'H' => {
@@ -85,7 +85,7 @@ impl PathState {
                 };
                 self.cur[0] = if rel { self.cur[0] + x } else { x };
                 self.active.push(self.cur);
-                self.last_ctrl = None;
+                self.clear_ctrls();
                 true
             }
             b'V' => {
@@ -94,14 +94,14 @@ impl PathState {
                 };
                 self.cur[1] = if rel { self.cur[1] + y } else { y };
                 self.active.push(self.cur);
-                self.last_ctrl = None;
+                self.clear_ctrls();
                 true
             }
             _ => false,
         }
     }
 
-    fn step_curve(&mut self, cmd: u8, cur: &mut PathCursor<'_>) -> bool {
+    fn step_curve_or_arc(&mut self, cmd: u8, cur: &mut PathCursor<'_>) -> bool {
         let rel = cmd.is_ascii_lowercase();
         match cmd.to_ascii_uppercase() {
             b'Q' | b'T' => {
@@ -111,7 +111,7 @@ impl PathState {
                     };
                     self.resolve(c, rel)
                 } else {
-                    self.reflected_ctrl()
+                    self.reflect(self.last_quad_ctrl)
                 };
                 let Some(end_raw) = cur.next_pair() else {
                     return false;
@@ -119,7 +119,8 @@ impl PathState {
                 let end = self.resolve(end_raw, rel);
                 flatten_quad(self.cur, ctrl, end, &mut self.active);
                 self.cur = end;
-                self.last_ctrl = Some(ctrl);
+                self.last_quad_ctrl = Some(ctrl);
+                self.last_cubic_ctrl = None;
                 true
             }
             b'C' | b'S' => {
@@ -129,7 +130,7 @@ impl PathState {
                     };
                     self.resolve(c, rel)
                 } else {
-                    self.reflected_ctrl()
+                    self.reflect(self.last_cubic_ctrl)
                 };
                 let (Some(c2_raw), Some(end_raw)) = (cur.next_pair(), cur.next_pair()) else {
                     return false;
@@ -138,11 +139,37 @@ impl PathState {
                 let end = self.resolve(end_raw, rel);
                 flatten_cubic([self.cur, c1, c2, end], &mut self.active);
                 self.cur = end;
-                self.last_ctrl = Some(c2);
+                self.last_cubic_ctrl = Some(c2);
+                self.last_quad_ctrl = None;
                 true
             }
+            b'A' => self.step_arc(rel, cur),
             _ => false,
         }
+    }
+
+    fn step_arc(&mut self, rel: bool, cur: &mut PathCursor<'_>) -> bool {
+        let (Some([rx, ry]), Some(rot)) = (cur.next_pair(), cur.next_f32()) else {
+            return false;
+        };
+        let (Some(large_arc), Some(sweep)) = (cur.next_arc_flag(), cur.next_arc_flag()) else {
+            return false;
+        };
+        let Some(end_raw) = cur.next_pair() else {
+            return false;
+        };
+        let end = self.resolve(end_raw, rel);
+        let spec = SvgArcSpec {
+            rx,
+            ry,
+            x_axis_rotation_deg: rot,
+            mode: ArcMode::from_flags(ArcFlags { large_arc, sweep }),
+            end,
+        };
+        flatten_elliptical_arc(self.cur, spec, &mut self.active);
+        self.cur = end;
+        self.clear_ctrls();
+        true
     }
 }
 
@@ -166,11 +193,13 @@ pub fn parse_svg_path_contours(d: &str, vb: SvgViewBox) -> Vec<Vec<[f32; 2]>> {
             if matches!(cmd, b'Z' | b'z') {
                 state.cur = state.start;
                 state.finish_contour();
-                state.last_ctrl = None;
+                state.clear_ctrls();
                 continue;
             }
         }
-        if !(state.step_linear(active_cmd, &mut cur) || state.step_curve(active_cmd, &mut cur)) {
+        if !(state.step_linear(active_cmd, &mut cur)
+            || state.step_curve_or_arc(active_cmd, &mut cur))
+        {
             break;
         }
         active_cmd = next_implicit_cmd(active_cmd);
@@ -194,7 +223,7 @@ mod tests {
 
     #[test]
     fn parses_real_material_symbol_svg_path_into_unit_contours() {
-        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24"><path d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Z"/></svg>"#;
+        let svg = r#"<svg height="24" viewBox="0 -960 960 960" width="24"><path d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Z"/></svg>"#;
         let vb = parse_svg_viewbox(svg);
         assert!((vb.width - 960.0).abs() < f32::EPSILON);
         let paths = extract_svg_paths(svg);

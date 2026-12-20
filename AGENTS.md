@@ -36,7 +36,7 @@
 | `max_property_chain` / `max_bool_parameters` | `4` / `1` |
 | `max_tuple_arity` / `forbid_global_tuple_unpacking` | `2` / `true` |
 | `min_line_coverage` (`LCOV`) | `n/a` |
-| `min_mutation_score` (`GF052`) | `n/a` |
+| `min_mutation_score` (`GF052`) | `100%` |
 
 ## Mutation Testing Stack (`GF052`)
 

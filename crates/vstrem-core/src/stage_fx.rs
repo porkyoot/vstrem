@@ -1,8 +1,10 @@
 //! Pure autonomous Stage FX alerts (particles & animated stage objects) with strict TTL & budget.
 
 use glam::Vec3;
-use vstrem_domain::{RngState, StageFxInstance, StageFxKind, StageFxState};
+use vstrem_domain::{ParticleFxPreset, RngState, StageFxInstance, StageFxKind, StageFxState};
 use vstrem_tokens::LabColor;
+
+use super::particle_synth::{apply_synthesizer_forces, emit_continuous_loop};
 
 const CONFETTI_GRAVITY_M_S2: f32 = -1.5;
 
@@ -51,6 +53,7 @@ pub fn spawn(fx: &mut StageFxState, rng: &mut RngState, spec: StageFxSpawn) {
 /// Clears all active Stage FX instances immediately.
 pub fn clear(fx: &mut StageFxState) {
     fx.active.clear();
+    fx.emit_accumulator = 0.0;
 }
 
 /// Integrates active Stage FX motion and purges instances whose `ttl_ms` reaches zero.
@@ -63,6 +66,27 @@ pub fn tick(fx: &mut StageFxState, seconds: f32, elapsed_ms: u32) {
         if inst.kind == StageFxKind::Confetti {
             inst.velocity.y = CONFETTI_GRAVITY_M_S2.mul_add(dt, inst.velocity.y);
         }
+        inst.position += inst.velocity * dt;
+        inst.ttl_ms = inst.ttl_ms.saturating_sub(elapsed_ms);
+    }
+    fx.active.retain(|inst| inst.ttl_ms > 0);
+}
+
+/// Advances continuous `ParticleEmissionModule` spawning and `ParticleMotionModule` forces/drag.
+pub fn tick_with_preset(
+    fx: &mut StageFxState,
+    preset: &ParticleFxPreset,
+    rng: &mut RngState,
+    seconds: f32,
+) {
+    if !seconds.is_finite() || seconds <= 0.0 {
+        return;
+    }
+    let dt = seconds.min(10.0);
+    let elapsed_ms = vstrem_tokens::f32_to_u32_round_clamped(dt.min(60.0) * 1000.0, 60_000);
+    emit_continuous_loop(fx, preset, rng, dt);
+    for inst in &mut fx.active {
+        apply_synthesizer_forces(inst, &preset.motion, CONFETTI_GRAVITY_M_S2, dt);
         inst.position += inst.velocity * dt;
         inst.ttl_ms = inst.ttl_ms.saturating_sub(elapsed_ms);
     }
@@ -103,9 +127,8 @@ mod tests {
     #[test]
     fn spawn_sets_exact_initial_kinematics_and_ignores_zero_ttl() -> Result<(), TokenError> {
         let mut fx = StageFxState {
-            active: Vec::new(),
             max_entities: 8,
-            next_id: 1,
+            ..StageFxState::default()
         };
         let mut rng = RngState::new(3);
         let mut rng_ref = rng;
@@ -148,9 +171,8 @@ mod tests {
     #[test]
     fn tick_applies_confetti_gravity_guards_dt_and_purges_ttl() -> Result<(), TokenError> {
         let mut fx = StageFxState {
-            active: Vec::new(),
             max_entities: 1,
-            next_id: 1,
+            ..StageFxState::default()
         };
         let mut rng = RngState::new(5);
         let tint = LabColor::new(70.0, -20.0, 30.0)?;
@@ -191,6 +213,32 @@ mod tests {
         assert_eq!(fx.active.len(), 1);
         clear(&mut fx);
         assert_eq!(fx.active.len(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn tick_with_preset_guards_dt_and_integrates_position_and_ttl() -> Result<(), TokenError> {
+        let mut fx = StageFxState::default();
+        let mut preset = vstrem_domain::ParticleFxPreset::default();
+        preset.motion.air_drag = vstrem_domain::UnitFloat::clamped(0.0);
+        preset.motion.force_direction = vstrem_domain::SphericalDirection::default();
+        let mut rng = RngState::new(7);
+        fx.active.push(vstrem_domain::StageFxInstance {
+            id: 1,
+            kind: StageFxKind::Sparkles,
+            position: glam::Vec3::ZERO,
+            velocity: glam::Vec3::new(1.0, 0.0, 0.0),
+            tint: LabColor::new(70.0, 0.0, 0.0)?,
+            ttl_ms: 500,
+        });
+        super::tick_with_preset(&mut fx, &preset, &mut rng, f32::NAN);
+        super::tick_with_preset(&mut fx, &preset, &mut rng, -0.5);
+        assert_eq!(fx.active[0].ttl_ms, 500);
+        assert!(fx.active[0].position.x.abs() < f32::EPSILON);
+
+        super::tick_with_preset(&mut fx, &preset, &mut rng, 0.1);
+        assert_eq!(fx.active[0].ttl_ms, 400);
+        assert!((fx.active[0].position.x - 0.1).abs() < 1e-4);
         Ok(())
     }
 }

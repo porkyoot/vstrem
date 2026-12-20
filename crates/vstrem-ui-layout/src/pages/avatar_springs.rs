@@ -15,7 +15,8 @@ const fn pkey(k: PageI18nKey) -> I18nKey {
     I18nKey::Page(k)
 }
 
-fn spring_group_chips() -> LayoutNode {
+fn spring_group_chips(selected_idx: usize) -> LayoutNode {
+    let idx = selected_idx.min(2);
     inspector_row(
         5502,
         8.0,
@@ -23,16 +24,27 @@ fn spring_group_chips() -> LayoutNode {
             filter_chip(
                 5503,
                 pkey(PageI18nKey::SpringGroupHair),
-                Some(IconGlyph::Wind),
-                true,
+                (idx == 0).then_some(IconGlyph::Wind),
+                idx == 0,
             ),
-            filter_chip(5504, pkey(PageI18nKey::SpringGroupEars), None, false),
-            filter_chip(5505, pkey(PageI18nKey::SpringGroupCape), None, false),
+            filter_chip(
+                5504,
+                pkey(PageI18nKey::SpringGroupEars),
+                (idx == 1).then_some(IconGlyph::Wind),
+                idx == 1,
+            ),
+            filter_chip(
+                5505,
+                pkey(PageI18nKey::SpringGroupCape),
+                (idx == 2).then_some(IconGlyph::Wind),
+                idx == 2,
+            ),
         ],
     )
 }
 
 fn screen_05_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
+    let sg = &props.spring_group;
     let add_btn = dec_btn(
         BtnSpec {
             id: 5501,
@@ -44,29 +56,19 @@ fn screen_05_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
     );
     vec![
         add_btn,
-        spring_group_chips(),
+        spring_group_chips(sg.selected_group),
         slider_h(
             5506,
             pkey(PageI18nKey::SpringStiffness),
-            props.spring_stiffness,
+            sg.stiffness,
             state,
         ),
-        slider_h(
-            5507,
-            pkey(PageI18nKey::SpringDamping),
-            props.spring_damping,
-            state,
-        ),
-        slider_h(
-            5508,
-            pkey(PageI18nKey::SpringGravity),
-            props.spring_gravity,
-            state,
-        ),
+        slider_h(5507, pkey(PageI18nKey::SpringDamping), sg.damping, state),
+        slider_h(5508, pkey(PageI18nKey::SpringGravity), sg.gravity, state),
         switch_atom(
             5509,
             pkey(PageI18nKey::SpringAffectedByWind),
-            props.switch_checked,
+            sg.affected_by_wind,
             state,
         ),
     ]

@@ -48,19 +48,19 @@ fn gust_controls(props: &StudioViewProps, state: InteractionState) -> Vec<Layout
         w::switch_atom(
             5907,
             akey(AmbianceI18nKey::WindPeriodicGusts),
-            props.switch_checked,
+            props.wind.periodic_gusts,
             state,
         ),
         w::slider_h(
             5908,
             akey(AmbianceI18nKey::WindGustPeak),
-            props.threshold_rule.threshold,
+            props.wind.gust_peak,
             state,
         ),
         w::slider_h(
             5909,
             akey(AmbianceI18nKey::WindGustInterval),
-            props.slider_value,
+            props.wind.gust_interval,
             state,
         ),
     ]
@@ -74,7 +74,7 @@ fn screen_09_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
             w::switch_atom(
                 5903,
                 akey(AmbianceI18nKey::WindEnableStudio),
-                props.switch_checked,
+                props.wind.enabled,
                 state,
             ),
             LayoutNode::OrbitalDirectionSphere(crate::organisms::OrbitalDirectionSphere {
@@ -83,6 +83,7 @@ fn screen_09_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
                 direction: props.orbital_direction,
                 variant: crate::organisms::OrbitalSphereVariant::Full,
                 icon: Some(IconGlyph::Wind),
+                rotary_value: None,
                 state,
             }),
         ],
@@ -98,13 +99,13 @@ fn screen_09_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
         w::slider_h(
             5905,
             akey(AmbianceI18nKey::WindBaseStrength),
-            props.slider_value,
+            props.wind.base_strength,
             state,
         ),
         w::slider_h(
             5906,
             akey(AmbianceI18nKey::WindTurbulence),
-            props.wind_turbulence,
+            props.wind.turbulence,
             state,
         ),
     ];

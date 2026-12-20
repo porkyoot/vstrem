@@ -7,6 +7,7 @@ use vstrem_ui_layout::{
 };
 
 use super::events::{UiInteractionEvent, find_layout_node};
+use super::orbital_sphere_painter::orbital_rotary_hit_value;
 use super::tui_toolbar_painter::interact_tui_filter_chips;
 
 const STEPPER_DELTA: f32 = 0.05;
@@ -148,13 +149,22 @@ pub(super) fn interact_specialized_widget(
 ) -> Option<UiInteractionEvent> {
     match node {
         LayoutNode::Slider(slider) => interact_slider(slider, rect, resp),
-        LayoutNode::OrbitalDirectionSphere(o) if resp.dragged() => {
-            let d = resp.drag_delta();
-            Some(UiInteractionEvent::OrbitalDragged(
-                o.id,
-                d.x * 0.015,
-                -d.y * 0.015,
-            ))
+        LayoutNode::OrbitalDirectionSphere(o) if resp.dragged() || resp.clicked() => {
+            if o.rotary_value.is_some()
+                && let Some(pos) = resp.interact_pointer_pos()
+                && let Some(norm) = orbital_rotary_hit_value(rect, pos)
+            {
+                return Some(UiInteractionEvent::SliderDragged(o.id, o.label, norm));
+            }
+            if resp.dragged() {
+                let d = resp.drag_delta();
+                return Some(UiInteractionEvent::OrbitalDragged(
+                    o.id,
+                    d.x * 0.015,
+                    -d.y * 0.015,
+                ));
+            }
+            None
         }
         LayoutNode::SpringSpeedCurveEditor(s) if resp.dragged() || resp.clicked() => {
             let pos = resp.interact_pointer_pos()?;

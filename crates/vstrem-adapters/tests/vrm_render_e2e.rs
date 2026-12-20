@@ -1,5 +1,6 @@
 //! End-to-end tests for VRM 0.x/1.0 extension parsing, synthetic GLB loading,
 //! headless `wgpu` VRM rendering, and transparent `PipeWire` frame submission.
+#![cfg(all(feature = "wgpu-renderer", feature = "pipewire-out"))]
 
 use serde_json::json;
 use vstrem_adapters::vrm::parse_vrm_extensions;

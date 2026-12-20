@@ -5,11 +5,11 @@ use super::filter::{FilterSpec, LogLevel, TargetDirective};
 /// Output sink configuration for the telemetry pipeline.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OutputMode {
-    /// Emit structured ANSI logs to stderr only.
+    /// Emit structured ANSI logs to stderr (and the in-memory [`crate::DaemonLogRing`]).
     ConsoleOnly,
-    /// Route events exclusively to the `tui-logger` ring buffer.
+    /// Route events exclusively to the in-memory [`crate::DaemonLogRing`] (quiet stderr for TUI).
     TuiOnly,
-    /// Emit structured ANSI logs to stderr and simultaneously route to `tui-logger`.
+    /// Emit structured ANSI logs to stderr while feeding [`crate::DaemonLogRing`].
     ConsoleAndTui,
 }
 

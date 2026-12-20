@@ -93,7 +93,17 @@ fn staging_bar_rects(rect: Rect, widths: (f32, f32), pending_count: usize) -> St
     let (discard_w, commit_w) = widths;
     let count_w = if pending_count > 0 { 32.0 } else { 0.0 };
     let gap = 10.0;
-    let total_w = f32::mul_add(gap, 2.0, discard_w + commit_w + count_w);
+    let fixed_w = if pending_count > 0 {
+        f32::mul_add(gap, 2.0, count_w)
+    } else {
+        gap
+    };
+    let avail_pills = (rect.width() - 24.0 - fixed_w).max(80.0);
+    let sum_pills = (discard_w + commit_w).max(1.0);
+    let scale = (avail_pills / sum_pills).min(1.0);
+    let eff_discard_w = discard_w * scale;
+    let eff_commit_w = commit_w * scale;
+    let total_w = fixed_w + eff_discard_w + eff_commit_w;
     let start_x = f32::mul_add(total_w, -0.5, rect.center().x).max(rect.min.x + 12.0);
     let left_x = if pending_count > 0 {
         start_x + count_w + gap
@@ -102,11 +112,11 @@ fn staging_bar_rects(rect: Rect, widths: (f32, f32), pending_count: usize) -> St
     };
     let left = Rect::from_min_size(
         Pos2::new(left_x, rect.min.y + 8.0),
-        Vec2::new(discard_w, rect.height() - 16.0),
+        Vec2::new(eff_discard_w, rect.height() - 16.0),
     );
     let right = Rect::from_min_size(
         Pos2::new(left.max.x + gap, rect.min.y + 8.0),
-        Vec2::new(commit_w, rect.height() - 16.0),
+        Vec2::new(eff_commit_w, rect.height() - 16.0),
     );
     StagingBarRects {
         start_x,
@@ -163,6 +173,28 @@ pub(super) fn paint_staging_bar(
             &count,
             p,
         );
+    }
+}
+
+pub(super) fn hit_test_staging_bar(
+    painter: &egui::Painter,
+    rect: Rect,
+    pos: Pos2,
+    frame: &PaintFrame<'_>,
+) -> I18nKey {
+    let pending = super::events::find_layout_node(frame.root, &|n| match n {
+        vstrem_ui_layout::LayoutNode::StagingCommitBar(b) => Some(b.pending_count),
+        _ => None,
+    })
+    .unwrap_or(0);
+    let discard_w = measure_pill_width(painter, frame.localizer.get(I18nKey::StagingDiscardDraft));
+    let commit_w = measure_pill_width(painter, frame.localizer.get(I18nKey::StagingCommitToLive));
+    let rects = staging_bar_rects(rect, (discard_w, commit_w), pending);
+    let split_x = f32::midpoint(rects.left.max.x, rects.right.min.x);
+    if pos.x <= split_x {
+        I18nKey::StagingDiscardDraft
+    } else {
+        I18nKey::StagingCommitToLive
     }
 }
 

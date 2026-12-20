@@ -3,13 +3,13 @@
 use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Vec2};
 use vstrem_domain::NavDestination;
 use vstrem_i18n::I18nKey;
-use vstrem_ui_layout::{IconGlyph, M3BadgeKind};
+use vstrem_ui_layout::IconGlyph;
 use vstrem_ui_theme::ThemeColor;
 
 use super::atom_icons::draw_vector_icon;
 use super::box_painter::to_color32;
 use super::events::PaintFrame;
-use super::telemetry_badge::draw_m3_badge_overlay;
+use super::hit_geometry::compute_nav_rail_rects;
 
 struct RailDest {
     dest: NavDestination,
@@ -79,19 +79,6 @@ fn paint_badge_and_label(
 ) {
     let SlotPill { slot, pill } = sp;
     let p = &frame.styled.theme.palette;
-    let badge = match dest.dest {
-        NavDestination::Face => Some(M3BadgeKind::LargeCount("3".to_owned())),
-        NavDestination::System => Some(M3BadgeKind::SmallDot),
-        _ => None,
-    };
-    if let Some(ref b) = badge {
-        draw_m3_badge_overlay(
-            painter,
-            Pos2::new(pill.max.x - 10.0, pill.min.y + 4.0),
-            b,
-            p,
-        );
-    }
     let label_col = if slot.active {
         p.on_surface
     } else {
@@ -144,20 +131,13 @@ pub fn paint_all_rail_dests(
     active_dest: NavDestination,
     frame: &PaintFrame<'_>,
 ) {
-    let center_top = rect.min.y + 156.0;
-    let center_bot = rect.max.y - 92.0;
-    let avail = (center_bot - center_top).max(6.0 * 60.0);
-    let cell_h = 68.0_f32;
-    let gap = (cell_h.mul_add(-6.0, avail) / 5.0).clamp(4.0, 14.0);
-    let group_h = gap.mul_add(5.0, cell_h * 6.0);
-    let start_y = (avail - group_h).mul_add(0.5, center_top);
-
+    let slots = compute_nav_rail_rects(rect);
     for (idx, dest) in RAIL_DESTS.iter().enumerate() {
-        let top_y = f32::from(u16::try_from(idx).unwrap_or(0)).mul_add(cell_h + gap, start_y);
+        let cell = slots.dests[idx].1;
         let slot = RailSlot {
             rect,
-            top_y,
-            cell_h,
+            top_y: cell.min.y,
+            cell_h: cell.height(),
             active: active_dest == dest.dest,
         };
         paint_rail_dest(painter, slot, dest, frame);

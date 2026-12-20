@@ -91,9 +91,16 @@ fn paint_discrete(ctx: &DrawCtx<'_>, label: &str, selected: usize, notches: &[No
             notch.icon,
             to_color32(ThemeColor::from_lab(p.on_surface_variant), 1.0),
         );
-        ctx.painter.text(
-            Pos2::new(x, ctx.rect.min.y + 66.0),
-            Align2::CENTER_CENTER,
+        let (tx, align) = if notches.len() > 1 && index == 0 {
+            ((x - 14.0).max(ctx.rect.min.x + 4.0), Align2::LEFT_CENTER)
+        } else if notches.len() > 1 && index + 1 == notches.len() {
+            ((x + 14.0).min(ctx.rect.max.x - 4.0), Align2::RIGHT_CENTER)
+        } else {
+            (x, Align2::CENTER_CENTER)
+        };
+        ctx.painter.with_clip_rect(ctx.rect).text(
+            Pos2::new(tx, ctx.rect.min.y + 66.0),
+            align,
             ctx.frame.localizer.get(notch.caption),
             FontId::proportional(11.0),
             to_color32(ThemeColor::from_lab(p.on_surface), 1.0),

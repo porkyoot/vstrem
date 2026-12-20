@@ -171,6 +171,14 @@ fn fs_main(in: VertexOut, @builtin(front_facing) is_front: bool) -> @location(0)
     let matcap = textureSample(matcap_tex, base_sampler, matcap_uv).rgb * scene.matcap_factor.rgb;
     let emissive = textureSample(emissive_tex, base_sampler, uv).rgb * scene.emissive_factor.rgb;
 
-    let rgb = clamp(albedo * (ambient + key_lit) + mtoon_rim + stage_rim + matcap + emissive, vec3<f32>(0.0), vec3<f32>(1.0));
+    let lit_rgb = clamp(albedo * (ambient + key_lit) + mtoon_rim + stage_rim + matcap + emissive, vec3<f32>(0.0), vec3<f32>(1.0));
+    let outline_w = clamp(scene.mtoon_rim_color.w, 0.0, 1.0);
+    var rgb = lit_rgb;
+    if outline_w > 0.001 && !is_unlit {
+        let edge_cut = outline_w * 0.45;
+        let ink_mask = smoothstep(edge_cut, edge_cut + 0.04, ndotv);
+        let ink_rgb = shade_rgb * 0.16;
+        rgb = mix(ink_rgb, lit_rgb, ink_mask);
+    }
     return vec4<f32>(rgb * alpha, alpha);
 }

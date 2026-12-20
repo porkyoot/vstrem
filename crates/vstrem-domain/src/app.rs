@@ -12,7 +12,8 @@ use super::motion::MotionState;
 use super::peripheral::PeripheralRigState;
 use super::stage::{AttachedPropState, StageFxState};
 use super::studio::{
-    GhostThreshold, MToonShaderParams, SpringBoneGroup, SymmetricBoneOffset, TrackingTuning,
+    AvatarLibraryState, GhostThreshold, MToonShaderParams, SpringBoneGroup, SymmetricBoneOffset,
+    TrackingTuning,
 };
 use super::vrm::{AvatarAssetPath, HumanoidBone, VrmMetadata};
 
@@ -61,4 +62,7 @@ pub struct AppState {
     pub tracking_tuning: TrackingTuning,
     /// Active 3-module Particle FX Synthesizer preset (`screen-13`).
     pub particle_preset: super::particles::ParticleFxPreset,
+    /// `.vrm` Avatar Library catalog and version filter state (`screen-02`).
+    #[serde(default)]
+    pub avatar_library: AvatarLibraryState,
 }

@@ -1,0 +1,12 @@
+---
+id: single-egui-color32-bridge
+language: rust
+severity: error
+message: "4-Plane violation: Color32::from_rgb / from_rgba_unmultiplied / from_rgba_premultiplied are only allowed inside crates/vstrem-adapters/src/ui_painter/color_bridge.rs."
+files:
+  - crates/**/*.rs
+ignores:
+  - crates/vstrem-adapters/src/ui_painter/color_bridge.rs
+rule:
+  kind: scoped_identifier
+  regex: 'Color32::from_(rgb|rgba_unmultiplied|rgba_premultiplied)$'

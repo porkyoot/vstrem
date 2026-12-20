@@ -30,6 +30,20 @@ impl Spring1D {
         }
     }
 
+    /// Creates a [`Spring1D`] from explicit position, velocity, target, and [`SpringSpec`].
+    #[must_use]
+    pub const fn from_state(position: f32, velocity: f32, target: f32, spec: SpringSpec) -> Self {
+        let safe_pos = if position.is_finite() { position } else { 0.0 };
+        let safe_vel = if velocity.is_finite() { velocity } else { 0.0 };
+        let safe_tgt = if target.is_finite() { target } else { safe_pos };
+        Self {
+            position: safe_pos,
+            velocity: safe_vel,
+            target: safe_tgt,
+            spec,
+        }
+    }
+
     /// Sets a new equilibrium target without resetting current velocity.
     pub const fn set_target(&mut self, target: f32) {
         if target.is_finite() {

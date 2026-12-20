@@ -60,6 +60,11 @@ pub(super) fn apply_studio_mtoon_overrides(
         rim_fresnel_power: (studio.rim_fresnel_power.get() * 10.0).max(0.01),
         rim_lift: studio.rim_lift.get(),
         rim_lighting_mix: (base.rim_lighting_mix * rim_scale * 2.0).clamp(0.0, 1.0),
+        outline_width: if studio.pipeline == ShaderPipelineMode::Unlit {
+            0.0
+        } else {
+            studio.outline_width.get()
+        },
         emissive_factor: [
             base.emissive_factor[0] * mult,
             base.emissive_factor[1] * mult,

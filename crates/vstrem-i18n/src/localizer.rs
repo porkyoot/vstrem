@@ -181,11 +181,11 @@ mod tests {
             en.format_with_args(
                 I18nKey::Page(PageI18nKey::BoneOffsetReadout),
                 &[
-                    ("base", FluentValue::from("0.0")),
-                    ("delta", FluentValue::from("4.5")),
+                    ("base", FluentValue::from("Head")),
+                    ("delta", FluentValue::from("+0°,-5°,+12°")),
                 ],
             ),
-            "Base 0.0° + 4.5°"
+            "Head (+0°,-5°,+12°)"
         );
     }
 }

@@ -31,9 +31,7 @@ struct GhostWave {
 }
 
 pub fn to_color32(color: ThemeColor, opacity: f32) -> egui::Color32 {
-    let a = vstrem_tokens::f32_to_u8_round(opacity.clamp(0.0, 1.0) * 255.0);
-    let [r, g, b, alpha] = color.to_srgba8(a);
-    egui::Color32::from_rgba_unmultiplied(r, g, b, alpha)
+    super::color_bridge::theme_color32(color, opacity)
 }
 
 fn find_ghost_bar(node: &LayoutNode, target: WidgetId) -> Option<GhostWave> {

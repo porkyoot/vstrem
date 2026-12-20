@@ -1,12 +1,13 @@
 //! Material Design 3 Expressive Connected Button Group (`ExclusiveConnected`) painter.
 
-use egui::{Align2, CornerRadius, FontId, Pos2, Rect, StrokeKind, Vec2};
+use egui::{Align2, CornerRadius, FontId, Pos2, Rect, StrokeKind};
 use vstrem_ui_layout::{SegmentedGroupMolecule, SegmentedItem};
 use vstrem_ui_theme::ThemeColor;
 
 use super::atom_icons::draw_vector_icon;
 use super::box_painter::{CornerRadii, to_color32};
 use super::events::PaintFrame;
+use super::hit_geometry::compute_segmented_rects;
 use super::m3_badges_chips::{PillTone, TonalPillStyle, tonal_pill_style};
 
 const fn connected_corners(idx: usize, count: usize, pressed: bool) -> CornerRadius {
@@ -63,23 +64,6 @@ fn paint_connected_item(
     );
 }
 
-fn connected_segment_widths(rect_w: f32, count: usize, selected_index: usize) -> Vec<f32> {
-    let total_gap = 3.0_f32 * f32::from(u16::try_from(count.saturating_sub(1)).unwrap_or(0));
-    let count_f = f32::from(u16::try_from(count).unwrap_or(1));
-    let base_width = ((rect_w - total_gap) / count_f).max(40.0);
-    let selected_extra = base_width * 0.15;
-    (0..count)
-        .map(|idx| {
-            base_width - selected_extra / count_f
-                + if idx == selected_index {
-                    selected_extra
-                } else {
-                    0.0
-                }
-        })
-        .collect()
-}
-
 /// Paints an M3 Expressive Connected Button Group (`ExclusiveConnected`).
 pub fn paint_connected_group(
     painter: &egui::Painter,
@@ -88,15 +72,9 @@ pub fn paint_connected_group(
     frame: &PaintFrame<'_>,
 ) {
     let count = group.items.len().max(1);
-    let seg_widths = connected_segment_widths(rect.width(), count, group.selected_index);
+    let seg_rects = compute_segmented_rects(rect, group);
     let palette = &frame.styled.theme.palette;
-    let mut x0 = rect.min.x;
-    for (idx, item) in group.items.iter().enumerate() {
-        let seg_w = seg_widths[idx];
-        let seg = Rect::from_min_size(
-            Pos2::new(x0, rect.min.y + 4.0),
-            Vec2::new(seg_w, rect.height() - 8.0),
-        );
+    for (idx, (item, &seg)) in group.items.iter().zip(seg_rects.iter()).enumerate() {
         let selected = idx == group.selected_index;
         let pressed = selected && group.state == vstrem_ui_layout::InteractionState::Pressed;
         let tone = if selected {
@@ -113,7 +91,6 @@ pub fn paint_connected_group(
             StrokeKind::Inside,
         );
         paint_connected_item(painter, seg, ConnectedItemSpec { item, selected }, frame);
-        x0 += seg_w + 3.0;
     }
 }
 

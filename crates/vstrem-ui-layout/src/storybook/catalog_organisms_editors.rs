@@ -24,6 +24,7 @@ fn build_full_editors_card(fixture: &StoryFixtureState, st: InteractionState) ->
                 direction: fixture.orbital_direction,
                 variant: OrbitalSphereVariant::Full,
                 icon: None,
+                rotary_value: None,
                 state: st,
             }),
             LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
@@ -59,6 +60,7 @@ fn build_mini_editors_col(fixture: &StoryFixtureState, st: InteractionState) -> 
                 direction: fixture.orbital_direction,
                 variant: OrbitalSphereVariant::Mini,
                 icon: Some(IconGlyph::Wind),
+                rotary_value: Some(fixture.slider_value),
                 state: st,
             }),
             LayoutNode::OrbitalDirectionSphere(OrbitalDirectionSphere {
@@ -67,6 +69,7 @@ fn build_mini_editors_col(fixture: &StoryFixtureState, st: InteractionState) -> 
                 direction: SphericalDirection::new(-0.65, 0.55),
                 variant: OrbitalSphereVariant::Mini,
                 icon: Some(IconGlyph::Light),
+                rotary_value: Some(fixture.live_wave_value),
                 state: st,
             }),
             LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {

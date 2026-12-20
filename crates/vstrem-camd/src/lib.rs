@@ -1,5 +1,6 @@
 //! Library modules for `vstrem-camd` low-latency CPU webcam-to-OSC/VMC tracking daemon.
 
+mod backends;
 pub mod capture;
 pub mod cli;
 pub mod error;

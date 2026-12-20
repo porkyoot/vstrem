@@ -1,43 +1,28 @@
 //! Full Stage 1.4 imperative runtime combining IPC, OSC UDP, peripherals, `wgpu`, and `PipeWire`.
 
-use std::net::IpAddr;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use tokio::sync::{Semaphore, mpsc, watch};
-use vstrem_adapters::{
-    EvdevZoneAdapter, GamepadAdapter, PipeWireConfig, PipeWireVideoSink, RenderConfig, VrmRenderer,
-    run_osc_udp_listener_on,
-};
-use vstrem_domain::{AppEvent, AvatarAssetPath};
+use vstrem_adapters::{EvdevZoneAdapter, GamepadAdapter, LoadedVrmAsset};
+use vstrem_domain::{AppEvent, AppState, AvatarAssetPath};
 use vstrem_telemetry::TelemetryReloadHandle;
 
 use crate::actor::HeadlessActor;
+use crate::runtime_pacing::{
+    DEFAULT_FPS_CAP, HeadlessOutput, build_fps_ticker, init_optional_gpu, pending_osc_port_change,
+    spawn_rebindable_osc,
+};
+pub use crate::runtime_pacing::{RuntimeConfig, frame_interval_for_fps_cap};
 use crate::server::{
     MAX_CONCURRENT_IPC_CLIENTS, bind_unix_listener, cleanup_socket_path, spawn_ipc_connection,
 };
 
-const TICK_INTERVAL_MS: u64 = 16;
-const TICK_DT_S: f32 = 0.016;
-
-/// Runtime configuration for the live `vstrem` daemon.
-#[derive(Debug, Clone)]
-pub struct RuntimeConfig {
-    /// Unix IPC socket path.
-    pub socket_path: PathBuf,
-    /// Optional `.vrm` avatar path loaded immediately at startup.
-    pub avatar_path: Option<PathBuf>,
-    /// IP address to bind for OSC/VMC UDP packets (default `127.0.0.1`).
-    pub osc_bind: IpAddr,
-    /// UDP port for OSC/VMC tracking packets (default `39539`).
-    pub osc_port: u16,
-    /// Offscreen render width in pixels.
-    pub width: u32,
-    /// Offscreen render height in pixels.
-    pub height: u32,
-    /// Whether an external preview window owns GPU rendering (skips duplicate offscreen pass).
-    pub external_preview: bool,
+struct LoopTimers {
+    active_fps_cap: u16,
+    ticker: tokio::time::Interval,
+    active_osc_port: u16,
+    osc_stop_tx: watch::Sender<bool>,
+    osc_rx: mpsc::Receiver<AppEvent>,
 }
 
 /// Runs the full background `vstrem` runtime (Unix IPC + OSC UDP + gamepad/`evdev`/screen-color
@@ -57,27 +42,18 @@ pub async fn run_runtime_loop(
     }
     let listener = bind_unix_listener(&config.socket_path)?;
     let ipc_semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT_IPC_CLIENTS));
-    let mut active_osc_port = config.osc_port;
-    let (mut osc_stop_tx, mut osc_rx) =
-        spawn_rebindable_osc(config.osc_bind, active_osc_port, &shutdown);
     let mut headless_gpu = init_optional_gpu(&config, &actor).await;
     let mut inputs = InputAdapters::open();
-    let mut ticker = tokio::time::interval(Duration::from_millis(TICK_INTERVAL_MS));
+    let mut timers = init_loop_timers(&config, &actor, &shutdown);
 
     loop {
         tokio::select! {
-            _ = ticker.tick() => {
-                step_frame(&actor, &mut headless_gpu, &mut inputs);
-                if let Some(next_port) = pending_osc_port_change(&actor, active_osc_port) {
-                    let _ = osc_stop_tx.send(true);
-                    active_osc_port = next_port;
-                    let (tx, rx) = spawn_rebindable_osc(config.osc_bind, active_osc_port, &shutdown);
-                    osc_stop_tx = tx;
-                    osc_rx = rx;
-                    tracing::info!(port = active_osc_port, "osc_udp_listener_rebound");
-                }
+            _ = timers.ticker.tick() => {
+                let dt_s = frame_interval_for_fps_cap(timers.active_fps_cap).as_secs_f32();
+                step_frame(&actor, &mut headless_gpu, &mut inputs, dt_s);
+                refresh_loop_timers(&config, &actor, &shutdown, &mut timers);
             }
-            Some(ev) = osc_rx.recv() => apply_to_actor(&actor, ev, true),
+            Some(ev) = timers.osc_rx.recv() => apply_to_actor(&actor, ev, true),
             Some(ev) = external_rx.recv() => apply_to_actor(&actor, ev, false),
             accept_res = listener.accept() => {
                 if let Ok((stream, _)) = accept_res {
@@ -86,7 +62,9 @@ pub async fn run_runtime_loop(
             }
             changed = shutdown.changed() => {
                 if changed.is_err() || *shutdown.borrow() {
-                    let _ = osc_stop_tx.send(true);
+                    if timers.osc_stop_tx.send(true).is_err() {
+                        tracing::debug!("osc_listener_already_closed");
+                    }
                     break;
                 }
             }
@@ -96,17 +74,55 @@ pub async fn run_runtime_loop(
     Ok(())
 }
 
+fn init_loop_timers(
+    config: &RuntimeConfig,
+    actor: &Arc<Mutex<HeadlessActor>>,
+    shutdown: &watch::Receiver<bool>,
+) -> LoopTimers {
+    let active_fps_cap = actor
+        .lock()
+        .map_or(DEFAULT_FPS_CAP, |g| g.state().system.target_fps_cap);
+    let (osc_stop_tx, osc_rx) = spawn_rebindable_osc(config.osc_bind, config.osc_port, shutdown);
+    LoopTimers {
+        active_fps_cap,
+        ticker: build_fps_ticker(active_fps_cap),
+        active_osc_port: config.osc_port,
+        osc_stop_tx,
+        osc_rx,
+    }
+}
+
+fn refresh_loop_timers(
+    config: &RuntimeConfig,
+    actor: &Arc<Mutex<HeadlessActor>>,
+    shutdown: &watch::Receiver<bool>,
+    timers: &mut LoopTimers,
+) {
+    if let Ok(guard) = actor.lock() {
+        let next_fps = guard.state().system.target_fps_cap;
+        if next_fps != timers.active_fps_cap && next_fps > 0 {
+            timers.active_fps_cap = next_fps;
+            timers.ticker = build_fps_ticker(timers.active_fps_cap);
+        }
+    }
+    if let Some(next_port) = pending_osc_port_change(actor, timers.active_osc_port) {
+        if timers.osc_stop_tx.send(true).is_err() {
+            tracing::debug!("osc_listener_already_closed");
+        }
+        timers.active_osc_port = next_port;
+        let (tx, rx) = spawn_rebindable_osc(config.osc_bind, next_port, shutdown);
+        timers.osc_stop_tx = tx;
+        timers.osc_rx = rx;
+        tracing::info!(port = next_port, "osc_udp_listener_rebound");
+    }
+}
+
 /// Helper creating a shared [`HeadlessActor`] for runtime & preview coordination.
 #[must_use]
 pub fn create_shared_actor(
     reload_handle: Option<TelemetryReloadHandle>,
 ) -> Arc<Mutex<HeadlessActor>> {
     Arc::new(Mutex::new(HeadlessActor::new(reload_handle)))
-}
-
-struct HeadlessOutput {
-    renderer: VrmRenderer,
-    sink: PipeWireVideoSink,
 }
 
 struct InputAdapters {
@@ -123,95 +139,72 @@ impl InputAdapters {
     }
 }
 
-fn spawn_rebindable_osc(
-    bind_ip: IpAddr,
-    port: u16,
-    parent_shutdown: &watch::Receiver<bool>,
-) -> (watch::Sender<bool>, mpsc::Receiver<AppEvent>) {
-    let (stop_tx, stop_rx) = watch::channel(*parent_shutdown.borrow());
-    let (osc_tx, osc_rx) = mpsc::channel::<AppEvent>(128);
-    tokio::spawn(async move {
-        if let Err(err) = run_osc_udp_listener_on(bind_ip, port, osc_tx, stop_rx).await {
-            tracing::warn!(port, error = %err, "osc_udp_listener_failed");
-        }
-    });
-    (stop_tx, osc_rx)
-}
-
-fn pending_osc_port_change(actor: &Arc<Mutex<HeadlessActor>>, current: u16) -> Option<u16> {
-    let next = actor.lock().ok()?.state().system.osc_in_port;
-    (next != current && next >= 1024).then_some(next)
-}
-
-async fn init_optional_gpu(
-    config: &RuntimeConfig,
-    actor: &Arc<Mutex<HeadlessActor>>,
-) -> Option<HeadlessOutput> {
-    if config.external_preview {
-        return None;
-    }
-    let sink = PipeWireVideoSink::open(PipeWireConfig {
-        width: config.width,
-        height: config.height,
-        ..PipeWireConfig::default()
-    });
-    if let Ok(mut guard) = actor.lock() {
-        guard.set_pipewire_active(sink.is_active());
-    }
-    match VrmRenderer::new_headless(RenderConfig {
-        width: config.width,
-        height: config.height,
-    })
-    .await
-    {
-        Ok(renderer) => Some(HeadlessOutput { renderer, sink }),
-        Err(err) => {
-            tracing::warn!(error = %err, "headless_wgpu_unavailable_running_core_only");
-            None
-        }
-    }
-}
-
 fn apply_to_actor(actor: &Arc<Mutex<HeadlessActor>>, ev: AppEvent, from_osc: bool) {
     if let Ok(mut guard) = actor.lock() {
         guard.apply_external_event(ev, from_osc);
     }
 }
 
+struct FrameStepSnap {
+    state: AppState,
+    new_vrm: Option<LoadedVrmAsset>,
+    vcam_on: bool,
+}
+
+fn advance_actor_frame(
+    actor: &Arc<Mutex<HeadlessActor>>,
+    headless_gpu: &mut Option<HeadlessOutput>,
+    inputs: &mut InputAdapters,
+    dt_s: f32,
+) -> Option<FrameStepSnap> {
+    let mut guard = actor.lock().ok()?;
+    let rig = guard.state().peripheral_rig;
+    if let Some(ev) = inputs.gamepad.poll(&rig) {
+        guard.apply_external_event(ev, false);
+    }
+    if let Some(ev) = inputs.evdev.poll(&rig) {
+        guard.apply_external_event(ev, false);
+    }
+    guard.tick(dt_s);
+    let new_vrm = headless_gpu
+        .is_some()
+        .then(|| guard.take_pending_vrm())
+        .flatten();
+    let vcam_on = guard.store().shell().virtual_camera_enabled;
+    if let Some(out) = headless_gpu.as_mut() {
+        out.sink.set_enabled(vcam_on);
+        guard.set_pipewire_mode(out.sink.mode());
+    }
+    Some(FrameStepSnap {
+        state: guard.state().clone(),
+        new_vrm,
+        vcam_on,
+    })
+}
+
 fn step_frame(
     actor: &Arc<Mutex<HeadlessActor>>,
     headless_gpu: &mut Option<HeadlessOutput>,
     inputs: &mut InputAdapters,
+    dt_s: f32,
 ) {
-    let (state_snap, new_vrm) = {
-        let Ok(mut guard) = actor.lock() else {
-            return;
-        };
-        let rig = guard.state().peripheral_rig;
-        if let Some(ev) = inputs.gamepad.poll(&rig) {
-            guard.apply_external_event(ev, false);
-        }
-        if let Some(ev) = inputs.evdev.poll(&rig) {
-            guard.apply_external_event(ev, false);
-        }
-        guard.tick(TICK_DT_S);
-        let new_vrm = if headless_gpu.is_some() {
-            guard.take_pending_vrm()
-        } else {
-            None
-        };
-        (guard.state().clone(), new_vrm)
+    let Some(snap) = advance_actor_frame(actor, headless_gpu, inputs, dt_s) else {
+        return;
     };
-    if let Some(out) = headless_gpu {
-        if let Some(asset) = new_vrm {
-            out.renderer.load_avatar(asset);
-        }
-        let Ok(f) = out.renderer.render_and_readback(&state_snap, TICK_DT_S) else {
-            return;
-        };
-        if let Err(err) = out.sink.submit_rgba_frame(f.width, f.height, &f.rgba) {
-            tracing::warn!(error = %err, "headless_pipewire_submit_failed");
-        }
+    let Some(out) = headless_gpu else {
+        return;
+    };
+    if let Some(asset) = snap.new_vrm {
+        out.renderer.load_avatar(asset);
+    }
+    if !snap.vcam_on || !out.sink.is_active() {
+        return;
+    }
+    let Ok(f) = out.renderer.render_and_readback(&snap.state, dt_s) else {
+        return;
+    };
+    if let Err(err) = out.sink.submit_rgba_frame(f.width, f.height, &f.rgba) {
+        tracing::warn!(error = %err, "headless_pipewire_submit_failed");
     }
 }
 
@@ -237,7 +230,7 @@ mod tests {
         std::fs::write(&tmp, build_synthetic_vrm_glb())?;
         let actor = create_shared_actor(None);
         preload_avatar(&actor, &tmp);
-        step_frame(&actor, &mut None, &mut InputAdapters::open());
+        step_frame(&actor, &mut None, &mut InputAdapters::open(), 0.016);
         let name = actor
             .lock()
             .ok()

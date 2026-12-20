@@ -31,18 +31,6 @@ impl LogLevel {
             Self::Error => "error",
         }
     }
-
-    /// Converts this level into `tui_logger::LevelFilter`.
-    #[must_use]
-    pub const fn to_tui_level_filter(self) -> tui_logger::LevelFilter {
-        match self {
-            Self::Trace => tui_logger::LevelFilter::Trace,
-            Self::Debug => tui_logger::LevelFilter::Debug,
-            Self::Info => tui_logger::LevelFilter::Info,
-            Self::Warn => tui_logger::LevelFilter::Warn,
-            Self::Error => tui_logger::LevelFilter::Error,
-        }
-    }
 }
 
 /// Validated per-target (crate or module) verbosity override.
@@ -161,7 +149,7 @@ mod tests {
     use super::{FilterSpec, LogLevel, TargetDirective, TelemetryError};
 
     #[test]
-    fn builds_ordered_directive_and_maps_tui_levels() -> Result<(), TelemetryError> {
+    fn builds_ordered_directive_and_compiles_env_filter() -> Result<(), TelemetryError> {
         let mut spec = FilterSpec::new(LogLevel::Warn);
         spec.set_target_level(TargetDirective::new("z_crate", LogLevel::Error)?);
         spec.set_target_level(TargetDirective::new("a_crate::mod", LogLevel::Debug)?);
@@ -169,14 +157,8 @@ mod tests {
             spec.to_directive_string(),
             "warn,a_crate::mod=debug,z_crate=error"
         );
-        assert_eq!(
-            LogLevel::Trace.to_tui_level_filter(),
-            tui_logger::LevelFilter::Trace
-        );
-        assert_eq!(
-            LogLevel::Error.to_tui_level_filter(),
-            tui_logger::LevelFilter::Error
-        );
+        assert_eq!(LogLevel::Trace.as_directive(), "trace");
+        assert_eq!(LogLevel::Error.as_directive(), "error");
         let _filter = spec.build_env_filter()?;
         Ok(())
     }

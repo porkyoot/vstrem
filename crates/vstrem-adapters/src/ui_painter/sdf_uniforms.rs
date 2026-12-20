@@ -185,6 +185,7 @@ mod tests {
             },
             variant: vstrem_ui_layout::OrbitalSphereVariant::Full,
             icon: None,
+            rotary_value: None,
             state: InteractionState::Resting,
         });
         let u = build_sdf_uniforms(SdfShaderKind::OrbitalDirectionSphere, &node, &theme, 2.0);

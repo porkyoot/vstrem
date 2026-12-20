@@ -50,9 +50,12 @@ pub fn dispatch_event(
         store.staged = next_live;
         effects
     } else {
-        let (next_staged, _) = reduce(&store.staged, event);
+        let (next_staged, effects) = reduce(&store.staged, event);
         store.staged = next_staged;
-        SmallVec::new()
+        effects
+            .into_iter()
+            .filter(|fx| matches!(fx, AppEffect::LoadVrmFromDisk(_)))
+            .collect()
     }
 }
 

@@ -9,6 +9,7 @@ use v4l::video::Capture;
 use v4l::{Device, FourCC};
 use zune_jpeg::JpegDecoder;
 
+use super::v4l2_lock::V4l2DeviceLock;
 use crate::error::AdapterError;
 
 /// Decoded `RGB8` camera frame from a native `V4L2` stream.
@@ -24,6 +25,7 @@ pub struct V4l2RawFrame {
 
 /// Native Linux `V4L2` mmap camera stream supporting `YUYV`, `YU12`, `MJPG`, and `RGB3`.
 pub struct V4l2CameraStream {
+    _lock: V4l2DeviceLock,
     stream: Stream<'static>,
     width: u32,
     height: u32,
@@ -31,12 +33,14 @@ pub struct V4l2CameraStream {
 }
 
 impl V4l2CameraStream {
-    /// Opens a Linux `V4L2` device path and negotiates `YUYV` / `MJPG` / `YU12` / `RGB3` capture.
+    /// Opens a Linux `V4L2` device path with an exclusive `V4L2` `mmap` lock and negotiates capture.
     ///
     /// # Errors
     ///
-    /// Returns [`AdapterError::Camera`] if the device cannot be opened or mmap streaming fails.
+    /// Returns [`AdapterError::CameraBusy`] if the device is already locked, or [`AdapterError::Camera`]
+    /// if the device cannot be opened or mmap streaming fails.
     pub fn open(device_path: &Path, width: u32, height: u32) -> Result<Self, AdapterError> {
+        let lock = V4l2DeviceLock::acquire(device_path)?;
         let dev = Device::with_path(device_path)
             .map_err(|e| AdapterError::Camera(format!("open {}: {e}", device_path.display())))?;
         let mut fmt = dev
@@ -48,6 +52,7 @@ impl V4l2CameraStream {
         let stream = Stream::with_buffers(&dev, Type::VideoCapture, 4)
             .map_err(|e| AdapterError::Camera(format!("mmap stream: {e}")))?;
         Ok(Self {
+            _lock: lock,
             stream,
             width: applied.width,
             height: applied.height,

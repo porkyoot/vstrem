@@ -1,4 +1,4 @@
-//! Parameterized Material Symbols specification, CDN URL builder, and declarative icon node.
+//! Parameterized Material Symbols pure specification and declarative icon node.
 
 use std::fmt::Write as _;
 
@@ -14,7 +14,7 @@ use crate::roles::{IconGlyph, InteractionState, WidgetId};
 /// Parameterized Material Symbols icon descriptor (name + roundness + fill + weight + grade + opsz).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct MaterialSymbolSpec {
-    /// Official Google Material Symbols `snake_case` icon name (e.g. `"play_arrow"`, `"home"`).
+    /// Official Material Symbols `snake_case` icon name (e.g. `"play_arrow"`, `"home"`).
     pub name: String,
     /// Family roundness (`Outlined`, `Rounded`, `Sharp`).
     pub style: MaterialSymbolStyle,
@@ -55,6 +55,12 @@ impl MaterialSymbolSpec {
         Self::new(glyph_to_material_name(glyph)).with_filled(filled)
     }
 
+    /// Returns `true` when `self.name` contains only lowercase ASCII letters, digits, or `_`.
+    #[must_use]
+    pub fn is_valid_name(&self) -> bool {
+        is_valid_symbol_name(&self.name)
+    }
+
     /// Sets the corner geometry / roundness [`MaterialSymbolStyle`].
     #[must_use]
     pub const fn with_style(mut self, style: MaterialSymbolStyle) -> Self {
@@ -90,7 +96,7 @@ impl MaterialSymbolSpec {
         self
     }
 
-    /// Builds the canonical Google Fonts CDN axes segment (e.g. `"default"`, `"wght600fill1"`).
+    /// Builds the canonical variable axes segment (e.g. `"default"`, `"wght600fill1"`).
     #[must_use]
     pub fn axes_segment(&self) -> String {
         let mut seg = String::new();
@@ -108,25 +114,10 @@ impl MaterialSymbolSpec {
         }
     }
 
-    /// Returns the official Google Fonts CDN SVG URL, or `None` if `self.name` is invalid.
-    #[must_use]
-    pub fn cdn_url(&self) -> Option<String> {
-        if !is_valid_symbol_name(&self.name) {
-            return None;
-        }
-        Some(format!(
-            "https://fonts.gstatic.com/s/i/short-term/release/materialsymbols{}/{}/{}/{}px.svg",
-            self.style.slug(),
-            self.name,
-            self.axes_segment(),
-            self.optical_size.px()
-        ))
-    }
-
-    /// Returns a safe relative disk cache path for this parameterized SVG.
+    /// Returns a safe relative asset/cache path for this parameterized SVG, or `None` if invalid.
     #[must_use]
     pub fn cache_rel_path(&self) -> Option<String> {
-        if !is_valid_symbol_name(&self.name) {
+        if !self.is_valid_name() {
             return None;
         }
         Some(format!(
@@ -139,7 +130,7 @@ impl MaterialSymbolSpec {
     }
 }
 
-/// Declarative layout node rendering any dynamically fetched, parameterized Material Symbol.
+/// Declarative layout node rendering any parameterized Material Symbol.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct MaterialIconNode {
     /// Stable widget identifier.
@@ -161,27 +152,27 @@ mod tests {
     use crate::roles::IconGlyph;
 
     #[test]
-    fn builds_valid_cdn_urls_and_rejects_unsafe_names() {
+    fn builds_valid_cache_paths_and_rejects_unsafe_names() {
         let spec = MaterialSymbolSpec::new("play_arrow")
             .with_style(MaterialSymbolStyle::Rounded)
             .with_weight(MaterialSymbolWeight::W600)
             .with_grade(MaterialSymbolGrade::High)
             .with_optical_size(MaterialSymbolOpticalSize::Px40)
             .with_filled(true);
+        assert!(spec.is_valid_name());
         assert_eq!(spec.axes_segment(), "wght600grad200fill1");
-        assert_eq!(
-            spec.cdn_url().as_deref(),
-            Some(
-                "https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/play_arrow/wght600grad200fill1/40px.svg"
-            )
-        );
         assert_eq!(
             spec.cache_rel_path().as_deref(),
             Some("rounded/play_arrow/wght600grad200fill1_40px.svg")
         );
         let default_spec = MaterialSymbolSpec::from_glyph(IconGlyph::Camera, false);
         assert_eq!(default_spec.axes_segment(), "default");
-        assert!(MaterialSymbolSpec::new("../etc/passwd").cdn_url().is_none());
+        assert!(!MaterialSymbolSpec::new("../etc/passwd").is_valid_name());
+        assert!(
+            MaterialSymbolSpec::new("../etc/passwd")
+                .cache_rel_path()
+                .is_none()
+        );
         assert!(MaterialSymbolSpec::new("").cache_rel_path().is_none());
     }
 }

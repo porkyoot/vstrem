@@ -2,14 +2,13 @@
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
-use tui_logger::{TuiWidgetEvent, TuiWidgetState};
 use vstrem_domain::{
     AppState, AspectRatioPreset, AvatarAssetPath, CameraPresetSlot, EmotionPreset, OscStatus,
     UnitFloat,
 };
 use vstrem_telemetry::{
     FrameMetricsRing, SnapshotMetrics, TelemetryPalette, TelemetrySnapshot, TuiDashboardState,
-    TuiKeyAction, render_dashboard,
+    TuiKeyAction, TuiNavCommand, render_dashboard,
 };
 use vstrem_tokens::{LabColor, TelemetryTokens};
 
@@ -43,18 +42,18 @@ fn frame_metrics_ring_computes_exact_rolling_averages_and_guards_invalid_samples
 fn tui_key_reducer_maps_every_action_deterministically() {
     let mut state = TuiDashboardState::default();
     let expected = [
-        (TuiKeyAction::Space, TuiWidgetEvent::SpaceKey),
-        (TuiKeyAction::Up, TuiWidgetEvent::UpKey),
-        (TuiKeyAction::Down, TuiWidgetEvent::DownKey),
-        (TuiKeyAction::Left, TuiWidgetEvent::LeftKey),
-        (TuiKeyAction::Right, TuiWidgetEvent::RightKey),
-        (TuiKeyAction::Plus, TuiWidgetEvent::PlusKey),
-        (TuiKeyAction::Minus, TuiWidgetEvent::MinusKey),
-        (TuiKeyAction::ToggleHideOff, TuiWidgetEvent::HideKey),
-        (TuiKeyAction::FocusTarget, TuiWidgetEvent::FocusKey),
-        (TuiKeyAction::PageUp, TuiWidgetEvent::PrevPageKey),
-        (TuiKeyAction::PageDown, TuiWidgetEvent::NextPageKey),
-        (TuiKeyAction::Escape, TuiWidgetEvent::EscapeKey),
+        (TuiKeyAction::Space, TuiNavCommand::ToggleTargets),
+        (TuiKeyAction::Up, TuiNavCommand::SelectPrevTarget),
+        (TuiKeyAction::Down, TuiNavCommand::SelectNextTarget),
+        (TuiKeyAction::Left, TuiNavCommand::DecreaseTargetLevel),
+        (TuiKeyAction::Right, TuiNavCommand::IncreaseTargetLevel),
+        (TuiKeyAction::Plus, TuiNavCommand::IncreaseCaptureLevel),
+        (TuiKeyAction::Minus, TuiNavCommand::DecreaseCaptureLevel),
+        (TuiKeyAction::ToggleHideOff, TuiNavCommand::ToggleHideOff),
+        (TuiKeyAction::FocusTarget, TuiNavCommand::FocusTarget),
+        (TuiKeyAction::PageUp, TuiNavCommand::ScrollPageUp),
+        (TuiKeyAction::PageDown, TuiNavCommand::ScrollPageDown),
+        (TuiKeyAction::Escape, TuiNavCommand::LiveTail),
     ];
     for (action, event) in expected {
         assert_eq!(state.reduce_action(action), Some(event));
@@ -88,7 +87,7 @@ fn build_populated_snapshot() -> Result<TelemetrySnapshot, Box<dyn std::error::E
 }
 
 #[test]
-fn renders_solarized_dashboard_header_and_smart_logger_headlessly()
+fn renders_solarized_dashboard_header_and_log_pane_headlessly()
 -> Result<(), Box<dyn std::error::Error>> {
     let snapshot = build_populated_snapshot()?;
     assert_eq!(snapshot.avatar_label, "kuro.vrm");
@@ -99,9 +98,8 @@ fn renders_solarized_dashboard_header_and_smart_logger_headlessly()
     assert_eq!(snapshot.wind_label, "50%@90deg");
 
     let palette = TelemetryPalette::from_tokens(&TelemetryTokens::solarized_dark());
-    let logger_state = TuiWidgetState::new();
     let mut terminal = Terminal::new(TestBackend::new(110, 20))?;
-    terminal.draw(|frame| render_dashboard(frame, &palette, &snapshot, &logger_state))?;
+    terminal.draw(|frame| render_dashboard(frame, &palette, &snapshot))?;
 
     let buf = terminal.backend().buffer();
     let rendered: String = buf

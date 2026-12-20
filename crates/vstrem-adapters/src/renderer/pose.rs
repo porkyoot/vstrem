@@ -1,7 +1,9 @@
 //! Pure skeleton pose solver (VRM 0.x / 1.0 character-space A-pose) and skinning palette builder.
 
 use glam::{EulerRot, Mat4, Quat, Vec3};
-use vstrem_domain::{AppState, HumanoidBone, VrmVersion};
+use vstrem_domain::{AppState, HumanoidBone};
+
+use vstrem_vrm::bounds::{resolve_all_world_nodes, vrm_root_fix_matrix};
 
 use super::apose::compute_apose_arm_deltas;
 pub use super::camera_mat::compute_camera_matrices;
@@ -24,7 +26,7 @@ pub fn compute_posed_world_transforms(
     state: &AppState,
     spring_rotations: &[(usize, Quat)],
 ) -> Vec<Mat4> {
-    let root_fix = root_fix_matrix(asset.metadata.version);
+    let root_fix = vrm_root_fix_matrix(asset.metadata.version);
     let rest_locals: Vec<Mat4> = asset
         .nodes
         .iter()
@@ -49,51 +51,6 @@ pub fn compute_posed_world_transforms(
         .map(|i| Mat4::from_scale_rotation_translation(local_scale[i], local_rot[i], local_pos[i]))
         .collect();
     resolve_all_world_nodes(asset, root_fix, &locals)
-}
-
-fn root_fix_matrix(version: VrmVersion) -> Mat4 {
-    if version == VrmVersion::Vrm0x {
-        Mat4::from_rotation_y(std::f32::consts::PI)
-    } else {
-        Mat4::IDENTITY
-    }
-}
-
-fn resolve_all_world_nodes(asset: &LoadedVrmAsset, root_fix: Mat4, locals: &[Mat4]) -> Vec<Mat4> {
-    let hctx = HierarchyCtx {
-        asset,
-        locals,
-        root_fix,
-    };
-    let mut cache: Vec<Option<Mat4>> = vec![None; asset.nodes.len()];
-    for idx in 0..asset.nodes.len() {
-        resolve_world_node(&hctx, &mut cache, idx);
-    }
-    cache.into_iter().map(|m| m.unwrap_or(root_fix)).collect()
-}
-
-struct HierarchyCtx<'a> {
-    asset: &'a LoadedVrmAsset,
-    locals: &'a [Mat4],
-    root_fix: Mat4,
-}
-
-fn resolve_world_node(ctx: &HierarchyCtx<'_>, cache: &mut [Option<Mat4>], idx: usize) -> Mat4 {
-    if let Some(mat) = cache.get(idx).and_then(|&v| v) {
-        return mat;
-    }
-    if let Some(slot) = cache.get_mut(idx) {
-        *slot = Some(ctx.root_fix);
-    }
-    let local = ctx.locals.get(idx).copied().unwrap_or(Mat4::IDENTITY);
-    let world = match ctx.asset.nodes.get(idx).and_then(|n| n.parent) {
-        Some(parent_idx) if parent_idx != idx => resolve_world_node(ctx, cache, parent_idx) * local,
-        _ => ctx.root_fix * local,
-    };
-    if let Some(slot) = cache.get_mut(idx) {
-        *slot = Some(world);
-    }
-    world
 }
 
 fn apply_humanoid_motion(

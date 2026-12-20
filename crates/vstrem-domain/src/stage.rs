@@ -43,11 +43,53 @@ pub struct AttachedProp {
     pub visible: bool,
 }
 
+use super::studio_modes::PropGizmoMode;
+
+fn default_selected_prop_id() -> String {
+    "glasses".to_owned()
+}
+
 /// Collection of all bone-attached props keyed deterministically by ID.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AttachedPropState {
     /// Attached props indexed by unique identifier.
     pub props: BTreeMap<String, AttachedProp>,
+    /// Active prop ID inspected/edited on `screen-12`.
+    #[serde(default = "default_selected_prop_id")]
+    pub selected_prop_id: String,
+    /// Active 3D gizmo manipulation mode on `screen-12` (`6214`).
+    #[serde(default)]
+    pub gizmo_mode: PropGizmoMode,
+    /// Whether secondary bone-follow lag is enabled on `screen-12` (`6213`).
+    #[serde(default)]
+    pub physics_lag: bool,
+}
+
+impl Default for AttachedPropState {
+    fn default() -> Self {
+        Self {
+            props: BTreeMap::new(),
+            selected_prop_id: default_selected_prop_id(),
+            gizmo_mode: PropGizmoMode::Move,
+            physics_lag: false,
+        }
+    }
+}
+
+impl AttachedPropState {
+    /// Returns `true` when prop `id` exists and is currently visible.
+    #[must_use]
+    pub fn is_visible(&self, id: &str) -> bool {
+        self.props.get(id).is_some_and(|p| p.visible)
+    }
+
+    /// Returns the currently selected prop on `screen-12` (or first entry if `selected_prop_id` is absent).
+    #[must_use]
+    pub fn active_prop(&self) -> Option<&AttachedProp> {
+        self.props
+            .get(&self.selected_prop_id)
+            .or_else(|| self.props.values().next())
+    }
 }
 
 /// Kind of autonomous visual Stage FX alert.
@@ -91,6 +133,9 @@ pub struct StageFxState {
     pub max_entities: u16,
     /// Next monotonic instance ID.
     pub next_id: u64,
+    /// Fractional spawn accumulator for `ContinuousLoop` synthesizer emission (`screen-13`).
+    #[serde(default)]
+    pub emit_accumulator: f32,
 }
 
 impl Default for StageFxState {
@@ -99,6 +144,7 @@ impl Default for StageFxState {
             active: Vec::new(),
             max_entities: 64,
             next_id: 1,
+            emit_accumulator: 0.0,
         }
     }
 }
@@ -117,5 +163,23 @@ mod tests {
         assert_eq!(fx.active.len(), 0);
         assert_eq!(fx.max_entities, 64);
         assert_eq!(fx.next_id, 1);
+
+        assert_eq!(props.selected_prop_id, "glasses");
+        assert!(!props.is_visible("glasses"));
+        assert!(props.active_prop().is_none());
+        let mut p = AttachedPropState::default();
+        p.props.insert(
+            "glasses".to_owned(),
+            super::AttachedProp {
+                id: "glasses".to_owned(),
+                slot: super::PropSlot::Head,
+                local_offset: glam::Vec3::ZERO,
+                local_rotation: glam::Quat::IDENTITY,
+                scale: 1.0,
+                visible: true,
+            },
+        );
+        assert!(p.is_visible("glasses"));
+        assert_eq!(p.active_prop().map(|a| a.id.as_str()), Some("glasses"));
     }
 }

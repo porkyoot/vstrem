@@ -2,6 +2,42 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Active video frame transport negotiated with `PipeWire` (`ADR-0004` honest telemetry).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum PipeWireTransportMode {
+    /// True zero-copy GPU `SPA_DATA_DmaBuf` file-descriptor export.
+    DmaBuf,
+    /// CPU staging readback (`map_async`) copied into `PipeWire` shared memory (`MAP_BUFFERS`).
+    CpuShmRgba,
+    /// `PipeWire` daemon unreachable or stream inactive.
+    #[default]
+    Disconnected,
+}
+
+impl PipeWireTransportMode {
+    /// Returns `true` when frames are actively exported (`DmaBuf` or `CpuShmRgba`).
+    #[must_use]
+    pub const fn is_active(self) -> bool {
+        !matches!(self, Self::Disconnected)
+    }
+
+    /// Returns `true` strictly when a GPU `DMA-BUF` file descriptor was negotiated.
+    #[must_use]
+    pub const fn is_zero_copy_dmabuf(self) -> bool {
+        matches!(self, Self::DmaBuf)
+    }
+
+    /// Honest status badge readout for `screen-14` (`System & Linux Media`).
+    #[must_use]
+    pub const fn badge_label(self) -> &'static str {
+        match self {
+            Self::DmaBuf => "OK · DMA-BUF",
+            Self::CpuShmRgba => "OK · CPU SHM",
+            Self::Disconnected => "DISCONNECTED",
+        }
+    }
+}
+
 /// VRAM / texture resolution cap (`screen-14` Global VRM Safeguards).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum VramTextureCap {
@@ -49,10 +85,26 @@ impl Default for SystemRuntimeConfig {
 
 #[cfg(test)]
 mod tests {
-    use super::{SystemRuntimeConfig, VramTextureCap};
+    use super::{PipeWireTransportMode, SystemRuntimeConfig, VramTextureCap};
 
     #[test]
     fn default_system_runtime_config_matches_site_spec() {
+        assert!(!PipeWireTransportMode::default().is_active());
+        assert!(!PipeWireTransportMode::Disconnected.is_zero_copy_dmabuf());
+        assert!(PipeWireTransportMode::CpuShmRgba.is_active());
+        assert!(!PipeWireTransportMode::CpuShmRgba.is_zero_copy_dmabuf());
+        assert!(PipeWireTransportMode::DmaBuf.is_active());
+        assert!(PipeWireTransportMode::DmaBuf.is_zero_copy_dmabuf());
+        assert_eq!(PipeWireTransportMode::DmaBuf.badge_label(), "OK · DMA-BUF");
+        assert_eq!(
+            PipeWireTransportMode::CpuShmRgba.badge_label(),
+            "OK · CPU SHM"
+        );
+        assert_eq!(
+            PipeWireTransportMode::Disconnected.badge_label(),
+            "DISCONNECTED"
+        );
+
         let cfg = SystemRuntimeConfig::default();
         assert_eq!(cfg.target_fps_cap, 90);
         assert_eq!(cfg.osc_in_port, 39539);

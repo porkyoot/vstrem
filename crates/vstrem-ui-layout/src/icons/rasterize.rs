@@ -33,9 +33,9 @@ fn winding_number(contours: &[Vec<[f32; 2]>], pt: [f32; 2]) -> i32 {
     winding
 }
 
-fn sample_pixel_alpha(contours: &[Vec<[f32; 2]>], x: usize, y: usize, inv: f32) -> u8 {
-    let fx = f32::from(u16::try_from(x).unwrap_or(0));
-    let fy = f32::from(u16::try_from(y).unwrap_or(0));
+fn sample_pixel_alpha(contours: &[Vec<[f32; 2]>], x: u16, y: u16, inv: f32) -> u8 {
+    let fx = f32::from(x);
+    let fy = f32::from(y);
     let mut hits = 0_u8;
     for sy in 0..4_u8 {
         let py = (f32::from(sy) + 0.5).mul_add(0.25, fy) * inv;
@@ -51,15 +51,17 @@ fn sample_pixel_alpha(contours: &[Vec<[f32; 2]>], x: usize, y: usize, inv: f32) 
 
 /// Rasterizes normalized `[0, 1]^2` `contours` into a `size_px * size_px` anti-aliased alpha mask (`0..=255`).
 #[must_use]
-pub fn rasterize_contours_alpha(contours: &[Vec<[f32; 2]>], size_px: usize) -> Vec<u8> {
+pub fn rasterize_contours_alpha(contours: &[Vec<[f32; 2]>], size_px: u16) -> Vec<u8> {
+    let side = usize::from(size_px);
     if size_px == 0 || contours.is_empty() {
-        return vec![0; size_px * size_px];
+        return vec![0; side * side];
     }
-    let inv = 1.0 / f32::from(u16::try_from(size_px).unwrap_or(1));
-    let mut alpha = vec![0_u8; size_px * size_px];
+    let inv = 1.0 / f32::from(size_px);
+    let mut alpha = vec![0_u8; side * side];
     for y in 0..size_px {
+        let row = usize::from(y) * side;
         for x in 0..size_px {
-            alpha[y * size_px + x] = sample_pixel_alpha(contours, x, y, inv);
+            alpha[row + usize::from(x)] = sample_pixel_alpha(contours, x, y, inv);
         }
     }
     alpha
@@ -67,7 +69,7 @@ pub fn rasterize_contours_alpha(contours: &[Vec<[f32; 2]>], size_px: usize) -> V
 
 /// Parses and rasterizes a Material Symbols SVG string into a `size_px * size_px` alpha mask.
 #[must_use]
-pub fn rasterize_svg_alpha(svg: &str, size_px: usize) -> Vec<u8> {
+pub fn rasterize_svg_alpha(svg: &str, size_px: u16) -> Vec<u8> {
     let vb = parse_svg_viewbox(svg);
     let mut contours = Vec::new();
     for path_d in extract_svg_paths(svg) {

@@ -1,6 +1,6 @@
 //! Material Design 3 Expressive Navigation Rail painter (56x56 `VCam` + collapse + 6 destinations + theme).
 
-use egui::{CornerRadius, Pos2, Rect, Stroke, StrokeKind, Vec2};
+use egui::{CornerRadius, Rect, Stroke, StrokeKind};
 use vstrem_tokens::ThemePalette;
 use vstrem_ui_layout::{IconGlyph, StudioNavRail};
 use vstrem_ui_theme::ThemeColor;
@@ -8,11 +8,12 @@ use vstrem_ui_theme::ThemeColor;
 use super::atom_icons::draw_vector_icon;
 use super::box_painter::to_color32;
 use super::events::PaintFrame;
+use super::hit_geometry::compute_nav_rail_rects;
 use super::nav_rail_slots::paint_all_rail_dests;
 
 fn paint_rail_top_cluster(painter: &egui::Painter, rect: Rect, live: bool, p: &ThemePalette) {
-    let cx = rect.center().x;
-    let fab = Rect::from_center_size(Pos2::new(cx, rect.min.y + 44.0), Vec2::splat(56.0));
+    let slots = compute_nav_rail_rects(rect);
+    let fab = slots.vcam;
     let (bg, fg) = if live {
         (p.secondary, p.on_secondary)
     } else {
@@ -30,7 +31,7 @@ fn paint_rail_top_cluster(painter: &egui::Painter, rect: Rect, live: bool, p: &T
         to_color32(ThemeColor::from_lab(fg), 1.0),
     );
 
-    let collapse = Rect::from_center_size(Pos2::new(cx, fab.max.y + 36.0), Vec2::splat(56.0));
+    let collapse = slots.collapse;
     painter.rect(
         collapse,
         CornerRadius::same(28),
@@ -50,10 +51,7 @@ fn paint_rail_top_cluster(painter: &egui::Painter, rect: Rect, live: bool, p: &T
 }
 
 fn paint_rail_theme_toggle(painter: &egui::Painter, rect: Rect, p: &ThemePalette) {
-    let btn = Rect::from_center_size(
-        Pos2::new(rect.center().x, rect.max.y - 44.0),
-        Vec2::splat(56.0),
-    );
+    let btn = compute_nav_rail_rects(rect).theme;
     painter.rect(
         btn,
         CornerRadius::same(28),

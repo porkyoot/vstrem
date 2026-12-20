@@ -6,7 +6,6 @@ use std::time::Instant;
 use accesskit_winit::Adapter as AccessKitAdapter;
 use vstrem_adapters::{acquire_gpu_device_blocking, build_surface_config};
 use vstrem_domain::AppEvent;
-use vstrem_i18n::{FluentLocalizer, UiLocale};
 use winit::{
     application::ApplicationHandler,
     event::WindowEvent,
@@ -85,13 +84,17 @@ impl ApplicationHandler for StudioApp {
             event_loop.exit();
             return;
         };
-        let a11y =
-            create_studio_a11y_adapter(event_loop, &win, Arc::clone(&self.actor), UiLocale::FrFr);
+        let a11y = create_studio_a11y_adapter(
+            event_loop,
+            &win,
+            Arc::clone(&self.actor),
+            self.config.locale,
+        );
         win.set_visible(true);
         match init_window_gpu(win, a11y, self.config) {
             Ok(gpu) => {
                 if let Ok(mut guard) = self.actor.lock() {
-                    guard.set_pipewire_active(gpu.driver.pipewire_active());
+                    guard.set_pipewire_mode(gpu.driver.dual.pipewire_transport_mode());
                 }
                 self.gpu = Some(gpu);
             }
@@ -118,9 +121,22 @@ impl ApplicationHandler for StudioApp {
         }
     }
 
-    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
-        if let Some(gpu) = &self.gpu {
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(gpu) = &self.gpu else {
+            return;
+        };
+        let fps_cap = self
+            .actor
+            .lock()
+            .map_or(90, |g| g.state().system.target_fps_cap);
+        let interval = crate::runtime::frame_interval_for_fps_cap(fps_cap);
+        let next_deadline = self.last_frame + interval;
+        let now = Instant::now();
+        if now >= next_deadline {
             gpu.window.request_redraw();
+            event_loop.set_control_flow(ControlFlow::WaitUntil(now + interval));
+        } else {
+            event_loop.set_control_flow(ControlFlow::WaitUntil(next_deadline));
         }
     }
 }
@@ -159,9 +175,9 @@ impl StudioApp {
             tracing::warn!(error = %err, "studio_surface_render_failed");
         }
         if let Ok(guard) = self.actor.lock() {
-            let loc = FluentLocalizer::load(UiLocale::FrFr);
+            let loc = gpu.driver.localizer();
             gpu.a11y
-                .update_if_active(|| build_actor_accesskit_update(&guard, &loc));
+                .update_if_active(|| build_actor_accesskit_update(&guard, loc));
         }
         gpu.queue.present(tex);
     }
@@ -196,6 +212,7 @@ fn init_window_gpu(
         StudioConfig {
             width: surface_config.width,
             height: surface_config.height,
+            locale: cfg.locale,
         },
     )?;
     Ok(WindowGpu {

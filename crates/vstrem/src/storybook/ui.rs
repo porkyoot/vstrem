@@ -14,8 +14,7 @@ use vstrem_ui_theme::{ResolvedTheme, StyledTree, ThemeColor};
 use super::session::StorybookSession;
 
 fn c32(color: ThemeColor) -> Color32 {
-    let [r, g, b, a] = color.to_srgba8(255);
-    Color32::from_rgba_unmultiplied(r, g, b, a)
+    vstrem_adapters::ui_painter::theme_color32_opaque(color)
 }
 
 fn f32_to_u32(val: f32) -> u32 {

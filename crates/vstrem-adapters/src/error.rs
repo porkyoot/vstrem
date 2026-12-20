@@ -38,8 +38,12 @@ pub enum AdapterError {
     /// Native `V4L2` camera capture or pixel-format decoding error.
     #[error("camera capture error: {0}")]
     Camera(String),
+    /// Requested `V4L2` device is already locked by another `mmap` stream owner.
+    #[error("V4L2 camera device `{0}` is already exclusively locked")]
+    CameraBusy(String),
 }
 
+#[cfg(feature = "wgpu-renderer")]
 impl From<vstrem_vrm::VrmError> for AdapterError {
     fn from(err: vstrem_vrm::VrmError) -> Self {
         Self::VrmParse(err.to_string())

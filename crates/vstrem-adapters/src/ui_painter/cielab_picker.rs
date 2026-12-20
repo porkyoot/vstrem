@@ -1,14 +1,15 @@
 //! Interactive Material Design 3 Expressive CIELAB radial color picker painter.
 
-use egui::{Color32, CornerRadius, Rect, Stroke, StrokeKind, Ui};
 use vstrem_tokens::LabColor;
 use vstrem_ui_layout::CielabPickerVariant;
 use vstrem_ui_theme::{StyledTree, ThemeColor};
 
 use super::cielab_geom::{PickerColors, ab_to_disc_pos, handle_disc_input, l_star_to_ring_pos};
-use super::cielab_swatch::paint_swatch_and_readout;
+use super::cielab_swatch::{SwatchSpec, paint_swatch_and_readout};
+use super::color_bridge;
 use super::events::UiInteractionEvent;
-use super::{sdf_callback::SdfPaintCallback, sdf_shaders::SdfShaderKind};
+use super::sdf_callback::SdfPaintCallback;
+use super::sdf_shaders::SdfShaderKind;
 
 #[derive(Clone, Copy)]
 struct ReticleMetrics {
@@ -38,18 +39,17 @@ impl ReticleMetrics {
     }
 }
 
-fn c32(color: ThemeColor, alpha: u8) -> Color32 {
-    let [r, g, b, a] = color.to_srgba8(alpha);
-    Color32::from_rgba_unmultiplied(r, g, b, a)
+fn c32(color: ThemeColor, alpha: u8) -> egui::Color32 {
+    color_bridge::theme_color32_alpha(color, alpha)
 }
 
-fn lab_c32(lab: LabColor) -> Color32 {
-    c32(ThemeColor::from_lab(lab), 255)
+fn lab_c32(lab: LabColor) -> egui::Color32 {
+    color_bridge::lab_color32(lab)
 }
 
 fn paint_reticles(
     painter: &egui::Painter,
-    disc_rect: Rect,
+    disc_rect: egui::Rect,
     colors: PickerColors,
     styled: &StyledTree,
 ) {
@@ -60,7 +60,7 @@ fn paint_reticles(
     let m = ReticleMetrics::for_mode(compact);
     let ring_pos = l_star_to_ring_pos(center, half, colors.staged.l());
     let l_gray = LabColor::new(colors.staged.l(), 0.0, 0.0).unwrap_or(colors.staged);
-    let stroke = Stroke::new(m.stroke_w, c32(ThemeColor::from_lab(p.on_surface), 255));
+    let stroke = egui::Stroke::new(m.stroke_w, c32(ThemeColor::from_lab(p.on_surface), 255));
     painter.circle(ring_pos, m.ring_r, lab_c32(l_gray), stroke);
 
     let ab_pos = ab_to_disc_pos(center, half, colors.staged);
@@ -68,56 +68,62 @@ fn paint_reticles(
     painter.circle_stroke(
         ab_pos,
         m.inner_r,
-        Stroke::new(1.0, c32(ThemeColor::from_lab(p.surface), 230)),
+        egui::Stroke::new(1.0, c32(ThemeColor::from_lab(p.surface), 230)),
     );
 }
 
-fn compute_disc_rect(rect: Rect, compact: bool) -> Rect {
+fn compute_disc_rect(rect: egui::Rect, compact: bool) -> egui::Rect {
     if compact {
         let side = rect.width().min(rect.height());
-        Rect::from_center_size(rect.center(), egui::Vec2::splat(side))
+        egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(side))
     } else {
         let pad = 14.0_f32;
         let disc_side = pad
             .mul_add(-2.0, rect.width())
             .min(rect.height() - 86.0)
             .max(64.0);
-        Rect::from_center_size(
+        egui::Rect::from_center_size(
             egui::Pos2::new(rect.center().x, disc_side.mul_add(0.5, rect.min.y + pad)),
             egui::Vec2::splat(disc_side),
         )
     }
 }
 
-fn paint_card_chrome(ui: &Ui, rect: Rect, compact: bool, styled: &StyledTree) {
+fn paint_card_chrome(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    compact: bool,
+    styled: &StyledTree,
+) {
     if !compact {
-        ui.painter().rect(
+        painter.rect(
             rect,
-            CornerRadius::same(24),
+            egui::CornerRadius::same(24),
             c32(styled.theme.surfaces.level2_card, 255),
-            Stroke::new(
+            egui::Stroke::new(
                 1.0,
                 c32(
                     ThemeColor::from_lab(styled.theme.palette.outline_variant),
                     255,
                 ),
             ),
-            StrokeKind::Inside,
+            egui::StrokeKind::Inside,
         );
     }
 }
 
 /// Paints the M3 Expressive CIELAB radial color picker card (`Compact` or `Full`) and handles drag & scroll.
 pub fn paint_cielab_picker(
-    ui: &Ui,
-    rect: Rect,
+    ui: &egui::Ui,
+    rect: egui::Rect,
     colors: PickerColors,
     styled: &StyledTree,
 ) -> Option<UiInteractionEvent> {
     let compact = colors.variant == CielabPickerVariant::Compact
         || rect.height() < 140.0
         || rect.width() < 140.0;
-    paint_card_chrome(ui, rect, compact, styled);
+    let painter = ui.painter().with_clip_rect(rect.expand(4.0));
+    paint_card_chrome(&painter, rect, compact, styled);
     let disc_rect = compute_disc_rect(rect, compact);
     let resp = ui.interact(
         disc_rect,
@@ -127,42 +133,51 @@ pub fn paint_cielab_picker(
     if resp.hovered() {
         let primary = c32(ThemeColor::from_lab(styled.theme.palette.primary), 255);
         let radius = if compact { 40 } else { 24 };
-        ui.painter().rect_stroke(
+        painter.rect_stroke(
             rect.expand(2.0),
-            CornerRadius::same(radius),
-            Stroke::new(2.0, primary),
-            StrokeKind::Outside,
+            egui::CornerRadius::same(radius),
+            egui::Stroke::new(2.0, primary),
+            egui::StrokeKind::Outside,
         );
     }
-    ui.painter().add(
+    painter.add(
         SdfPaintCallback::for_widget(SdfShaderKind::CielabRadialPicker, colors.id)
             .into_paint_callback(disc_rect),
     );
-    paint_reticles(ui.painter(), disc_rect, colors, styled);
+    paint_reticles(&painter, disc_rect, colors, styled);
     let input_ev = handle_disc_input(ui, &resp, disc_rect, colors);
     if compact {
         input_ev
     } else {
-        input_ev.or_else(|| paint_swatch_and_readout(ui, rect, colors, styled))
+        input_ev.or_else(|| {
+            paint_swatch_and_readout(
+                ui,
+                &painter,
+                SwatchSpec {
+                    card_rect: rect,
+                    colors,
+                    styled,
+                },
+            )
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use egui::{Context, Event, PointerButton, Pos2, RawInput, Rect, Vec2};
-    use vstrem_domain::ThemeMode;
     use vstrem_tokens::{M3eDimensions, PaletteTokens};
     use vstrem_ui_layout::{CielabRadialColorPicker, InteractionState, LayoutNode, WidgetId};
     use vstrem_ui_theme::{ResolvedTheme, StyledTree};
 
-    use super::{PickerColors, paint_cielab_picker};
+    use super::{PickerColors, UiInteractionEvent, paint_cielab_picker};
 
     fn step_picker(
         ctx: &Context,
         colors: PickerColors,
         styled: &StyledTree,
         events: Vec<Event>,
-    ) -> Option<crate::ui_painter::events::UiInteractionEvent> {
+    ) -> Option<UiInteractionEvent> {
         let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(252.0, 308.0));
         let mut emitted = None;
         let mut out = ctx.run_ui(
@@ -191,7 +206,7 @@ mod tests {
     fn paints_and_emits_color_picked_on_disc_click() -> Result<(), vstrem_tokens::TokenError> {
         let p = PaletteTokens::embedded()?;
         let d = M3eDimensions::embedded()?;
-        let theme = ResolvedTheme::resolve(ThemeMode::SolarizedDark, &p, &d);
+        let theme = ResolvedTheme::resolve(vstrem_domain::ThemeMode::SolarizedDark, &p, &d);
         let picker = LayoutNode::CielabRadialColorPicker(CielabRadialColorPicker {
             id: WidgetId(3102),
             live_color: theme.palette.primary,
@@ -218,7 +233,7 @@ mod tests {
         let emitted = step_picker(&ctx, colors, &styled, vec![pointer_btn(pos, false)]);
         assert!(matches!(
             emitted,
-            Some(crate::ui_painter::events::UiInteractionEvent::ColorPicked(WidgetId(3102), lab))
+            Some(UiInteractionEvent::ColorPicked(WidgetId(3102), lab))
                 if (lab.l() - theme.palette.tertiary.l()).abs() < 1e-4 && lab.a().abs() < 1e-4
         ));
         Ok(())

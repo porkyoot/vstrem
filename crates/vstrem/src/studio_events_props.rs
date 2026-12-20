@@ -2,13 +2,16 @@
 
 use vstrem_core::BroadcastStore;
 use vstrem_domain::{
-    AppEvent, AppState, AttachedProp, ParticleColorMode, ParticleEmitMode, ParticleEmitterShape,
-    PropSlot, SignedUnitFloat, SphericalDirection, StageFxKind, UnitFloat,
+    AppState, ParticleColorMode, ParticleEmitMode, ParticleEmitterShape, PropGizmoMode, PropSlot,
+    SignedUnitFloat, SphericalDirection, StageFxKind, UnitFloat,
 };
 use vstrem_i18n::PropsFxI18nKey;
 use vstrem_tokens::TelemetryTokens;
 
-use crate::actor_ops::build_auto_toggle_prop;
+pub use crate::studio_events_props_edit::route_props_fx_scroll;
+use crate::studio_events_props_edit::{
+    ensure_selected_prop_mut, set_selected_prop_anchor, toggle_staged_prop,
+};
 use crate::studio_events_types::{PageAction, apply_store_edit};
 
 struct PropThumbEntry {
@@ -59,12 +62,29 @@ pub fn route_props_fx_click(store: &mut BroadcastStore<AppState>, p: PropsFxI18n
         return toggle_staged_prop(store, entry.id, entry.slot);
     }
     if let Some((_, slot)) = PROP_ANCHORS.iter().find(|(k, _)| *k == p) {
-        return upsert_anchor_prop(*slot);
+        return set_selected_prop_anchor(store, *slot);
     }
     if let Some((_, shape)) = EMITTER_SHAPES.iter().find(|(k, _)| *k == p) {
         return edit_particles(store, |pt| pt.emission.shape = *shape);
     }
-    route_particle_mode_or_burst(store, p)
+    match p {
+        PropsFxI18nKey::PropsImportGlb => {
+            toggle_staged_prop(store, "imported_glb", PropSlot::RightHand)
+        }
+        PropsFxI18nKey::PropsPhysicsLag => {
+            apply_store_edit(store, |st| st.props.physics_lag = !st.props.physics_lag)
+        }
+        PropsFxI18nKey::PropsGizmoMove => {
+            apply_store_edit(store, |st| st.props.gizmo_mode = PropGizmoMode::Move)
+        }
+        PropsFxI18nKey::PropsGizmoScale => {
+            apply_store_edit(store, |st| st.props.gizmo_mode = PropGizmoMode::Scale)
+        }
+        PropsFxI18nKey::PropsGizmoMoveScale => {
+            apply_store_edit(store, |st| st.props.gizmo_mode = PropGizmoMode::MoveScale)
+        }
+        other => route_particle_mode_or_burst(store, other),
+    }
 }
 
 fn route_particle_mode_or_burst(
@@ -112,10 +132,8 @@ pub fn route_props_fx_slider(
     let v = val.clamp(0.0, 1.0);
     match p {
         PropsFxI18nKey::PropsUniformScale => apply_store_edit(store, |st| {
-            let props = &mut st.props.props;
-            if let Some(prop) = props.values_mut().next() {
-                prop.scale = v.mul_add(2.5, 0.25);
-            }
+            let prop = ensure_selected_prop_mut(st);
+            prop.scale = v.mul_add(2.5, 0.25);
         }),
         PropsFxI18nKey::FxEmissionRate => edit_particles(store, |pt| {
             pt.emission.rate_per_sec = v.mul_add(58.0, 2.0);
@@ -146,54 +164,18 @@ pub fn route_particle_orbital(
     })
 }
 
-/// Spawns a visible burst of 12 `StageFx` particles respecting `particle_preset` lifetime & tint.
+/// Spawns a visible burst of 12 `StageFx` particles respecting `particle_preset` shape, lifetime, speed & tint.
 pub fn spawn_particle_burst(store: &mut BroadcastStore<AppState>, kind: StageFxKind) -> PageAction {
-    let emission = store.staged().particle_preset.emission;
-    let ttl_ms = vstrem_tokens::f32_to_u32_round_clamped(
-        (emission.lifetime_s * 1000.0).clamp(400.0, 2_000.0),
-        2_000,
-    );
-    let tint = TelemetryTokens::solarized_dark().warn;
     apply_store_edit(store, |st| {
         for _ in 0..12 {
-            vstrem_core::stage_fx::spawn(
+            vstrem_core::particle_synth::spawn_synthesized_particle(
                 &mut st.stage_fx,
+                &st.particle_preset,
                 &mut st.rng,
-                vstrem_core::stage_fx::StageFxSpawn { kind, tint, ttl_ms },
+                kind,
             );
-            if let Some(last) = st.stage_fx.active.last_mut() {
-                let rx = st.rng.next_unit_f32().mul_add(0.9, -0.45);
-                let ry = st.rng.next_unit_f32().mul_add(0.6, 1.1);
-                last.position = glam::Vec3::new(rx, ry, 0.25);
-            }
         }
     })
-}
-
-fn toggle_staged_prop(store: &BroadcastStore<AppState>, id: &str, slot: PropSlot) -> PageAction {
-    let staged = store.staged();
-    if staged.props.props.contains_key(id) {
-        return PageAction::Event(build_auto_toggle_prop(staged, id.to_owned()));
-    }
-    PageAction::Event(AppEvent::UpsertProp(AttachedProp {
-        id: id.to_owned(),
-        slot,
-        local_offset: glam::Vec3::ZERO,
-        local_rotation: glam::Quat::IDENTITY,
-        scale: 1.0,
-        visible: true,
-    }))
-}
-
-fn upsert_anchor_prop(slot: PropSlot) -> PageAction {
-    PageAction::Event(AppEvent::UpsertProp(AttachedProp {
-        id: "active_prop".to_owned(),
-        slot,
-        local_offset: glam::Vec3::ZERO,
-        local_rotation: glam::Quat::IDENTITY,
-        scale: 1.0,
-        visible: true,
-    }))
 }
 
 fn edit_particles(

@@ -2,7 +2,7 @@
 
 use vstrem_adapters::LoadedVrmAsset;
 use vstrem_core::{BroadcastStore, dispatch_realtime_event};
-use vstrem_domain::{AppEffect, AppEvent, AppState, DeltaTime};
+use vstrem_domain::{AppEffect, AppEvent, AppState, DeltaTime, PipeWireTransportMode};
 use vstrem_ipc::{IpcRequest, IpcResponse, RuntimeMetrics, TranslatedCommand, translate_command};
 use vstrem_telemetry::{DaemonLogRing, FrameMetricsRing, TelemetryReloadHandle};
 
@@ -19,11 +19,12 @@ pub struct HeadlessActor {
     pub(crate) ring: FrameMetricsRing,
     reload_handle: Option<TelemetryReloadHandle>,
     log_ring: DaemonLogRing,
-    pending_vrm: Option<LoadedVrmAsset>,
+    pub(crate) pending_vrm: Option<LoadedVrmAsset>,
     pub(crate) async_vrm: AsyncVrmLoader,
     osc_window_s: f32,
     pub(crate) osc_window_pkts: u32,
     pub(crate) osc_pkt_per_s: u32,
+    pub(crate) pipewire_mode: PipeWireTransportMode,
     /// Interactive filter, search query, and scrubbed export buffer for `screen-14`.
     pub tui: TuiConsoleState,
 }
@@ -46,6 +47,7 @@ impl HeadlessActor {
             osc_window_s: 0.0,
             osc_window_pkts: 0,
             osc_pkt_per_s: 0,
+            pipewire_mode: PipeWireTransportMode::Disconnected,
             tui: TuiConsoleState::default(),
         }
     }
@@ -78,9 +80,10 @@ impl HeadlessActor {
         self.pending_vrm.take()
     }
 
-    /// Updates the `PipeWire` active telemetry flag reported by `status`.
-    pub const fn set_pipewire_active(&mut self, active: bool) {
-        self.metrics.pipewire_active = active;
+    /// Updates the negotiated `PipeWire` transport mode and `metrics.pipewire_active`.
+    pub const fn set_pipewire_mode(&mut self, mode: PipeWireTransportMode) {
+        self.pipewire_mode = mode;
+        self.metrics.pipewire_active = mode.is_active();
     }
 
     /// Advances the deterministic core simulation by `dt_s` seconds and updates FPS metrics.
@@ -202,11 +205,12 @@ mod tests {
     fn actor_ticks_stages_and_streams_telemetry_feed() {
         let mut actor = HeadlessActor::new(None);
         actor.tick(0.016);
-        actor.set_pipewire_active(true);
-        let ack = actor.handle_request(IpcRequest::new(IpcCommand::PropToggle {
+        actor.set_pipewire_mode(vstrem_domain::PipeWireTransportMode::CpuShmRgba);
+        let cmd = IpcCommand::PropToggle {
             id: "mug".to_owned(),
             visible: None,
-        }));
+        };
+        let ack = actor.handle_request(IpcRequest::new(cmd));
         assert!(matches!(
             ack,
             IpcResponse::Ack {
@@ -218,10 +222,8 @@ mod tests {
         actor
             .store_mut()
             .navigate(StudioRoute::Ambiance(AmbianceSubView::Wind));
-        drop(dispatch_event(
-            actor.store_mut(),
-            AppEvent::SetReducedMotion(true),
-        ));
+        let ev = AppEvent::SetReducedMotion(true);
+        drop(dispatch_event(actor.store_mut(), ev));
         assert!(!actor.store().live().reduced_motion && actor.store().staged().reduced_motion);
 
         let head = glam::Quat::from_rotation_y(0.25);
@@ -230,19 +232,17 @@ mod tests {
         assert_eq!(actor.store().staged().motion.osc_head_target, head);
         assert_eq!(actor.osc_window_pkts, 1);
 
-        assert!(matches!(
-            actor.handle_request(IpcRequest::new(IpcCommand::StageCommit)),
-            IpcResponse::Ack { .. }
-        ));
+        let commit_res = actor.handle_request(IpcRequest::new(IpcCommand::StageCommit));
+        assert!(matches!(commit_res, IpcResponse::Ack { .. }));
         assert!(actor.store().live().reduced_motion);
 
-        actor
-            .telemetry()
-            .0
-            .push(vstrem_telemetry::LogLevel::Info, "vstrem", "feed_ok");
-        assert!(matches!(
-            actor.handle_request(IpcRequest::new(IpcCommand::GetTelemetryFeed { since_seq: 0 })),
-            IpcResponse::TelemetryFeed { entries, latest_seq: 1, .. } if entries.len() == 1
-        ));
+        let (ring, _) = actor.telemetry();
+        ring.push(vstrem_telemetry::LogLevel::Info, "vstrem", "feed_ok");
+        let feed = actor.handle_request(IpcRequest::new(IpcCommand::GetTelemetryFeed {
+            since_seq: 0,
+        }));
+        assert!(
+            matches!(feed, IpcResponse::TelemetryFeed { entries, latest_seq: 1, .. } if entries.len() == 1)
+        );
     }
 }

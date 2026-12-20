@@ -67,7 +67,13 @@ fn gizmo_mode_group(selected_segment: usize) -> LayoutNode {
 
 fn screen_04_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<LayoutNode> {
     let off = props.tracking.bone_offset_rad;
-    let delta_deg = format!("{:+.1}", off[2].to_degrees());
+    let xyz_deg = format!(
+        "{:+.0}°,{:+.0}°,{:+.0}°",
+        off[0].to_degrees(),
+        off[1].to_degrees(),
+        off[2].to_degrees()
+    );
+    let bone_label = props.tracking.selected_bone.label();
     vec![
         switch_atom(
             5401,
@@ -75,12 +81,12 @@ fn screen_04_inspector(props: &StudioViewProps, state: InteractionState) -> Vec<
             props.tracking.bone_mirror_symmetry,
             state,
         ),
-        gizmo_mode_group(props.selected_segment),
+        gizmo_mode_group(props.tracking.bone_gizmo_mode.index()),
         templated_badge(
             5405,
             pkey(PageI18nKey::BoneSelectorTitle),
             pkey(PageI18nKey::BoneOffsetReadout),
-            &[("base", "0.0"), ("delta", &delta_deg)],
+            &[("base", bone_label), ("delta", &xyz_deg)],
         ),
         slider_h(
             5406,
