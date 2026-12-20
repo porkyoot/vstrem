@@ -1,11 +1,16 @@
-//! Mutable interactive Storybook session state backed by `BroadcastStore<AppState>`.
+//! Mutable interactive Storybook session state backed by `StorybookPlaygroundState` & `BroadcastStore`.
+
+use std::collections::BTreeMap;
 
 use vstrem_adapters::ui_painter::{FluentLocalizer, UiLocale};
 use vstrem_core::BroadcastStore;
 use vstrem_domain::{AppState, StudioRoute, ThemeMode};
 use vstrem_tokens::{M3eDimensions, PaletteTokens};
-use vstrem_ui_layout::InteractionState;
-use vstrem_ui_layout::storybook::{StoryDescriptor, StoryFixtureState, StoryPreset, StoryRegistry};
+use vstrem_ui_layout::storybook::{
+    InteractionMode, PlaygroundEvent, StoryDescriptor, StoryPreset, StoryRegistry,
+    StorybookPlaygroundState, project_playground_layout, reduce_storybook,
+};
+use vstrem_ui_layout::{InteractionState, LayoutNode, WidgetId};
 
 use crate::storybook_routes::route_for_story;
 
@@ -23,10 +28,8 @@ pub struct StorybookSession {
     pub preset: StoryPreset,
     /// Safe-Stream Staging store (`live` vs `staged`) backing Pages Sandbox interactions.
     pub store: BroadcastStore<AppState>,
-    /// Mutable deterministic fixture state (reacts to scroll-wheel / clicks / wave tick).
-    pub fixture: StoryFixtureState,
-    /// Optional forced interaction state override.
-    pub forced_state: Option<InteractionState>,
+    /// Pure interactive playground state (live springs, wave, hover/press, per-widget state).
+    pub playground: StorybookPlaygroundState,
     /// Whether X-Ray `taffy` boxes and `< 56px` red error frames are drawn.
     pub xray_enabled: bool,
     /// Active Solarized theme mode.
@@ -35,8 +38,6 @@ pub struct StorybookSession {
     pub locale: UiLocale,
     /// Cached Fluent localizer for `locale`.
     pub localizer: FluentLocalizer,
-    /// Deterministic phase angle (radians) for `OscCalibrationWave`.
-    pub wave_phase: f32,
     /// Whether full-screen 14-screen `--app-sandbox` mode is active (hides Storybook sidebars).
     pub app_sandbox: bool,
     /// Recent UI interaction event log entries.
@@ -61,7 +62,8 @@ impl StorybookSession {
             .first()
             .map_or("foundations/tokens-and-typography", |s| s.id);
         let preset = StoryPreset::OscCalibrationWave;
-        let fixture = StoryFixtureState::from_preset(preset, &palettes, &dims);
+        let mut playground = StorybookPlaygroundState::from_preset(preset, &palettes, &dims);
+        playground.fixture.shell.theme_mode = theme_mode;
         let mut store = BroadcastStore::new(AppState::default());
         if let Some(route) = route_for_story(selected_story_id) {
             store.navigate(route);
@@ -72,13 +74,11 @@ impl StorybookSession {
             selected_story_id,
             preset,
             store,
-            fixture,
-            forced_state: None,
+            playground,
             xray_enabled,
             theme_mode,
             locale,
             localizer: FluentLocalizer::load(locale),
-            wave_phase: 0.65,
             app_sandbox: false,
             event_log: Vec::new(),
         })
@@ -90,23 +90,49 @@ impl StorybookSession {
         if enabled && !self.selected_story_id.starts_with("pages/") {
             self.selected_story_id = "pages/screen-01-live-studio";
             self.store.navigate(StudioRoute::LiveStudio);
-            self.fixture.shell = *self.store.shell();
+            self.playground.fixture.shell = *self.store.shell();
         }
     }
 
-    /// Advances the deterministic OSC calibration wave phase by `dt_s` seconds.
-    pub fn advance_wave(&mut self, dt_s: f32) {
-        if self.preset == StoryPreset::OscCalibrationWave {
-            self.wave_phase = dt_s.mul_add(1.8, self.wave_phase) % std::f32::consts::TAU;
-            self.fixture = self.fixture.with_wave_phase(self.wave_phase);
-        }
+    /// Advances active M3E springs and optional live calibration wave by `dt_s` seconds.
+    pub fn advance_frame(&mut self, dt_s: f32) {
+        self.playground = reduce_storybook(&self.playground, PlaygroundEvent::Tick, dt_s * 1000.0);
     }
 
-    /// Switches preset and resets fixture state deterministically.
+    /// Returns `true` when the Storybook window needs continuous redraws (active springs or wave).
+    #[must_use]
+    pub fn needs_redraw(&self) -> bool {
+        self.playground.needs_continuous_redraw()
+    }
+
+    /// Builds the active story layout tree with live playground projections applied.
+    #[must_use]
+    pub fn build_active_layout(&self) -> LayoutNode {
+        let root = self
+            .current_story()
+            .build(&self.playground.fixture, self.playground.forced_state());
+        project_playground_layout(root, &self.playground)
+    }
+
+    /// Switches preset and resets playground state deterministically.
     pub fn set_preset(&mut self, preset: StoryPreset) {
         self.preset = preset;
-        self.fixture = StoryFixtureState::from_preset(preset, &self.palettes, &self.dims);
+        self.playground = StorybookPlaygroundState::from_preset(preset, &self.palettes, &self.dims);
+        self.playground.set_theme_mode(self.theme_mode);
         self.push_log(format!("preset -> {}", preset.slug()));
+    }
+
+    /// Sets interactive vs forced state mode.
+    pub fn set_forced_state(&mut self, forced: Option<InteractionState>) {
+        let mode = forced.map_or(
+            InteractionMode::LiveInteractive,
+            InteractionMode::ForcedState,
+        );
+        self.playground = reduce_storybook(
+            &self.playground,
+            PlaygroundEvent::SetInteractionMode(mode),
+            0.0,
+        );
     }
 
     /// Switches UI locale and reloads the Fluent localizer.
@@ -130,6 +156,16 @@ impl StorybookSession {
     }
 }
 
+/// Builds a map of live spring thumb positions (`0.0..=1.0`) for `UnambiguousSwitch` widgets.
+#[must_use]
+pub fn switch_progress_map(playground: &StorybookPlaygroundState) -> BTreeMap<WidgetId, f32> {
+    playground
+        .switch_springs
+        .iter()
+        .map(|(&id, s)| (id, s.value().clamp(0.0, 1.0)))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use vstrem_adapters::ui_painter::UiLocale;
@@ -139,15 +175,17 @@ mod tests {
     use super::StorybookSession;
 
     #[test]
-    fn session_handles_wave_and_presets() -> Result<(), String> {
+    fn session_handles_frame_tick_and_presets() -> Result<(), String> {
         let mut s = StorybookSession::new(ThemeMode::SolarizedDark, UiLocale::FrFr, true, None)?;
-        let before = s.wave_phase;
-        s.advance_wave(0.2);
-        assert!(s.wave_phase > before);
+        let before = s.playground.wave_phase;
+        s.advance_frame(0.2);
+        assert!(s.playground.wave_phase > before);
+        assert!(s.needs_redraw());
         s.set_locale(UiLocale::EnUs);
         assert_eq!(s.locale, UiLocale::EnUs);
         s.set_preset(StoryPreset::CleanIdle);
-        assert_eq!(s.fixture.staged_diff_count, 0);
+        assert_eq!(s.playground.fixture.staged_diff_count, 0);
+        assert!(!s.needs_redraw());
         Ok(())
     }
 }

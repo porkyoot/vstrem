@@ -17,19 +17,33 @@ pub fn dispatch_studio_ui_events(
 ) -> Vec<AppEffect> {
     let mut effects = Vec::new();
     for ev in events {
-        match *ev {
+        match ev {
             UiInteractionEvent::Clicked(_id, key) => {
-                effects.extend(dispatch_click(store, key));
+                effects.extend(dispatch_click(store, *key));
             }
             UiInteractionEvent::Scrolled(_id, key, delta) => {
-                if let PageAction::Event(app_ev) = route_page_scroll(store, key, delta) {
+                if let PageAction::Event(app_ev) = route_page_scroll(store, *key, *delta) {
+                    effects.extend(dispatch_event(store, app_ev));
+                }
+            }
+            UiInteractionEvent::SliderDragged(_id, key, val) => {
+                let delta = (*val - 0.5) * 0.1;
+                if let PageAction::Event(app_ev) = route_page_scroll(store, *key, delta) {
                     effects.extend(dispatch_event(store, app_ev));
                 }
             }
             UiInteractionEvent::ColorPicked(_id, lab) => {
-                effects.extend(dispatch_event(store, AppEvent::SetAmbientLight(lab)));
-                drop(store.apply_edit(|st| st.lighting.key_light.color = lab));
+                effects.extend(dispatch_event(store, AppEvent::SetAmbientLight(*lab)));
+                drop(store.apply_edit(|st| st.lighting.key_light.color = *lab));
             }
+            UiInteractionEvent::Hovered(_)
+            | UiInteractionEvent::PointerDown(_)
+            | UiInteractionEvent::PointerUp(_)
+            | UiInteractionEvent::NotchSelected(_, _)
+            | UiInteractionEvent::OrbitalDragged(_, _, _)
+            | UiInteractionEvent::SpringDragged(_, _, _)
+            | UiInteractionEvent::TuiFilterSelected(_, _)
+            | UiInteractionEvent::TuiSearchChanged(_, _) => {}
         }
     }
     effects

@@ -188,6 +188,7 @@ impl StudioApp {
                 styled: &styled,
                 localizer: &self.localizer,
                 viewport_textures: textures,
+                switch_progress: None,
             };
             captured = ui_painter::paint_styled_region(ui, egui::Pos2::ZERO, &frame);
         });

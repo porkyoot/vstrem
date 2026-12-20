@@ -66,6 +66,19 @@ impl StyledTree {
     pub const fn canvas_color(&self) -> super::color::ThemeColor {
         self.theme.surfaces.level0_canvas
     }
+
+    /// Applies live M3E spring press-morphing (`pill -> corner_pressed_morph`) for `id`.
+    pub fn apply_press_morph(&mut self, id: WidgetId, press_t: f32, dims: &M3eDimensions) {
+        if !press_t.is_finite() || press_t <= 0.0 {
+            return;
+        }
+        if let Some(style) = self.styles.get_mut(&id) {
+            let pill_r = dims.density.vr_comfort.min_target_dp * 0.5;
+            let pressed_r = dims.radii.corner_pressed_morph;
+            let t = press_t.clamp(0.0, 1.25);
+            style.corner_radius_px = (pressed_r - pill_r).mul_add(t, pill_r).max(6.0);
+        }
+    }
 }
 
 fn collect_styles(
@@ -136,10 +149,23 @@ mod tests {
             icon: IconGlyph::ThemeMode,
             state: InteractionState::VrFocused,
         });
-        let styled = StyledTree::from_layout(&node, dark, &dims);
+        let mut styled = StyledTree::from_layout(&node, dark, &dims);
         let entry = styled.styles.get(&WidgetId(42));
         assert!(entry.is_some());
         assert!(entry.is_some_and(|s| s.focus_halo.is_some()));
+
+        let before_r = styled.styles[&WidgetId(42)].corner_radius_px;
+        styled.apply_press_morph(WidgetId(42), 0.0, &dims);
+        styled.apply_press_morph(WidgetId(42), f32::NAN, &dims);
+        assert!((styled.styles[&WidgetId(42)].corner_radius_px - before_r).abs() < f32::EPSILON);
+
+        styled.apply_press_morph(WidgetId(42), 0.5, &dims);
+        assert!((styled.styles[&WidgetId(42)].corner_radius_px - 21.0).abs() < 0.01);
+        styled.apply_press_morph(WidgetId(42), 1.0, &dims);
+        assert!(
+            (styled.styles[&WidgetId(42)].corner_radius_px - dims.radii.corner_pressed_morph).abs()
+                < 0.01
+        );
         Ok(())
     }
 }

@@ -4,7 +4,7 @@ use egui::Ui;
 use vstrem_ui_layout as layout;
 
 use super::box_painter;
-use super::events::{PaintFrame, UiInteractionEvent};
+use super::events::{PaintFrame, UiInteractionEvent, find_layout_node};
 use super::organism_painter;
 
 fn bounds_to_rect(b: &layout::ControlBounds, origin: egui::Pos2) -> egui::Rect {
@@ -12,25 +12,6 @@ fn bounds_to_rect(b: &layout::ControlBounds, origin: egui::Pos2) -> egui::Rect {
         egui::Pos2::new(origin.x + b.x, origin.y + b.y),
         egui::Vec2::new(b.width, b.height),
     )
-}
-
-fn find_layout_node<'a, T>(
-    node: &'a layout::LayoutNode,
-    pick: &impl Fn(&'a layout::LayoutNode) -> Option<T>,
-) -> Option<T> {
-    if let Some(found) = pick(node) {
-        return Some(found);
-    }
-    match node {
-        layout::LayoutNode::Container { children, .. }
-        | layout::LayoutNode::Box { children, .. } => {
-            children.iter().find_map(|c| find_layout_node(c, pick))
-        }
-        layout::LayoutNode::TonalInspectorCard(card) => {
-            card.children.iter().find_map(|c| find_layout_node(c, pick))
-        }
-        _ => None,
-    }
 }
 
 fn find_orbital_sphere(
@@ -165,10 +146,9 @@ fn paint_controls_for_layer(
             }
             continue;
         }
-        if let Some(ev) = super::painter_interact::interact_standard_control(ui, rect, ctrl, frame)
-        {
-            events.push(ev);
-        }
+        events.extend(super::painter_interact::interact_standard_control(
+            ui, rect, ctrl, frame,
+        ));
         paint_control(ui.painter(), rect, ctrl, frame);
     }
     events
@@ -229,6 +209,7 @@ mod tests {
                 styled: &styled,
                 localizer: &localizer,
                 viewport_textures: super::super::events::ViewportTextures::default(),
+                switch_progress: None,
             };
             paint_styled_tree(ui, &frame);
         });

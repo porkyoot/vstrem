@@ -153,7 +153,7 @@ pub fn run_storybook_snapshots(
     let mut saved = Vec::with_capacity(stories.len());
     for story in stories {
         session.selected_story_id = story.id;
-        let root = story.build(&session.fixture, session.forced_state);
+        let root = session.build_active_layout();
         renderer.sync_sdf_layout(&root, &theme);
         let path = out_dir.join(format!("{}.png", story.id.replace('/', "_")));
         renderer.render_png_file(&ctx, cfg, &path, |ui| draw_storybook_ui(ui, &mut session))?;

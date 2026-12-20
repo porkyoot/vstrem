@@ -16,6 +16,10 @@ mod layout_audit;
 mod layout_audit_rules;
 mod layout_audit_text;
 mod layout_audit_types;
+mod playground_clicks;
+mod playground_project;
+mod playground_reduce;
+mod playground_state;
 mod preset_builders;
 mod xray;
 
@@ -28,16 +32,19 @@ pub use layout_audit_types::{
     OrphanControlViolation, ShellOccupationKind, ShellOccupationViolation, StrictAuditConfig,
     TextTruncationViolation, WindowBoundsOverflow,
 };
+pub use playground_project::project_playground_layout;
+pub use playground_reduce::reduce_storybook;
+pub use playground_state::{InteractionMode, PlaygroundEvent, StorybookPlaygroundState};
 use vstrem_i18n::{FluentLocalizer, UiLocale};
 use vstrem_tokens::M3eDimensions;
 pub use xray::{
     CollisionViolation, HitTargetViolation, SpacingGuides, XRayAuditReport, audit_layout,
 };
 
-use crate::a11y::build_accesskit_tree;
-use crate::roles::InteractionState;
-use crate::taffy_solve::solve_layout;
-use crate::tree::LayoutError;
+use crate::{
+    a11y::build_accesskit_tree, roles::InteractionState, taffy_solve::solve_layout,
+    tree::LayoutError,
+};
 
 /// Parameters for headless verification of a Storybook story.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -133,6 +133,51 @@ const fn comparator_symbol(comparator: ThresholdComparator) -> &'static str {
     }
 }
 
+struct ComparatorColors {
+    fill: vstrem_tokens::LabColor,
+    ink: vstrem_tokens::LabColor,
+    stroke: Stroke,
+}
+
+fn paint_ghost_comparator(
+    painter: &egui::Painter,
+    left: Rect,
+    spec: GhostSpec<'_>,
+    p: &vstrem_tokens::ThemePalette,
+) {
+    let triggered = match spec.comparator {
+        ThresholdComparator::GreaterOrEqual => spec.live >= spec.threshold,
+        ThresholdComparator::LessOrEqual => spec.live <= spec.threshold,
+    };
+    let colors = if triggered {
+        ComparatorColors {
+            fill: p.secondary_container,
+            ink: p.on_secondary_container,
+            stroke: Stroke::new(2.0, to_color32(ThemeColor::from_lab(p.secondary), 1.0)),
+        }
+    } else {
+        ComparatorColors {
+            fill: p.surface_container,
+            ink: p.on_surface,
+            stroke: Stroke::NONE,
+        }
+    };
+    painter.rect(
+        left,
+        CornerRadius::same(12),
+        to_color32(ThemeColor::from_lab(colors.fill), 1.0),
+        colors.stroke,
+        StrokeKind::Inside,
+    );
+    painter.text(
+        left.center(),
+        Align2::CENTER_CENTER,
+        comparator_symbol(spec.comparator),
+        FontId::monospace(22.0),
+        to_color32(ThemeColor::from_lab(colors.ink), 1.0),
+    );
+}
+
 pub(super) fn paint_ghost(
     painter: &egui::Painter,
     rect: Rect,
@@ -144,18 +189,7 @@ pub(super) fn paint_ghost(
     let rad = CONTROL_HEIGHT * 0.5;
     let y = CONTROL_HEIGHT.mul_add(0.5, rect.min.y + HEADER_HEIGHT + ROW_GAP);
     let left = Rect::from_center_size(Pos2::new(rect.min.x + rad, y), Vec2::splat(CONTROL_HEIGHT));
-    painter.rect_filled(
-        left,
-        CornerRadius::same(12),
-        to_color32(ThemeColor::from_lab(p.surface_container), 1.0),
-    );
-    painter.text(
-        left.center(),
-        Align2::CENTER_CENTER,
-        comparator_symbol(spec.comparator),
-        FontId::monospace(22.0),
-        to_color32(ThemeColor::from_lab(p.on_surface), 1.0),
-    );
+    paint_ghost_comparator(painter, left, spec, p);
     icon_button(
         painter,
         StepperBtn {

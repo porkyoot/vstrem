@@ -41,7 +41,7 @@ pub fn run_storybook_window(args: &StorybookArgs) -> Result<(), String> {
     )?;
     session.set_app_sandbox(args.app_sandbox);
     let event_loop = EventLoop::new().map_err(|e| format!("storybook event loop: {e}"))?;
-    event_loop.set_control_flow(ControlFlow::Poll);
+    event_loop.set_control_flow(ControlFlow::Wait);
     let mut app = StorybookApp {
         session,
         gpu: None,
@@ -94,7 +94,7 @@ impl ApplicationHandler for StorybookApp {
             WindowEvent::RedrawRequested => {
                 let dt = clamp_frame_dt(self.last_frame);
                 self.last_frame = Instant::now();
-                self.session.advance_wave(dt);
+                self.session.advance_frame(dt);
                 if let Some(gpu) = &mut self.gpu {
                     render_storybook_frame(gpu, &mut self.session);
                 }
@@ -104,7 +104,9 @@ impl ApplicationHandler for StorybookApp {
     }
 
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
-        if let Some(gpu) = &self.gpu {
+        if self.session.needs_redraw()
+            && let Some(gpu) = &self.gpu
+        {
             gpu.window.request_redraw();
         }
     }

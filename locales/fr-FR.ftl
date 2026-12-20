@@ -88,6 +88,10 @@ storybook-state-disabled = Désactivé
 storybook-event-log = Journal des événements UI
 storybook-pages-placeholder = Emplacement réservé aux lots A, B et C
 storybook-locale-toggle = Langue d'interface
+storybook-simulate-edit = Simuler +1 modif
+storybook-mode-interactive = Mode : Interactif
+storybook-mode-forced = Mode : État forcé
+storybook-live-wave-toggle = Onde live
 
 stage-viewport-role = Scène 3D principale
 stage-overlay-direct = Scène 3D en direct

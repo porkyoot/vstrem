@@ -88,6 +88,10 @@ storybook-state-disabled = Disabled
 storybook-event-log = UI Event Log
 storybook-pages-placeholder = Sandbox ready for Batches A, B and C
 storybook-locale-toggle = Interface Language
+storybook-simulate-edit = Simulate +1 edit
+storybook-mode-interactive = Mode: Interactive
+storybook-mode-forced = Mode: Forced State
+storybook-live-wave-toggle = Live Wave
 
 stage-viewport-role = Primary 3D stage viewport
 stage-overlay-direct = Direct on-air 3D stage

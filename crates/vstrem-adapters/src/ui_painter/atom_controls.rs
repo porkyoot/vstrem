@@ -18,6 +18,7 @@ struct SwitchThumb {
 /// Parameters for painting an [`vstrem_ui_layout::UnambiguousSwitch`].
 pub struct SwitchDraw<'a> {
     pub checked: bool,
+    pub thumb_t: f32,
     pub label: &'a str,
     pub style: &'a ResolvedWidgetStyle,
     pub palette: &'a ThemePalette,
@@ -43,18 +44,17 @@ fn paint_switch_label(painter: &egui::Painter, rect: Rect, track_min_x: f32, sw:
 fn paint_switch_thumb(painter: &egui::Painter, track: Rect, sw: &SwitchDraw<'_>) {
     let op = sw.style.opacity;
     let palette = sw.palette;
-    let thumb = if sw.checked {
-        SwitchThumb {
-            x: track.max.x - 16.0,
-            radius: 12.0,
-            fill: palette.on_primary,
-        }
-    } else {
-        SwitchThumb {
-            x: track.min.x + 16.0,
-            radius: 8.0,
-            fill: palette.outline,
-        }
+    let t = sw.thumb_t.clamp(0.0, 1.0);
+    let x_off = track.min.x + 16.0;
+    let x_on = track.max.x - 16.0;
+    let thumb = SwitchThumb {
+        x: (x_on - x_off).mul_add(t, x_off),
+        radius: 4.0_f32.mul_add(t, 8.0),
+        fill: if t >= 0.5 {
+            palette.on_primary
+        } else {
+            palette.outline
+        },
     };
     let pos = Pos2::new(thumb.x, track.center().y);
     painter.circle_filled(
@@ -62,7 +62,7 @@ fn paint_switch_thumb(painter: &egui::Painter, track: Rect, sw: &SwitchDraw<'_>)
         thumb.radius,
         to_color32(ThemeColor::from_lab(thumb.fill), op),
     );
-    if sw.checked {
+    if t >= 0.55 {
         let check_col = to_color32(ThemeColor::from_lab(palette.primary), op);
         draw_vector_icon(painter, pos, IconGlyph::Check, check_col);
     }
@@ -157,6 +157,7 @@ mod tests {
                 r,
                 &SwitchDraw {
                     checked: true,
+                    thumb_t: 1.0,
                     label: "Cam",
                     style: &style,
                     palette: &theme.palette,
@@ -167,6 +168,7 @@ mod tests {
                 r,
                 &SwitchDraw {
                     checked: false,
+                    thumb_t: 0.0,
                     label: "Cam",
                     style: &style,
                     palette: &theme.palette,

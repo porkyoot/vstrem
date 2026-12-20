@@ -39,9 +39,7 @@ pub fn render_storybook_frame(gpu: &mut StorybookGpu, session: &mut StorybookSes
         .egui_ctx
         .run_ui(raw_input, |ui| draw_storybook_ui(ui, session));
     let theme = ResolvedTheme::resolve(session.theme_mode, &session.palettes, &session.dims);
-    let root = session
-        .current_story()
-        .build(&session.fixture, session.forced_state);
+    let root = session.build_active_layout();
     present_egui_frame(
         &mut gpu.bundle,
         PresentFrame {

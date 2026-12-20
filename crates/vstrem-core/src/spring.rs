@@ -1,6 +1,7 @@
 //! Deterministic fixed-substep Verlet `SpringBone` solver driven by wind and gravity.
 
 use glam::{Mat4, Quat, Vec3};
+pub use vstrem_domain::Spring1D;
 use vstrem_domain::{UnitFloat, WindPhysicsState};
 
 const FIXED_SUBSTEP_S: f32 = 1.0 / 120.0;

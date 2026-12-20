@@ -3,9 +3,9 @@
 use vstrem_i18n::I18nKey;
 
 use super::fixtures::StoryFixtureState;
-use crate::atoms::UnambiguousSwitch;
+use crate::atoms::{DecoratorButton, UnambiguousSwitch};
 use crate::molecules::{ExpressionDetectEditTile, StagingCommitBar};
-use crate::roles::{InteractionState, SurfaceRole, WidgetId};
+use crate::roles::{DecoratorButtonVariant, IconGlyph, InteractionState, SurfaceRole, WidgetId};
 use crate::tree::{LayoutNode, StackDirection};
 
 struct ExpressionTileSpec {
@@ -59,6 +59,28 @@ const fn make_expression_tile(
     })
 }
 
+fn build_staging_row(pending_count: usize, st: InteractionState) -> LayoutNode {
+    LayoutNode::Container {
+        id: WidgetId(2212),
+        direction: StackDirection::Row,
+        surface: SurfaceRole::Canvas,
+        children: vec![
+            LayoutNode::StagingCommitBar(StagingCommitBar {
+                id: WidgetId(2205),
+                pending_count,
+                state: st,
+            }),
+            LayoutNode::DecoratorButton(DecoratorButton {
+                id: WidgetId(2207),
+                label: I18nKey::StorybookSimulateEdit,
+                icon: IconGlyph::Plus,
+                variant: DecoratorButtonVariant::TertiaryExpressive,
+                state: st,
+            }),
+        ],
+    }
+}
+
 pub fn build_molecules_expression_staging(
     fixture: &StoryFixtureState,
     forced: Option<InteractionState>,
@@ -72,11 +94,6 @@ pub fn build_molecules_expression_staging(
         id: WidgetId(2206),
         label: I18nKey::AtomSwitchRole,
         checked: true,
-        state: st,
-    });
-    let commit_bar = LayoutNode::StagingCommitBar(StagingCommitBar {
-        id: WidgetId(2205),
-        pending_count: fixture.staged_diff_count,
         state: st,
     });
     LayoutNode::Container {
@@ -97,7 +114,7 @@ pub fn build_molecules_expression_staging(
                 children: tiles[2..].to_vec(),
             },
             switch_row,
-            commit_bar,
+            build_staging_row(fixture.staged_diff_count, st),
         ],
     }
 }

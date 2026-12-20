@@ -76,6 +76,7 @@ Before modifying any file in a new session, every agent MUST:
 | **205c** | 2.5-C | Coque Plein Écran à Calques Z, Verrous `ast-grep` & Parité des 14 Écrans | E2 | [`205c-zlayer-shell-and-14-screens-parity.md`](./issues/205c-zlayer-shell-and-14-screens-parity.md) | **DONE** |
 | **205d1** | 2.5-D1 | Corrections de Clipping, Anatomie Slider 2 Lignes & Grille 9 Cases (Tiers) | E2 | [`205d1-clipping-fixes-and-thirds-grid.md`](./issues/205d1-clipping-fixes-and-thirds-grid.md) | **DONE** |
 | **205d2** | 2.5-D2 | Caps Arrondis CIELAB, Gamut Net & Mini-Pods Jumeaux 80x80 | E2 | [`205d2-cielab-rounded-caps-and-mini-live-pods.md`](./issues/205d2-cielab-rounded-caps-and-mini-live-pods.md) | **DONE** |
+| **205d3** | 2.5-D3 | Interactions Dynamiques Live, Ressorts M3E & Télémétrie Storybook | E2 | [`205d3-storybook-live-dynamic-interactions.md`](./issues/205d3-storybook-live-dynamic-interactions.md) | **DONE** |
 | **206** | 2.6 | Branchement Backend Live, Double Passe `wgpu` & Gizmos 3D | E2 | [`206-backend-live-wiring-and-3d-gizmos.md`](./issues/206-backend-live-wiring-and-3d-gizmos.md) | **NEXT** |
 | **301** | 3.1 | Post-MVP Advanced Studio Panels | E3 | [`301-advanced-studio-panels.md`](./issues/301-advanced-studio-panels.md) | PLANNED |
 
@@ -95,6 +96,9 @@ Before modifying any file in a new session, every agent MUST:
 
 ## Interactive Storybook & Visual Verification (`vstrem storybook`)
 
-- **Interactive Explorer**: `mise exec -- task storybook` (supports `-- --filter <id>`, `--theme <dark|light>`, `--lang <fr|en>`, `--xray`).
+- **Interactive Explorer**: `mise exec -- task storybook` (supports `-- --filter <id>`, `--theme <dark|light>`, `--lang <fr|en>`, `--xray`, `--app-sandbox`).
+  - **Live Interactive Mode (default)**: Hover for `2px` Cyan `VR Focus Halo`, press & hold buttons for `Spring1D` M3E shape morphing (`pill -> 14px`), click `UnambiguousSwitch` for spring thumb animation (`16px -> 24px`), drag or **scroll-wheel** on sliders, `DiscreteNotchedIcon`, `OrbitalDirectionSphere` (`Full` & `Mini 80x80`), `CielabRadialColorPicker` (`L*` ring + `a*b*` disc), and `SpringSpeedCurveEditor` Magenta handles.
+  - **TUI Terminal (`03 — Organisms`)**: Click `ALL..ERROR` chips to filter logs; hover over the terminal and type (or `Backspace`) to edit the live search query.
+  - **Telemetry Bar & Power Saving**: Bottom `Recursive Mono` bar shows `Last Event`, active spring count, theme, locale, and quick toggles (`Mode: Interactive / Forced`, `Live Wave`, `X-Ray`, `Dark/Light`, `FR/EN`). The `winit` loop uses `ControlFlow::Wait` at rest (0% CPU/GPU) and redraws continuously only while springs are unsettled or the live calibration wave is enabled.
 - **Headless CI Audit (`taffy` + `56px` VR X-Ray + Dark/Light + FR/EN)**: `mise exec -- task storybook:verify`.
 - **Headless PNG Visual Snapshots**: `mise exec -- task storybook:snapshots` (or `OUT=<dir>` to inspect rendered views as PNGs before committing — see [`.agents/guides/visual-ui-inspection.md`](./guides/visual-ui-inspection.md)).

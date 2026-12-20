@@ -6,5 +6,6 @@ pub mod gpu;
 pub mod landmarks;
 pub mod session;
 pub mod session_events;
+pub mod telemetry_bar;
 pub mod ui;
 pub mod window;

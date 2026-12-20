@@ -152,6 +152,14 @@ define_root_i18n_enum! {
         StorybookPagesPlaceholder => "storybook-pages-placeholder",
         /// Storybook language toggle (`fr-FR` / `en-US`).
         StorybookLocaleToggle => "storybook-locale-toggle",
+        /// Storybook button to simulate +1 pending staged edit.
+        StorybookSimulateEdit => "storybook-simulate-edit",
+        /// Storybook interactive playground mode label.
+        StorybookModeInteractive => "storybook-mode-interactive",
+        /// Storybook forced state inspection mode label.
+        StorybookModeForced => "storybook-mode-forced",
+        /// Storybook live calibration wave toggle label.
+        StorybookLiveWaveToggle => "storybook-live-wave-toggle",
     ],
     groups: [
         /// Page-specific keys for Studio Batch A (`screen-01`..`05`).

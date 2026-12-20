@@ -19,6 +19,7 @@ mod primitives;
 mod rng;
 mod shader;
 mod shell;
+mod spring1d;
 mod stage;
 mod studio;
 mod system;
@@ -55,6 +56,7 @@ pub use {
     rng::RngState,
     shader::{MToonShaderParams, ShaderPipelineMode},
     shell::{PipAnchorCorner, RailShellState, StagingAction, ThemeMode},
+    spring1d::Spring1D,
     stage::{
         AttachedProp, AttachedPropState, PropSlot, StageFxInstance, StageFxKind, StageFxState,
     },

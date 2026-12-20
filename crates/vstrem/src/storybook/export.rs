@@ -85,6 +85,21 @@ fn write_landmarks_json(
     std::fs::write(&json_path, json).map_err(|e| format!("write {}: {e}", json_path.display()))
 }
 
+fn paint_export_canvas(ui: &mut egui::Ui, frame: &PaintFrame<'_>, env: &ExportEnv) {
+    let events = paint_styled_region(ui, Pos2::ZERO, frame);
+    tracing::trace!(count = events.len(), "storybook_export_painted");
+    if env.xray {
+        let report = audit_layout(frame.solved, &env.dims);
+        let xray = XRayOverlayInput {
+            origin: Pos2::ZERO,
+            solved: frame.solved,
+            report: &report,
+            styled: frame.styled,
+        };
+        paint_xray_overlay(ui.painter(), &xray);
+    }
+}
+
 fn export_single_story(
     story: &StoryDescriptor,
     env: &ExportEnv,
@@ -106,30 +121,18 @@ fn export_single_story(
     let canvas_bg = c32(level0);
     let slug = output_slug_for_story(story.id);
     let png_path = env.out_dir.join(format!("{slug}.png"));
+    let frame = PaintFrame {
+        root: &root,
+        solved: &solved,
+        styled: &styled,
+        localizer: &env.localizer,
+        viewport_textures: vstrem_adapters::ui_painter::ViewportTextures::default(),
+        switch_progress: None,
+    };
     renderer.render_png_file(&env.ctx, cfg, &png_path, |ui| {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(canvas_bg))
-            .show(ui, |ui| {
-                let frame = PaintFrame {
-                    root: &root,
-                    solved: &solved,
-                    styled: &styled,
-                    localizer: &env.localizer,
-                    viewport_textures: vstrem_adapters::ui_painter::ViewportTextures::default(),
-                };
-                let events = paint_styled_region(ui, Pos2::ZERO, &frame);
-                tracing::trace!(count = events.len(), "storybook_export_painted");
-                if env.xray {
-                    let report = audit_layout(&solved, &env.dims);
-                    let xray = XRayOverlayInput {
-                        origin: Pos2::ZERO,
-                        solved: &solved,
-                        report: &report,
-                        styled: &styled,
-                    };
-                    paint_xray_overlay(ui.painter(), &xray);
-                }
-            });
+            .show(ui, |ui| paint_export_canvas(ui, &frame, env));
     })?;
     if env.dump_landmarks {
         write_landmarks_json(story.id, &root, &solved, env)?;

@@ -24,6 +24,7 @@ mod orbital_sphere_painter;
 mod organism_painter;
 mod painter;
 mod painter_interact;
+mod painter_interact_widgets;
 mod png_encode;
 mod png_snapshot;
 mod png_wgpu;

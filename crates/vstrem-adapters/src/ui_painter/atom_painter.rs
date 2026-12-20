@@ -92,11 +92,16 @@ fn paint_control_atom(ctx: &AtomCtx<'_>, node: &LayoutNode, frame: &PaintFrame<'
             paint_icon_button(ctx.painter, ctx.rect, *icon, ctx.style);
         }
         LayoutNode::UnambiguousSwitch(sw) => {
+            let thumb_t = frame
+                .switch_progress
+                .and_then(|m| m.get(&sw.id).copied())
+                .unwrap_or(if sw.checked { 1.0 } else { 0.0 });
             paint_switch(
                 ctx.painter,
                 ctx.rect,
                 &SwitchDraw {
                     checked: sw.checked,
+                    thumb_t,
                     label: frame.localizer.get(sw.label),
                     style: ctx.style,
                     palette: ctx.palette,

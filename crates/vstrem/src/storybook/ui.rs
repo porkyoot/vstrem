@@ -90,10 +90,10 @@ fn draw_state_knobs(ui: &mut Ui, session: &mut StorybookSession) {
         for (label_key, opt) in states {
             let label = session.localizer.get(label_key).to_owned();
             if ui
-                .selectable_label(session.forced_state == opt, &label)
+                .selectable_label(session.playground.forced_state() == opt, &label)
                 .clicked()
             {
-                session.forced_state = opt;
+                session.set_forced_state(opt);
                 session.push_log(format!("state -> {}", label_key.ftl_id()));
             }
         }
@@ -153,8 +153,11 @@ fn draw_knobs_inspector(ui: &mut Ui, session: &mut StorybookSession, theme: &Res
 
 fn draw_stage_panel(ui: &mut Ui, session: &mut StorybookSession, theme: &ResolvedTheme) {
     let story = session.current_story();
-    let root = story.build(&session.fixture, session.forced_state);
-    let styled = StyledTree::from_layout(&root, theme.clone(), &session.dims);
+    let root = session.build_active_layout();
+    let mut styled = StyledTree::from_layout(&root, theme.clone(), &session.dims);
+    for (&id, spring) in &session.playground.morph_springs {
+        styled.apply_press_morph(id, spring.value(), &session.dims);
+    }
     if story.chapter == StoryChapter::FoundationsTokens {
         paint_foundations_showcase(ui, &styled);
         ui.add_space(16.0);
@@ -168,6 +171,7 @@ fn draw_stage_panel(ui: &mut Ui, session: &mut StorybookSession, theme: &Resolve
     ) else {
         return;
     };
+    let switch_map = super::session::switch_progress_map(&session.playground);
     let origin = Pos2::new(avail.min.x, avail.min.y + 20.0);
     let frame = PaintFrame {
         root: &root,
@@ -175,6 +179,7 @@ fn draw_stage_panel(ui: &mut Ui, session: &mut StorybookSession, theme: &Resolve
         styled: &styled,
         localizer: &session.localizer,
         viewport_textures: vstrem_adapters::ui_painter::ViewportTextures::default(),
+        switch_progress: Some(&switch_map),
     };
     let events = paint_styled_region(ui, origin, &frame);
     super::session_events::dispatch_storybook_events(session, &events);
@@ -190,7 +195,7 @@ fn draw_stage_panel(ui: &mut Ui, session: &mut StorybookSession, theme: &Resolve
     }
 }
 
-/// Renders the full 3-pane Storybook UI (chapters sidebar, live stage + X-Ray, Knobs inspector).
+/// Renders the full 3-pane Storybook UI (chapters sidebar, live stage + X-Ray, Knobs inspector, telemetry bar).
 pub fn draw_storybook_ui(ui: &mut Ui, session: &mut StorybookSession) {
     let theme = ResolvedTheme::resolve(session.theme_mode, &session.palettes, &session.dims);
     apply_solarized_visuals(ui.ctx(), &theme);
@@ -198,6 +203,13 @@ pub fn draw_storybook_ui(ui: &mut Ui, session: &mut StorybookSession) {
     let canvas_bg = c32(theme.surfaces.level0_canvas);
 
     if !session.app_sandbox {
+        egui::Panel::bottom("storybook_telemetry_bar")
+            .exact_size(34.0)
+            .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(6.0))
+            .show(ui, |ui| {
+                super::telemetry_bar::draw_telemetry_bar(ui, session, &theme);
+            });
+
         egui::Panel::left("storybook_chapters")
             .exact_size(210.0)
             .frame(egui::Frame::NONE.fill(rail_bg).inner_margin(10.0))

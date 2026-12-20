@@ -1,11 +1,11 @@
 //! Interactive UI events and borrowed frame context for the stateless `egui` painter.
 
-use vstrem_i18n::I18nKey;
-use vstrem_tokens::LabColor;
-use vstrem_ui_layout::{LayoutNode, SolvedLayout, WidgetId};
-use vstrem_ui_theme::StyledTree;
+use std::collections::BTreeMap;
 
-use vstrem_i18n::FluentLocalizer;
+use vstrem_i18n::{FluentLocalizer, I18nKey};
+use vstrem_tokens::LabColor;
+use vstrem_ui_layout::{LayoutNode, SolvedLayout, TuiLogFilterLevel, WidgetId};
+use vstrem_ui_theme::StyledTree;
 
 /// Optional GPU textures rendered by [`crate::VrmRenderer`] for Studio `StageViewportSlot` and `LivePiP`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -28,17 +28,56 @@ pub struct PaintFrame<'a> {
     pub localizer: &'a FluentLocalizer,
     /// Optional `VrmRenderer` textures for Studio live/staged viewports.
     pub viewport_textures: ViewportTextures,
+    /// Optional per-switch spring thumb progress (`0.0 = OFF`, `1.0 = ON`) from pure state.
+    pub switch_progress: Option<&'a BTreeMap<WidgetId, f32>>,
 }
 
-/// Interactive UI event captured during clicks, drags, or scroll-wheel hover.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// Interactive UI event captured during hover, press, click, drag, or scroll-wheel.
+#[derive(Debug, Clone, PartialEq)]
 pub enum UiInteractionEvent {
+    /// Pointer is hovering over this widget.
+    Hovered(WidgetId),
+    /// Primary pointer button is held down on this widget.
+    PointerDown(WidgetId),
+    /// Primary pointer button was released from this widget.
+    PointerUp(WidgetId),
     /// Control was clicked.
     Clicked(WidgetId, I18nKey),
-    /// Control received a vertical mouse-wheel scroll delta while hovered.
+    /// Slider track was dragged or clicked directly to a normalized `[0.0, 1.0]` value.
+    SliderDragged(WidgetId, I18nKey, f32),
+    /// Control received a vertical mouse-wheel scroll delta or `[-]`/`[+]` stepper click.
     Scrolled(WidgetId, I18nKey, f32),
+    /// Discrete notched slider selected a detent index.
+    NotchSelected(WidgetId, usize),
+    /// 2D orbital trackball sphere dragged by `(d_azimuth_rad, d_elevation_rad)`.
+    OrbitalDragged(WidgetId, f32, f32),
     /// CIELAB radial color picker updated the staged color.
     ColorPicked(WidgetId, LabColor),
+    /// Spring curve editor handles dragged to `(stiffness, damping_ratio)`.
+    SpringDragged(WidgetId, f32, f32),
+    /// TUI terminal log filter chip clicked.
+    TuiFilterSelected(WidgetId, TuiLogFilterLevel),
+    /// TUI terminal search query updated.
+    TuiSearchChanged(WidgetId, String),
+}
+
+/// Traverses a [`LayoutNode`] tree recursively and returns the first match from `pick`.
+pub(super) fn find_layout_node<'a, T>(
+    node: &'a LayoutNode,
+    pick: &impl Fn(&'a LayoutNode) -> Option<T>,
+) -> Option<T> {
+    if let Some(found) = pick(node) {
+        return Some(found);
+    }
+    match node {
+        LayoutNode::Container { children, .. } | LayoutNode::Box { children, .. } => {
+            children.iter().find_map(|c| find_layout_node(c, pick))
+        }
+        LayoutNode::TonalInspectorCard(card) => {
+            card.children.iter().find_map(|c| find_layout_node(c, pick))
+        }
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -59,6 +98,7 @@ pub(super) fn run_headless_paint(
         styled: &styled,
         localizer: &loc,
         viewport_textures: ViewportTextures::default(),
+        switch_progress: None,
     };
     let ctx = egui::Context::default();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| draw(ui.painter(), &frame));

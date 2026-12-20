@@ -1,14 +1,15 @@
-//! Event dispatch and `BroadcastStore<AppState>` synchronization for `StorybookSession`.
+//! Event dispatch synchronizing `StorybookPlaygroundState` and `BroadcastStore<AppState>`.
 
 use vstrem_adapters::ui_painter::UiInteractionEvent;
-use vstrem_i18n::I18nKey;
+use vstrem_ui_layout::storybook::{PlaygroundEvent, reduce_storybook};
 
 use super::session::StorybookSession;
 use crate::storybook_routes::{route_for_story, story_for_route};
 use crate::studio_events::dispatch_studio_ui_events;
 
 fn sync_fixture_from_store(session: &mut StorybookSession) {
-    session.fixture.shell = *session.store.shell();
+    let fixture = &mut session.playground.fixture;
+    fixture.shell = *session.store.shell();
     session.theme_mode = session.store.shell().theme_mode;
     if let Some(sid) = story_for_route(session.store.shell().route)
         && session.selected_story_id.starts_with("pages/")
@@ -16,68 +17,87 @@ fn sync_fixture_from_store(session: &mut StorybookSession) {
         session.selected_story_id = sid;
     }
     if session.selected_story_id.starts_with("pages/") {
-        session.fixture.staged_diff_count = session.store.staged_diff_count();
+        fixture.staged_diff_count = session.store.staged_diff_count();
         let wind = session.store.staged().wind;
-        session.fixture.switch_checked = wind.enabled;
-        session.fixture.slider_value = wind.spring_stiffness_scale;
-        session.fixture.system = session.store.staged().system;
-        session.fixture.mtoon = session.store.staged().mtoon;
+        fixture.switch_checked = wind.enabled;
+        fixture.slider_value = wind.spring_stiffness_scale;
+        fixture.system = session.store.staged().system;
+        fixture.mtoon = session.store.staged().mtoon;
         let lighting = &session.store.staged().lighting;
-        session.fixture.staged_color = lighting.key_light.color;
+        fixture.staged_color = lighting.key_light.color;
     }
 }
 
-fn handle_non_page_event(session: &mut StorybookSession, ev: UiInteractionEvent) {
+fn to_editor_or_tui_event(ev: &UiInteractionEvent) -> PlaygroundEvent {
     match ev {
-        UiInteractionEvent::Clicked(id, key) => {
-            if key == I18nKey::ShellThemeToggle {
-                session.theme_mode = session.theme_mode.toggle();
-            } else if id.0 == 1203 || id.0 == 2004 {
-                session.fixture.toggle_comparator();
-            } else if id.0 == 1202 {
-                session.fixture.switch_checked = !session.fixture.switch_checked;
-            }
-            session.push_log(format!("click #{} ({})", id.0, key.ftl_id()));
+        UiInteractionEvent::NotchSelected(id, idx) => PlaygroundEvent::NotchSelected(*id, *idx),
+        UiInteractionEvent::OrbitalDragged(id, daz, del) => {
+            PlaygroundEvent::OrbitalDragged(*id, *daz, *del)
         }
-        UiInteractionEvent::Scrolled(id, _key, delta) => {
-            session.fixture.apply_scroll_delta(delta);
-            session.push_log(format!("scroll #{} ({delta:+.3})", id.0));
-        }
-        UiInteractionEvent::ColorPicked(id, lab) => {
-            session.fixture.staged_color = lab;
-            session.push_log(format!(
-                "color #{} L*{:.0} a*{:.0} b*{:.0}",
-                id.0,
-                lab.l(),
-                lab.a(),
-                lab.b()
-            ));
-        }
+        UiInteractionEvent::ColorPicked(id, lab) => PlaygroundEvent::ColorPicked(*id, *lab),
+        UiInteractionEvent::SpringDragged(id, k, d) => PlaygroundEvent::SpringDragged(*id, *k, *d),
+        UiInteractionEvent::TuiFilterSelected(_, lvl) => PlaygroundEvent::TuiFilterChanged(*lvl),
+        UiInteractionEvent::TuiSearchChanged(_, q) => PlaygroundEvent::TuiSearchChanged(q.clone()),
+        _ => PlaygroundEvent::Tick,
     }
 }
 
-fn log_page_event(session: &mut StorybookSession, ev: UiInteractionEvent) {
+fn to_playground_event(ev: &UiInteractionEvent) -> PlaygroundEvent {
     match ev {
-        UiInteractionEvent::Clicked(id, key) => {
-            session.push_log(format!("click #{} ({})", id.0, key.ftl_id()));
-        }
+        UiInteractionEvent::Hovered(id) => PlaygroundEvent::HoverChanged(Some(*id)),
+        UiInteractionEvent::PointerDown(id) => PlaygroundEvent::PointerDown(*id),
+        UiInteractionEvent::PointerUp(id) => PlaygroundEvent::PointerUp(*id),
+        UiInteractionEvent::Clicked(id, key) => PlaygroundEvent::Clicked(*id, *key),
+        UiInteractionEvent::SliderDragged(id, _, val) => PlaygroundEvent::SliderSet(*id, *val),
         UiInteractionEvent::Scrolled(id, key, delta) => {
-            session.push_log(format!("scroll #{} {} ({delta:+.3})", id.0, key.ftl_id()));
+            PlaygroundEvent::Scrolled(*id, *key, *delta)
         }
-        UiInteractionEvent::ColorPicked(id, lab) => {
-            session.fixture.staged_color = lab;
-            session.push_log(format!(
-                "color #{} L*{:.0} a*{:.0} b*{:.0}",
-                id.0,
-                lab.l(),
-                lab.a(),
-                lab.b()
-            ));
+        other => to_editor_or_tui_event(other),
+    }
+}
+
+const fn should_log_event(ev: &UiInteractionEvent) -> bool {
+    !matches!(
+        ev,
+        UiInteractionEvent::Hovered(_)
+            | UiInteractionEvent::PointerDown(_)
+            | UiInteractionEvent::PointerUp(_)
+    )
+}
+
+fn dispatch_non_page_events(session: &mut StorybookSession, events: &[UiInteractionEvent]) {
+    let any_hover = events
+        .iter()
+        .any(|e| matches!(e, UiInteractionEvent::Hovered(_)));
+    if !any_hover && session.playground.hovered.is_some() {
+        session.playground = reduce_storybook(
+            &session.playground,
+            PlaygroundEvent::HoverChanged(None),
+            0.0,
+        );
+    }
+    let any_down = events
+        .iter()
+        .any(|e| matches!(e, UiInteractionEvent::PointerDown(_)));
+    if !any_down && let Some(prev) = session.playground.pressed {
+        session.playground =
+            reduce_storybook(&session.playground, PlaygroundEvent::PointerUp(prev), 0.0);
+    }
+    for ev in events {
+        let prev_theme = session.playground.theme_mode();
+        session.playground = reduce_storybook(&session.playground, to_playground_event(ev), 0.0);
+        let next_theme = session.playground.theme_mode();
+        if next_theme != prev_theme {
+            session.theme_mode = next_theme;
+        }
+        if should_log_event(ev) {
+            let summary = session.playground.last_event_summary.clone();
+            session.push_log(summary);
         }
     }
 }
 
-/// Applies captured interactive clicks, scrolls, and color picks to `session`.
+/// Applies captured interactive events to `session`.
 pub fn dispatch_storybook_events(session: &mut StorybookSession, events: &[UiInteractionEvent]) {
     if session.selected_story_id.starts_with("pages/") {
         if let Some(route) = route_for_story(session.selected_story_id) {
@@ -86,14 +106,18 @@ pub fn dispatch_storybook_events(session: &mut StorybookSession, events: &[UiInt
         let fx = dispatch_studio_ui_events(&mut session.store, events);
         tracing::trace!(effects = fx.len(), "storybook_studio_events");
         sync_fixture_from_store(session);
-        for &ev in events {
-            log_page_event(session, ev);
+        for ev in events {
+            if should_log_event(ev) {
+                let pe = to_playground_event(ev);
+                let next = reduce_storybook(&session.playground, pe, 0.0);
+                session.playground.last_event_summary = next.last_event_summary;
+                let summary = session.playground.last_event_summary.clone();
+                session.push_log(summary);
+            }
         }
         return;
     }
-    for &ev in events {
-        handle_non_page_event(session, ev);
-    }
+    dispatch_non_page_events(session, events);
 }
 
 #[cfg(test)]
@@ -103,11 +127,10 @@ mod tests {
     use vstrem_i18n::{I18nKey, PageI18nKey};
     use vstrem_ui_layout::WidgetId;
 
-    use super::StorybookSession;
-    use super::dispatch_storybook_events;
+    use super::{StorybookSession, dispatch_storybook_events};
 
     #[test]
-    fn dispatch_handles_staging_discard_and_commit_in_pages_sandbox() -> Result<(), String> {
+    fn dispatch_handles_staging_and_live_playground_events() -> Result<(), String> {
         let mut s = StorybookSession::new(ThemeMode::SolarizedDark, UiLocale::FrFr, true, None)?;
         s.selected_story_id = "pages/screen-05-avatar-spring-bones";
         dispatch_storybook_events(
@@ -118,7 +141,7 @@ mod tests {
             )],
         );
         assert_eq!(s.store.staged_diff_count(), 1);
-        assert_eq!(s.fixture.staged_diff_count, 1);
+        assert_eq!(s.playground.fixture.staged_diff_count, 1);
 
         dispatch_storybook_events(
             &mut s,
@@ -129,23 +152,17 @@ mod tests {
         );
         assert_eq!(s.store.staged_diff_count(), 0);
 
-        dispatch_storybook_events(
-            &mut s,
-            &[UiInteractionEvent::Scrolled(
-                WidgetId(5506),
-                I18nKey::Page(PageI18nKey::SpringStiffness),
-                -0.2,
-            )],
-        );
-        assert_eq!(s.store.staged_diff_count(), 1);
+        // Non-page interactive switch toggle activates M3E spring.
+        s.selected_story_id = "atoms/icon-switch-comparator";
         dispatch_storybook_events(
             &mut s,
             &[UiInteractionEvent::Clicked(
-                WidgetId(5021),
-                I18nKey::StagingCommitToLive,
+                WidgetId(1202),
+                I18nKey::AtomSwitchRole,
             )],
         );
-        assert_eq!(s.store.staged_diff_count(), 0);
+        assert!(s.playground.fixture.switch_checked);
+        assert_eq!(s.playground.active_spring_count(), 1);
         Ok(())
     }
 }

@@ -6,7 +6,7 @@ use vstrem_ui_layout::{KittyCompatibleTuiLogTerminal, TuiLogFilterLevel};
 use vstrem_ui_theme::ThemeColor;
 
 use super::box_painter::to_color32;
-use super::events::PaintFrame;
+use super::events::{PaintFrame, UiInteractionEvent};
 
 pub const fn mono_font(size: f32) -> FontId {
     FontId::monospace(size)
@@ -146,6 +146,31 @@ pub fn paint_tui_toolbar(
     paint_action_pills(painter, rect, frame);
 }
 
+/// Resolves clicks on the 6 TUI log filter level chips (`ALL..ERROR`).
+pub(super) fn interact_tui_filter_chips(
+    term: &KittyCompatibleTuiLogTerminal,
+    rect: Rect,
+    pos: Pos2,
+) -> Option<UiInteractionEvent> {
+    let levels = [
+        TuiLogFilterLevel::All,
+        TuiLogFilterLevel::Trace,
+        TuiLogFilterLevel::Debug,
+        TuiLogFilterLevel::Info,
+        TuiLogFilterLevel::Warn,
+        TuiLogFilterLevel::Error,
+    ];
+    let mut cx = rect.min.x + 192.0;
+    for lvl in levels {
+        let pill = Rect::from_min_size(Pos2::new(cx, rect.min.y + 10.0), Vec2::new(56.0, 28.0));
+        if pill.contains(pos) {
+            return Some(UiInteractionEvent::TuiFilterSelected(term.id, lvl));
+        }
+        cx += 59.0;
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use egui::{Context, Pos2, RawInput, Rect, Shape, Vec2};
@@ -184,6 +209,7 @@ mod tests {
             styled: &styled,
             localizer: &loc,
             viewport_textures: super::super::events::ViewportTextures::default(),
+            switch_progress: None,
         };
         let ctx = Context::default();
         let mut out = ctx.run_ui(RawInput::default(), |ui| {
