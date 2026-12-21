@@ -185,6 +185,7 @@ fn check_single_control_shapes(
             localizer: audit_ctx.localizer,
             viewport_textures: ViewportTextures::default(),
             switch_progress: None,
+            camd_debug: None,
         };
         drop(paint_styled_region(ui, Pos2::ZERO, &frame));
     });

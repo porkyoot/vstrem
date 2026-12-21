@@ -3,11 +3,39 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 
-use clap::Parser;
-use vstrem_ipc::DEFAULT_OSC_PORT;
+use clap::{Args, Parser};
+use vstrem_ipc::{DEFAULT_OSC_PORT, default_camd_debug_socket_path};
+
+use crate::roi_tracker::DEFAULT_MIN_CONFIDENCE;
 
 /// Default ONNX face landmark / blendshape model filename inside `--model-dir`.
 pub const DEFAULT_MODEL_FILENAME: &str = "face_landmarker.onnx";
+
+/// Passive Unix debug socket CLI options (flattened into [`CamdArgs`]).
+#[derive(Debug, Clone, Args)]
+pub struct DebugSocketArgs {
+    /// Override the passive `0o600` debug Unix socket path (default: `$XDG_RUNTIME_DIR/vstrem-camd-debug.sock`).
+    #[arg(long)]
+    pub debug_socket: Option<PathBuf>,
+    /// Disable the passive `0o600` debug Unix socket completely.
+    #[arg(long, default_value_t = false)]
+    pub no_debug_socket: bool,
+}
+
+impl DebugSocketArgs {
+    /// Resolves the active debug socket path, or `None` when `--no-debug-socket` is set.
+    #[must_use]
+    pub fn resolve(&self) -> Option<PathBuf> {
+        if self.no_debug_socket {
+            return None;
+        }
+        Some(
+            self.debug_socket
+                .clone()
+                .unwrap_or_else(default_camd_debug_socket_path),
+        )
+    }
+}
 
 /// Command-line arguments for `vstrem-camd` (headless webcam -> ONNX -> UDP OSC/VMC).
 #[derive(Debug, Clone, Parser)]
@@ -36,11 +64,20 @@ pub struct CamdArgs {
     #[arg(long)]
     pub model_dir: Option<PathBuf>,
     /// 1€ filter minimum cutoff frequency in Hz (lower = smoother at rest).
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 0.45)]
     pub min_cutoff: f32,
     /// 1€ filter speed coefficient (higher = lower lag on fast motion).
-    #[arg(long, default_value_t = 0.007)]
+    #[arg(long, default_value_t = 0.04)]
     pub beta: f32,
+    /// Blendshape deadzone threshold in `[0.0, 0.95]` below which raw scores clamp to `0.0`.
+    #[arg(long, default_value_t = 0.04)]
+    pub blendshape_deadzone: f32,
+    /// Linear blendshape sensitivity gain applied above `--blendshape-deadzone`.
+    #[arg(long, default_value_t = 1.10)]
+    pub blendshape_gain: f32,
+    /// Minimum face detection confidence accepted by the anatomical sanity gate.
+    #[arg(long, default_value_t = DEFAULT_MIN_CONFIDENCE)]
+    pub min_confidence: f32,
     /// Disable horizontal mirroring (default mirrors webcam naturally).
     #[arg(long, default_value_t = false)]
     pub no_mirror: bool,
@@ -53,6 +90,12 @@ pub struct CamdArgs {
     /// Optional `0o600` Unix socket path publishing live preview frames to `vstrem` without double V4L2 locks.
     #[arg(long)]
     pub preview_socket: Option<PathBuf>,
+    /// Optional output directory for `--dump-debug` (`model_io.json`, `trace.csv`, and annotated PNGs).
+    #[arg(long)]
+    pub dump_debug: Option<PathBuf>,
+    /// Passive live face-mesh debug socket options (`--debug-socket`, `--no-debug-socket`).
+    #[command(flatten)]
+    pub debug: DebugSocketArgs,
 }
 
 const fn default_osc_target() -> SocketAddr {
@@ -100,6 +143,15 @@ mod tests {
     use super::{CamdArgs, default_osc_target, resolve_device_path, resolve_model_dir};
 
     #[test]
+    fn defaults_use_vtuber_one_euro_and_blendshape_curve() {
+        let defaults = CamdArgs::parse_from(["vstrem-camd"]);
+        assert!((defaults.min_cutoff - 0.45).abs() < 1e-6);
+        assert!((defaults.beta - 0.04).abs() < 1e-6);
+        assert!((defaults.blendshape_deadzone - 0.04).abs() < 1e-6);
+        assert!((defaults.blendshape_gain - 1.10).abs() < 1e-6);
+    }
+
+    #[test]
     fn parses_cli_flags_and_resolves_device_and_model_paths() {
         let args = CamdArgs::parse_from([
             "vstrem-camd",
@@ -117,6 +169,10 @@ mod tests {
             "1.5",
             "--beta",
             "0.02",
+            "--blendshape-deadzone",
+            "0.08",
+            "--blendshape-gain",
+            "1.35",
             "--no-mirror",
             "--synthetic",
             "--max-frames",
@@ -130,12 +186,12 @@ mod tests {
             resolve_device_path("/dev/video4"),
             PathBuf::from("/dev/video4")
         );
-        assert_eq!(args.width, 1280);
-        assert_eq!(args.height, 720);
-        assert_eq!(args.fps, 60);
-        assert_eq!(args.osc_target.port(), 39540);
-        assert!(args.no_mirror);
-        assert!(args.synthetic);
+        assert_eq!((args.width, args.height), (1280, 720));
+        assert_eq!((args.fps, args.osc_target.port()), (60, 39540));
+        assert!((args.min_confidence - 0.60).abs() < 1e-6);
+        assert!((args.blendshape_deadzone - 0.08).abs() < 1e-6);
+        assert!((args.blendshape_gain - 1.35).abs() < 1e-6);
+        assert!(args.no_mirror && args.synthetic);
         assert_eq!(args.max_frames, Some(10));
         assert_eq!(default_osc_target().port(), 39539);
         assert_eq!(

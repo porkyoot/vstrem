@@ -47,6 +47,16 @@ impl BlendshapeArray {
         }
         out
     }
+
+    /// Returns a new array with every blendshape weight multiplied by `gain` and clamped to `[0.0, 1.0]`.
+    #[must_use]
+    pub fn scaled(self, gain: f32) -> Self {
+        let mut out = [UnitFloat::ZERO; BLENDSHAPE_COUNT];
+        for (dst, src) in out.iter_mut().zip(self.0) {
+            *dst = UnitFloat::clamped(src.get() * gain);
+        }
+        Self(out)
+    }
 }
 
 impl Default for BlendshapeArray {
@@ -164,6 +174,11 @@ mod tests {
         arr.set(ArkitBlendshape::TongueOut, UnitFloat::ONE);
         assert!((arr.get(ArkitBlendshape::JawOpen).get() - 0.65).abs() < f32::EPSILON);
         assert_eq!(arr.get(ArkitBlendshape::TongueOut), UnitFloat::ONE);
+        let halved = arr.scaled(0.5);
+        assert!((halved.get(ArkitBlendshape::JawOpen).get() - 0.325).abs() < 1e-6);
+        assert!((halved.get(ArkitBlendshape::TongueOut).get() - 0.5).abs() < 1e-6);
+        let boosted = arr.scaled(2.0);
+        assert_eq!(boosted.get(ArkitBlendshape::JawOpen), UnitFloat::ONE);
         assert_eq!(arr.as_slice().len(), 52);
         assert!(
             (arr.to_f32_array()[ArkitBlendshape::JawOpen as usize] - 0.65).abs() < f32::EPSILON

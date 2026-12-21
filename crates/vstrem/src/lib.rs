@@ -3,6 +3,8 @@
 pub mod actor;
 mod actor_ops;
 mod actor_vrm_async;
+pub mod camd_debug_client;
+mod camd_debug_socket;
 mod egui_wgpu_init;
 mod egui_wgpu_present;
 pub mod runtime;

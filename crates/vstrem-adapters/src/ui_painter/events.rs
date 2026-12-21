@@ -16,6 +16,29 @@ pub struct ViewportTextures {
     pub live_pip: Option<egui::TextureId>,
 }
 
+/// Borrowed live `vstrem-camd` debug frame view for `screen-06` (`Webcam` mode).
+#[derive(Clone, Copy)]
+pub struct CamdDebugView<'a> {
+    /// `egui` texture ID containing the downsampled `RGB8` camera thumbnail.
+    pub texture: egui::TextureId,
+    /// Frame metadata (ROI, raw/filtered Euler angles, confidence, timings, hold count).
+    pub meta: &'a vstrem_ipc::CamdDebugMeta,
+    /// Normalized `[0.0, 1.0]^2` 2D face landmarks (`468` or `478` points).
+    pub landmarks_norm: &'a [[f32; 2]],
+}
+
+/// Active `screen-06` camera debug overlay state when `FaceCameraSource::Webcam` is selected.
+#[derive(Clone, Copy)]
+pub enum CamdDebugOverlay<'a> {
+    /// Connected to `vstrem-camd` with a live frame.
+    Live(CamdDebugView<'a>),
+    /// Waiting for `vstrem-camd` debug socket connection.
+    Waiting {
+        /// Expected Unix socket path displayed in the waiting banner.
+        socket_path: &'a str,
+    },
+}
+
 /// Borrowed frame inputs for [`super::paint_styled_tree`] and [`super::paint_styled_region`].
 pub struct PaintFrame<'a> {
     /// Declarative layout tree.
@@ -30,6 +53,8 @@ pub struct PaintFrame<'a> {
     pub viewport_textures: ViewportTextures,
     /// Optional per-switch spring thumb progress (`0.0 = OFF`, `1.0 = ON`) from pure state.
     pub switch_progress: Option<&'a BTreeMap<WidgetId, f32>>,
+    /// Optional `vstrem-camd` live camera debug overlay (`screen-06` in `Webcam` mode).
+    pub camd_debug: Option<CamdDebugOverlay<'a>>,
 }
 
 /// Interactive UI event captured during hover, press, click, drag, or scroll-wheel.
@@ -99,6 +124,7 @@ pub(super) fn run_headless_paint(
         localizer: &loc,
         viewport_textures: ViewportTextures::default(),
         switch_progress: None,
+        camd_debug: None,
     };
     let ctx = egui::Context::default();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| draw(ui.painter(), &frame));

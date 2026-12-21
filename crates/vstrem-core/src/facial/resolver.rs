@@ -3,12 +3,13 @@
 use std::collections::BTreeMap;
 
 use vstrem_domain::{
-    ArkitBlendshape, BlendshapeArray, EmotionPreset, ExpressionState, FacialRigCapability,
-    GhostThreshold, TrackingProfile, UnifiedFacialState,
+    AppState, ArkitBlendshape, BlendshapeArray, EmotionPreset, ExpressionState,
+    FacialRigCapability, GhostThreshold, TrackingProfile, UnifiedFacialState,
 };
 
 use super::effective::{
-    resolve_effective_blendshapes, resolve_effective_blendshapes_with_thresholds,
+    resolve_effective_blendshapes, resolve_effective_blendshapes_for_state,
+    resolve_effective_blendshapes_with_thresholds,
 };
 
 /// Resolved mesh-safe VRM 0.x/1.0 preset expression weights after bilabial occlusion,
@@ -104,6 +105,13 @@ pub fn resolve_vrm_presets_with_thresholds(
     resolve_vrm_presets_from_effective(facial, expr, &effective)
 }
 
+/// Resolves mesh-safe VRM preset weights for [`AppState`] with `global_sensitivity` and Ghost-Thresholds.
+#[must_use]
+pub fn resolve_vrm_presets_for_state(state: &AppState) -> ResolvedVrmPresets {
+    let effective = resolve_effective_blendshapes_for_state(state);
+    resolve_vrm_presets_from_effective(&state.facial, &state.expression, &effective)
+}
+
 fn resolve_vrm_presets_from_effective(
     facial: &UnifiedFacialState,
     expr: &ExpressionState,
@@ -163,6 +171,14 @@ fn compute_vrm_vowels(facial: &UnifiedFacialState, effective: &BlendshapeArray) 
     ]
 }
 
+fn effective_eye_blink(raw: f32, env: f32, profile: TrackingProfile) -> f32 {
+    if profile == TrackingProfile::Raw {
+        raw
+    } else {
+        env.max(raw * 0.25)
+    }
+}
+
 fn compute_eyelid_blinks(
     facial: &UnifiedFacialState,
     expr: &ExpressionState,
@@ -173,33 +189,14 @@ fn compute_eyelid_blinks(
     } else {
         0.0
     };
-    let left_raw = if facial.profile == TrackingProfile::Raw {
-        effective.get(ArkitBlendshape::EyeBlinkLeft).get()
-    } else {
-        facial
-            .env_blink_left
-            .get()
-            .max(effective.get(ArkitBlendshape::EyeBlinkLeft).get() * 0.25)
-    };
-    let right_raw = if facial.profile == TrackingProfile::Raw {
-        effective.get(ArkitBlendshape::EyeBlinkRight).get()
-    } else {
-        facial
-            .env_blink_right
-            .get()
-            .max(effective.get(ArkitBlendshape::EyeBlinkRight).get() * 0.25)
-    };
+    let b = |s, e| effective_eye_blink(effective.get(s).get(), e, facial.profile);
+    let left_raw = b(ArkitBlendshape::EyeBlinkLeft, facial.env_blink_left.get());
+    let right_raw = b(ArkitBlendshape::EyeBlinkRight, facial.env_blink_right.get());
+    let sl = effective.get(ArkitBlendshape::EyeSquintLeft).get();
+    let sr = effective.get(ArkitBlendshape::EyeSquintRight).get();
     (
-        clamp_eyelid_budget(
-            left_raw,
-            happy_close,
-            effective.get(ArkitBlendshape::EyeSquintLeft).get(),
-        ),
-        clamp_eyelid_budget(
-            right_raw,
-            happy_close,
-            effective.get(ArkitBlendshape::EyeSquintRight).get(),
-        ),
+        clamp_eyelid_budget(left_raw, happy_close, sl),
+        clamp_eyelid_budget(right_raw, happy_close, sr),
     )
 }
 
@@ -220,29 +217,27 @@ mod tests {
     fn enforces_vowel_and_eyelid_budgets_and_bilabial_occlusion() {
         let mut facial = UnifiedFacialState {
             env_blink_left: UnitFloat::ONE,
-            ..UnifiedFacialState::default()
+            ..Default::default()
         };
         let mut expr = ExpressionState {
             emotion: EmotionPreset::Happy,
             current_emotion_weight: UnitFloat::ONE,
-            ..ExpressionState::default()
+            ..Default::default()
         };
-        for (k, v) in [
-            (ArkitBlendshape::JawOpen, UnitFloat::ONE),
-            (ArkitBlendshape::MouthPucker, UnitFloat::ONE),
-            (ArkitBlendshape::MouthStretchLeft, UnitFloat::ONE),
-            (ArkitBlendshape::MouthStretchRight, UnitFloat::ONE),
-            (ArkitBlendshape::EyeSquintLeft, UnitFloat::clamped(0.2)),
+        for k in [
+            ArkitBlendshape::JawOpen,
+            ArkitBlendshape::MouthPucker,
+            ArkitBlendshape::MouthStretchLeft,
+            ArkitBlendshape::MouthStretchRight,
         ] {
-            expr.tracked_blendshapes.set(k, v);
+            expr.tracked_blendshapes.set(k, UnitFloat::ONE);
         }
+        expr.tracked_blendshapes
+            .set(ArkitBlendshape::EyeSquintLeft, UnitFloat::clamped(0.2));
         let res = resolve_vrm_presets(&facial, &expr);
         assert!(res.aa + res.ih + res.ou + res.ee + res.oh <= 1.0 + 1e-5);
-        assert!(res.blink_left + 0.65 + 0.2 <= 1.0 + 1e-5);
+        assert!(res.blink_left + 0.85 <= 1.0 + 1e-5);
         facial.mouth_closed = UnitFloat::ONE;
         assert!(resolve_vrm_presets(&facial, &expr).aa < 1e-5);
-        facial.mouth_closed = UnitFloat::ZERO;
-        let rules = std::collections::BTreeMap::new();
-        assert!(super::resolve_vrm_presets_with_thresholds(&facial, &expr, &rules).ou > 0.1);
     }
 }

@@ -8,6 +8,7 @@ use vstrem_adapters::ui_painter::{FluentLocalizer, UiLocale};
 use vstrem_adapters::{LoadedVrmAsset, OffscreenTargets, RenderedFrame, create_offscreen_targets};
 
 use crate::actor::HeadlessActor;
+use crate::camd_debug_client::StudioCamdFeed;
 use crate::studio_driver_init::{
     acquire_headless_device, init_studio_egui, present_ui_pass, readback_headless_result,
     render_dual_vrm_passes,
@@ -34,6 +35,8 @@ pub struct StudioFrameDriver {
     dims: vstrem_tokens::M3eDimensions,
     localizer: FluentLocalizer,
     input: StudioInputController,
+    /// Live or injected `vstrem-camd` debug feed for `screen-06` (`Webcam` mode).
+    pub camd_feed: StudioCamdFeed,
     size: (u32, u32),
 }
 
@@ -60,23 +63,20 @@ pub fn new_headless_with_locale(
         cfg,
     )?;
     driver.headless_target = Some(create_offscreen_targets(&driver.device, width, height));
+    driver.camd_feed = StudioCamdFeed::new_headless();
     Ok(driver)
 }
 
 impl StudioFrameDriver {
     /// Initializes a headless offscreen `StudioFrameDriver` with default `fr-FR` locale.
-    ///
     /// # Errors
-    ///
     /// Returns an error string if tokens or headless `wgpu` initialization fails.
     pub fn new_headless(width: u32, height: u32) -> Result<Self, String> {
         new_headless_with_locale(width, height, UiLocale::FrFr)
     }
 
     /// Creates a `StudioFrameDriver` from an existing shared `wgpu::Device` / `Queue` (`winit`).
-    ///
     /// # Errors
-    ///
     /// Returns an error string if embedded Studio tokens fail to load.
     pub fn from_shared_gpu(
         device: Arc<wgpu::Device>,
@@ -99,6 +99,7 @@ impl StudioFrameDriver {
             dims,
             localizer: FluentLocalizer::load(cfg.locale),
             input: StudioInputController::new(),
+            camd_feed: StudioCamdFeed::new_live(),
             size: (cfg.width.max(1), cfg.height.max(1)),
         })
     }
@@ -133,9 +134,7 @@ impl StudioFrameDriver {
 
     /// Advances simulation, feeds synthetic mouse/keyboard events, renders both 3D passes and
     /// the full 14-screen UI, and reads back the composite RGBA8 buffer.
-    ///
     /// # Errors
-    ///
     /// Returns an error string if layout solving or GPU readback fails.
     pub fn step_headless(
         &mut self,
@@ -163,9 +162,7 @@ impl StudioFrameDriver {
     }
 
     /// Renders one frame onto a live `winit` swapchain `TextureView`.
-    ///
     /// # Errors
-    ///
     /// Returns an error string if actor lock or layout solving fails.
     pub fn render_to_surface(
         &mut self,
@@ -221,11 +218,13 @@ fn run_studio_frame(
     };
     let raw = ingest_studio_events(&mut driver.input, actor, events, &cfg)?;
     let textures = render_dual_vrm_passes(&mut driver.dual, actor, dt_s);
+    let camd_debug = driver.camd_feed.sync_for_actor(&driver.egui_ctx, actor);
     let ctx = UiPaintCtx {
         palettes: &driver.palettes,
         dims: &driver.dims,
         localizer: &driver.localizer,
         textures,
+        camd_debug,
         size: driver.size,
     };
     run_ui_paint_pass(&driver.egui_ctx, raw, actor, &ctx)

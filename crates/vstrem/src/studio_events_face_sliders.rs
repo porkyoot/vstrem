@@ -75,9 +75,7 @@ pub fn route_face_slider_set(
 ) -> PageAction {
     let unit = UnitFloat::clamped(val);
     match f {
-        FaceI18nKey::GlobalSensitivity => {
-            apply_store_edit(store, |st| st.tracking_tuning.global_sensitivity = unit)
-        }
+        FaceI18nKey::GlobalSensitivity => PageAction::Event(AppEvent::SetTrackingSensitivity(unit)),
         FaceI18nKey::RuleJawOpen => {
             set_threshold_action(store, EmotionPreset::Surprised, 0.55, unit)
         }
@@ -220,6 +218,14 @@ mod tests {
         assert!(matches!(
             route_face_scroll(&mut store, FaceI18nKey::RuleBrowInnerUp, 0.1),
             PageAction::Event(AppEvent::SetExpressionThreshold { .. })
+        ));
+        assert!(matches!(
+            route_face_slider_set(&mut store, FaceI18nKey::GlobalSensitivity, 0.8),
+            PageAction::Event(AppEvent::SetTrackingSensitivity(v)) if (v.get() - 0.8).abs() < 1e-5
+        ));
+        assert!(matches!(
+            route_face_scroll(&mut store, FaceI18nKey::GlobalSensitivity, 0.1),
+            PageAction::Event(AppEvent::SetTrackingSensitivity(v)) if (v.get() - 0.6).abs() < 1e-5
         ));
     }
 }

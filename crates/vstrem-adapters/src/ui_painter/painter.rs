@@ -238,6 +238,7 @@ mod tests {
                 localizer: &localizer,
                 viewport_textures: super::super::events::ViewportTextures::default(),
                 switch_progress: None,
+                camd_debug: None,
             };
             paint_styled_tree(ui, &frame);
         });

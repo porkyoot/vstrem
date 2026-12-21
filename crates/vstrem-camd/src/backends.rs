@@ -42,7 +42,7 @@ pub fn build_backends(args: &CamdArgs) -> Result<TrackingBackends, CamdError> {
         });
     }
     let model_dir = resolve_model_dir(args.model_dir.as_deref());
-    let estimator = OnnxFaceEstimator::load(&model_dir)?;
+    let estimator = OnnxFaceEstimator::load(&model_dir)?.with_min_confidence(args.min_confidence);
     let source = V4l2FrameSource::open(&dev_path, args.width, args.height)?;
     Ok(TrackingBackends {
         source: Box::new(source),

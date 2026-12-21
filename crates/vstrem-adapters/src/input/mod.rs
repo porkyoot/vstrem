@@ -15,6 +15,8 @@ pub mod v4l2_capture;
 #[cfg(feature = "video-capture")]
 pub mod v4l2_lock;
 #[cfg(feature = "video-capture")]
+mod v4l2_pixels;
+#[cfg(feature = "video-capture")]
 pub mod webcam;
 #[cfg(feature = "video-capture")]
 pub mod webcam_discovery;

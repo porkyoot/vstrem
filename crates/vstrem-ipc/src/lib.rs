@@ -1,5 +1,7 @@
 //! Typed Unix socket JSON-RPC, OSC, and MCP protocol contracts for `vstrem`.
 
+mod camd_debug;
+mod camd_debug_io;
 mod error;
 mod framing;
 mod mcp;
@@ -14,6 +16,11 @@ mod translate_stage;
 mod translate_tracking;
 mod transport;
 
+pub use camd_debug::{
+    CAMD_DEBUG_MAGIC, CamdDebugFrame, CamdDebugMeta, MAX_CAMD_DEBUG_FRAME_BYTES,
+    decode_camd_debug_frame, encode_camd_debug_frame,
+};
+pub use camd_debug_io::{read_camd_debug_frame, write_camd_debug_frame};
 pub use error::IpcError;
 pub use framing::{decode_request, decode_response, encode_request, encode_response};
 pub use mcp::{MCP_STATE_RESOURCE_URI, McpToolSpec, mcp_tool_catalog};
@@ -26,7 +33,11 @@ pub use osc::{
 };
 pub use protocol::{IpcCommand, IpcRequest, MAX_FRAME_BYTES, PROTOCOL_VERSION};
 pub use protocol_responses::{IpcResponse, RuntimeMetrics, TelemetryLogEntry};
-pub use socket::{SOCKET_FILENAME, default_socket_path, resolve_socket_path};
+pub use socket::{
+    CAMD_DEBUG_SOCKET_FILENAME, SOCKET_FILENAME, default_camd_debug_socket_path,
+    default_socket_path, prepare_unix_socket_path, resolve_camd_debug_socket_path,
+    resolve_socket_path,
+};
 pub use translate::{TranslatedCommand, translate_command};
 pub use translate_parsers::{
     parse_aspect_ratio, parse_camera_slot, parse_emotion, parse_fx_kind, parse_light_effect,

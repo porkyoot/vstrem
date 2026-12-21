@@ -64,7 +64,8 @@ fn reduce_tick(state: &mut AppState, dt: DeltaTime) {
     let elapsed_ms = seconds_to_ms_u32(seconds);
 
     camera::tick(&mut state.camera, frame_ms, state.reduced_motion);
-    motion::tick(&mut state.motion, seconds, state.reduced_motion);
+    let smooth = state.tracking_tuning.kalman_smoothing;
+    motion::tick_with_smoothing(&mut state.motion, seconds, state.reduced_motion, smooth);
     tracking_tuning::tick_transition_loop(state, seconds);
     let spring_cfg = expression::ExpressionSpringCfg {
         stiffness: state.tracking_tuning.transition_stiffness,

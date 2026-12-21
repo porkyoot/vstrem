@@ -11,13 +11,13 @@ use egui_wgpu::{Renderer, RendererOptions, ScreenDescriptor};
 use vstrem_ui_layout::LayoutNode;
 use vstrem_ui_theme::ResolvedTheme;
 
-use super::png_encode::encode_rgba_png;
 pub use super::png_wgpu::SnapshotConfig;
 use super::png_wgpu::{
     BYTES_PER_PIXEL, OffscreenTarget, SNAPSHOT_FORMAT, copy_target_to_readback,
     create_offscreen_target, request_headless_device,
 };
 use super::sdf_callback::SdfRenderResources;
+use crate::png_encode::encode_rgba_png;
 use crate::renderer::block_on_wgpu;
 
 /// Headless `egui-wgpu` offscreen renderer supporting `WGSL` SDF callbacks and PNG export.

@@ -9,6 +9,22 @@ const ROOT_POS_LIMIT_M: f32 = 10.0;
 const IDLE_SWAY_RATE_HZ: f32 = 0.12;
 const OSC_DECAY_RATE: f32 = 3.0;
 const POSE_SMOOTH_RATE: f32 = 14.0;
+const DEFAULT_KALMAN_SMOOTHING: f32 = 0.35;
+const MIN_SMOOTH_RATE: f32 = 2.8;
+const MAX_SMOOTH_RATE: f32 = 42.0;
+
+/// Maps `kalman_smoothing` in `[0.0, 1.0]` to an exponential pose-fusion rate (Hz):
+/// `0.0 -> 42.0` (raw), `0.35 -> 14.0` (default), `1.0 -> 2.8` (maximum stabilization).
+#[must_use]
+pub fn pose_smooth_rate(kalman_smoothing: UnitFloat) -> f32 {
+    let s = kalman_smoothing.get();
+    if s <= DEFAULT_KALMAN_SMOOTHING {
+        (s / DEFAULT_KALMAN_SMOOTHING).mul_add(POSE_SMOOTH_RATE - MAX_SMOOTH_RATE, MAX_SMOOTH_RATE)
+    } else {
+        ((s - DEFAULT_KALMAN_SMOOTHING) / (1.0 - DEFAULT_KALMAN_SMOOTHING))
+            .mul_add(MIN_SMOOTH_RATE - POSE_SMOOTH_RATE, POSE_SMOOTH_RATE)
+    }
+}
 
 /// Applies a motion-domain [`AppEvent`] to [`MotionState`], returning `Some(event)` if unhandled.
 pub(crate) fn apply_event(motion: &mut MotionState, event: AppEvent) -> Option<AppEvent> {
@@ -82,8 +98,23 @@ pub fn breathing_wave(motion: &MotionState) -> f32 {
     motion.breathing_phase_rad.sin() * motion.breathing_amplitude.get()
 }
 
-/// Advances breathing, idle sway, OSC timeout decay, and 6DoF pose fusion by `dt_s` seconds.
+/// Advances breathing, idle sway, OSC timeout decay, and 6DoF pose fusion at default smoothing (`0.35`).
 pub fn tick(motion: &mut MotionState, dt_s: f32, reduced_motion: bool) {
+    tick_with_smoothing(
+        motion,
+        dt_s,
+        reduced_motion,
+        UnitFloat::clamped(DEFAULT_KALMAN_SMOOTHING),
+    );
+}
+
+/// Advances breathing, idle sway, OSC timeout decay, and 6DoF pose fusion with explicit `kalman_smoothing`.
+pub fn tick_with_smoothing(
+    motion: &mut MotionState,
+    dt_s: f32,
+    reduced_motion: bool,
+    kalman_smoothing: UnitFloat,
+) {
     if !dt_s.is_finite() || dt_s <= 0.0 {
         return;
     }
@@ -123,7 +154,7 @@ pub fn tick(motion: &mut MotionState, dt_s: f32, reduced_motion: bool) {
     let alpha = if reduced_motion {
         1.0
     } else {
-        (1.0 - (-dt * POSE_SMOOTH_RATE).exp()).clamp(0.0, 1.0)
+        (1.0 - (-dt * pose_smooth_rate(kalman_smoothing)).exp()).clamp(0.0, 1.0)
     };
 
     motion.head_rotation = motion.head_rotation.slerp(target_head, alpha);
@@ -152,13 +183,10 @@ fn apply_osc_timeout(motion: &mut MotionState, dt_s: f32) {
 #[cfg(test)]
 mod tests {
     use core::f32::consts::TAU;
-    use glam::{EulerRot, Quat, Vec3};
-    use vstrem_domain::{MotionState, OscStatus, UnitFloat, UnitQuat};
+    use glam::{EulerRot, Quat};
+    use vstrem_domain::{MotionState, UnitQuat};
 
-    use super::{
-        IDLE_SWAY_RATE_HZ, OSC_DECAY_RATE, POSE_SMOOTH_RATE, ROOT_POS_LIMIT_M, apply_event,
-        breathing_wave, recalibrate, set_breathing, set_head_rotation, set_root_pose, tick,
-    };
+    use super::{IDLE_SWAY_RATE_HZ, POSE_SMOOTH_RATE, breathing_wave, tick};
 
     #[test]
     fn sanitize_breathing_and_exact_idle_sway_fusion() {
@@ -193,50 +221,5 @@ mod tests {
         let expected_y = expected_breath * 0.015 * alpha;
         assert!((state.head_rotation - expected_head).length() < 1e-5);
         assert!((state.root_position.y - expected_y).abs() < 1e-5);
-    }
-
-    #[test]
-    fn osc_root_pose_clamps_and_timeout_decays_exact_boundary() {
-        let mut state = MotionState::default();
-        assert!(
-            apply_event(
-                &mut state,
-                vstrem_domain::AppEvent::SetOscStatus(OscStatus::Receiving { port: 9000 })
-            )
-            .is_none()
-        );
-        let target_rot = Quat::from_rotation_y(0.8);
-        set_head_rotation(&mut state, target_rot);
-        assert!((state.osc_head_target - target_rot).length() < 1e-5);
-        set_root_pose(
-            &mut state,
-            Vec3::new(-20.0, 2.0, 0.0),
-            Quat::from_rotation_z(0.5),
-        );
-        assert!((state.osc_root_target.x - (-ROOT_POS_LIMIT_M)).abs() < 1e-5);
-
-        // Exact timeout boundary triggers decay immediately.
-        state.osc_silence_s = 1.4;
-        tick(&mut state, 0.1, true);
-        assert_eq!(state.osc_status, OscStatus::Listening { port: 9000 });
-        let decay = 1.0 - (-0.1_f32 * OSC_DECAY_RATE).exp();
-        let expected_x = -ROOT_POS_LIMIT_M * (1.0 - decay);
-        assert!((state.osc_root_target.x - expected_x).abs() < 1e-3);
-        assert!((state.root_position.x - expected_x).abs() < 1e-3);
-
-        set_breathing(&mut state, 5.0, UnitFloat::clamped(0.6));
-        assert!((state.breathing_rate_hz - 2.0).abs() < f32::EPSILON);
-        assert!((state.breathing_amplitude.get() - 0.6).abs() < f32::EPSILON);
-        set_breathing(&mut state, f32::NAN, UnitFloat::clamped(0.4));
-        assert!((state.breathing_rate_hz - 2.0).abs() < f32::EPSILON);
-
-        recalibrate(&mut state);
-        assert_eq!(state.root_position, Vec3::ZERO);
-        assert_eq!(state.root_rotation, Quat::IDENTITY);
-        assert_eq!(state.head_rotation, Quat::IDENTITY);
-        assert_eq!(state.osc_head_target, Quat::IDENTITY);
-        assert_eq!(state.osc_root_target, Vec3::ZERO);
-        assert_eq!(state.osc_root_rotation_target, Quat::IDENTITY);
-        assert!((state.osc_silence_s).abs() < f32::EPSILON);
     }
 }

@@ -78,6 +78,7 @@ fn assert_no_painted_primitive_escapes_layout_rect(
             localizer: &localizer,
             viewport_textures: ViewportTextures::default(),
             switch_progress: None,
+            camd_debug: None,
         };
         let events = paint_styled_region(ui, Pos2::ZERO, &frame);
         assert_eq!(events.len(), 0);

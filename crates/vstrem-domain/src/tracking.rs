@@ -129,7 +129,7 @@ pub struct TrackingTuning {
 }
 
 const fn default_sensitivity() -> UnitFloat {
-    UnitFloat::clamped(0.75)
+    UnitFloat::clamped(0.50)
 }
 
 const fn default_mixer_sensitivity() -> UnitFloat {
@@ -200,5 +200,6 @@ mod tests {
         assert!(tuning.bone_mirror_symmetry);
         assert!(!tuning.transition_loop_active);
         assert!((tuning.kalman_smoothing.get() - 0.35).abs() < 1e-6);
+        assert!((tuning.global_sensitivity.get() - 0.50).abs() < 1e-6);
     }
 }

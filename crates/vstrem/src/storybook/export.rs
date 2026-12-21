@@ -127,6 +127,7 @@ fn export_single_story(
         localizer: &env.localizer,
         viewport_textures: vstrem_adapters::ui_painter::ViewportTextures::default(),
         switch_progress: None,
+        camd_debug: None,
     };
     renderer.render_png_file(&env.ctx, cfg, &png_path, |ui| {
         egui::CentralPanel::default()

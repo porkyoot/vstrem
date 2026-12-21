@@ -1,8 +1,6 @@
 //! Pure morph target weight resolver from [`ExpressionState`] + [`VrmExpressionBinding`].
 
-use vstrem_core::facial::{
-    resolve_effective_blendshapes_with_thresholds, resolve_vrm_presets_with_thresholds,
-};
+use vstrem_core::facial::{resolve_effective_blendshapes_for_state, resolve_vrm_presets_for_state};
 use vstrem_domain::{AppState, ExpressionState, VrmVersion};
 
 pub use super::expr_names::expression_weight_for_name;
@@ -46,16 +44,8 @@ pub fn resolve_state_mesh_morph_weights(
     bindings: &[VrmExpressionBinding],
     filter: MorphTargetFilter,
 ) -> [f32; MAX_MORPH_TARGETS] {
-    let presets = resolve_vrm_presets_with_thresholds(
-        &state.facial,
-        &state.expression,
-        &state.expression_thresholds,
-    );
-    let effective = resolve_effective_blendshapes_with_thresholds(
-        &state.expression,
-        &state.facial,
-        &state.expression_thresholds,
-    );
+    let presets = resolve_vrm_presets_for_state(state);
+    let effective = resolve_effective_blendshapes_for_state(state);
     let ctx = ResolvedMorphCtx {
         presets: &presets,
         effective: &effective,

@@ -218,6 +218,7 @@ mod tests {
             localizer: &loc,
             viewport_textures: super::super::events::ViewportTextures::default(),
             switch_progress: None,
+            camd_debug: None,
         };
         let ctx = Context::default();
         let mut out = ctx.run_ui(RawInput::default(), |ui| {

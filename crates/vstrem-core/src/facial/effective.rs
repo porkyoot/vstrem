@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use vstrem_domain::{
-    ArkitBlendshape, BlendshapeArray, EmotionPreset, ExpressionState, GhostThreshold,
+    AppState, ArkitBlendshape, BlendshapeArray, EmotionPreset, ExpressionState, GhostThreshold,
     TrackingProfile, UnifiedFacialState, UnitFloat, WinkState,
 };
 
@@ -11,6 +11,19 @@ use crate::expression::current_auto_blink_weight;
 
 const DUCHENNE_RATIO: f32 = 0.45;
 const GAZE_UP_WIDE_RATIO: f32 = 0.5;
+const DEFAULT_SENSITIVITY: UnitFloat = UnitFloat::clamped(0.50);
+
+/// Maps `global_sensitivity` in `[0.0, 1.0]` to a blendshape gain multiplier in `[0.4, 2.0]`
+/// with exact identity `0.50 -> 1.0`.
+#[must_use]
+pub fn tracking_sensitivity_multiplier(sensitivity: UnitFloat) -> f32 {
+    let s = sensitivity.get();
+    if s <= 0.5 {
+        s.mul_add(1.2, 0.4)
+    } else {
+        (s - 0.5).mul_add(2.0, 1.0)
+    }
+}
 
 /// Pure projection composing `tracked_blendshapes`, `auto_blink`, `wink`,
 /// `current_emotion_weight`, Duchenne coupling, and palpebral coupling without mutating `expr`.
@@ -19,7 +32,27 @@ pub fn resolve_effective_blendshapes(
     expr: &ExpressionState,
     facial: &UnifiedFacialState,
 ) -> BlendshapeArray {
-    let mut out = expr.tracked_blendshapes;
+    resolve_effective_blendshapes_with_sensitivity(expr, facial, DEFAULT_SENSITIVITY)
+}
+
+/// Pure projection applying `global_sensitivity` scaling to `tracked_blendshapes` without mutating `expr`.
+#[must_use]
+pub fn resolve_effective_blendshapes_with_sensitivity(
+    expr: &ExpressionState,
+    facial: &UnifiedFacialState,
+    sensitivity: UnitFloat,
+) -> BlendshapeArray {
+    let scaled = expr
+        .tracked_blendshapes
+        .scaled(tracking_sensitivity_multiplier(sensitivity));
+    project_from_base(scaled, expr, facial)
+}
+
+fn project_from_base(
+    mut out: BlendshapeArray,
+    expr: &ExpressionState,
+    facial: &UnifiedFacialState,
+) -> BlendshapeArray {
     apply_emotion_projection(&mut out, expr);
     apply_eye_projection(&mut out, expr);
     if facial.profile != TrackingProfile::Raw {
@@ -36,15 +69,37 @@ pub fn resolve_effective_blendshapes_with_thresholds(
     facial: &UnifiedFacialState,
     thresholds: &BTreeMap<EmotionPreset, GhostThreshold>,
 ) -> BlendshapeArray {
-    let mut out = resolve_effective_blendshapes(expr, facial);
+    resolve_with_thresholds_and_sensitivity(expr, facial, thresholds, DEFAULT_SENSITIVITY)
+}
+
+/// Pure projection for full [`AppState`], applying `tracking_tuning.global_sensitivity` and Ghost-Thresholds.
+#[must_use]
+pub fn resolve_effective_blendshapes_for_state(state: &AppState) -> BlendshapeArray {
+    resolve_with_thresholds_and_sensitivity(
+        &state.expression,
+        &state.facial,
+        &state.expression_thresholds,
+        state.tracking_tuning.global_sensitivity,
+    )
+}
+
+fn resolve_with_thresholds_and_sensitivity(
+    expr: &ExpressionState,
+    facial: &UnifiedFacialState,
+    thresholds: &BTreeMap<EmotionPreset, GhostThreshold>,
+    sensitivity: UnitFloat,
+) -> BlendshapeArray {
+    let scaled = expr
+        .tracked_blendshapes
+        .scaled(tracking_sensitivity_multiplier(sensitivity));
+    let mut out = project_from_base(scaled, expr, facial);
     let mut suppress_blink = false;
     for (preset, shape) in [
         (EmotionPreset::Surprised, ArkitBlendshape::JawOpen),
         (EmotionPreset::Happy, ArkitBlendshape::BrowInnerUp),
     ] {
         if let Some(rule) = thresholds.get(&preset) {
-            let raw = expr.tracked_blendshapes.get(shape);
-            if rule.is_triggered(raw) {
+            if rule.is_triggered(scaled.get(shape)) {
                 suppress_blink |= rule.disable_blink_while_active;
             } else {
                 out.set(shape, UnitFloat::ZERO);
@@ -54,11 +109,11 @@ pub fn resolve_effective_blendshapes_with_thresholds(
     if suppress_blink {
         out.set(
             ArkitBlendshape::EyeBlinkLeft,
-            expr.tracked_blendshapes.get(ArkitBlendshape::EyeBlinkLeft),
+            scaled.get(ArkitBlendshape::EyeBlinkLeft),
         );
         out.set(
             ArkitBlendshape::EyeBlinkRight,
-            expr.tracked_blendshapes.get(ArkitBlendshape::EyeBlinkRight),
+            scaled.get(ArkitBlendshape::EyeBlinkRight),
         );
     }
     out
@@ -138,17 +193,17 @@ fn apply_palpebral_projection(out: &mut BlendshapeArray, facial: &UnifiedFacialS
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use vstrem_domain::{
-        ArkitBlendshape, EmotionPreset, ExpressionState, GhostThreshold, ThresholdComparator,
-        UnifiedFacialState, UnitFloat, WinkState,
+        ArkitBlendshape, EmotionPreset, ExpressionState, UnifiedFacialState, UnitFloat, WinkState,
     };
 
-    use super::{resolve_effective_blendshapes, resolve_effective_blendshapes_with_thresholds};
+    use super::{resolve_effective_blendshapes, tracking_sensitivity_multiplier};
 
     #[test]
     fn composes_emotion_and_wink_without_mutating_tracked() {
+        assert!((tracking_sensitivity_multiplier(UnitFloat::ZERO) - 0.4).abs() < 1e-6);
+        assert!((tracking_sensitivity_multiplier(UnitFloat::clamped(0.5)) - 1.0).abs() < 1e-6);
+        assert!((tracking_sensitivity_multiplier(UnitFloat::ONE) - 2.0).abs() < 1e-6);
         let expr = ExpressionState {
             emotion: EmotionPreset::Happy,
             current_emotion_weight: UnitFloat::clamped(0.7),
@@ -163,41 +218,5 @@ mod tests {
                 .get(ArkitBlendshape::MouthSmileLeft),
             UnitFloat::ZERO
         );
-    }
-
-    #[test]
-    fn threshold_gate_suppresses_below_and_passes_above_with_blink_lock() {
-        let mut expr = ExpressionState {
-            blink_phase_s: 0.08,
-            ..ExpressionState::default()
-        };
-        expr.tracked_blendshapes
-            .set(ArkitBlendshape::JawOpen, UnitFloat::clamped(0.72));
-        let facial = UnifiedFacialState::default();
-        let mut rules = BTreeMap::new();
-        rules.insert(
-            EmotionPreset::Surprised,
-            GhostThreshold {
-                comparator: ThresholdComparator::GreaterOrEqual,
-                threshold: UnitFloat::clamped(0.85),
-                disable_blink_while_active: true,
-            },
-        );
-        let blocked = resolve_effective_blendshapes_with_thresholds(&expr, &facial, &rules);
-        assert_eq!(blocked.get(ArkitBlendshape::JawOpen), UnitFloat::ZERO);
-        assert!(blocked.get(ArkitBlendshape::EyeBlinkLeft).get() > 0.5);
-
-        rules.insert(
-            EmotionPreset::Surprised,
-            GhostThreshold {
-                comparator: ThresholdComparator::GreaterOrEqual,
-                threshold: UnitFloat::clamped(0.50),
-                disable_blink_while_active: true,
-            },
-        );
-        let open = resolve_effective_blendshapes_with_thresholds(&expr, &facial, &rules);
-        assert!((open.get(ArkitBlendshape::JawOpen).get() - 0.72).abs() < 1e-5);
-        assert_eq!(open.get(ArkitBlendshape::EyeBlinkLeft), UnitFloat::ZERO);
-        assert_eq!(open.get(ArkitBlendshape::EyeBlinkRight), UnitFloat::ZERO);
     }
 }

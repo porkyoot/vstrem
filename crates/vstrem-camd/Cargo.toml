@@ -9,6 +9,8 @@ clap.workspace = true
 glam.workspace = true
 ort.workspace = true
 rosc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
@@ -21,7 +23,6 @@ vstrem-tokens.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
-serde_json.workspace = true
 
 [lints]
 workspace = true

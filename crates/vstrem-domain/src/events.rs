@@ -179,6 +179,8 @@ pub enum AppEvent {
     SetOscChannelMask(super::studio::OscChannelMask),
     /// Update Kalman / 1-Euro smoothing strength in `[0.0, 1.0]` (`screen-03`).
     SetKalmanSmoothing(super::primitives::UnitFloat),
+    /// Update global face-tracking blendshape sensitivity in `[0.0, 1.0]` (`screen-06`).
+    SetTrackingSensitivity(super::primitives::UnitFloat),
     /// Select active eye-gaze control mode (`screen-07`).
     SetGazeMode(super::studio::GazeMode),
     /// Configure expression transition spring stiffness and damping ratio (`screen-08`).

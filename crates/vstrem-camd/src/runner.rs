@@ -1,15 +1,17 @@
 //! Async `vstrem-camd` tracking runner wiring `FrameSource` -> `FaceEstimator` ->
-//! `TrackingPipeline` -> VMC OSC UDP socket with structured `tracing` observability.
+//! `TrackingPipeline` -> VMC OSC UDP socket with structured `tracing` & `--dump-debug` observability.
 
 use std::time::{Duration, Instant};
 
 use tokio::net::UdpSocket;
 use vstrem_core::tracking::{BlendshapeCurve, OneEuroParams, PoseConfig, TrackingPipeline};
-use vstrem_ipc::encode_vmc_frame_bytes;
 
-use crate::backends::{TrackingBackends, build_backends};
+use crate::backends::build_backends;
 use crate::cli::CamdArgs;
+use crate::debug_probe::DebugProbe;
+use crate::debug_server::CamdDebugServer;
 use crate::error::CamdError;
+use crate::runner_step::{FrameStep, TrackingLoopState, step_with_deps};
 
 /// Runtime summary returned when `run_camd` exits cleanly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,21 +22,36 @@ pub struct CamdRunStats {
     pub packets_sent: u64,
 }
 
-/// Runs the `vstrem-camd` tracking daemon loop until `max_frames` is reached or `Ctrl+C` fires.
-///
-/// # Errors
-///
-/// Returns [`CamdError`] if device/model initialization or UDP socket binding fails.
-pub async fn run_camd(args: &CamdArgs) -> Result<CamdRunStats, CamdError> {
-    let mut backends = build_backends(args)?;
-    let mut pipeline = TrackingPipeline::new(
+fn build_pipeline(args: &CamdArgs) -> TrackingPipeline {
+    TrackingPipeline::new(
         PoseConfig {
             mirror_x: !args.no_mirror,
             ..PoseConfig::default()
         },
         OneEuroParams::new(args.min_cutoff, args.beta, 1.0),
-        BlendshapeCurve::default(),
-    );
+        BlendshapeCurve {
+            threshold: args.blendshape_deadzone,
+            sensitivity: args.blendshape_gain,
+        },
+    )
+}
+
+/// Runs the `vstrem-camd` tracking daemon loop until `max_frames` is reached or `Ctrl+C` fires.
+///
+/// # Errors
+///
+/// Returns [`CamdError`] if device/model initialization, debug dump setup, or UDP socket binding fails.
+pub async fn run_camd(args: &CamdArgs) -> Result<CamdRunStats, CamdError> {
+    let mut backends = build_backends(args)?;
+    let probe = args
+        .dump_debug
+        .as_deref()
+        .map(|dir| {
+            backends.estimator.set_debug_capture(true);
+            DebugProbe::create(dir, &backends.estimator.model_io())
+        })
+        .transpose()?;
+    let mut pipeline = build_pipeline(args);
     let bind_addr = if args.osc_target.is_ipv6() {
         "[::1]:0"
     } else {
@@ -43,24 +60,32 @@ pub async fn run_camd(args: &CamdArgs) -> Result<CamdRunStats, CamdError> {
     let socket = UdpSocket::bind(bind_addr)
         .await
         .map_err(|e| CamdError::Osc(format!("bind UDP socket: {e}")))?;
-    let fps = args.fps.clamp(1, 120);
-    tracing::info!(
-        osc_target = %args.osc_target,
-        fps,
-        synthetic = args.synthetic,
-        mirror_x = !args.no_mirror,
-        "vstrem_camd_started"
-    );
+    let debug_server = args
+        .debug
+        .resolve()
+        .map(CamdDebugServer::start)
+        .transpose()?;
     let started = Instant::now();
-    let stats = run_tracking_loop(args, &mut backends, &mut pipeline, &socket).await?;
+    let mut ctx = TrackingLoopState {
+        backends: &mut backends,
+        pipeline: &mut pipeline,
+        probe,
+        debug_server,
+        hold_frames: 0,
+        mirror_x: !args.no_mirror,
+        synthetic: args.synthetic,
+    };
+    let stats = run_tracking_loop(args, &mut ctx, &socket).await?;
+    if let Some(srv) = ctx.debug_server.take() {
+        srv.shutdown();
+    }
     log_shutdown_summary(stats, started);
     Ok(stats)
 }
 
 async fn run_tracking_loop(
     args: &CamdArgs,
-    backends: &mut TrackingBackends,
-    pipeline: &mut TrackingPipeline,
+    ctx: &mut TrackingLoopState<'_>,
     socket: &UdpSocket,
 ) -> Result<CamdRunStats, CamdError> {
     let period_ms = 1000_u64 / u64::from(args.fps.clamp(1, 120));
@@ -75,9 +100,10 @@ async fn run_tracking_loop(
         tokio::select! {
             _ = ticker.tick() => {
                 let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-                let step = step_with_deps(backends, pipeline, now_ms)?;
+                let frame_idx = stats.frames_processed.saturating_add(1);
+                let step = step_with_deps(ctx, frame_idx, now_ms)?;
                 face_acquired = log_face_transition(face_acquired, step.as_ref());
-                stats.frames_processed = stats.frames_processed.saturating_add(1);
+                stats.frames_processed = frame_idx;
                 if let Some(bytes) = step.and_then(|s| s.osc_bytes) {
                     if let Err(err) = socket.send_to(&bytes, args.osc_target).await {
                         tracing::warn!(error = %err, "camd_osc_send_failed");
@@ -85,15 +111,11 @@ async fn run_tracking_loop(
                         stats.packets_sent = stats.packets_sent.saturating_add(1);
                     }
                 }
-                if let Some(limit) = args.max_frames
-                    && stats.frames_processed >= limit
-                {
+                if let Some(limit) = args.max_frames && stats.frames_processed >= limit {
                     break;
                 }
             }
-            _ = tokio::signal::ctrl_c() => {
-                break;
-            }
+            _ = tokio::signal::ctrl_c() => break,
         }
     }
     Ok(stats)
@@ -112,47 +134,6 @@ fn log_shutdown_summary(stats: CamdRunStats, started: Instant) {
     );
 }
 
-struct FrameStep {
-    confidence: f32,
-    capture_ms: u64,
-    infer_ms: u64,
-    osc_bytes: Option<Vec<u8>>,
-}
-
-fn step_with_deps(
-    backends: &mut TrackingBackends,
-    pipeline: &mut TrackingPipeline,
-    now_ms: u64,
-) -> Result<Option<FrameStep>, CamdError> {
-    let cap_t0 = Instant::now();
-    let frame = backends.source.next_frame(now_ms)?;
-    let capture_ms = u64::try_from(cap_t0.elapsed().as_millis()).unwrap_or(u64::MAX);
-    if let Some(relay) = backends.relay.as_ref() {
-        relay.publish_rgb(frame.width, frame.height, &frame.rgb);
-    }
-
-    let inf_t0 = Instant::now();
-    let estimate = backends.estimator.estimate(&frame)?;
-    let infer_ms = u64::try_from(inf_t0.elapsed().as_millis()).unwrap_or(u64::MAX);
-
-    let Some(raw) = estimate else {
-        return Ok(None);
-    };
-    let osc_bytes = pipeline
-        .process_raw(raw.transform, &raw.blendshapes, raw.confidence, now_ms)
-        .map(|tracked| {
-            encode_vmc_frame_bytes(&tracked)
-                .map_err(|e| CamdError::Osc(format!("encode VMC bundle: {e}")))
-        })
-        .transpose()?;
-    Ok(Some(FrameStep {
-        confidence: raw.confidence,
-        capture_ms,
-        infer_ms,
-        osc_bytes,
-    }))
-}
-
 fn log_face_transition(was_acquired: bool, step: Option<&FrameStep>) -> bool {
     match (was_acquired, step) {
         (false, Some(s)) => {
@@ -168,15 +149,7 @@ fn log_face_transition(was_acquired: bool, step: Option<&FrameStep>) -> bool {
             tracing::info!("camd_face_lost");
             false
         }
-        (_, Some(s)) => {
-            tracing::trace!(
-                confidence = s.confidence,
-                capture_ms = s.capture_ms,
-                infer_ms = s.infer_ms,
-                "camd_frame_tracked"
-            );
-            true
-        }
+        (_, Some(_)) => true,
         (false, None) => false,
     }
 }
@@ -194,6 +167,7 @@ mod tests {
         let args = CamdArgs::parse_from([
             "vstrem-camd",
             "--synthetic",
+            "--no-debug-socket",
             "--fps",
             "120",
             "--max-frames",

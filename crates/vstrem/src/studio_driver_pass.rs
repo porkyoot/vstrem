@@ -178,6 +178,7 @@ pub fn run_ui_paint_pass(
         localizer: ctx.localizer,
         viewport_textures: ctx.textures,
         switch_progress: None,
+        camd_debug: ctx.camd_debug,
     };
     let mut captured = Vec::new();
     let output = egui_ctx.run_ui(raw, |ui| {
@@ -209,6 +210,7 @@ pub struct UiPaintCtx<'a> {
     pub dims: &'a vstrem_tokens::M3eDimensions,
     pub localizer: &'a vstrem_adapters::ui_painter::FluentLocalizer,
     pub textures: vstrem_adapters::ui_painter::ViewportTextures,
+    pub camd_debug: Option<vstrem_adapters::ui_painter::CamdDebugOverlay<'a>>,
     pub size: (u32, u32),
 }
 

@@ -38,6 +38,7 @@ pub fn apply_event(state: &mut AppState, event: AppEvent) -> Option<AppEvent> {
     match event {
         AppEvent::SetOscChannelMask(mask) => state.tracking_tuning.osc_channels = mask,
         AppEvent::SetKalmanSmoothing(s) => state.tracking_tuning.kalman_smoothing = s,
+        AppEvent::SetTrackingSensitivity(s) => state.tracking_tuning.global_sensitivity = s,
         AppEvent::SetGazeMode(mode) => {
             state.tracking_tuning.gaze_mode = mode;
             state.facial.saccades_enabled =
@@ -108,6 +109,14 @@ mod tests {
             .is_none()
         );
         assert!((state.tracking_tuning.kalman_smoothing.get() - 0.75).abs() < 1e-5);
+        assert!(
+            apply_event(
+                &mut state,
+                AppEvent::SetTrackingSensitivity(UnitFloat::clamped(0.80))
+            )
+            .is_none()
+        );
+        assert!((state.tracking_tuning.global_sensitivity.get() - 0.80).abs() < 1e-5);
         state.facial.saccades_enabled = false;
         assert!(apply_event(&mut state, AppEvent::SetGazeMode(GazeMode::MicroSaccades)).is_none());
         assert!(state.facial.saccades_enabled);

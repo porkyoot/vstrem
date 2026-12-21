@@ -27,6 +27,9 @@ pub enum CamdError {
     /// UDP OSC socket bind, encode, or send failed.
     #[error("OSC transport error: {0}")]
     Osc(String),
+    /// `--dump-debug` directory creation, CSV/JSON writing, or PNG encoding failed.
+    #[error("debug dump I/O error: {0}")]
+    DebugIo(String),
 }
 
 #[cfg(test)]

@@ -179,6 +179,7 @@ fn draw_stage_panel(ui: &mut Ui, session: &mut StorybookSession, theme: &Resolve
         localizer: &session.localizer,
         viewport_textures: vstrem_adapters::ui_painter::ViewportTextures::default(),
         switch_progress: Some(&switch_map),
+        camd_debug: None,
     };
     let events = paint_styled_region(ui, origin, &frame);
     super::session_events::dispatch_storybook_events(session, &events);

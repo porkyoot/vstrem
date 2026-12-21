@@ -9,6 +9,7 @@ pub mod pipewire_out;
 mod pipewire_pod;
 #[cfg(feature = "pipewire-out")]
 mod pipewire_thread;
+pub mod png_encode;
 #[cfg(feature = "wgpu-renderer")]
 pub mod renderer;
 #[cfg(feature = "egui-painter")]
@@ -34,6 +35,7 @@ pub use self::pipewire_out::{
     PipeWireConfig, PipeWireProbe, PipeWireTransportMode, PipeWireVideoSink,
     negotiate_transport_mode,
 };
+pub use self::png_encode::encode_rgba_png;
 #[cfg(feature = "wgpu-renderer")]
 pub use self::renderer::{
     AcquiredGpuDevice, BONE_GIZMO_RADIUS_M, OffscreenTargets, PROP_GIZMO_AXIS_LEN_M,

@@ -167,13 +167,20 @@ pub fn paint_stage_viewport_slot(
     painter.rect_stroke(rect, CornerRadius::same(20), border, StrokeKind::Inside);
 
     let crop = crop_rect_for_aspect(rect, slot.aspect_ratio);
-    if let Some(tex_id) = frame.viewport_textures.main {
-        let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
-        painter.image(tex_id, crop, uv, egui::Color32::WHITE);
-    }
     let cyan_stroke = Stroke::new(2.5, to_color32(ThemeColor::from_lab(p.primary), 1.0));
-    paint_cyan_brackets(painter, crop, cyan_stroke);
-    paint_overlay_guides(painter, crop, slot.overlay_mode, frame);
+    if slot.overlay_mode == StageOverlayMode::FaceCameraMesh
+        && let Some(camd) = frame.camd_debug
+    {
+        super::face_mesh_painter::paint_camd_debug_overlay(painter, crop, camd, frame);
+        paint_cyan_brackets(painter, crop, cyan_stroke);
+    } else {
+        if let Some(tex_id) = frame.viewport_textures.main {
+            let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+            painter.image(tex_id, crop, uv, egui::Color32::WHITE);
+        }
+        paint_cyan_brackets(painter, crop, cyan_stroke);
+        paint_overlay_guides(painter, crop, slot.overlay_mode, frame);
+    }
 
     let badge_w = (crop.width() - 24.0).clamp(160.0, 290.0);
     let badge = Rect::from_center_size(
